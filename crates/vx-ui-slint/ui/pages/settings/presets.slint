@@ -7,7 +7,7 @@ import { Type } from "../../tokens.slint";
 export component PresetsPanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    x: 0px; y: 128px; width: 973px; height: 600px; background: transparent;
+    x: 0px; y: 128px; width: SettingsStyle.content-width + 48px; height: 600px; background: transparent;
     SettingRow { x: 24px; y: 0px; height: SettingsStyle.row-pitch-presets; show-rule: true; label: "Current theme"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
     Rectangle { x: 24px; y: SettingsStyle.row-pitch-presets; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch-presets;
         Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Theme name"; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: center; }

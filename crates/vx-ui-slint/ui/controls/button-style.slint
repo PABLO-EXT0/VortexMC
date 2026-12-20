@@ -1,30 +1,30 @@
 import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
 
-// Button colours shared by Button and the ad-hoc buttons on the pages. Every colour is opaque (or an accent
-// tint over an opaque surface), so the wallpaper never shows through a button.
+// Shared Smoked Obsidian + Amber Dusk colours for buttons and page-local actions.
 export global ButtonStyle {
-    // Secondary: a dark surface with some accent mixed in. Hover lifts it, press darkens it.
-    out property<color> surface: #242A35FF.mix(ControlStyle.accent, 0.88);
-    out property<color> surface-hover: #242A35FF.mix(ControlStyle.accent, 0.82);
-    out property<color> surface-press: #1B2029FF.mix(ControlStyle.accent, 0.90);
-    // Thin white outline: 12% at rest, 22% on hover. Focus uses the accent ring (FocusRing).
-    out property<color> edge: #FFFFFF1F;
-    out property<color> edge-hover: #FFFFFF38;
-    // 1px top inner highlight on opaque buttons.
-    out property<color> top-highlight: #FFFFFF18;
-    out property<color> ink: #FFFFFFF0;
-    // Ghost: clear at rest, accent text, accent tint on hover and press. Outlined like Secondary, but fainter.
+    // Secondary: uniform Smoked Obsidian glass with a subtle lift on hover.
+    out property<color> surface: Tokens.surface-2;
+    out property<color> surface-hover: Tokens.surface-3;
+    out property<color> surface-press: Tokens.well;
+    // Uniform 1 px hairline, brighter on hover. Focus uses the accent ring.
+    out property<color> edge: Tokens.border;
+    out property<color> edge-hover: Tokens.border-strong;
+    // Top inner highlight disabled (zero top white gradient/bar on buttons).
+    out property<color> top-highlight: #FFFFFF00;
+    out property<color> ink: Tokens.ink;
+    // Ghost: clear at rest, Amber Dusk text and tint on hover and press.
     out property<color> ghost-hover: ControlStyle.accent.with-alpha(0.12);
     out property<color> ghost-press: ControlStyle.accent.with-alpha(0.22);
-    out property<color> ghost-edge: #FFFFFF1F;
-    out property<color> ghost-edge-hover: #FFFFFF38;
-    // Primary edge: a lighter shade of the accent, so the fill does not read as a solid block.
-    out property<color> primary-edge: ControlStyle.accent.brighter(0.25);
-    // Disabled: opaque and muted, readable over any wallpaper. No glow.
-    out property<color> disabled-fill: #2A2D33E6;
-    out property<color> disabled-edge: #FFFFFF14;
-    out property<color> disabled-ink: #FFFFFF73;
-    // Primary: the top light of the accent fill and the 1px top highlight.
-    out property<color> primary-light: #FFFFFF33;
-    out property<color> primary-highlight: #FFFFFF59;
+    out property<color> ghost-edge: Tokens.border;
+    out property<color> ghost-edge-hover: Tokens.border-strong;
+    // Primary edge: a slightly brighter shade of Amber Dusk.
+    out property<color> primary-edge: Tokens.cyan;
+    // Disabled: quiet Smoked Obsidian fill with muted text.
+    out property<color> disabled-fill: Tokens.surface;
+    out property<color> disabled-edge: Tokens.hover;
+    out property<color> disabled-ink: Tokens.muted;
+    // Vertical white gradient and top highlight disabled.
+    out property<color> primary-light: #FFFFFF00;
+    out property<color> primary-highlight: #FFFFFF00;
 }

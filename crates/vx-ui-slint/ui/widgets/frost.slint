@@ -1,7 +1,7 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { LogoTint } from "../chrome/logo-tint.slint";
-// Frosted panel: the blurred wallpaper cropped to exactly what sits behind the panel, under a translucent tint.
+// FrostPanel keeps its legacy public API while drawing a low-RAM crisp surface.
 // Backdrop.blurred is the wallpaper (app.slint two-way binds it); Backdrop.window-width/height is the window size it maps onto.
 export global Backdrop {
     in-out property<image> blurred: @image-url("../../assets/wallpaper-placeholder.png");
@@ -32,78 +32,21 @@ export component FrostPanel inherits Rectangle {
     border-radius: Tokens.radius-panel;
     clip: true;
     background: transparent;
-    // (a) The blurred image, cropped to this panel's on-screen rectangle. Hidden until the image has a size.
-    Image {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        source: Backdrop.blurred; image-fit: fill;
-        visible: Backdrop.blurred.width > 0 && Backdrop.blurred.height > 0;
-        source-clip-x: clamp(round((root.absolute-position.x - Backdrop.wall-x) / Backdrop.wall-w * Backdrop.blurred.width), 0, max(0, Backdrop.blurred.width - clamp(round(root.width / Backdrop.wall-w * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width))));
-        source-clip-y: clamp(round((root.absolute-position.y - Backdrop.wall-y) / Backdrop.wall-h * Backdrop.blurred.height), 0, max(0, Backdrop.blurred.height - clamp(round(root.height / Backdrop.wall-h * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height))));
-        source-clip-width: clamp(round(root.width / Backdrop.wall-w * Backdrop.blurred.width), 1, max(1, Backdrop.blurred.width));
-        source-clip-height: clamp(round(root.height / Backdrop.wall-h * Backdrop.blurred.height), 1, max(1, Backdrop.blurred.height));
-    }
-    // (b) Translucent tint: the base tint with a share of the current wallpaper colour (LogoTint) mixed in.
+    // Opaque semantic tier avoids per-panel blur and grain image allocations.
     // Its alpha follows Settings > Appearance glass intensity and the hover lift.
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         border-radius: root.border-radius;
         // Slint's color.mix(other, f) keeps `f` of self, so the weights are 1 - mix for the palette colour.
-        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFFFF, 1 - root.lift * 0.5)
-            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.32, 0.98));
-    }
-    // (c) Film grain: a tiled 128 px noise image at very low opacity. Only when grain is true.
-    if root.grain: Image {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        source: @image-url("../../assets/frost-grain.png");
-        horizontal-tiling: repeat;
-        vertical-tiling: repeat;
-        opacity: Tokens.frost-grain-alpha;
-    }
-    // (d) Top sheen that fades out, so the upper edge reads as lit glass.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: root.border-radius;
-        background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%);
-    }
-    // (d2) Cursor-follow light. The TouchArea sits under the children (declared first), so children get the
-    // pointer first; it ignores wheel events (no scroll handler), so Flickables inside still scroll. It is
-    // disabled when light is false.
-    light-ta := TouchArea {
-        enabled: root.light;
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-    }
-    light-glow := Rectangle {
-        x: light-ta.mouse-x - self.width / 2;
-        y: light-ta.mouse-y - self.height / 2;
-        width: 280px; height: 280px;
-        background: @radial-gradient(circle, #FFFFFF0F 0%, #FFFFFF00 70%);
-        opacity: root.light && light-ta.has-hover ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        background: Tokens.surface;
     }
     @children
-    // (e) Edge, drawn over the content. Slint has no gradient border, so: a faint full hairline at the
-    // bottom-edge colour, then a top line and a left line that fade from frost-edge-top (top-left, lit)
-    // to frost-edge-bottom, and a 1 px inner highlight under the top line.
+    // (d) Crisp, uniform 1 px Smoked Obsidian border.
     if root.edge: Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: transparent;
         border-radius: root.border-radius;
         border-width: 1px;
-        border-color: Tokens.frost-edge-bottom;
-    }
-    if root.edge: Rectangle {
-        x: root.border-radius; y: 0px;
-        width: max(0px, root.width - 2 * root.border-radius); height: 1px;
-        background: @linear-gradient(90deg, Tokens.frost-edge-top.with-alpha(clamp(Tokens.frost-edge-top.alpha / 255.0 + root.lift, 0, 1)) 0%, Tokens.frost-edge-bottom 100%);
-    }
-    if root.edge: Rectangle {
-        x: 0px; y: root.border-radius;
-        width: 1px; height: max(0px, root.height - 2 * root.border-radius);
-        background: @linear-gradient(180deg, Tokens.frost-edge-top.with-alpha(clamp(Tokens.frost-edge-top.alpha / 255.0 + root.lift, 0, 1)) 0%, Tokens.frost-edge-bottom 100%);
-    }
-    if root.edge: Rectangle {
-        x: root.border-radius; y: 1px;
-        width: max(0px, root.width - 2 * root.border-radius); height: 1px;
-        background: Tokens.frost-inner-highlight;
+        border-color: Tokens.frost-edge;
     }
 }

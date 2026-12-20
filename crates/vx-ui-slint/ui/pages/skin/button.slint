@@ -18,24 +18,24 @@ export component SkinButton inherits Rectangle {
     press := Pressable {
         width: parent.width; height: parent.height;
         enabled: root.enabled;
-        ripple-color: root.kind == "primary" ? #00000026 : #FFFFFF26;
+        scale-down: 1; ripple-color: #00000000;
         clicked => { root.clicked(); }
 
         Rectangle {
             width: parent.width; height: parent.height;
             border-radius: 10px;
             background: !root.enabled ? ButtonStyle.disabled-fill
-                : root.kind == "primary" ? (press.pressed ? Tokens.accent.darker(0.12) : (press.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
-                : press.pressed ? ButtonStyle.surface-press
-                : press.has-hover ? ButtonStyle.surface-hover
-                : ButtonStyle.surface;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+                : root.kind == "primary" ? (press.pressed ? Tokens.violet.darker(0.12) : (press.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
+                : press.pressed ? Tokens.surface-3
+                : press.has-hover ? Tokens.surface-3
+                : Tokens.surface-2;
+
             border-width: press.has-focus ? 2px : 1px;
-            border-color: press.has-focus ? Tokens.accent
+            border-color: press.has-focus ? Tokens.violet
                 : !root.enabled ? ButtonStyle.disabled-edge
-                : root.kind == "primary" ? Tokens.accent.darker(0.20)
-                : (press.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-            animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+                : root.kind == "primary" ? Tokens.violet.darker(0.20)
+                : (press.has-hover ? Tokens.border-strong : Tokens.border);
+
             // Light top of the accent fill and a 1px highlight inset from the corners.
             Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -54,9 +54,9 @@ export component SkinButton inherits Rectangle {
             Text {
                 width: parent.width; height: parent.height;
                 text: root.label;
-                color: !root.enabled ? ButtonStyle.disabled-ink : root.kind == "primary" ? #17191DFF : ButtonStyle.ink;
-                animate color { duration: ControlStyle.normal; easing: ease-in-out; }
-                font-size: 17px; font-weight: root.kind == "primary" ? 600 : 500;
+                color: !root.enabled ? ButtonStyle.disabled-ink : root.kind == "primary" ? #FFFFFFFF : Tokens.ink;
+
+                font-size: 13px; font-weight: root.kind == "primary" ? 600 : 500;
                 horizontal-alignment: center; vertical-alignment: center;
             }
         }

@@ -127,6 +127,48 @@ pub(super) fn start_or_stop(ui: &AppWindow, bridge: &Bridge, id: String, start: 
     );
 }
 
+/// Force-stops a running or stopping server (`server_kill`). Unlike `server_stop`, `server_kill` ends the process
+/// immediately and returns the new status directly rather than a task id.
+pub(super) fn kill(ui: &AppWindow, bridge: &Bridge, id: String) {
+    if id.is_empty() {
+        return;
+    }
+    with(|p| {
+        if let Some(row) = p.row_mut(&id) {
+            row.state = vx_ui_servers::State::Stopping;
+        }
+    });
+    show_list(ui);
+    show_detail(ui);
+    ui.global::<ServersState>().set_notice("".into());
+    let b = bridge.clone();
+    glue::call(
+        bridge,
+        "server_kill",
+        vec![json!(id.clone())],
+        ui.as_weak(),
+        move |ui, result| match result {
+            Ok(status) => {
+                let changed = with(|p| match p.row_mut(&id) {
+                    Some(row) => {
+                        row.apply_status(&status);
+                        true
+                    }
+                    None => false,
+                });
+                if changed {
+                    show_list(&ui);
+                    show_detail(&ui);
+                }
+            }
+            Err(e) => {
+                ui.global::<ServersState>().set_notice(e.message.into());
+                refresh_status(&ui, &b, id);
+            }
+        },
+    );
+}
+
 /// One line to the server's console (`server_command`). The reply comes back through the console poll.
 pub(super) fn send_command(ui: &AppWindow, bridge: &Bridge, line: String) {
     let id = with(|p| p.selected.clone());

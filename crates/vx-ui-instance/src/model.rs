@@ -59,13 +59,19 @@ pub struct ContentItem {
     pub warning: String,
     /// "red" when one of those findings is red, "amber" otherwise. Empty when there is no warning.
     pub warning_tone: String,
+    /// The active health findings' reasons (`detail`) joined by "; ". Empty when none does.
+    pub detail: String,
+    /// Titles of the other mods named alongside this mod in active findings, deduplicated.
+    pub peers: Vec<String>,
 }
 
-/// One mod named by an active health finding: its file, the finding's title and its tone ("red" or "amber").
+/// One mod named by an active health finding: its file, the finding's title, detail, peer titles and its tone ("red" or "amber").
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ModFlag {
     pub file: String,
     pub title: String,
+    pub detail: String,
+    pub peers: Vec<String>,
     pub tone: String,
 }
 
@@ -235,7 +241,7 @@ fn horizon_mods(horizon: &Value) -> Value {
     Value::Array(kept)
 }
 
-/// Each mod's warning: the titles of the flags that name it, once each, and "red" when any of them is red.
+/// Each mod's warning: the titles and reasons of the flags that name it, once each, peer titles, and "red" when any of them is red.
 fn mark_items(items: &mut [ContentItem], flags: &[ModFlag]) {
     for item in items {
         let mine: Vec<&ModFlag> = flags.iter().filter(|f| f.file == item.file).collect();
@@ -243,6 +249,25 @@ fn mark_items(items: &mut [ContentItem], flags: &[ModFlag]) {
         titles.sort_unstable();
         titles.dedup();
         item.warning = titles.join("; ");
+        let mut details: Vec<&str> = mine
+            .iter()
+            .map(|f| f.detail.as_str())
+            .filter(|d| !d.is_empty())
+            .collect();
+        details.sort_unstable();
+        details.dedup();
+        item.detail = details.join("; ");
+        let mut peers: Vec<String> = Vec::new();
+        for f in &mine {
+            for peer in &f.peers {
+                if !peer.is_empty() && !peers.contains(peer) {
+                    peers.push(peer.clone());
+                }
+            }
+        }
+        peers.sort();
+        peers.dedup();
+        item.peers = peers;
         item.warning_tone = if mine.is_empty() {
             String::new()
         } else if mine.iter().any(|f| f.tone == "red") {
@@ -257,17 +282,35 @@ fn health_flags(health: &Value) -> Vec<ModFlag> {
     let mut flags = Vec::new();
     for finding in health["findings"].as_array().into_iter().flatten() {
         let title = str_at(finding, "title");
+        let detail = str_at(finding, "detail");
         let tone = if str_at(finding, "severity") == "red" {
             "red"
         } else {
             "amber"
         };
-        for m in finding["mods_involved"].as_array().into_iter().flatten() {
+        let involved: Vec<&Value> = finding["mods_involved"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .collect();
+        for (idx, m) in involved.iter().enumerate() {
             let file = str_at(m, "path");
             if !file.is_empty() {
+                let mut peers = Vec::new();
+                for (other_idx, other) in involved.iter().enumerate() {
+                    if other_idx == idx || str_at(other, "path") == file {
+                        continue;
+                    }
+                    let peer_title = str_at(other, "title");
+                    if !peer_title.is_empty() && !peers.contains(&peer_title) {
+                        peers.push(peer_title);
+                    }
+                }
                 flags.push(ModFlag {
                     file,
                     title: title.clone(),
+                    detail: detail.clone(),
+                    peers,
                     tone: tone.into(),
                 });
             }
@@ -296,6 +339,8 @@ fn rows(value: Option<&Value>) -> Vec<ContentItem> {
             version_id: str_at(row, "version_id"),
             warning: String::new(),
             warning_tone: String::new(),
+            detail: String::new(),
+            peers: Vec::new(),
         })
         .collect::<Vec<_>>();
     result.sort_by_key(|row| row.name.to_lowercase());
@@ -529,11 +574,12 @@ mod tests {
 
     #[test]
     fn health_flags_mark_only_the_mods_an_active_finding_names() {
+        let reason = "Every native mod must pin the same Horizon commit: bridgingmod (1111111); chop (2222222).";
         let health = json!({"findings": [
-            {"title": "These native mods cannot build together", "severity": "red",
+            {"title": "These native mods cannot build together", "detail": reason, "severity": "red",
              "mods_involved": [{"path": "mods-native/bridgingmod.hnmod", "title": "bridgingmod"},
                                {"path": "mods-native/chop.hnmod", "title": "chop"}]},
-            {"title": "Old note", "severity": "amber",
+            {"title": "Old note", "detail": "Unrelated jar note", "severity": "amber",
              "mods_involved": [{"path": "mods/chop.jar", "title": "chop"}]}
         ]});
         let flags = Health::from_backend(&health).flags;
@@ -564,11 +610,22 @@ mod tests {
         let bridge = &model.mods[0];
         assert_eq!(bridge.warning, "These native mods cannot build together");
         assert_eq!(bridge.warning_tone, "red");
+        assert_eq!(bridge.detail, reason);
+        assert_eq!(bridge.peers, vec!["chop".to_string()]);
         let chop = &model.mods[1];
         assert_eq!(chop.warning_tone, "red");
-        assert!(model.mods[2].warning.is_empty() && model.mods[2].warning_tone.is_empty());
+        assert_eq!(chop.detail, reason);
+        assert_eq!(chop.peers, vec!["bridgingmod".to_string()]);
+        assert!(
+            model.mods[2].warning.is_empty()
+                && model.mods[2].warning_tone.is_empty()
+                && model.mods[2].detail.is_empty()
+                && model.mods[2].peers.is_empty()
+        );
         model.apply_health(&Health::pending());
         assert!(model.mods[0].warning.is_empty());
+        assert!(model.mods[0].detail.is_empty());
+        assert!(model.mods[0].peers.is_empty());
     }
 
     #[test]

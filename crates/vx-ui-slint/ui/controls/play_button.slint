@@ -28,10 +28,10 @@ export component PlaySpinner inherits Rectangle {
 // label is the text Rust supplies (for example "Launch", "Stop" or "Launching…"). Compact shows only
 // the icon for small cards; the label is still the accessible name.
 // Click or Return/Space calls play() or stop(). hovered, focused and down preview a state.
-// Press: the body insets and ripples like Button. While launching, installing or downloading, a soft
+// Press: follows the shared Button press response. While launching, installing or downloading, a soft
 // accent glow breathes (animation-tick); reduced motion holds the glow still.
-// Launch morph (not compact): while launching or downloading the body eases to a 260 px pill with a spinner.
-// Success pulse: when a launch turns running, an accent ring grows out from the button and fades (320 ms).
+// Launch morph (not compact): while launching or downloading, a spinner fits in the available slot.
+// Success pulse: when a launch turns running, an accent outline fades (320 ms).
 // Idle sheen: while idle, a soft diagonal band sweeps across once every 7 s. Off under reduced motion.
 export component PlayButton inherits Rectangle {
     in property<string> state: "idle";
@@ -57,7 +57,7 @@ export component PlayButton inherits Rectangle {
     property<image> glyph-image: root.can-stop ? Icons.square : (root.can-play ? Icons.play-filled : Icons.loader-circle);
     property<float> breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
     property<color> label-color: root.can-stop ? ControlStyle.text
-        : (root.can-play || root.busy ? ControlStyle.on-accent : ControlStyle.disabled-text);
+        : (root.can-play || root.busy ? Tokens.cyan-ink : ControlStyle.disabled-text);
 
     // Idle sheen: the band crosses in the first 1.2 s of each 7 s cycle; above 1 it is off-screen.
     property<bool> sheen-on: root.state == "idle" && !root.compact && !ControlStyle.reduced-motion;
@@ -88,57 +88,56 @@ export component PlayButton inherits Rectangle {
 
     accessible-role: button;
     accessible-label: root.label;
-    height: root.compact ? 36px : 68px;
+    height: root.compact ? 36px : 52px;
     min-width: root.compact ? 36px : 120px;
 
-    // Success ring, under the button: grows 14 px past each edge while it fades out.
+    // Success ring around the button, fading on launch completion.
     Rectangle {
-        x: -14px * root.pulse-t; y: -14px * root.pulse-t;
-        width: root.width + 28px * root.pulse-t; height: root.height + 28px * root.pulse-t;
-        border-radius: 12px + 14px * root.pulse-t;
+        x: -4px; y: -4px;
+        width: root.width + 8px; height: root.height + 8px;
+        border-radius: 18px;
         background: transparent;
-        border-width: 2px;
-        border-color: Tokens.accent.with-alpha(0.9 * (1 - root.pulse-t));
+        border-width: 1px;
+        border-color: Tokens.accent;
+        opacity: 0.9 * (1 - root.pulse-t);
     }
 
     action := Pressable {
         enabled: root.actionable;
         width: parent.width;
         height: parent.height;
-        ripple-color: root.can-play ? #FFF4DCB8 : #FFFFFF2E;
+        ripple-color: root.can-play ? Tokens.cyan-ink : #FFFFFF2E;
         clicked => { root.activate(); }
         Rectangle {
-            // The morph: a launching button eases to a 260 px pill centred in the slot.
+            // The busy pill fits even when the caller provides a narrower slot.
             x: (parent.width - self.width) / 2;
-            width: root.morph ? 260px : parent.width;
+            width: root.morph ? min(260px, parent.width) : parent.width;
             height: parent.height;
-            animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            border-radius: root.compact ? ControlStyle.radius-control : (root.morph ? 34px : 10px);
-            animate border-radius { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            border-radius: root.compact ? ControlStyle.radius-control : 14px;
             clip: true;
             background: root.can-play
-                ? (root.pressed-look ? #FFE0A0FF : (root.hover-look ? #FFE2A6FF : Tokens.accent))
+                ? (root.pressed-look ? Tokens.accent.darker(0.10) : (root.hover-look ? Tokens.accent.brighter(0.08) : Tokens.accent))
                 : (root.can-stop
-                    ? (root.pressed-look ? ControlStyle.pressed : (root.hover-look ? #FFFFFF2C : #FFFFFF1E))
-                    : (root.busy ? Tokens.accent.transparentize(0.45) : #FFFFFF10));
-            border-width: root.can-stop ? 1px : 0px;
-            border-color: root.can-stop ? ControlStyle.accent : ControlStyle.edge;
+                    ? (root.pressed-look ? Tokens.well : (root.hover-look ? Tokens.surface-3 : Tokens.surface-2))
+                    : (root.busy ? Tokens.accent.with-alpha(0.82) : Tokens.violet));
+            border-width: 1px;
+            border-color: root.can-play ? Tokens.accent.brighter(0.22) : (root.can-stop ? Tokens.accent.with-alpha(0.65) : Tokens.border);
             // Glow on hover while playable. While launching it breathes instead.
             drop-shadow-blur: root.breathing ? 22px : 18px;
             drop-shadow-color: root.breathing && root.busy ? Tokens.accent.with-alpha(0.12 + 0.30 * root.breathe)
-                : ((root.can-play && root.hover-look) ? Tokens.accent.with-alpha(0.42) : #00000000);
-            animate background, border-color, drop-shadow-color { duration: ControlStyle.normal; easing: ease-in-out; }
+                : ((root.can-play && root.hover-look) ? Tokens.accent.with-alpha(0.26) : #00000000);
 
             // Idle sheen: two soft diagonal bands (outer faint, inner brighter) that sweep left to right.
             if root.sheen-on && root.sheen-t < 1 : Path {
                 x: (parent.width + 110px) * max(0, min(1, root.sheen-t)) - 110px;
-                y: 0px; width: 110px; height: 68px;
+                y: 0px; width: 110px; height: parent.height;
                 commands: "M 50 0 L 110 0 L 70 68 L 10 68 Z";
-                fill: #FFFFFF14;
+                fill: Tokens.hover;
             }
             if root.sheen-on && root.sheen-t < 1 : Path {
                 x: (parent.width + 110px) * max(0, min(1, root.sheen-t)) - 110px;
-                y: 0px; width: 110px; height: 68px;
+                y: 0px; width: 110px; height: parent.height;
                 commands: "M 70 0 L 92 0 L 52 68 L 30 68 Z";
                 fill: #FFFFFF26;
             }
@@ -163,20 +162,19 @@ export component PlayButton inherits Rectangle {
                 if !root.compact: Text {
                     text: root.label;
                     color: root.label-color;
-                    font-size: 24px;
+                    font-size: min(22px, parent.height * 0.46);
                     font-weight: 700;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     overflow: elide;
-                    animate color { duration: ControlStyle.normal; easing: ease-in-out; }
                 }
             }
             FocusRing {
                 width: parent.width;
                 height: parent.height;
-                radius: root.compact ? ControlStyle.radius-control : 10px;
+                radius: root.compact ? ControlStyle.radius-control : 14px;
                 active: root.focused || action.has-focus;
-                ring-color: root.can-play ? Tokens.ink : ControlStyle.accent;
+                ring-color: root.can-play ? #12161DFF : ControlStyle.accent;
             }
         }
     }

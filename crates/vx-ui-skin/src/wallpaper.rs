@@ -1,7 +1,6 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, RgbaImage};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -34,7 +33,7 @@ pub struct Backdrop {
 
 /// Cache key: the caller's stable key, the target width and height, and the blur radius.
 type CacheKey = (PathBuf, u32, u32, u32);
-static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
+static CACHE: OnceLock<Mutex<Option<(CacheKey, Pixels)>>> = OnceLock::new();
 
 /// The wallpaper's dominant vivid colour (see `vx_accent::dominant_rgb`): the hue that covers the most area wins,
 /// so a large sky or lawn beats a few small vivid details. Falls back to the Ember default for grey pictures.
@@ -110,15 +109,10 @@ fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> R
     image.resize_to_fill(width, height, filter).to_rgba8()
 }
 
-/// Adds a light unsharp mask to bundled art only. The Lanczos3 cover resize softens fine edges,
-/// so bundled keys (prefix `bundled-`) get it back. User wallpapers (`file-`) and any other key
-/// are returned untouched.
+/// Keeps the Lanczos3 cover-fit output clean; sharpening creates visible ringing on bundled art.
 fn sharpen_if_bundled(cache_key: &str, rgba: RgbaImage) -> RgbaImage {
-    if cache_key.starts_with("bundled-") {
-        imageops::unsharpen(&rgba, 1.2, 2)
-    } else {
-        rgba
-    }
+    let _ = cache_key;
+    rgba
 }
 
 /// Load a wallpaper file once into a backdrop. Call from a worker thread.
@@ -174,8 +168,14 @@ pub fn load_blurred_bytes(
 ) -> Option<Pixels> {
     let (target_w, target_h) = (target.0.max(1), target.1.max(1));
     let key = (PathBuf::from(cache_key), target_w, target_h, radius);
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(pixels) = cache.lock().ok()?.get(&key).cloned() {
+    let cache = CACHE.get_or_init(|| Mutex::new(None));
+    if let Some(pixels) = cache
+        .lock()
+        .ok()?
+        .as_ref()
+        .filter(|(cached_key, _)| cached_key == &key)
+        .map(|(_, pixels)| pixels.clone())
+    {
         return Some(pixels);
     }
     let decoded = decode_limited(bytes)?;
@@ -210,15 +210,8 @@ pub fn load_blurred_bytes(
             rgba: full.into_raw(),
         }
     };
-    if let Ok(mut entries) = cache.lock() {
-        // One size per source and radius: a stale window size is dropped, so RAM stays bounded.
-        entries.retain(|(path, w, h, r), _| {
-            path != &key.0 || r != &key.3 || (*w, *h) == (target_w, target_h)
-        });
-        if entries.len() >= 4 {
-            entries.clear();
-        }
-        entries.insert(key, pixels.clone());
+    if let Ok(mut entry) = cache.lock() {
+        *entry = Some((key, pixels.clone()));
     }
     Some(pixels)
 }
@@ -319,7 +312,7 @@ mod tests {
     }
 
     #[test]
-    fn only_bundled_keys_are_sharpened() {
+    fn bundled_and_user_pixels_are_not_sharpened() {
         let mut edge = RgbaImage::new(8, 8);
         for (x, _, px) in edge.enumerate_pixels_mut() {
             let v = if x < 4 { 60 } else { 200 };
@@ -329,7 +322,7 @@ mod tests {
         assert_eq!(untouched.as_raw(), edge.as_raw());
         let other = sharpen_if_bundled("other-key", edge.clone());
         assert_eq!(other.as_raw(), edge.as_raw());
-        let sharpened = sharpen_if_bundled("bundled-1a2b", edge.clone());
-        assert_ne!(sharpened.as_raw(), edge.as_raw());
+        let bundled = sharpen_if_bundled("bundled-1a2b", edge.clone());
+        assert_eq!(bundled.as_raw(), edge.as_raw());
     }
 }

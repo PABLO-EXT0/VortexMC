@@ -24,7 +24,7 @@ mod tour_theme;
 mod wallpaper;
 
 use wallpaper::{
-    covers, current_wallpaper_path, decode_target, start_wallpaper, to_image, tour_wallpaper,
+    current_wallpaper_path, decode_target, start_wallpaper, to_image, tour_wallpaper,
     DEFAULT_WALLPAPER,
 };
 
@@ -299,9 +299,7 @@ pub fn run(
         if size.width == 0 || size.height == 0 {
             return;
         }
-        // `wallpaper_target` is the decode size last asked for. A window that fits inside it is drawn from the
-        // same picture: nothing is decoded, and a pending grow request is stale.
-        let window_px = (size.width, size.height);
+        // The software renderer uses nearest-neighbour scaling, so keep decoded pixels at the canvas size.
         let canvas = decode_target(size.width, size.height);
         match wallpaper_target.get() {
             None => {
@@ -318,11 +316,11 @@ pub fn run(
                     wallpaper_generation.clone(),
                 );
             }
-            Some(decoded) if covers(decoded, window_px) || decoded == canvas => {
+            Some(decoded) if decoded == canvas => {
                 wallpaper_timer.stop();
             }
             Some(_) => {
-                // The window grew past the decoded picture: once the size settles, decode a larger one.
+                // Once the size settles, decode to the exact physical canvas dimensions.
                 // The size is read again when the timer fires, so the request covers the settled window.
                 let weak = event_weak.clone();
                 let config = wallpaper_config.clone();
@@ -331,7 +329,7 @@ pub fn run(
                 let bundle = report_bundle.clone();
                 wallpaper_timer.start(
                     slint::TimerMode::SingleShot,
-                    std::time::Duration::from_millis(250),
+                    std::time::Duration::from_millis(180),
                     move || {
                         let Some(window) = weak.upgrade() else {
                             return;
@@ -340,10 +338,9 @@ pub fn run(
                         if now.width == 0 || now.height == 0 {
                             return;
                         }
-                        let now_window = (now.width, now.height);
                         let canvas = decode_target(now.width, now.height);
                         let decoded = requested.get();
-                        if decoded.is_some_and(|d| covers(d, now_window) || d == canvas) {
+                        if decoded == Some(canvas) {
                             return;
                         }
                         requested.set(Some(canvas));
@@ -544,7 +541,7 @@ pub fn run(
                 window.global::<HomeState>().set_picker_open(false);
                 window.global::<Nav>().set_active_panel("".into());
                 // Themes (02, 03) apply their wallpaper and accent; the state after them restores the default.
-                let theme_state = matches!(state, "02-home-cherry-dusk" | "03-home-aurora");
+                let theme_state = matches!(state, "02-home-aurora" | "03-home-aurora");
                 if theme_state || theme_applied {
                     set_tour_theme(&window, state, default_accent);
                     theme_applied = theme_state;

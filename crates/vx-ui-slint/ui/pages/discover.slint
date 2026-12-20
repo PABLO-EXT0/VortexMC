@@ -35,6 +35,8 @@ export component DiscoverPage inherits Rectangle {
     in-out property <[string]> categories <=> DiscoverState.categories;
     in-out property <[string]> pack-versions <=> DiscoverState.pack-versions;
     in-out property <string> pack-version-value <=> DiscoverState.pack-version-value;
+    // Local view of already loaded search results.
+    in-out property<bool> installed-only: false;
     // Where the modpack picker opens: under the Version button that was pressed, in this page's coordinates.
     property <length> pack-menu-x: 0px;
     property <length> pack-menu-y: 0px;
@@ -42,19 +44,18 @@ export component DiscoverPage inherits Rectangle {
     property <length> menu-x: 0px;
     property <length> menu-y: 0px;
     // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
-    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? 770px : root.open-menu == "loader" ? 39px : root.open-menu == "minecraft" ? 239px : root.open-menu == "category" ? 449px : root.open-menu == "source" ? 729px : root.open-menu == "sort" ? 939px : 1407px);
-    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" ? 66px : root.open-menu == "instance" ? 134px : 186px);
-    width: 1746px; height: 934px; background: transparent;
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "content" ? 550px : root.open-menu == "loader" ? 34px : root.open-menu == "minecraft" ? 40px + (root.width - 92px) * 0.18 : root.open-menu == "category" ? 46px + (root.width - 92px) * 0.36 : root.open-menu == "source" ? 52px + (root.width - 92px) * 0.60 : root.open-menu == "sort" ? 58px + (root.width - 92px) * 0.79 : root.width - 334px);
+    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "content" ? 50px : root.open-menu == "instance" ? 106px : 154px);
+    background: Tokens.bg;
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    // Header and results are placed directly: the page as a whole already fades in with its route (app.slint),
-    // and the band and bento rise in themselves, like the result cards. A PageEnter wrapper here stayed hidden.
+    // Header and results are placed directly in the page content area.
     DiscoverFilterPanel {
-        x: 0px; y: 0px; width: parent.width; height: 184px;
+        x: 0px; y: 0px; width: parent.width; height: 226px;
         search-text: root.search-text; instance-name: root.instance-name;
         content-value: root.content-value; loader-value: root.loader-value; minecraft-value: root.minecraft-value;
         category-value: root.category-value; source-value: root.source-value; sort-value: root.sort-value;
-        open-menu: root.open-menu; show-incompatible: root.show-incompatible;
+        open-menu: root.open-menu; show-incompatible: root.show-incompatible; installed-only: root.installed-only;
         instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
         searching: DiscoverState.result-state == "loading";
         search-edited(value) => { root.search-text = value; }
@@ -70,14 +71,17 @@ export component DiscoverPage inherits Rectangle {
             root.open-menu = root.open-menu == "instance" ? "" : "instance";
         }
         content-pick(option) => { root.select-option("content", option); }
+        filter-pick(menu, option) => { root.select-option(menu, option); }
+        toggle-installed => { root.installed-only = !root.installed-only; }
+        clear-filters => { root.clear-filters(); }
         toggle-incompatible(value) => { root.show-incompatible = value; DiscoverState.filter-changed("show-incompatible", value ? "true" : "false"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
     }
     DiscoverResultsPanel {
-        x: 0px; y: 200px; width: parent.width; height: parent.height - 200px;
-        results: root.results; result-state: root.result-state; loading-more: root.loading-more;
+        x: 0px; y: 228px; width: parent.width; height: max(0px, parent.height - 228px);
+        results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source; sort-value: root.sort-value;
-        filters-active: root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
+        filters-active: root.installed-only || root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
         install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
         install-error-id: root.install-error-id; install-error-message: root.install-error-message;
@@ -89,17 +93,7 @@ export component DiscoverPage inherits Rectangle {
         }
         load-more-request => { DiscoverState.load-more-request(); }
         retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
-        clear-filters-request => {
-            root.search-text = "";
-            root.category-value = "All categories";
-            root.sort-value = "Relevance";
-            root.show-incompatible = false;
-            DiscoverState.filter-changed("category", "All categories");
-            DiscoverState.filter-changed("sort", "Relevance");
-            DiscoverState.filter-changed("show-incompatible", "false");
-            root.result-state = "loading";
-            DiscoverState.search-request("");
-        }
+        clear-filters-request => { root.clear-filters(); }
         create-horizon-request => { DiscoverState.create-horizon-request(); }
     }
 
@@ -108,7 +102,7 @@ export component DiscoverPage inherits Rectangle {
     }
     if root.open-menu != "": DiscoverFilterMenu {
         anchor-x: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-x, root.width - 272px)) : max(0px, min(root.menu-x-at, root.width - root.menu-w));
-        anchor-y: root.open-menu == "pack-version" ? min(root.pack-menu-y + 4px, root.height - 396px) : root.menu-y-at + 4px;
+        anchor-y: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-y + 4px, root.height - 396px)) : max(0px, min(root.menu-y-at + 4px, root.height - 396px));
         menu-width: root.menu-w;
         panel-max-height: 392px;
         menu-kind: root.open-menu;
@@ -117,9 +111,9 @@ export component DiscoverPage inherits Rectangle {
         chose(option) => { root.select-option(root.open-menu, option); }
     }
     if root.install-error-id != "": Rectangle {
-        x: 26px; y: 830px; width: 720px; height: 38px; border-radius: 8px; background: #5B2626E8; border-width: 1px; border-color: #A29A88F0;
-        Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: #FFE2DDFF; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: #FFE2DDFF; }
+        x: 26px; y: max(0px, root.height - 58px); width: min(720px, root.width - 52px); height: 38px; border-radius: 8px; background: Tokens.surface; border-width: 1px; border-color: Tokens.error;
+        Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
         // Dismiss. The next install clears the error on the Rust side too.
         TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }
@@ -136,7 +130,7 @@ export component DiscoverPage inherits Rectangle {
         install(skipped, programs) => { DiscoverState.review-install(skipped, programs); }
         cancelled => { DiscoverState.review-cancelled(); }
     }
-    changed open-menu => { if root.open-menu != "" { esc.focus(); } }
+    changed open-menu => { if root.open-menu != "" { esc.focus(); } else { root.menu-x = 0px; root.menu-y = 0px; } }
     esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
 
     property <length> menu-w: root.open-menu == "pack-version" ? 260px : root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
@@ -151,6 +145,19 @@ export component DiscoverPage inherits Rectangle {
         : (root.content-value == "Shaders" || root.content-value == "Resource packs") ? (DiscoverState.all-instances.length > 0 ? DiscoverState.all-instances : ["No instances available", "Create instance"])
         : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
     property <string> selected-value: root.open-menu == "pack-version" ? root.pack-version-value : root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
+    function clear-filters() {
+        root.search-text = "";
+        root.installed-only = false;
+        root.open-menu = "";
+        root.category-value = "All categories";
+        root.sort-value = "Relevance";
+        root.show-incompatible = false;
+        DiscoverState.filter-changed("category", "All categories");
+        DiscoverState.filter-changed("sort", "Relevance");
+        DiscoverState.filter-changed("show-incompatible", "false");
+        root.result-state = root.loader-value == "Horizon" && root.horizon-instances.length == 0 ? "no-horizon" : "loading";
+        if root.result-state == "loading" { DiscoverState.search-request(""); }
+    }
     function select-option(menu: string, option: string) {
         if menu == "pack-version" { root.open-menu = ""; DiscoverState.pack-version-chosen(option); return; }
         if menu == "content" { root.content-value = option; }

@@ -53,3 +53,23 @@ fn preset_with_a_missing_wallpaper_keeps_the_rest() {
     drop_missing_wallpaper(&mut present, |id| id == "lakeside");
     assert_eq!(present["wallpaper"], json!("lakeside"));
 }
+
+#[test]
+fn removed_legacy_wallpaper_falls_back_to_windmill_dusk() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = AppContext::create(Some(dir.path().to_path_buf())).unwrap();
+    for legacy in ["cherry-dusk", "cherry-grove"] {
+        ctx.config
+            .update(&json!({"appearance": {"wallpaper": legacy}}))
+            .unwrap();
+        let appearance = Appearance::new(ctx.clone());
+        let listed = appearance.list_wallpapers().unwrap();
+        assert_eq!(listed["selected"], "windmill-dusk", "list for {legacy}");
+        let current = appearance.current_wallpaper().unwrap();
+        assert_eq!(current["id"], "windmill-dusk", "current for {legacy}");
+        assert!(
+            Path::new(current["path"].as_str().unwrap()).is_file(),
+            "fallback path exists for {legacy}"
+        );
+    }
+}

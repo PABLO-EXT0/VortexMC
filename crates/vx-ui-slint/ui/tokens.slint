@@ -1,60 +1,57 @@
 // Design tokens. Lengths are on the 1920x1080 reference canvas; scale them by the window's ui-scale.
-// Colours are #RRGGBB or #RRGGBBAA (alpha last).
+// Colours use 8-digit RGBA hex (alpha last).
 export global Tokens {
-    in-out property<color> accent: #FFBC79FF;
-    // Error and danger text and badges (the most common error red in the UI).
-    out property<color> error: #FF7777FF;
-    out property<color> ink: #F7F5F2FF;
-    out property<color> muted: #B5B8C0FF;
-    out property<color> glass: #141A24D9;
-    out property<color> hairline: #FFFFFF18;
-    out property<color> divider: #FFFFFF40;
-    out property<color> hover: #FFFFFF1A;
-    out property<color> dropdown: #1A1814EA;
-    // Surfaces. One rule for every page: `panel` is the near-opaque dark card behind page content (glass pages
-    // and flat pages alike), `popover` is the fully opaque surface of menus, pickers and header panels. Nothing
-    // behind a popover may show through, so popovers never use alpha below FF.
-    out property<color> panel: #16181CFA;
-    out property<color> popover: #1C1D21FF;
-    // Glass intensity multiplier (Settings > Appearance), 0..1.5. Glass surfaces scale their tint alpha by it.
+    in-out property<bool> light-mode: false;
+    in-out property<color> accent: violet;
+    out property<color> bg: light-mode ? #F3F6FAFF : #080A10FF;
+    out property<color> chrome: light-mode ? #E6ECF4FF : #0B0E16FF;
+    out property<color> rail: light-mode ? #EBF0F7FF : #0D1019FF;
+    out property<color> surface: light-mode ? #FFFFFFFF : #121622FF;
+    out property<color> surface-2: light-mode ? #F0F4FAFF : #181D2DFF;
+    out property<color> surface-3: light-mode ? #E3EAF4FF : #1F263AFF;
+    out property<color> well: light-mode ? #E9EEF6FF : #090B11FF;
+    out property<color> border: light-mode ? #0F172A1A : #FFFFFF14;
+    out property<color> border-strong: light-mode ? #0F172A33 : #FFFFFF29;
+    out property<color> violet: light-mode ? #6D28D9FF : #8B5CF6FF;
+    out property<color> violet-hi: light-mode ? #7C3AEDFF : #A78BFAFF;
+    out property<color> violet-soft: light-mode ? #6D28D91A : #8B5CF624;
+    out property<color> cyan: light-mode ? #0891B2FF : #22D3EEFF;
+    out property<color> cyan-ink: light-mode ? #FFFFFFFF : #041318FF;
+    out property<color> cyan-soft: light-mode ? #0891B21C : #22D3EE21;
+    out property<color> horizon: light-mode ? #EA580CFF : #FF7A2FFF;
+    out property<color> success: light-mode ? #059669FF : #34D399FF;
+    out property<color> warn: light-mode ? #D97706FF : #FBBF24FF;
+    out property<color> error: light-mode ? #DC2626FF : #F87171FF;
+    out property<color> ink: light-mode ? #111827FF : #F4F6FCFF;
+    out property<color> muted: light-mode ? #64748BFF : #9AA5B8FF;
+    out property<color> glass: light-mode ? #FFFFFFFF : #121622F2;
+    out property<color> hairline: border;
+    out property<color> divider: border;
+    out property<color> hover: light-mode ? #6D28D90D : #FFFFFF0D;
+    out property<color> dropdown: surface;
+    out property<color> panel: surface;
+    out property<color> popover: surface-2;
     in-out property<float> glass-strength: 1.0;
-    // Frosted glass: the blurred wallpaper under a translucent tint. FrostPanel (widgets/frost.slint) uses these.
-    out property<color> frost-tint: #0E121AFF;
-    out property<float> frost-alpha: 0.42;
-    out property<float> frost-alpha-strong: 0.58;
-    out property<color> frost-edge: #FFFFFF26;
-    out property<color> frost-highlight: #FFFFFF14;
-    // Share of the current wallpaper palette colour (LogoTint) mixed into the frost tint.
-    out property<float> frost-wallpaper-mix: 0.15;
-    // Edge gradient: light at the top-left fading to faint at the bottom-right (see FrostPanel).
-    out property<color> frost-edge-top: #FFFFFF2E;
-    out property<color> frost-edge-bottom: #FFFFFF0A;
-    // 1 px inner highlight along the top edge.
-    out property<color> frost-inner-highlight: #FFFFFF22;
-    // Film grain over the tint (widgets/frost.slint, assets/frost-grain.png).
-    out property<float> frost-grain-alpha: 0.03;
-    // Extra tint alpha and brightness added on hover.
-    out property<float> frost-hover-lift: 0.06;
-
+    out property<color> frost-tint: surface;
+    out property<float> frost-alpha: 1.0;
+    out property<float> frost-alpha-strong: 1.0;
+    out property<color> frost-edge: border;
+    out property<color> frost-highlight: #FFFFFF00;
+    out property<float> frost-wallpaper-mix: 0.0;
+    out property<color> frost-edge-top: border;
+    out property<color> frost-edge-bottom: border;
+    out property<color> frost-inner-highlight: #FFFFFF00;
+    out property<float> frost-grain-alpha: 0.0;
+    out property<float> frost-hover-lift: 0.0;
     out property<length> header-height: 86px;
-    out property<length> radius-panel: 18px;
+    out property<length> radius-panel: 16px;
     out property<length> radius-control: 10px;
-
-    // Spacing scale.
-    out property<length> space-1: 4px;
-    out property<length> space-2: 8px;
-    out property<length> space-3: 12px;
-    out property<length> space-4: 16px;
-    out property<length> space-6: 24px;
-    out property<length> space-8: 32px;
-
-    // Type scale (font sizes). Inter for text, Space Grotesk Bold for display headings.
-    out property<length> type-caption: 14px;
-    out property<length> type-body: 16px;
-    out property<length> type-label: 18px;
-    out property<length> type-title: 20px;
-    out property<length> type-heading: 22px;
-    out property<length> type-display: 54px;
+    out property<length> space-1: 4px; out property<length> space-2: 8px;
+    out property<length> space-3: 12px; out property<length> space-4: 16px;
+    out property<length> space-6: 24px; out property<length> space-8: 32px;
+    out property<length> type-caption: 14px; out property<length> type-body: 16px;
+    out property<length> type-label: 18px; out property<length> type-title: 20px;
+    out property<length> type-heading: 22px; out property<length> type-display: 54px;
 }
 
 // Type rule. Titles, section headings and labels use the UI face in bold (Inter 700 for headings, 500 for

@@ -1,6 +1,6 @@
 import { Tokens } from "../tokens.slint";
 // Frosted panel: the pre-blurred wallpaper (cropped to the panel) under a translucent tint, with a hairline border.
-// Slint cannot clip children to a rounded corner, so corners of the blurred image show square under the border.
+// Clip the backdrop and tint to the same rounded outline.
 export component Glass inherits Rectangle {
     in property<image> blurred-image;
     in property<color> tint: Tokens.glass;
@@ -10,25 +10,24 @@ export component Glass inherits Rectangle {
     in property<float> clip-y: 0;
     in property<float> clip-width: 0;
     in property<float> clip-height: 0;
-    // Multiplies the tint alpha (1.0 = as passed). Lower it to lighten the glass; the header should set about 0.7.
+    // Multiplies the tint alpha (1.0 = as passed). Lower it to lighten the glass.
     in property<float> tint-scale: 1.0;
     background: transparent;
-    border-width: 1px;
-    border-color: Tokens.hairline;
+    border-width: 0px;
     clip: true;
-    Image {
-        source: root.blurred-image; image-fit: fill;
-        source-clip-x: round(root.clip-x * root.blurred-image.width);
-        source-clip-y: round(root.clip-y * root.blurred-image.height);
-        source-clip-width: root.clip-width > 0 ? round(root.clip-width * root.blurred-image.width) : root.blurred-image.width;
-        source-clip-height: root.clip-height > 0 ? round(root.clip-height * root.blurred-image.height) : root.blurred-image.height;
-        width: parent.width; height: parent.height;
+    // Flat, uniform Smoked Obsidian frosted tint scaled by glass-strength.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-radius: root.border-radius;
+        background: Tokens.surface;
     }
-    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.32, 0.98)); }
-    // Top sheen and 1 px inner highlight, as FrostPanel, so the bar reads as lit glass.
-    Rectangle { width: parent.width; height: parent.height; border-radius: root.border-radius; background: @linear-gradient(180deg, Tokens.frost-highlight 0%, #FFFFFF00 38%); }
     @children
-    Rectangle { x: root.border-radius; y: 1px; width: max(0px, root.width - 2 * root.border-radius); height: 1px; background: Tokens.frost-inner-highlight; }
-    // Left inner light edge: brightest at the top, fading down, as FrostPanel.
-    Rectangle { x: 1px; y: root.border-radius; width: 1px; height: max(0px, root.height - 2 * root.border-radius); background: @linear-gradient(180deg, Tokens.frost-edge-top 0%, Tokens.frost-edge-bottom 100%); }
+    // Crisp uniform 1px hairline border over the fill.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: transparent;
+        border-radius: root.border-radius;
+        border-width: 1px;
+        border-color: Tokens.hairline;
+    }
 }

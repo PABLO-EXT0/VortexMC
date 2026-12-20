@@ -3,8 +3,7 @@ import { ButtonStyle } from "../../controls/button-style.slint";
 import { Tokens } from "../../tokens.slint";
 import { InstanceStyle } from "style.slint";
 
-// Instance page button. primary is the accent fill (light top, 1px highlight); otherwise secondary (opaque, accent-tinted).
-// danger tints the label red. Disabled is opaque and muted, with no see-through.
+// Instance page button. Primary has an accent fill; secondary uses a translucent charcoal surface.
 export component InstanceActionButton inherits Rectangle {
     in property<string> label: "";
     in property<bool> primary: false;
@@ -12,40 +11,21 @@ export component InstanceActionButton inherits Rectangle {
     in property<bool> danger: false;
     callback clicked();
     out property<bool> focused: fs.has-focus;
-    background: root.disabled ? ButtonStyle.disabled-fill
-        : root.primary ? (area.pressed ? Tokens.accent.darker(0.12) : area.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent)
-        : area.pressed ? ButtonStyle.surface-press : area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: root.focused ? Tokens.accent
-        : root.disabled ? ButtonStyle.disabled-edge
-        : root.primary ? Tokens.accent.darker(0.20)
-        : (area.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    background: root.disabled ? Tokens.well
+        : root.primary ? (area.pressed ? Tokens.violet.darker(0.12) : area.has-hover ? Tokens.violet-hi : Tokens.violet)
+        : area.pressed ? Tokens.well : area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+    border-color: root.focused || root.primary ? Tokens.violet
+        : root.danger ? Tokens.error.with-alpha(0.45) : Tokens.border;
     border-width: root.focused ? 2px : 1px;
-    border-radius: 10px;
+    border-radius: 7px;
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
-    // Light top of the accent fill, and a 1px highlight inset from the corners.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: 10px;
-        background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
-        opacity: (root.primary && !root.disabled) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    Rectangle {
-        x: 8px; y: 0px; width: parent.width - 16px; height: 1px;
-        background: ButtonStyle.primary-highlight;
-        opacity: (root.primary && !root.disabled) ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    }
     Text {
         text: root.label; width: parent.width - 16px; height: parent.height;
         x: 8px;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.danger ? InstanceStyle.danger : root.primary ? #17191DFF : ButtonStyle.ink;
-        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
-        font-size: 16px; font-weight: root.primary ? 700 : 500;
+        color: root.disabled ? ButtonStyle.disabled-ink : root.danger ? InstanceStyle.danger : root.primary ? #FFFFFFFF : Tokens.ink;
+        font-size: 14px; font-weight: root.primary ? 700 : 500;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
     fs := FocusScope {

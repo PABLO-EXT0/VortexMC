@@ -47,10 +47,10 @@ export component HorizonServerSetupSheet inherits Rectangle {
             FrostPanel {
                 width: parent.width;
                 height: parent.height;
-                tint: ControlStyle.surface;
+                tint: Tokens.surface;
                 tint-alpha: Tokens.frost-alpha-strong;
-                border-radius: 12px;
-                edge: false;
+                border-radius: Tokens.radius-panel;
+                edge: true;
                 card := Rectangle {
                     width: parent.width;
                     height: parent.height;
@@ -91,7 +91,7 @@ export component HorizonServerSetupSheet inherits Rectangle {
                     }
                     if root.offline: Rectangle {
                         x: 22px; y: 258px; width: parent.width - 44px; height: 58px; border-radius: 8px;
-                        background: #F0B84F1F; border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.4);
+                        background: Tokens.warn.with-alpha(0.12); border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.4);
                         Text {
                             x: 14px; y: 6px; width: parent.width - 28px; height: parent.height - 12px;
                             text: "Anyone who can reach this port can join under any name, including yours. Use it only on a private network, with a whitelist.";
@@ -127,7 +127,7 @@ export component HorizonServerSetupSheet inherits Rectangle {
 
                     // Border drawn over the frosted fill, so it stays visible.
                     Rectangle {
-                        width: parent.width; height: parent.height; border-radius: 12px;
+                        width: parent.width; height: parent.height; border-radius: Tokens.radius-panel;
                         background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
                     }
                 }

@@ -3,40 +3,37 @@ import { MenuLook } from "../../controls/menus.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// Page-local dropdown trigger: value text at left, chevron at the right edge. Same opaque field look as Dropdown.
-// open turns the chevron over (180 degrees) and strengthens the edge while its menu is shown.
+// Page-local trigger with the shared Flagship dropdown palette. Horizon owns its associated popover.
 export component InstanceDropdown inherits Rectangle {
     in property<string> value: "";
     in property<bool> disabled: false;
     in property<bool> open: false;
     callback clicked();
     out property<bool> focused: fs.has-focus;
-    background: (area.has-hover || root.open) ? MenuLook.trigger-hover : MenuLook.trigger;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    background: (area.has-hover || root.open || root.focused) ? MenuLook.trigger-hover : MenuLook.trigger;
     border-color: root.focused ? ControlStyle.accent
         : ((root.open || area.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: root.focused ? 2px : 1px;
-    border-radius: 10px;
-    opacity: root.disabled ? 0.48 : 1;
+    border-width: 1px;
+    border-radius: 7px;
+    opacity: root.disabled ? 0.45 : 1;
+    animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     accessible-role: button;
     accessible-label: root.value;
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
-        x: 16px; y: 0px; width: parent.width - 52px; height: parent.height;
-        text: root.value; color: Tokens.ink; font-size: 16px; font-weight: 500;
+        x: 14px; y: 0px; width: max(0px, parent.width - 44px); height: parent.height;
+        text: root.value; color: ControlStyle.text; font-size: 14px;
         vertical-alignment: center; overflow: elide;
     }
     Image {
-        x: parent.width - 28px; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
-        source: Icons.chevron-down; colorize: #D8D8DCFF;
-        transform-rotation: root.open ? 180deg : 0deg;
-        animate transform-rotation { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        x: parent.width - 28px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
+        source: root.open ? Icons.chevron-up : Icons.chevron-down;
+        colorize: (root.open || area.has-hover || root.focused) ? Tokens.violet : ControlStyle.muted;
     }
     fs := FocusScope {
         width: parent.width; height: parent.height;
         key-pressed(event) => {
-            if (!root.disabled && (event.text == " " || event.text == "\n")) {
+            if (!root.disabled && (event.text == Key.Space || event.text == Key.Return || (event.text == Key.Escape && root.open))) {
                 root.clicked();
                 return accept;
             }
@@ -45,7 +42,7 @@ export component InstanceDropdown inherits Rectangle {
         area := TouchArea {
             width: parent.width; height: parent.height;
             enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
-            clicked => { root.clicked(); }
+            clicked => { fs.focus(); root.clicked(); }
         }
     }
 }

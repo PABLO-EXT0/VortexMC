@@ -1,7 +1,6 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Pop } from "../../widgets/motion.slint";
 
 // One opt-in row: a 18 px box with its label beside it, both centred on one 24 px line.
 component ReviewCheck inherits Rectangle {
@@ -11,13 +10,12 @@ component ReviewCheck inherits Rectangle {
     background: transparent;
     box := Rectangle {
         x: 0px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; border-radius: 5px;
-        background: root.checked ? Tokens.accent : (area.has-hover ? #FFFFFF22 : #121419FF);
+        background: root.checked ? Tokens.violet : (area.has-hover ? Tokens.hover : Tokens.well);
         border-width: 1px;
-        border-color: (root.checked || focus.has-focus) ? Tokens.accent : #FFFFFF3D;
-        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        border-color: (root.checked || focus.has-focus) ? Tokens.violet : Tokens.border-strong;
         Image {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
-            source: Icons.check; colorize: #17191DFF; opacity: root.checked ? 1 : 0;
+            source: Icons.check; colorize: #FFFFFFFF; opacity: root.checked ? 1 : 0;
             animate opacity { duration: ControlStyle.fast; easing: ease-out; }
         }
     }
@@ -47,14 +45,13 @@ component ReviewButton inherits Rectangle {
     height: 40px;
     border-radius: 10px;
     border-width: root.primary ? 0px : 1px;
-    border-color: #FFFFFF2E;
+    border-color: Tokens.border;
     background: root.primary
-        ? (root.disabled ? #3A3E47FF : (area.pressed ? #E0A463FF : (area.has-hover ? #FFCB8CFF : Tokens.accent)))
-        : (area.pressed ? #3A404AFF : (area.has-hover ? #343A44FF : #2A2F38FF));
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+        ? (root.disabled ? Tokens.surface-3 : (area.pressed ? Tokens.violet.darker(0.1) : (area.has-hover ? Tokens.violet-hi : Tokens.violet)))
+        : (area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-3 : Tokens.surface-2));
     Text {
         width: parent.width; height: parent.height; text: root.label;
-        color: root.primary ? (root.disabled ? #C9C4BCFF : #17191DFF) : #F0ECE6FF;
+        color: root.primary ? (root.disabled ? Tokens.muted : #FFFFFFFF) : Tokens.ink;
         font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
     }
     area := TouchArea {
@@ -105,7 +102,8 @@ export component ReviewDialog inherits Rectangle {
         }
     }
 
-    card := Pop {
+    card := Rectangle {
+        background: transparent;
         x: (root.width - root.card-width) / 2;
         y: (root.height - root.card-height) / 2;
         width: root.card-width;
@@ -114,7 +112,7 @@ export component ReviewDialog inherits Rectangle {
         // The opaque card: a near-black fill, a 1 px edge and a soft shadow.
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
-            background: #181B22FA; border-radius: 14px; border-width: 1px; border-color: #FFFFFF1F;
+            background: Tokens.surface; border-radius: 14px; border-width: 1px; border-color: Tokens.border;
             drop-shadow-blur: 36px; drop-shadow-color: #00000080; drop-shadow-offset-y: 12px;
         }
 
@@ -125,7 +123,7 @@ export component ReviewDialog inherits Rectangle {
         }
         Rectangle {
             x: parent.width - 44px; y: 18px; width: 28px; height: 28px; border-radius: 6px;
-            background: close-area.has-hover ? #FFFFFF14 : #00000000;
+            background: close-area.has-hover ? Tokens.border : #00000000;
             Text { width: parent.width; height: parent.height; text: "×"; color: Tokens.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
             close-area := TouchArea { mouse-cursor: pointer; clicked => { root.cancelled(); } }
         }
@@ -143,7 +141,7 @@ export component ReviewDialog inherits Rectangle {
         }
         if root.needs-skipped: Rectangle {
             x: 24px; y: 118px; width: parent.width - 48px; height: root.skipped-list-h;
-            border-radius: 10px; background: #00000059; border-width: 1px; border-color: #FFFFFF14;
+            border-radius: 10px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
             for line[i] in root.skipped-lines: Text {
                 x: 14px; y: 10px + i * 18px; width: parent.width - 28px; height: 18px;
                 text: line; color: Tokens.muted; font-family: "monospace"; font-size: 13px; overflow: elide; vertical-alignment: center;
@@ -167,7 +165,7 @@ export component ReviewDialog inherits Rectangle {
         }
         if root.needs-programs: Rectangle {
             x: 24px; y: (root.needs-skipped ? 88px + root.skipped-h + 20px : 88px) + 30px; width: parent.width - 48px; height: root.program-list-h;
-            border-radius: 10px; background: #00000059; border-width: 1px; border-color: #FFFFFF14;
+            border-radius: 10px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
             for line[i] in root.program-lines: Text {
                 x: 14px; y: 10px + i * 18px; width: parent.width - 28px; height: 18px;
                 text: line; color: Tokens.muted; font-family: "monospace"; font-size: 13px; overflow: elide; vertical-alignment: center;

@@ -401,6 +401,12 @@ pub fn attach(
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_kill_server(move |id| {
+        if let Some(ui) = w.upgrade() {
+            detail::kill(&ui, &b, id.to_string());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_tab_changed(move |tab| {
         if let Some(ui) = w.upgrade() {
             detail::change_tab(&ui, &b, tab.to_string());

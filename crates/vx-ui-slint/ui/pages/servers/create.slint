@@ -1,9 +1,11 @@
+import { ServerAction } from "filter-chip.slint";
 import { ServersState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField, CheckBox, ToggleSwitch } from "../../controls/inputs.slint";
-import { Dropdown, MenuLook } from "../../controls/menus.slint";
+import { Dropdown } from "../../controls/menus.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { ProgressBar } from "../../controls/indicators.slint";
 
 component FormLabel inherits Text {
@@ -40,30 +42,36 @@ export component CreateServerDialog inherits Rectangle {
 
     // The card: opaque, so nothing behind it shows through. It rises and fades in when it opens. The card clips,
     // so an open list stays inside it.
-    card := Rectangle {
+    card := FrostPanel {
         x: (parent.width - self.width) / 2;
         y: max(20px, (parent.height - self.height) / 2) + (ServersState.create-open ? 0px : ControlStyle.rise);
         width: min(640px, parent.width - 40px);
         height: min(720px, parent.height - 40px);
-        background: #14171DFF;
-        border-radius: 14px;
+        tint-alpha: Tokens.frost-alpha-strong;
+        border-radius: 10px;
         border-width: 1px;
-        border-color: MenuLook.edge;
-        drop-shadow-blur: 32px;
-        drop-shadow-color: #00000099;
-        drop-shadow-offset-y: 12px;
+        border-color: Tokens.border;
         clip: true;
         opacity: ServersState.create-open ? 1 : 0;
         animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
 
-        VerticalLayout {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+        Flickable {
+            width: parent.width; height: parent.height;
+            content-height: max(self.height, form.preferred-height);
+        form := VerticalLayout {
+            x: 0px; y: 0px; width: parent.width; height: max(card.height, self.preferred-height);
             padding: 24px;
-            spacing: 16px;
+            spacing: 12px;
 
             Text {
-                text: "New server"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700;
+                text: "Create local server"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700;
                 height: 30px; vertical-alignment: center; horizontal-stretch: 1;
+            }
+
+            Text {
+                text: "Runs on this computer and stops when VortexMC closes.";
+                color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
+                height: 36px;
             }
 
             VerticalLayout {
@@ -157,7 +165,7 @@ export component CreateServerDialog inherits Rectangle {
                         Text {
                             x: 0px; y: 0px; width: parent.width; height: parent.height;
                             text: "https://aka.ms/MinecraftEULA";
-                            color: eula-link.has-hover ? Tokens.accent.brighter(0.2) : Tokens.accent;
+                            color: eula-link.has-hover ? Tokens.violet-hi : Tokens.cyan;
                             font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
                         }
                     }
@@ -189,13 +197,14 @@ export component CreateServerDialog inherits Rectangle {
                     label: "Cancel"; kind: "secondary"; disabled: ServersState.create-busy;
                     clicked => { ServersState.create-cancel(); }
                 }
-                Button {
+                ServerAction {
                     width: 120px; height: 40px;
-                    label: ServersState.create-busy ? "Creating…" : "Create"; kind: "primary";
+                    label: ServersState.create-busy ? "Creating…" : "Create";
                     disabled: ServersState.create-busy;
                     clicked => { ServersState.create-submit(); }
                 }
             }
         }
+    }
     }
 }

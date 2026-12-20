@@ -12,7 +12,7 @@ export component AccentColorControl inherits Rectangle {
     callback changed(string);
 
     // Hue 0..360 degrees; saturation and value 0..1.
-    in-out property<float> hue: 30;
+    in-out property<float> hue: 262;
     in-out property<float> sat: 0.5;
     in-out property<float> val: 1;
     in-out property<string> hex-text: "";
@@ -21,11 +21,11 @@ export component AccentColorControl inherits Rectangle {
     property<color> picked: hsv(root.hue, root.sat, root.val);
 
     width: SettingsStyle.control-width; height: SettingsStyle.control-height;
-    background: root.disabled ? #141619FF : (area.pressed || area.has-hover ? #33312EFF : #282726FF);
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: keys.has-focus ? Tokens.accent : #FFFFFF30;
-    border-width: keys.has-focus ? 2px : 1px;
-    border-radius: 8px;
+    background: root.disabled ? Tokens.well : (area.pressed || area.has-hover ? SettingsStyle.field-hover : SettingsStyle.field);
+
+    border-color: keys.has-focus ? Tokens.accent : Tokens.hairline;
+    border-width: 1px;
+    border-radius: Tokens.radius-control;
     opacity: root.disabled ? 0.5 : 1;
 
     function digit(n: int) -> string {
@@ -72,7 +72,7 @@ export component AccentColorControl inherits Rectangle {
     }
 
     Rectangle { x: 12px; y: (parent.height - self.height) / 2; width: 22px; height: 22px; background: root.current; border-color: #FFFFFF60; border-width: 1px; border-radius: 11px; }
-    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: #F0F0F2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 500; vertical-alignment: center; }
+    Text { x: 46px; y: 0px; width: root.width - 58px; height: root.height; text: root.to-hex(root.current); color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 500; vertical-alignment: center; }
     keys := FocusScope { width: parent.width; height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.activate(); return accept; }
@@ -86,7 +86,7 @@ export component AccentColorControl inherits Rectangle {
     popup := PopupWindow {
         x: root.width - 288px; y: root.height + 6px; width: 288px; height: 310px;
         // Opaque menu surface with a 1 px edge and a soft shadow. Each open fades and slides it in.
-        Rectangle { background: #181B22FA; border-color: #FFFFFF1F; border-width: 1px; border-radius: 10px;
+        Rectangle { background: Tokens.popover; border-color: Tokens.hairline; border-width: 1px; border-radius: 10px;
             drop-shadow-blur: 16px; drop-shadow-color: #00000080; drop-shadow-offset-y: 6px;
             opacity: root.open ? 1 : 0; y: root.open ? 0px : -8px;
             animate opacity, y { duration: ControlStyle.normal; easing: ease-out; }
@@ -110,8 +110,8 @@ export component AccentColorControl inherits Rectangle {
         }
 
         hue-strip := Rectangle { x: 14px; y: 186px; width: 260px; height: 14px; border-radius: 7px;
-            background: @linear-gradient(90deg, #FF0000 0%, #FFFF00 16.67%, #00FF00 33.33%, #00FFFF 50%, #0000FF 66.67%, #FF00FF 83.33%, #FF0000 100%);
-            Rectangle { x: max(0px, min(parent.width - 16px, root.hue / 360 * parent.width - 8px)); y: -1px; width: 16px; height: 16px; border-radius: 8px;
+            background: @linear-gradient(90deg, #FF0000FF 0%, #FFFF00FF 16.67%, #00FF00FF 33.33%, #00FFFFFF 50%, #0000FFFF 66.67%, #FF00FFFF 83.33%, #FF0000FF 100%);
+            Rectangle { x: max(0px, min(parent.width - 16px, root.hue / 360 * parent.width - 8px)); y: -1px; width: 16px; height: 16px; border-radius: Tokens.radius-control;
                 border-width: 2px; border-color: #FFFFFFFF; background: hsv(root.hue, 1, 1); }
             hue-area := TouchArea { y: -6px; width: parent.width; height: parent.height + 12px; mouse-cursor: pointer;
                 pointer-event(event) => {
@@ -124,18 +124,18 @@ export component AccentColorControl inherits Rectangle {
             }
         }
 
-        Rectangle { x: 14px; y: 212px; width: 34px; height: 34px; border-radius: 8px; background: root.picked; border-color: #FFFFFF40; border-width: 1px; }
-        Rectangle { x: 58px; y: 212px; width: 216px; height: 34px; border-radius: 8px; background: #282726FF;
-            border-color: hex-input.has-focus ? Tokens.accent : #FFFFFF30; border-width: 1px;
-            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: #F0F0F2FF; font-size: SettingsStyle.control-font;
+        Rectangle { x: 14px; y: 212px; width: 34px; height: 34px; border-radius: Tokens.radius-control; background: root.picked; border-color: #FFFFFF40; border-width: 1px; }
+        Rectangle { x: 58px; y: 212px; width: 216px; height: 34px; border-radius: Tokens.radius-control; background: SettingsStyle.field;
+            border-color: hex-input.has-focus ? Tokens.accent : Tokens.hairline; border-width: 1px;
+            hex-input := TextInput { x: 10px; width: 196px; height: 32px; text <=> root.hex-text; color: Tokens.ink; font-size: SettingsStyle.control-font;
                 horizontal-alignment: left; vertical-alignment: center;
                 accepted => { root.set-from-hex(self.text); }
             }
         }
 
-        for swatch[index] in [#FFBC79, #FF7A59, #F25F5C, #E0508A, #A66CFF, #5B8CFF, #3DD6B0, #7BD389]: Rectangle {
+        for swatch[index] in [#8B5CF6FF, #22D3EEFF, #FF7A2FFF, #F25F5CFF, #A66CFFFF, #5B8CFFFF, #3DD6B0FF, #7BD389FF]: Rectangle {
             x: 14px + index * 32px; y: 258px; width: 26px; height: 26px; border-radius: 13px; background: swatch;
-            border-color: root.picked == swatch ? #FFFFFFFF : #FFFFFF30; border-width: root.picked == swatch ? 2px : 1px;
+            border-color: root.picked == swatch ? #FFFFFFFF : Tokens.hairline; border-width: root.picked == swatch ? 2px : 1px;
             swatch-area := TouchArea { mouse-cursor: pointer; width: parent.width; height: parent.height;
                 clicked => {
                     root.sync-from(swatch);

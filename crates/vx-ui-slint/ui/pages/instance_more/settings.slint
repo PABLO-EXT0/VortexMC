@@ -7,7 +7,7 @@ import { Tokens } from "../../tokens.slint";
 import { MoreStyle } from "./style.slint";
 import { SettingsInput, SettingsDropdown, MemoryInput, WindowSizeInput } from "./settings_fields.slint";
 
-// The Settings tab: one full-width glass panel, the same frame as the other instance tabs. Two sections, General
+// The Settings tab: one full-width surface panel, the same frame as the other instance tabs. Two sections, General
 // and Runtime, each with two columns of fields (24 px gutter). The footer sits inside the panel: Delete on the
 // left, Cancel and Save changes on the right.
 // Layout (px, relative to the panel; the panel is 506 px tall): section titles at y 20 and y 242; labels 18 px
@@ -56,19 +56,20 @@ export component SettingsPanel inherits Rectangle {
     out property<bool> dirty: root.instance-name != root.original-name || root.appearance-preset != root.original-appearance-preset || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
     background: transparent;
 
-    // The glass frame, the same as the saves, diagnostics and content panels.
+    // The crisp surface frame, the same as the saves, diagnostics and content panels.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong; }
-    Rectangle { x: 24px; y: 0px; width: root.width - 48px; height: 1px; background: MoreStyle.panel-highlight; }
+    Rectangle { x: 24px; y: 228px; width: root.content-w; height: 1px; background: Tokens.divider; }
+    Rectangle { x: 24px; y: root.footer-y - 13px; width: root.content-w; height: 1px; background: Tokens.divider; }
 
     // General: instance name and appearance preset; the instance picture below them.
     Reveal {
         x: 0px; y: 0px; width: parent.width; height: parent.height; index: 0;
         Text { x: root.col1-x; y: 20px; width: 300px; height: 22px; text: "General";
-            color: MoreStyle.text; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            color: MoreStyle.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
         Text { x: root.col1-x; y: 52px; width: root.col-w; height: 18px; text: "Instance name";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         Text { x: root.col2-x; y: 52px; width: root.col-w; height: 18px; text: "Appearance preset";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         SettingsInput { x: root.col1-x; y: 76px; width: root.col-w; text <=> root.instance-name; }
         SettingsDropdown {
             x: root.col2-x; y: 76px; width: root.col-w;
@@ -78,11 +79,11 @@ export component SettingsPanel inherits Rectangle {
         }
 
         Text { x: root.col1-x; y: 136px; width: root.col-w; height: 18px; text: "Instance picture";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         // Preview at 96 x 54 (16:9). Without a picture it shows the default placeholder.
         Rectangle {
             x: root.col1-x; y: 160px; width: 96px; height: 54px; border-radius: 8px; clip: true;
-            background: MoreStyle.control; border-width: 1px; border-color: #FFFFFF1F;
+            background: MoreStyle.control; border-width: 1px; border-color: MoreStyle.card-edge;
             Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
             Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Default"; visible: root.cover.width == 0;
                 color: MoreStyle.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
@@ -97,11 +98,11 @@ export component SettingsPanel inherits Rectangle {
     Reveal {
         x: 0px; y: 0px; width: parent.width; height: parent.height; index: 1;
         Text { x: root.col1-x; y: 242px; width: 300px; height: 22px; text: "Runtime";
-            color: MoreStyle.text; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            color: MoreStyle.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
         Text { x: root.col1-x; y: 274px; width: root.col-w; height: 18px; text: "Memory limit";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         Text { x: root.col2-x; y: 274px; width: root.col-w; height: 18px; text: "Java path";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         MemoryInput { x: root.col1-x; y: 298px; width: root.col-w; text <=> root.memory-mb; }
         SettingsDropdown {
             x: root.col2-x; y: 298px; width: root.col-w;
@@ -110,9 +111,9 @@ export component SettingsPanel inherits Rectangle {
             toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
         }
         Text { x: root.col1-x; y: 358px; width: root.col-w; height: 18px; text: "JVM arguments";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         Text { x: root.col2-x; y: 358px; width: root.col-w; height: 18px; text: "Window size";
-            color: #FFFFFFB3; font-size: 13px; vertical-alignment: center; }
+            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
         SettingsInput { x: root.col1-x; y: 382px; width: root.col-w; text <=> root.jvm-args; placeholder: "Version defaults"; }
         WindowSizeInput { x: root.col2-x; y: 382px; width: root.col-w; width-text <=> root.window-width; height-text <=> root.window-height; }
     }
@@ -120,9 +121,13 @@ export component SettingsPanel inherits Rectangle {
     // Footer, inside the panel. The save error sits between Delete and the buttons.
     Reveal {
         x: 0px; y: 0px; width: parent.width; height: parent.height; index: 2;
-        delete-text := Text { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; text: "Delete instance"; font-weight: 600;
-            color: delete-area.has-hover ? #FFC4BEFF : #FFA798FF; animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-size: 15px; vertical-alignment: center; }
+        Rectangle { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; border-radius: MoreStyle.control-radius;
+            background: Tokens.error.with-alpha(0.09); border-width: 1px; border-color: Tokens.error.with-alpha(0.30); }
+        Rectangle { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; border-radius: MoreStyle.control-radius;
+            background: Tokens.error.with-alpha(0.10); opacity: delete-area.has-hover ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; } }
+        Text { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; text: "Delete instance"; font-weight: 600;
+            color: MoreStyle.danger; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
         delete-area := TouchArea { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; mouse-cursor: pointer; clicked => { root.delete-instance(); } }
         if root.save-error != "": Text {
             x: root.col1-x + 150px + 16px; y: root.footer-y; width: root.width - 502px; height: 40px;

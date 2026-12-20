@@ -4,6 +4,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
 import { Reveal, SectionSwap } from "../../widgets/motion.slint";
+import { SearchField } from "../../controls/inputs.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { MoreStyle } from "./style.slint";
@@ -15,7 +16,7 @@ component DiagEmpty inherits Rectangle {
     in property<image> icon;
     in property<string> title;
     in property<string> detail;
-    in property<color> icon-color: Tokens.accent;
+    in property<color> icon-color: Tokens.violet;
     height: 120px;
     SaveTile { x: (parent.width - 56px) / 2; y: 0px; icon: root.icon; glyph-color: root.icon-color; }
     Text { x: 0px; y: 66px; width: parent.width; height: 24px; text: root.title; color: MoreStyle.text;
@@ -24,27 +25,34 @@ component DiagEmpty inherits Rectangle {
         font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
 }
 
-// One tab label with an optional count. Width follows the text; the underline grows under the active tab.
+// Glass subtab with an optional count; width follows the text.
 component DiagTab inherits Rectangle {
     in property<string> label;
     in property<string> count: "";
     in property<bool> active: false;
     callback clicked;
-    width: label-text.preferred-width + (root.count == "" ? 0px : 10px + count-text.preferred-width);
-    height: 40px;
+    width: 28px + label-text.preferred-width + (root.count == "" ? 0px : 10px + count-text.preferred-width);
+    height: 36px;
     background: transparent;
 
-    label-text := Text { x: 0px; height: root.height; text: root.label;
-        color: root.active ? Tokens.accent : (area.has-hover ? #D7D9DFFF : MoreStyle.muted);
-        animate color { duration: ControlStyle.fast; easing: ease-out; }
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: MoreStyle.control-radius;
+        background: MoreStyle.selected; border-width: 1px; border-color: MoreStyle.selected-edge;
+        opacity: root.active ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    }
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: MoreStyle.control-radius;
+        background: Tokens.hover; opacity: !root.active && area.has-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    }
+    label-text := Text { x: 14px; height: root.height; text: root.label;
+        color: root.active ? Tokens.violet : (area.has-hover ? MoreStyle.text : MoreStyle.muted);
         font-size: 16px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
-    count-text := Text { x: label-text.preferred-width + 10px; height: root.height; text: root.count;
-        color: root.active ? Tokens.accent : (area.has-hover ? #D7D9DFFF : MoreStyle.muted);
-        animate color { duration: ControlStyle.fast; easing: ease-out; }
+    count-text := Text { x: label-text.x + label-text.preferred-width + 10px; height: root.height; text: root.count;
+        color: root.active ? Tokens.violet : (area.has-hover ? MoreStyle.text : MoreStyle.muted);
         font-size: 16px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
-    underline := Rectangle { x: 0px; y: 37px; width: root.active ? root.width : 0px; height: 3px; background: Tokens.accent;
-        animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
-    area := TouchArea { width: root.width; height: root.height; clicked => { root.clicked(); } }
+    area := TouchArea { width: root.width; height: root.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
 // Diagnostics: a summary card (hidden on the Ignored view), then one list card with the Warnings and Ignored tabs.
@@ -65,9 +73,16 @@ export component DiagnosticsPanel inherits Rectangle {
     property<string> list-key: root.show-ignored ? "ignored" : "warnings";
     // The Ignored view drops the summary card and moves the list up to the top (mockup 50).
     // The list card fills the panel below its top edge, so it follows the window height.
-    property<length> list-top: root.show-ignored ? 0px : 124px;
+    property<length> list-top: root.show-ignored ? 0px : 158px;
     property<length> list-h: root.height - root.list-top;
-    property<length> row-top: 70px;
+    property<length> row-top: root.width < 750px ? 110px : 66px;
+    property<string> query: "";
+    pure function matches(row: MoreRow) -> bool {
+        let q = root.query.to-lowercase();
+        let content = (row.title + " " + row.detail).to-lowercase();
+        return q == "" || content.replace-all(q, "") != content;
+    }
+    changed show-ignored => { root.query = ""; }
     callback run-check;
     callback verify-files;
     callback launch-safe-mode;
@@ -79,33 +94,34 @@ export component DiagnosticsPanel inherits Rectangle {
     background: transparent;
 
     FrostPanel {
-        y: 0px; width: parent.width; height: 112px; visible: !root.show-ignored;
+        y: 0px; width: parent.width; height: 146px; visible: !root.show-ignored;
         border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 24px; y: 20px; width: 400px; height: 32px; text: root.summary;
-            color: root.summary == "All good" ? #8FD5A7FF : root.summary == "Not checked yet" ? Tokens.muted : Tokens.accent;
+        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 32px; text: root.summary;
+            color: root.summary == "All good" ? ControlStyle.success : root.summary == "Not checked yet" ? Tokens.muted : Tokens.violet;
             font-size: 22px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 24px; y: 58px; width: 400px; height: 20px; text: "Last check   /   " + root.last-check; color: MoreStyle.muted; font-size: 15px;
+        Text { x: 24px; y: 58px; width: parent.width - 48px; height: 20px; text: "Last check   /   " + root.last-check; color: MoreStyle.muted; font-size: 15px;
             vertical-alignment: center; }
-        if root.verify-status != "": Text { x: parent.width - 536px; y: 80px; width: 372px; height: 20px;
+        if root.verify-status != "": Text { x: parent.width / 2; y: 124px; width: parent.width / 2 - 24px; height: 20px;
             text: root.verify-status; color: root.verify-failed ? MoreStyle.danger : MoreStyle.muted;
             font-size: 14px; vertical-alignment: center; overflow: elide; horizontal-alignment: right; }
+        property<length> action-w: min(170px, (parent.width - 72px) / 4);
         // Config reset (asks first) and its undo. Left of "Verify game files"; the status line sits under the buttons.
-        SaveButton { x: parent.width - 718px; y: 36px; button-width: 170px; label: "Reset config"; enabled: !TransferState.config-busy;
+        SaveButton { x: 24px; y: 82px; button-width: parent.action-w; label: "Reset config"; enabled: !TransferState.config-busy;
             clicked => { TransferState.reset-config(); } }
         // The status text leaves 90 px for the "Undo reset" link on its right (when there is a copy to restore).
-        if TransferState.config-status != "" : Text { x: parent.width - 718px; y: 84px;
-            width: (root.verify-status == "" ? 540px : 170px) - (TransferState.config-backup != "" ? 98px : 0px); height: 20px;
+        if TransferState.config-status != "" : Text { x: 24px; y: 124px;
+            width: parent.width / 2 - 24px - (TransferState.config-backup != "" ? 98px : 0px); height: 20px;
             text: TransferState.config-status; color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
-        if TransferState.config-backup != "" : Rectangle { x: parent.width - 718px + (root.verify-status == "" ? 540px : 170px) - 90px; y: 84px; width: 90px; height: 20px;
-            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Undo reset"; color: Tokens.accent; font-size: 13px; vertical-alignment: center; }
+        if TransferState.config-backup != "" : Rectangle { x: parent.width / 2 - 90px; y: 124px; width: 90px; height: 20px;
+            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Undo reset"; color: Tokens.violet; font-size: 13px; vertical-alignment: center; }
             TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { TransferState.restore-config(); } }
         }
-        SaveButton { x: parent.width - 354px; y: 36px; button-width: 168px; label: "Launch safe mode";
+        SaveButton { x: 24px + (parent.action-w + 8px) * 2; y: 82px; button-width: parent.action-w; label: "Launch safe mode";
             clicked => { root.launch-safe-mode(); } }
-        SaveButton { x: parent.width - 536px; y: 36px; button-width: 170px; enabled: !root.verifying;
+        SaveButton { x: 24px + parent.action-w + 8px; y: 82px; button-width: parent.action-w; enabled: !root.verifying;
             label: root.verifying ? "Verifying…" : "Verify game files";
             clicked => { root.verify-files(); } }
-        SaveButton { x: parent.width - 174px; y: 36px; button-width: 150px; primary: true; enabled: !root.checking;
+        SaveButton { x: 24px + (parent.action-w + 8px) * 3; y: 82px; button-width: parent.action-w; primary: true; enabled: !root.checking;
             label: root.checking ? "Checking…" : "Run check";
             clicked => { root.run-check(); } }
     }
@@ -114,10 +130,10 @@ export component DiagnosticsPanel inherits Rectangle {
     FrostPanel {
         y: root.list-top; width: parent.width; height: root.list-h;
         border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        animate y, height { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
         HorizontalLayout {
-            x: 24px; y: root.show-ignored ? 18px : 18px; height: 40px; spacing: 28px; alignment: start;
+            x: 24px; y: 18px; height: 36px; spacing: 8px; alignment: start;
             DiagTab {
                 label: "Warnings"; count: "" + root.findings.length; active: !root.show-ignored;
                 clicked => { root.show-ignored = false; }
@@ -126,6 +142,16 @@ export component DiagnosticsPanel inherits Rectangle {
                 label: "Ignored"; count: "" + root.ignored.length; active: root.show-ignored;
                 clicked => { root.show-ignored = true; }
             }
+        }
+
+        SearchField {
+            x: root.width < 750px ? 24px : parent.width - 300px; y: root.width < 750px ? 60px : 18px;
+            width: root.width < 750px ? parent.width - 126px : 196px; height: 36px;
+            placeholder: "Search findings"; text <=> root.query;
+        }
+        SaveButton {
+            x: parent.width - 94px; y: root.width < 750px ? 60px : 18px; button-width: 70px; button-height: 36px;
+            label: "Clear"; clicked => { root.query = ""; }
         }
 
         if root.status == "loading": Text { x: 24px; y: root.row-top + 24px; width: parent.width - 48px; height: 24px; text: "Checking instance health…";
@@ -140,7 +166,7 @@ export component DiagnosticsPanel inherits Rectangle {
         if root.status == "ready" && root.shown-rows.length == 0: DiagEmpty {
             x: 24px; y: root.row-top + 8px; width: parent.width - 48px;
             icon: root.show-ignored ? Icons.eye-off : Icons.circle-check;
-            icon-color: root.show-ignored ? Tokens.accent : #8FD5A7FF;
+            icon-color: root.show-ignored ? Tokens.violet : ControlStyle.success;
             title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
             detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
         }
@@ -151,17 +177,21 @@ export component DiagnosticsPanel inherits Rectangle {
             visible: root.status == "ready" && root.shown-rows.length > 0;
             ScrollArea {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
-                content-height: root.shown-rows.length * 84px + 4px;
+                content-height: max(self.height, findings-list.preferred-height + 4px);
                 // Rows shrinking (Ignore) must pull the view back inside the shorter list.
                 changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
-                for row[i] in root.shown-rows: Reveal {
-                    x: 0px; y: i * 84px; width: parent.width; height: 76px; index: i;
-                    Rectangle {
-                        width: parent.width; height: parent.height; border-radius: 14px; background: #FFFFFF08;
+                findings-list := VerticalLayout {
+                    width: parent.width; height: self.preferred-height; spacing: 0px; alignment: start;
+                    for row[i] in root.shown-rows: Rectangle {
+                        height: root.matches(row) ? 84px : 0px; visible: root.matches(row);
+                        if root.matches(row): Rectangle {
+                        x: 0px; y: 0px; width: parent.width; height: 76px;
+                        border-radius: 9px; background: MoreStyle.card;
+                        border-width: 1px; border-color: MoreStyle.card-edge;
                         ItemIcon { x: 14px; y: 18px; size: 40px; name: row.title; }
-                        Text { x: 68px; y: 12px; width: parent.width - 68px - 340px; height: 22px;
+                        Text { x: 68px; y: 12px; width: max(0px, parent.width - 68px - (root.show-ignored ? 180px : 340px)); height: 22px;
                             text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                        Text { x: 68px; y: 36px; width: parent.width - 68px - 340px; height: 34px;
+                        Text { x: 68px; y: 36px; width: max(0px, parent.width - 68px - (root.show-ignored ? 180px : 340px)); height: 34px;
                             text: row.detail; color: MoreStyle.muted; font-size: 14px; vertical-alignment: top; wrap: word-wrap; overflow: elide; }
                         if root.show-ignored: SaveButton { x: parent.width - 168px; y: 18px; button-width: 160px; label: "Restore warning";
                             clicked => { root.restore(row.id); } }
@@ -169,7 +199,12 @@ export component DiagnosticsPanel inherits Rectangle {
                             clicked => { root.open-content(row.id); } }
                         if !root.show-ignored: SaveButton { x: parent.width - 166px; y: 18px; button-width: 150px; label: "Ignore warning";
                             clicked => { root.ignore(row.id); } }
+                        }
                     }
+                }
+                if findings-list.preferred-height == 0px: Text {
+                    width: parent.width; y: 20px; text: "No matching findings"; color: Tokens.muted;
+                    horizontal-alignment: center; font-size: 15px;
                 }
             }
         }

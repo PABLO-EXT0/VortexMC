@@ -145,11 +145,16 @@ pub fn add_action(tab: &str, horizon: bool, instance_id: String) -> AddAction {
     }
 }
 
-/// The Mods banner: how many mods an active finding names, in words. Empty when none does (no banner).
+/// The Mods banner: names the clashing pair when two mods clash, or counts flagged mods. Empty when none does.
 pub fn conflict_text(mods: &[ContentItem]) -> String {
-    match mods.iter().filter(|m| !m.warning.is_empty()).count() {
+    let flagged: Vec<&ContentItem> = mods.iter().filter(|m| !m.warning.is_empty()).collect();
+    match flagged.len() {
         0 => String::new(),
         1 => "1 mod needs attention — see Diagnostics".into(),
+        2 if !flagged[0].peers.is_empty() && !flagged[1].peers.is_empty() => format!(
+            "{} clashes with {} — see Diagnostics",
+            flagged[0].name, flagged[1].name
+        ),
         n => format!("{n} mods conflict — see Diagnostics"),
     }
 }
@@ -183,6 +188,30 @@ mod tests {
         assert_eq!(
             conflict_text(&[flagged("a"), flagged("b"), item("", "c.jar")]),
             "2 mods conflict — see Diagnostics"
+        );
+    }
+
+    #[test]
+    fn conflict_banner_names_the_clashing_pair_when_peers_are_present() {
+        let a = ContentItem {
+            name: "Bridging Mod".into(),
+            warning: "These native mods cannot build together".into(),
+            detail: "Every native mod must pin the same Horizon commit".into(),
+            peers: vec!["Chop".into()],
+            warning_tone: "red".into(),
+            ..Default::default()
+        };
+        let b = ContentItem {
+            name: "Chop".into(),
+            warning: "These native mods cannot build together".into(),
+            detail: "Every native mod must pin the same Horizon commit".into(),
+            peers: vec!["Bridging Mod".into()],
+            warning_tone: "red".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            conflict_text(&[a, b, item("", "c.jar")]),
+            "Bridging Mod clashes with Chop — see Diagnostics"
         );
     }
 

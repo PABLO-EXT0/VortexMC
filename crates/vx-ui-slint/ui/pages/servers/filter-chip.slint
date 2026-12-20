@@ -1,0 +1,60 @@
+import { Tokens } from "../../tokens.slint";
+import { Pressable } from "../../widgets/motion.slint";
+
+export component FilterChip inherits Pressable {
+    in property<string> label;
+    in property<bool> selected: false;
+    height: 30px;
+    scale-down: 1; ripple-color: #00000000;
+    Rectangle {
+        width: parent.width; height: parent.height;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: root.selected || root.has-focus ? Tokens.violet : Tokens.border;
+        background: root.selected ? Tokens.violet-soft : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        Text {
+            width: parent.width; height: parent.height;
+            text: root.label; color: root.selected ? Tokens.violet-hi : Tokens.muted;
+            font-family: "Inter"; font-size: 13px; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+}
+
+export component ServerBadge inherits Rectangle {
+    in property<string> label;
+    in property<color> tone: Tokens.muted;
+    height: 24px;
+    border-radius: 5px;
+    border-width: 1px; border-color: root.tone.with-alpha(0.25);
+    background: root.tone.with-alpha(0.10);
+    Text {
+        x: 5px; width: parent.width - 10px; height: parent.height;
+        text: root.label; color: root.tone; font-family: "Inter"; font-size: 12px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+}
+
+export component ServerAction inherits Pressable {
+    in property<string> label;
+    in property<bool> disabled: false;
+    in property<bool> primary: true;
+    enabled: !root.disabled;
+    scale-down: 1; ripple-color: #00000000;
+    height: 36px;
+    Rectangle {
+        width: parent.width; height: parent.height;
+        border-radius: 6px; border-width: 1px;
+        border-color: root.disabled ? Tokens.border : root.has-focus ? Tokens.cyan : root.primary ? Tokens.violet : Tokens.border-strong;
+        background: root.disabled ? Tokens.surface-3
+            : root.primary ? (root.has-hover ? Tokens.violet.darker(0.10) : Tokens.violet)
+            : root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        Text {
+            x: 8px; width: parent.width - 16px; height: parent.height;
+            text: root.label;
+            color: root.disabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
+            font-family: "Inter"; font-size: 14px; font-weight: 600;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        }
+    }
+}

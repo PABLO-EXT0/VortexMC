@@ -12,10 +12,15 @@ export component SlidingTab inherits Rectangle {
     callback clicked();
     width: lbl.preferred-width + 16px;
     border-radius: 8px;
-    background: area.pressed ? #FFFFFF1C : area.has-hover ? #FFFFFF0D : transparent;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: focus.has-focus ? Tokens.accent : transparent;
+    background: transparent;
+    border-color: focus.has-focus ? Tokens.violet : transparent;
     border-width: focus.has-focus ? 2px : 0px;
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: 8px;
+        background: area.pressed ? Tokens.surface-3 : Tokens.hover;
+        opacity: area.has-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
     area := TouchArea { mouse-cursor: pointer; enabled: root.live; clicked => { root.clicked(); } }
     focus := FocusScope {
         focus-on-click: false;
@@ -33,8 +38,7 @@ export component SlidingTab inherits Rectangle {
         font-family: "Inter";
         font-size: root.text-size;
         font-weight: 600;
-        color: root.selected ? Tokens.accent : #D8D8DCFF;
-        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        color: root.selected ? Tokens.violet : Tokens.ink;
         horizontal-alignment: root.centered ? center : left;
         vertical-alignment: center;
     }

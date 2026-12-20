@@ -1,8 +1,8 @@
 import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
-import { Reveal, SectionSwap } from "../../widgets/motion.slint";
 import { Tokens } from "../../tokens.slint";
+import { SearchField } from "../../controls/inputs.slint";
 import { Icons } from "../../icons/icons.slint";
 import { MoreStyle } from "./style.slint";
 import { SaveButton, SaveTile, MorePopover, WorldCard, ShotCard, ListRow } from "./saves_cards.slint";
@@ -11,9 +11,7 @@ import { SaveButton, SaveTile, MorePopover, WorldCard, ShotCard, ListRow } from 
 export struct MotdSpan { text: string, color: color, bold: bool, italic: bool }
 export struct MoreRow { id: string, title: string, detail: string, thumb: image, auto: bool, motd: [MotdSpan], badge: string }
 
-// Saves tab: a segmented section switcher, then one scrolling collection. Worlds are cards in a 3-column grid,
-// Screenshots a 16:9 gallery (4 columns), Servers and Backups are rows. Each collection is its own SectionSwap, so
-// switching sections slides the new list in and the cards stagger in (Reveal). Loading, error and empty are centred.
+// Saves tab: responsive world and screenshot grids, server and backup rows, and local filtering.
 export component SavesPanel inherits Rectangle {
     in property<string> section: "Worlds";
     in property<[MoreRow]> rows;
@@ -36,23 +34,38 @@ export component SavesPanel inherits Rectangle {
 
     // Layout. The panel keeps its size from the host. Content sits 24 px in from each side (max 1344 px wide).
     property<int> section-index: root.section == "Worlds" ? 0 : root.section == "Screenshots" ? 1 : root.section == "Servers" ? 2 : 3;
-    property<length> seg-w: 112px;
-    property<length> content-top: root.section == "Backups" ? 92px : 66px;
-    property<length> content-w: min(root.width - 48px, 1344px);
+    property<length> seg-w: min(112px, max(68px, (root.width - 220px) / 4));
+    property<string> query: "";
+    property<int> backup-filter: 0;
+    pure function matches(row: MoreRow) -> bool {
+        let q = root.query.to-lowercase();
+        let content = (row.title + " " + row.detail).to-lowercase();
+        return (q == "" || content.replace-all(q, "") != content)
+            && (root.section != "Backups" || root.backup-filter == 0 || (root.backup-filter == 1 && row.auto) || (root.backup-filter == 2 && !row.auto));
+    }
+    property<int> matched-count: round(rank-layout.preferred-height / 1px);
+    property<length> menu-x: 0px;
+    property<length> menu-y: 0px;
+    changed section => { root.query = ""; root.backup-filter = 0; root.menu-id = ""; }
+    changed query => { root.menu-id = ""; }
+    changed backup-filter => { root.menu-id = ""; }
+    property<length> filter-y: root.section == "Backups" ? 92px : 66px;
+    property<length> content-top: root.filter-y + 46px;
+    property<length> content-w: max(0px, root.width - 60px);
     property<length> list-h: root.height - root.content-top - 12px;
-    property<int> wcols: root.content-w >= 900px ? 3 : 2;
+    property<int> wcols: root.content-w >= 900px ? 3 : root.content-w >= 470px ? 2 : 1;
     property<length> wcard-w: (root.content-w - (root.wcols - 1) * 14px) / root.wcols;
     property<length> wthumb-h: root.wcard-w * 0.46;
     property<length> wcard-h: root.wthumb-h + 104px;
-    property<int> scols: root.content-w >= 900px ? 4 : 3;
+    property<int> scols: root.content-w >= 900px ? 4 : root.content-w >= 620px ? 3 : root.content-w >= 350px ? 2 : 1;
     property<length> scard-w: (root.content-w - (root.scols - 1) * 14px) / root.scols;
     property<length> scard-h: root.scard-w * 9 / 16 + 40px;
     property<length> row-h: root.section == "Servers" ? 64px : 56px;
     property<length> content-h: root.section == "Worlds"
-        ? floor((root.rows.length + root.wcols - 1) / root.wcols) * (root.wcard-h + 14px) + 4px
+        ? floor((root.matched-count + root.wcols - 1) / root.wcols) * (root.wcard-h + 14px) + 4px
         : root.section == "Screenshots"
-            ? floor((root.rows.length + root.scols - 1) / root.scols) * (root.scard-h + 14px) + 4px
-            : root.rows.length * (root.row-h + 8px) + 4px;
+            ? floor((root.matched-count + root.scols - 1) / root.scols) * (root.scard-h + 14px) + 4px
+            : root.matched-count * (root.row-h + 8px) + 4px;
 
     function world-x(i: int) -> length { return mod(i, root.wcols) * (root.wcard-w + 14px); }
     function world-y(i: int) -> length { return floor(i / root.wcols) * (root.wcard-h + 14px); }
@@ -69,24 +82,24 @@ export component SavesPanel inherits Rectangle {
     FrostPanel {
         width: parent.width; height: parent.height;
         border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        // Faint top highlight: the frosted edge.
-        Rectangle { x: 24px; y: 0px; width: parent.width - 48px; height: 1px; background: MoreStyle.panel-highlight; }
 
-        // Segmented switcher: a glass track with one pill that slides under the selected segment.
+        // Segmented switcher: a surface track with one pill that slides under the selected segment.
         Rectangle {
             x: 24px; y: 16px; width: root.seg-w * 4 + 8px; height: 40px; border-radius: 12px;
-            background: #FFFFFF0F; border-width: 1px; border-color: #FFFFFF0F;
+            background: MoreStyle.card; border-width: 1px; border-color: MoreStyle.card-edge;
             Rectangle {
                 x: 4px + root.section-index * root.seg-w; y: 4px; width: root.seg-w; height: 32px; border-radius: 9px;
-                background: #FFFFFF1F;
+                background: MoreStyle.selected; border-width: 1px; border-color: MoreStyle.selected-edge;
                 animate x { duration: ControlStyle.normal; easing: ease-out-quart; }
             }
             for name[k] in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
                 x: 4px + k * root.seg-w; y: 4px; width: root.seg-w; height: 32px; background: transparent;
+                Rectangle { width: parent.width; height: parent.height; border-radius: 9px; background: Tokens.hover;
+                    opacity: root.section != name && seg-area.has-hover ? 1 : 0;
+                    animate opacity { duration: ControlStyle.fast; easing: ease-out; } }
                 Text { width: parent.width; height: parent.height; text: name;
-                    color: root.section == name ? Tokens.accent : (seg-area.has-hover ? MoreStyle.text : MoreStyle.muted);
-                    animate color { duration: ControlStyle.fast; easing: ease-out; }
-                    font-size: 15px; font-weight: root.section == name ? 600 : 500;
+                    color: root.section == name ? Tokens.violet : (seg-area.has-hover ? MoreStyle.text : MoreStyle.muted);
+                    font-size: root.seg-w < 100px ? 12px : 15px; font-weight: root.section == name ? 600 : 500;
                     horizontal-alignment: center; vertical-alignment: center; }
                 seg-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
                     clicked => { root.section-changed(name); } }
@@ -100,12 +113,29 @@ export component SavesPanel inherits Rectangle {
             color: MoreStyle.muted; font-size: 14px; vertical-alignment: center; overflow: elide; }
         if root.section == "Backups": Rectangle { x: parent.width - 24px - 160px; y: 64px; width: 160px; height: 20px; background: transparent;
             Text { width: parent.width; height: parent.height; text: "Change in Settings"; horizontal-alignment: right; vertical-alignment: center;
-                color: settings-link-area.has-hover ? #FFFFFFFF : Tokens.accent; font-size: 14px; animate color { duration: ControlStyle.fast; easing: ease-out; } }
+                color: settings-link-area.has-hover ? Tokens.ink : Tokens.violet; font-size: 14px; }
             settings-link-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-settings(); } }
         }
 
+        SearchField {
+            x: 24px; y: root.filter-y; width: root.section == "Backups" ? max(100px, min(320px, parent.width - 352px)) : max(100px, min(360px, parent.width - 128px));
+            height: 34px; placeholder: "Search " + root.section.to-lowercase(); text <=> root.query;
+        }
+        if root.section == "Backups": HorizontalLayout {
+            x: parent.width - 316px; y: root.filter-y; width: 204px; height: 34px; spacing: 5px;
+            for label[i] in ["All", "Auto", "Manual"]: Rectangle {
+                border-radius: 6px; border-width: 1px; border-color: root.backup-filter == i ? Tokens.violet : Tokens.border;
+                background: root.backup-filter == i ? Tokens.violet-soft : chip-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                Text { text: label; color: root.backup-filter == i ? Tokens.violet : Tokens.ink; font-size: 13px;
+                    font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                chip-area := TouchArea { mouse-cursor: pointer; clicked => { root.backup-filter = i; } }
+            }
+        }
+        SaveButton { x: parent.width - 94px; y: root.filter-y; button-width: 70px; button-height: 34px;
+            label: "Clear"; clicked => { root.query = ""; root.backup-filter = 0; } }
+
         // Loading, error and empty: one centred column. Each uses the same tile, title, detail and button.
-        if root.status == "loading" || root.status == "error" || (root.status == "ready" && root.rows.length == 0): Rectangle {
+        if root.status == "loading" || root.status == "error" || (root.status == "ready" && root.matched-count == 0): Rectangle {
             x: 24px; y: root.content-top; width: parent.width - 48px; height: root.list-h;
             background: transparent;
             property<bool> shown: false;
@@ -116,110 +146,88 @@ export component SavesPanel inherits Rectangle {
                 Rectangle { height: 56px; background: transparent;
                     SaveTile { x: (parent.width - 56px) / 2; y: 0px;
                         icon: root.status == "error" ? Icons.triangle-exclamation-point : root.status == "loading" ? Icons.refresh-cw : root.section == "Worlds" ? Icons.box : root.section == "Screenshots" ? Icons.image : root.section == "Servers" ? Icons.server : Icons.archive;
-                        glyph-color: root.status == "error" ? MoreStyle.danger : Tokens.accent; }
+                        glyph-color: root.status == "error" ? MoreStyle.danger : Tokens.violet; }
                 }
                 Rectangle { height: 26px; background: transparent;
                     Text { width: parent.width; height: parent.height;
-                        text: root.status == "loading" ? "Loading collection…" : root.status == "error" ? "Could not load this collection" : root.empty-title;
+                        text: root.status == "loading" ? "Loading collection…" : root.status == "error" ? "Could not load this collection" : root.rows.length > 0 ? "No matching items" : root.empty-title;
                         color: root.status == "error" ? MoreStyle.danger : MoreStyle.text; font-size: 18px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                 }
                 Rectangle { height: 20px; background: transparent;
                     Text { width: parent.width; height: parent.height;
-                        text: root.status == "loading" ? "Reading the files in this instance." : root.status == "error" ? "Check the instance folder and try again." : root.empty-detail;
+                        text: root.status == "loading" ? "Reading the files in this instance." : root.status == "error" ? "Check the instance folder and try again." : root.rows.length > 0 ? "Change your search or filters." : root.empty-detail;
                         color: MoreStyle.muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
                 }
                 if root.status != "loading": Rectangle { height: 40px; background: transparent;
                     SaveButton { x: (parent.width - 150px) / 2; y: 0px; button-width: 150px;
-                        label: root.status == "error" ? "Try again" : root.header-label;
-                        clicked => { if root.status == "error" { root.retry(); } else { root.header-action(root.section); } } }
+                        label: root.status == "error" ? "Try again" : root.rows.length > 0 ? "Clear filters" : root.header-label;
+                        clicked => { if root.status == "error" { root.retry(); } else if root.rows.length > 0 { root.query = ""; root.backup-filter = 0; } else { root.header-action(root.section); } } }
                 }
             }
         }
 
-        // One collection per section. The key changes with the section, so the new list slides in (SectionSwap).
-        for section-key in [root.section]: SectionSwap {
-            key: section-key;
-            x: 24px; y: root.content-top; width: root.content-w; height: root.list-h;
-            visible: root.status == "ready" && root.rows.length > 0;
-            ScrollArea {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                content-height: root.content-h;
-
-                // Worlds: cover cards in a grid. Each card rises in with a stagger.
-                if section-key == "Worlds": Rectangle {
-                    x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                    for row[i] in root.rows: Reveal {
-                        x: root.world-x(i); y: root.world-y(i); width: root.wcard-w; height: root.wcard-h; index: i;
-                        WorldCard {
+        // A one-pixel row per match provides a compact index for both grids and lists.
+        collection := ScrollArea {
+            x: 24px; y: root.content-top; width: root.content-w + 12px; height: root.list-h;
+            visible: root.status == "ready";
+            content-height: root.content-h;
+            changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
+            changed scroll-y => { root.menu-id = ""; }
+            rank-layout := VerticalLayout {
+                x: 0px; y: 0px; width: root.content-w; height: self.preferred-height;
+                spacing: 0px; alignment: start;
+                for row[i] in root.rows: ranked := Rectangle {
+                    height: root.matches(row) ? 1px : 0px;
+                    property<int> rank: round(self.y / 1px);
+                    if root.matches(row): Rectangle {
+                        x: root.section == "Worlds" ? root.world-x(ranked.rank) : root.section == "Screenshots" ? root.shot-x(ranked.rank) : 0px;
+                        y: (root.section == "Worlds" ? root.world-y(ranked.rank) : root.section == "Screenshots" ? root.shot-y(ranked.rank) : root.list-y(ranked.rank)) - ranked.y;
+                        width: root.section == "Worlds" ? root.wcard-w : root.section == "Screenshots" ? root.scard-w : root.content-w;
+                        height: root.section == "Worlds" ? root.wcard-h : root.section == "Screenshots" ? root.scard-h : root.row-h;
+                        function open-menu() {
+                            root.menu-x = self.absolute-position.x - root.absolute-position.x + self.width - 184px;
+                            root.menu-y = self.absolute-position.y - root.absolute-position.y + self.height;
+                            root.toggle-menu(row.id);
+                        }
+                        if root.section == "Worlds": WorldCard {
+                            width: parent.width; height: parent.height;
                             title: row.title; detail: row.detail; thumb: row.thumb;
                             action-label: root.action-label; menu-open: root.menu-id == row.id;
                             action => { root.row-action(root.section, row.id); }
-                            menu => { root.toggle-menu(row.id); }
+                            menu => { parent.open-menu(); }
                         }
-                    }
-                    // Menus go after the cards so they draw over every card. Each sits above its own trigger.
-                    for row[i] in root.rows: Rectangle {
-                        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                        if root.menu-id == row.id: MorePopover {
-                            x: root.world-x(i) + root.wcard-w - 196px;
-                            y: root.world-y(i) + root.wthumb-h + 58px - (root.menu-actions.length * 36px + 8px) - 4px;
-                            actions: root.menu-actions;
-                            picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
-                        }
-                    }
-                }
-                // Screenshots: a 16:9 gallery.
-                if section-key == "Screenshots": Rectangle {
-                    x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                    for row[i] in root.rows: Reveal {
-                        x: root.shot-x(i); y: root.shot-y(i); width: root.scard-w; height: root.scard-h; index: i;
-                        ShotCard {
-                            title: row.title; detail: row.detail; thumb: row.thumb; menu-open: root.menu-id == row.id;
+                        if root.section == "Screenshots": ShotCard {
+                            width: parent.width; height: parent.height;
+                            title: row.title; detail: row.detail; thumb: row.thumb;
+                            menu-open: root.menu-id == row.id;
                             action => { root.row-action(root.section, row.id); }
-                            menu => { root.toggle-menu(row.id); }
+                            menu => { parent.open-menu(); }
                         }
-                    }
-                    for row[i] in root.rows: Rectangle {
-                        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                        if root.menu-id == row.id: MorePopover {
-                            x: root.shot-x(i) + root.scard-w - 192px;
-                            y: root.shot-y(i) + 48px;
-                            actions: root.menu-actions;
-                            picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
-                        }
-                    }
-                }
-                // Servers and backups: one row each.
-                if section-key == "Servers" || section-key == "Backups": Rectangle {
-                    x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                    for row[i] in root.rows: Reveal {
-                        x: 0px; y: root.list-y(i); width: parent.width; height: root.row-h; index: i;
-                        ListRow {
+                        if root.section == "Servers" || root.section == "Backups": ListRow {
+                            width: parent.width; height: parent.height;
                             title: row.title; detail: row.detail; thumb: row.thumb; badge: row.badge;
-                            auto: row.auto && section-key == "Backups"; action-label: root.action-label;
-                            primary: section-key == "Servers"; menu-open: root.menu-id == row.id;
+                            auto: row.auto && root.section == "Backups"; action-label: root.action-label;
+                            primary: root.section == "Servers"; menu-open: root.menu-id == row.id;
                             action => { root.row-action(root.section, row.id); }
-                            menu => { root.toggle-menu(row.id); }
-                            // Servers: the MOTD on one line, each run in its own colour. Clipped so long text never spills.
-                            if section-key == "Servers" && row.motd.length > 0: Rectangle { x: 64px; y: 46px; width: parent.width - 330px; height: 16px; clip: true; background: transparent;
+                            menu => { parent.open-menu(); }
+                            if root.section == "Servers" && row.motd.length > 0: Rectangle {
+                                x: 64px; y: 46px; width: parent.width - 330px; height: 16px; clip: true;
                                 HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
-                                    for span in row.motd: Text { text: span.text; color: span.color; font-size: 13px; font-weight: span.bold ? 700 : 400;
-                                        font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
+                                    for span in row.motd: Text { text: span.text; color: span.color; font-size: 13px;
+                                        font-weight: span.bold ? 700 : 400; font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
                                 }
                             }
                         }
                     }
-                    for row[i] in root.rows: Rectangle {
-                        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                        if root.menu-id == row.id: MorePopover {
-                            x: parent.width - 196px;
-                            y: root.list-y(i) + root.row-h / 2 + 22px;
-                            actions: root.menu-actions;
-                            picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
-                        }
-                    }
                 }
             }
+        }
+        if root.menu-id != "": TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu-id = ""; } }
+        if root.menu-id != "": MorePopover {
+            x: clamp(root.menu-x, 8px, max(8px, root.width - self.width - 8px));
+            y: clamp(root.menu-y, root.content-top, max(root.content-top, root.height - self.height - 8px));
+            actions: root.menu-actions;
+            picked(action) => { root.row-menu-action(root.section, root.menu-id, action); root.menu-id = ""; }
         }
     }
 }

@@ -6,7 +6,7 @@ import { SettingsStyle } from "style.slint";
 export component StartupView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    width: 973px; height: 850px; background: transparent;
+    width: SettingsStyle.content-width + 48px; height: 850px; background: transparent;
     PageTitle { value: "Home & startup"; }
     Rule { x: 24px; y: 92px; }
     SettingRow { x: 24px; y: 108px; label: "Start on"; kind: "select"; value <=> SettingsState.start-on; options: ["Home", "Last page"]; changed(key, value) => { root.changed("launcher.start_on", value); } }

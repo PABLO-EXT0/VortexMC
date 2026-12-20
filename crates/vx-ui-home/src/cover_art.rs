@@ -8,21 +8,12 @@ use vx_ui_skin::cover::{CoverError, Picture};
 
 /// The bundled wallpapers a generated cover can be, in the order the hash indexes them. Each name is also a
 /// `builtin:<name>` cover.
-pub const BUNDLED: [&str; 6] = [
-    "aurora",
-    "cherry-dusk",
-    "cherry-grove",
-    "lakeside",
-    "tropical-cove",
-    "windmill-dusk",
-];
+pub const BUNDLED: [&str; 4] = ["aurora", "lakeside", "tropical-cove", "windmill-dusk"];
 
 /// The encoded bytes of a bundled wallpaper by name. `None` for an unknown name.
 pub fn bundled_bytes(name: &str) -> Option<&'static [u8]> {
     Some(match name {
         "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
-        "cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
-        "cherry-grove" => include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
         "lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
         "tropical-cove" => include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
         "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
@@ -108,7 +99,7 @@ mod tests {
     fn name_is_stable_for_an_id() {
         assert_eq!(cover_name_for("inst-alpha"), cover_name_for("inst-alpha"));
         // Pinned value: a change here means every existing instance would switch cover.
-        assert_eq!(cover_name_for("northstar"), "lakeside");
+        assert_eq!(cover_name_for("northstar"), "windmill-dusk");
     }
 
     #[test]
@@ -137,7 +128,7 @@ mod tests {
     #[test]
     fn picture_fills_any_requested_size_with_opaque_pixels() {
         for size in [(540, 398), (416, 158), (56, 56), (1, 1), (0, 0)] {
-            let p = picture("cherry-grove", size).pixels.expect("generated");
+            let p = picture("lakeside", size).pixels.expect("generated");
             let expected = (size.0.max(1), size.1.max(1));
             assert_eq!((p.width(), p.height()), expected);
             assert!(p.as_slice().iter().all(|px| px.a == 0xFF));

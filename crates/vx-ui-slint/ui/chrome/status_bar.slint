@@ -1,0 +1,61 @@
+import { Tokens } from "../tokens.slint";
+import { Nav, Chrome } from "../host/nav.slint";
+import { HomeState } from "../host/home.slint";
+import { InstanceState } from "../host/instance.slint";
+import { LogViewerState } from "../pages/logs/state.slint";
+
+component StatusLink inherits TouchArea {
+    in property<string> label;
+    in property<float> ui-scale: 1;
+    in property<image> icon;
+    in property<color> tint: Tokens.muted;
+    height: 100%; mouse-cursor: pointer;
+    accessible-role: button; accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle { border-radius: 4px; background: root.has-hover ? Tokens.surface-3 : #00000000; }
+    Image { x: 6px * root.ui-scale; source: root.icon; width: 13px * root.ui-scale; height: self.width; colorize: root.tint; }
+    Text { x: 25px * root.ui-scale; width: parent.width - self.x; height: parent.height; text: root.label; color: root.tint; font-size: 12px * root.ui-scale; vertical-alignment: center; }
+}
+
+export component StatusBar inherits Rectangle {
+    in property<float> ui-scale: 1;
+    background: Tokens.chrome;
+    property<bool> detail: Nav.route == "instance";
+    property<string> active-id: root.detail ? Nav.instance-id : HomeState.selected-id;
+    property<string> home-name: "";
+    property<string> active-name: root.detail ? InstanceState.instance-name : root.home-name;
+    property<string> play-state: root.detail ? InstanceState.play-kind : HomeState.launch-state;
+    Rectangle { y: 0px; height: 1px; width: parent.width; background: Tokens.border; }
+    Rectangle {
+        x: 14px * root.ui-scale; width: 8px * root.ui-scale; height: self.width;
+        border-radius: self.width/2;
+        background: root.play-state == "running" ? Tokens.success : root.play-state == "crashed" ? Tokens.warn : Tokens.cyan;
+    }
+    Text {
+        visible: root.detail || root.active-id == "";
+        x: 31px * root.ui-scale; width: max(0px, actions.x - self.x - 10px * root.ui-scale); height: parent.height;
+        text: root.detail ? InstanceState.instance-name + "  ·  " + InstanceState.loader + " " + InstanceState.minecraft-version : "No active instance";
+        font-size: 12px * root.ui-scale; color: Tokens.ink; vertical-alignment: center; overflow: elide;
+    }
+    for instance in HomeState.instances: Text {
+        property<bool> selected: !root.detail && instance.id == root.active-id;
+        visible: self.selected;
+        init => { if self.selected { root.home-name = instance.name; } }
+        changed selected => { if self.selected { root.home-name = instance.name; } }
+        x: 31px * root.ui-scale; width: max(0px, actions.x - self.x - 10px * root.ui-scale); height: parent.height;
+        text: instance.name + "  ·  " + instance.loader + " " + instance.version;
+        color: Tokens.ink; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide;
+    }
+    actions := HorizontalLayout {
+        x: parent.width - self.width - 12px * root.ui-scale; width: 375px * root.ui-scale; height: 20px * root.ui-scale; y: (parent.height - self.height)/2;
+        alignment: end; spacing: 5px * root.ui-scale;
+        Rectangle {
+            width: 100px * root.ui-scale; height: 20px * root.ui-scale; border-radius: 4px;
+            background: Tokens.cyan-soft;
+            Text { text: "SW · Low RAM"; color: Tokens.cyan; font-size: 11px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        StatusLink { ui-scale: root.ui-scale; width: 65px * root.ui-scale; icon: @image-url("../icons/terminal.svg"); label: "Logs"; clicked => { if root.active-id == "" { LogViewerState.open-launcher(); } else { LogViewerState.open-game(root.active-id, root.active-name); } } }
+        StatusLink { ui-scale: root.ui-scale; width: 100px * root.ui-scale; icon: @image-url("../icons/download.svg"); label: "Downloads"; tint: Chrome.download-progress >= 0 ? Tokens.cyan : Tokens.muted; clicked => { if Nav.active-panel == "downloads" { Nav.active-panel = ""; } else { Nav.open-panel("downloads"); } } }
+        StatusLink { ui-scale: root.ui-scale; width: 90px * root.ui-scale; icon: Tokens.light-mode ? @image-url("../icons/sun.svg") : @image-url("../icons/moon.svg"); label: Tokens.light-mode ? "Light" : "Dark"; clicked => { Tokens.light-mode = !Tokens.light-mode; } }
+    }
+}

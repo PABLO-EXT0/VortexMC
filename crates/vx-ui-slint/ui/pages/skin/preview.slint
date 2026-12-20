@@ -8,7 +8,7 @@ import { SkinSegment } from "segment.slint";
 
 // Centre stage of the dressing room: the account's figure on a spotlight, with the name line, Classic / Slim
 // and the pose row. The figure bobs and the spotlight breathes; both stop under reduced motion.
-export component SkinPreview inherits FrostPanel {
+export component SkinPreview inherits Rectangle {
     in property<string> player-name: "";
     in property<string> arm-model: "classic";
     in property<image> preview-image;
@@ -33,8 +33,23 @@ export component SkinPreview inherits FrostPanel {
     // Pointer over the figure: the walk cycle plays while it is true (the parent forwards this to the renderer).
     callback hover-changed(bool);
 
-    tint-alpha: Tokens.frost-alpha-strong;
-    border-radius: 22px;
+    // Retain the former FrostPanel properties for callers while leaving the figure unboxed.
+    in property<color> tint: Tokens.frost-tint;
+    in property<float> tint-alpha: Tokens.frost-alpha-strong;
+    in property<bool> edge: true;
+    in property<bool> hovered: false;
+    in property<bool> grain: true;
+    in property<bool> light: true;
+    property<float> lift: root.hovered ? Tokens.frost-hover-lift : 0;
+    background: Tokens.well;
+    border-radius: 12px; border-color: Tokens.border; border-width: 1px;
+    clip: true;
+    property<length> figure-top: 114px;
+    property<length> figure-height: max(0px, root.height - root.figure-top - 104px);
+    property<length> figure-width: min(max(0px, root.width - 84px), root.figure-height * 0.90);
+    property<length> figure-x: (root.width - root.figure-width) / 2;
+    property<length> figure-y: root.figure-top + 6px;
+
 
     bob-timer := Timer {
         interval: 2100ms;
@@ -44,27 +59,30 @@ export component SkinPreview inherits FrostPanel {
 
     // Spotlight behind the figure, breathing in opacity.
     spot := Rectangle {
-        width: 480px;
-        height: 480px;
+        width: min(root.width, root.figure-height * 1.3);
+        height: self.width;
         x: (root.width - self.width) / 2;
-        y: 72px;
-        border-radius: 240px;
-        background: @radial-gradient(circle, Tokens.accent.with-alpha(0.30) 0%, Tokens.accent.with-alpha(0.06) 60%, transparent 100%);
+        y: root.figure-top + (root.figure-height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, Tokens.violet.with-alpha(0.30) 0%, Tokens.violet.with-alpha(0.06) 60%, transparent 100%);
         opacity: ControlStyle.reduced-motion ? 0.9 : (root.up ? 1 : 0.7);
         animate opacity { duration: ControlStyle.reduced-motion ? 0ms : 2100ms; easing: ease-in-out; }
     }
 
+    FrostPanel { x: 0px; y: 0px; width: root.width; height: 108px; border-radius: 16px;
+        tint: root.tint; tint-alpha: root.tint-alpha; edge: root.edge; grain: root.grain; light: root.light; hovered: root.hovered;
+    }
     // Name line: eyebrow, account name, skin line, and any file error.
-    Text { x: 28px; y: 26px; text: "CURRENT SKIN"; color: Tokens.muted; font-size: 12px; font-weight: 600; letter-spacing: 2px; }
-    Text { x: 28px; y: 46px; width: 440px; height: 44px; text: root.player-name == "" ? "Skin preview" : root.player-name;
-        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 33px; font-weight: 700; overflow: elide; vertical-alignment: center; }
-    Text { x: 28px; y: 94px; width: 480px; height: 22px;
+    Text { x: 20px; y: 12px; text: "CURRENT SKIN"; color: Tokens.muted; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+    Text { x: 20px; y: 34px; width: max(0px, root.width - 40px); height: 36px; text: root.player-name == "" ? "Skin preview" : root.player-name;
+        color: Tokens.ink; font-family: "Space Grotesk"; font-size: 21px; font-weight: 700; overflow: elide; vertical-alignment: center; }
+    Text { x: 20px; y: 61px; width: max(0px, root.width - 40px); height: 22px;
         text: root.has-custom ? "Ready to apply: " + root.custom-name : (root.arm-model == "slim" ? "Slim arms" : "Classic arms") + " · Account skin";
         color: Tokens.muted; font-size: 14px; overflow: elide; vertical-alignment: center; }
-    Text { x: 28px; y: 118px; width: 480px; visible: root.file-error != ""; text: root.file-error; color: #FF8989FF; font-size: 13px; wrap: word-wrap; }
+    Text { x: 20px; y: 88px; width: root.width - 40px; height: 18px; visible: root.file-error != ""; text: root.file-error; color: Tokens.error; font-size: 13px; overflow: elide; }
 
     SkinSegment {
-        x: root.width - 28px - self.width; y: 28px; width: 250px; height: 46px;
+        x: root.width - 12px - self.width; y: 10px; width: 126px; height: 27px;
         items: ["Classic", "Slim"];
         selected: root.arm-model == "slim" ? 1 : 0;
         enabled: root.account-ready && !root.busy;
@@ -75,9 +93,9 @@ export component SkinPreview inherits FrostPanel {
     for skin-key in [root.custom-name + "|" + root.arm-model]: Image {
         property<bool> shown: false;
         init => { self.shown = true; }
-        x: (root.width - self.width) / 2;
-        y: 136px + (root.up && !ControlStyle.reduced-motion ? -6px : 0px);
-        width: 300px; height: 400px; image-fit: contain;
+        x: root.figure-x;
+        y: root.figure-y + (root.up && !ControlStyle.reduced-motion ? -6px : 0px);
+        width: max(0px, root.figure-width); height: max(0px, root.figure-height - 20px); image-fit: ImageFit.contain;
         source: root.preview-image;
         visible: root.has-preview;
         opacity: self.shown ? 1 : 0;
@@ -85,27 +103,27 @@ export component SkinPreview inherits FrostPanel {
         animate y { duration: ControlStyle.reduced-motion ? 0ms : 2100ms; easing: ease-in-out; }
     }
     if !root.has-preview: Rectangle {
-        x: (root.width - 144px) / 2; y: 190px; width: 144px; height: 230px; border-radius: 18px;
-        background: #18192044;
+        x: (root.width - 144px) / 2; y: root.figure-top + max(0px, (root.figure-height - 230px) / 2); width: 144px; height: min(230px, root.figure-height); border-radius: 18px;
+        background: Tokens.surface-2;
         Text { x: 0px; y: 70px; width: parent.width; height: 74px;
             text: root.profile-state == "error" ? "!" : "◆";
-            color: root.profile-state == "error" ? #FF8989FF : #777B83FF;
+            color: root.profile-state == "error" ? Tokens.error : Tokens.muted;
             font-size: 58px; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: -40px; y: 150px; width: 224px; height: 46px; text: root.profile-message;
-            color: root.profile-state == "error" ? #FF8989FF : Tokens.muted;
+            color: root.profile-state == "error" ? Tokens.error : Tokens.muted;
             font-size: 15px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
     }
     // Floor shadow: three stacked soft ellipses under the feet.
     for ring[i] in [{w: 260px, a: 0.10}, {w: 200px, a: 0.16}, {w: 130px, a: 0.22}]: Rectangle {
         visible: root.has-preview;
-        width: ring.w; height: 22px; border-radius: 11px;
-        x: (root.width - self.width) / 2; y: 524px;
+        width: min(root.width - 16px, ring.w); height: 22px; border-radius: 11px;
+        x: (root.width - self.width) / 2; y: root.figure-top + root.figure-height - 14px;
         background: #00000000;
         Rectangle { width: parent.width; height: parent.height; border-radius: 11px;
             background: #000000FF; opacity: ring.a; }
     }
     drag-area := TouchArea {
-        x: (root.width - 300px) / 2; y: 136px; width: 300px; height: 400px;
+        x: root.figure-x; y: root.figure-top; width: max(0px, root.figure-width); height: root.figure-height;
         pointer-event(event) => {
             if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
                 root.drag-start(self.mouse-x / 1px, self.mouse-y / 1px);
@@ -122,20 +140,22 @@ export component SkinPreview inherits FrostPanel {
         changed has-hover => { root.hover-changed(self.has-hover); }
     }
     SkinArrow {
-        x: (root.width - 300px) / 2 - 58px; y: 300px; glyph: "‹"; degrees: -90; visible: root.has-preview;
+        x: max(4px, root.figure-x - 46px); y: root.figure-top + root.figure-height / 2 - 21px; glyph: "‹"; degrees: -90; visible: root.has-preview;
         clicked(degrees) => { root.rotate(degrees); }
     }
     SkinArrow {
-        x: (root.width + 300px) / 2 + 12px; y: 300px; glyph: "›"; degrees: 90; visible: root.has-preview;
+        x: min(root.width - 38px, root.figure-x + root.figure-width + 12px); y: root.figure-top + root.figure-height / 2 - 21px; glyph: "›"; degrees: 90; visible: root.has-preview;
         clicked(degrees) => { root.rotate(degrees); }
     }
-    Text { x: 0px; y: 556px; width: root.width; visible: root.has-preview; text: "Drag to rotate 360°";
+    Text { x: 0px; y: root.height - 86px; width: root.width; visible: root.has-preview; text: "Drag to rotate 360°";
         color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
 
+    FrostPanel { x: 0px; y: root.height - 62px; width: root.width; height: 62px; border-radius: 16px;
+        tint: root.tint; tint-alpha: root.tint-alpha; edge: root.edge; grain: root.grain; light: root.light; hovered: root.hovered;
+    }
     // Pose row: Idle, Walk and Wave are what the figure renderer draws. Reset sits at the right.
-    Text { x: 28px; y: root.height - 72px; height: 48px; text: "Pose"; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
     SkinSegment {
-        x: 96px; y: root.height - 72px; width: 360px; height: 48px;
+        x: 12px; y: root.height - 50px; width: max(0px, root.width - 110px); height: 38px;
         items: ["Idle", "Walk", "Wave"];
         selected: root.pose == "walk" ? 1 : root.pose == "wave" ? 2 : 0;
         enabled: root.has-preview;
@@ -145,9 +165,9 @@ export component SkinPreview inherits FrostPanel {
         }
     }
     SkinButton {
-        x: root.width - 28px - 120px; y: root.height - 72px; width: 120px; label: "Reset";
+        x: root.width - 86px; y: root.height - 50px; width: 74px; height: 38px; label: "Reset";
         enabled: root.account-ready && !root.busy;
         clicked => { root.reset-current(); }
     }
-    if root.busy: BusySpinner { x: root.width - 28px - 120px - 36px; y: root.height - 72px + 14px; ink: Tokens.ink; }
+    if root.busy: BusySpinner { x: root.width - 42px; y: root.height - 90px; ink: Tokens.ink; }
 }

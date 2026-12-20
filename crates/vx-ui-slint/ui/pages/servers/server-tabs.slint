@@ -4,13 +4,14 @@ import { Tokens } from "../../tokens.slint";
 // Text tabs for one server (Console, Mods or Plugins, Settings, Join). Each tab is a fixed 104 px cell with its label
 // centred; one accent underline slides under the selected cell. Left and right arrow keys move the selection.
 export component ServerTabs inherits Rectangle {
-    in property<[string]> items: ["Console", "Settings", "Join"];
+    in property<[string]> items: ["Console", "Settings", "Join Info"];
     in-out property<int> selected: 0;
     callback selected-changed(int);
     property<length> cell: 104px;
     height: 36px;
     width: root.items.length * root.cell;
-    background: transparent;
+    background: Tokens.surface;
+    border-radius: 10px; border-width: 1px; border-color: Tokens.border;
 
     for item[index] in root.items: Rectangle {
         x: index * root.cell;
@@ -18,15 +19,15 @@ export component ServerTabs inherits Rectangle {
         width: root.cell;
         height: parent.height;
         border-radius: 8px;
-        background: area.pressed ? #FFFFFF1C : (area.has-hover ? #FFFFFF0D : #00000000);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        background: root.selected == index ? Tokens.violet-soft : area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-2 : #00000000);
+
         Text {
             width: parent.width; height: parent.height;
             text: item;
-            color: root.selected == index ? Tokens.accent : (area.has-hover ? Tokens.ink : Tokens.muted);
-            font-family: "Inter"; font-size: 16px; font-weight: 600;
+            color: root.selected == index ? Tokens.violet-hi : (area.has-hover ? Tokens.ink : Tokens.muted);
+            font-family: "Inter"; font-size: 14px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
-            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+
         }
         area := TouchArea {
             width: parent.width; height: parent.height; mouse-cursor: pointer;
@@ -39,7 +40,7 @@ export component ServerTabs inherits Rectangle {
         x: root.selected * root.cell + (root.cell - self.width) / 2;
         y: root.height - 3px;
         width: 56px; height: 3px; border-radius: 1.5px;
-        background: Tokens.accent;
+        background: Tokens.violet-hi;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
 
@@ -54,6 +55,6 @@ export component ServerTabs inherits Rectangle {
     }
     if keys.has-focus: Rectangle {
         x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px; border-radius: 10px;
-        border-width: 2px; border-color: Tokens.accent; background: transparent;
+        border-width: 2px; border-color: Tokens.violet-hi; background: transparent;
     }
 }

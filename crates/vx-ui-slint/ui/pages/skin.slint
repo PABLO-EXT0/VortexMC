@@ -1,42 +1,46 @@
-import { PageEnter } from "../widgets/page-enter.slint";
 import { SkinPreview } from "skin/preview.slint";
 import { SkinRail } from "skin/rail.slint";
 import { SkinBrowser } from "skin/browser.slint";
-import { SkinSegment } from "skin/segment.slint";
+import { SkinTab } from "skin/tab.slint";
+import { Tokens } from "../tokens.slint";
 import { SkinButton } from "skin/button.slint";
 import { SkinState } from "skin/state.slint";
 
-// Dressing room. The sub-tabs (Catalog / My skins / Capes) open the grid over the main area; with none picked
-// the centre stage shows the account's figure and the right rail shows recent looks and the upload zone.
+// The studio keeps the account preview visible alongside the selected library or recent looks.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
     // "" = dressing room; otherwise the sub-tab whose grid is showing.
-    in-out property<string> section: "";
+    in-out property<string> section: "Catalog";
 
-    width: 1334px; height: 852px; background: transparent;
+    property<float> fit-scale: 1;
+    width: 100%; height: 100%; background: #00000000;
+    property<length> margin: 16px;
+    property<bool> stacked: root.width < 680px;
+    property<length> rail-width: root.stacked ? root.width - 2 * root.margin : max(330px, root.width * 0.60 - root.margin);
+    property<length> stage-height: max(470px, root.height - 114px);
+    property<length> preview-height: root.stacked ? min(400px, root.stage-height) : root.stage-height;
+    property<length> preview-width: root.stacked ? root.rail-width : root.width - 3 * root.margin - root.rail-width;
 
-    // Top row: sub-tabs on the left, upload on the right.
-    PageEnter { page: "skin"; index: 0; x: 32px; y: 32px; width: 1270px; height: 48px;
-        SkinSegment {
-            x: 0px; y: 0px; width: 432px; height: 48px;
-            items: ["Catalog", "My skins", "Capes"];
-            selected: root.section == "Catalog" ? 0 : root.section == "My skins" ? 1 : root.section == "Capes" ? 2 : -1;
-            picked(i) => {
-                root.section = root.section == (i == 0 ? "Catalog" : i == 1 ? "My skins" : "Capes") ? "" : (i == 0 ? "Catalog" : i == 1 ? "My skins" : "Capes");
-                if root.section != "" { SkinState.change-section(root.section); }
-            }
-        }
-        SkinButton {
-            x: parent.width - 196px; y: 0px; width: 196px; label: "Upload skin"; kind: "primary";
-            enabled: SkinState.account-ready && !SkinState.busy;
-            clicked => { root.section = ""; SkinState.choose-png(); }
+    Text { x: root.margin; y: 12px; width: root.width - 160px; height: 38px; text: "Skins & Capes Studio"; color: Tokens.ink; font-size: 26px; font-weight: 700; overflow: elide; }
+    SkinButton { x: root.width - root.margin - 132px; y: 12px; width: 132px; height: 36px; label: "Import PNG"; kind: "primary";
+        enabled: SkinState.account-ready && !SkinState.busy;
+        clicked => { root.section = ""; SkinState.choose-png(); }
+    }
+    Rectangle {
+        x: root.margin; y: 58px; width: root.width - 2 * root.margin; height: 42px; background: Tokens.surface; border-color: Tokens.border; border-width: 1px; border-radius: 8px;
+        for title[i] in ["Dressing room", "My Skins", "Skin Catalog", "Capes"]: SkinTab {
+            x: 4px + i * (parent.width - 8px) / 4; y: 4px; width: (parent.width - 8px) / 4 - 3px; height: 34px;
+            label: title;
+            property<string> section-key: i == 0 ? "" : i == 1 ? "My skins" : i == 2 ? "Catalog" : "Capes";
+            selected: root.section == self.section-key;
+            clicked => { root.section = self.section-key; if root.section != "" { SkinState.change-section(root.section); } }
         }
     }
-
-    // Dressing room: centre stage and right rail.
-    PageEnter { page: "skin"; index: 1; x: 32px; y: 101px; width: 916px; height: 719px; visible: root.section == "";
+    Flickable {
+        x: root.margin; y: 110px; width: root.width - 2 * root.margin; height: max(0px, root.height - self.y - 4px);
+        content-width: self.width; content-height: root.stacked ? root.preview-height + root.stage-height + root.margin : root.stage-height;
         SkinPreview {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            x: 0px; y: 0px; width: root.preview-width; height: root.preview-height;
             player-name: SkinState.player-name; arm-model: SkinState.arm-model;
             preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
             account-ready: SkinState.account-ready; busy: SkinState.busy;
@@ -51,10 +55,9 @@ export component SkinPage inherits Rectangle {
             drag-end => { SkinState.preview-drag-end(); }
             hover-changed(on) => { SkinState.preview-hover(on); }
         }
-    }
-    PageEnter { page: "skin"; index: 2; x: 969px; y: 101px; width: 333px; height: 719px; visible: root.section == "";
         SkinRail {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            visible: root.section == "";
+            x: root.stacked ? 0px : root.preview-width + root.margin; y: root.stacked ? root.preview-height + root.margin : 0px; width: root.rail-width; height: root.stage-height;
             recent-names: SkinState.recent-names; recent-meta: SkinState.recent-meta; recent-heads: SkinState.recent-heads;
             account-ready: SkinState.account-ready; busy: SkinState.busy;
             has-custom: SkinState.has-custom; custom-name: SkinState.custom-name;
@@ -62,12 +65,10 @@ export component SkinPage inherits Rectangle {
             apply-current => { SkinState.apply-current(); }
             apply-recent(index) => { SkinState.apply-recent(index); }
         }
-    }
-
-    // Grid mode: the browser fills the main area.
-    PageEnter { page: "skin"; index: 1; x: 32px; y: 101px; width: 1270px; height: 719px; visible: root.section != "";
         SkinBrowser {
-            x: 0px; y: 0px;
+            visible: root.section != "";
+            x: root.stacked ? 0px : root.preview-width + root.margin; y: root.stacked ? root.preview-height + root.margin : 0px; width: root.rail-width; height: root.stage-height;
+            recent-names: SkinState.recent-names; recent-meta: SkinState.recent-meta;
             view: SkinState.view; category: SkinState.category; source: SkinState.source;
             content-state: SkinState.content-state; status: SkinState.status;
             card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-active: SkinState.card-active; card-images: SkinState.card-images;

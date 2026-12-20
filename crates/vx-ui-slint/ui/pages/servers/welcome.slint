@@ -6,34 +6,24 @@ import { Icons } from "../../icons/icons.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// The illustration of the empty state: a server in a glass tile, lit by a warm glow, with a box, sparkles and a
-// second box layered around it. Only icons and gradients: no bitmap.
+// A compact hosting icon cluster using the workspace's semantic surfaces.
 component Illustration inherits Rectangle {
-    width: 240px;
-    height: 170px;
-    background: transparent;
+    width: 240px; height: 170px; background: transparent;
     Rectangle {
-        x: 40px; y: 0px; width: 160px; height: 160px; border-radius: 80px;
-        background: @radial-gradient(circle, #FFBC7959 0%, #FFBC7900 70%);
+        x: 62px; y: 22px; width: 116px; height: 116px; border-radius: 12px;
+        background: Tokens.violet-soft; border-width: 1px; border-color: Tokens.violet;
+        Image { x: 29px; y: 29px; width: 58px; height: 58px; source: Icons.server; colorize: Tokens.violet-hi; }
     }
     Rectangle {
-        x: 62px; y: 22px; width: 116px; height: 116px; border-radius: 30px;
-        background: #FFFFFF14;
-        border-width: 1px; border-color: #FFFFFF38;
-        Image { x: 29px; y: 29px; width: 58px; height: 58px; source: Icons.server; colorize: Tokens.accent; }
+        x: 8px; y: 18px; width: 50px; height: 50px; border-radius: 8px;
+        background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
+        Image { x: 13px; y: 13px; width: 24px; height: 24px; source: Icons.box; colorize: Tokens.cyan; }
     }
     Rectangle {
-        x: 8px; y: 18px; width: 50px; height: 50px; border-radius: 16px;
-        background: #FFFFFF18; border-width: 1px; border-color: #FFFFFF30;
-        Image { x: 13px; y: 13px; width: 24px; height: 24px; source: Icons.box; colorize: Tokens.accent; }
-    }
-    Rectangle {
-        x: 184px; y: 100px; width: 46px; height: 46px; border-radius: 15px;
-        background: #FFFFFF18; border-width: 1px; border-color: #FFFFFF30;
+        x: 184px; y: 100px; width: 46px; height: 46px; border-radius: 8px;
+        background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
         Image { x: 11px; y: 11px; width: 24px; height: 24px; source: Icons.boxes; colorize: Tokens.muted; }
     }
-    Image { x: 196px; y: 6px; width: 22px; height: 22px; source: Icons.sparkles; colorize: Tokens.accent; }
-    Image { x: 16px; y: 112px; width: 16px; height: 16px; source: Icons.sparkles; colorize: Tokens.muted; }
 }
 
 // One quick-start tile: a type, what it is for, and a click that opens New server with that type preselected.
@@ -48,12 +38,12 @@ component QuickStart inherits Pressable {
 
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: 16px;
-        background: root.has-hover ? #FFFFFF16 : #FFFFFF0A;
+        border-radius: 8px;
+        background: root.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
-        border-color: root.has-hover ? #FFFFFF59 : #FFFFFF26;
-        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
-        Image { x: 18px; y: 18px; width: 26px; height: 26px; source: root.icon; colorize: Tokens.accent; }
+        border-color: root.has-hover ? Tokens.violet : Tokens.border;
+
+        Image { x: 18px; y: 18px; width: 26px; height: 26px; source: root.icon; colorize: Tokens.violet-hi; }
         Text {
             x: 18px; y: 56px; width: parent.width - 36px; height: 24px;
             text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700; overflow: elide;
@@ -75,7 +65,7 @@ export component ServersWelcome inherits Rectangle {
         y: max(0px, (parent.height - self.height) / 2);
         width: min(760px, parent.width - 56px);
         height: 520px;
-        border-radius: 22px;
+        border-radius: 10px;
 
         Illustration { x: (parent.width - self.width) / 2; y: 26px; }
         Text {

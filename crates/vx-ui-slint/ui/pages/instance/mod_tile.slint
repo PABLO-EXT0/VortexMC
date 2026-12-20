@@ -1,18 +1,43 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
-import { ToggleSwitch } from "../../controls/inputs.slint";
+import { InstanceItemToggle } from "item_toggle.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable } from "../../widgets/motion.slint";
-import { PageEnter } from "../../widgets/page-enter.slint";
 import { InstanceStyle } from "style.slint";
 import { Tokens } from "../../tokens.slint";
+
+// Artwork keeps the complete original image inside its tile. Missing or invalid
+// images use the same name-hashed tint and initial as other installed content.
+export component ModArtwork inherits Rectangle {
+    in property<string> name: "";
+    in property<length> size: 40px;
+    in property<bool> has-thumbnail: false;
+    in property<image> thumbnail;
+    property<bool> ready: root.has-thumbnail && root.thumbnail.width > 0 && root.thumbnail.height > 0;
+    width: root.size; height: root.size;
+    border-radius: root.size * 0.22;
+    clip: true;
+    background: Tokens.well;
+    if root.ready: Image {
+        x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
+        source: root.thumbnail;
+        image-fit: ImageFit.contain;
+    }
+    if !root.ready: ItemIcon {
+        x: 0px; y: 0px; size: root.size; name: root.name;
+    }
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: root.border-radius;
+        border-width: 1px; border-color: Tokens.border;
+    }
+}
 
 // One installed item as a compact tile (72 px tall): icon, name, detail, enable switch and a "..." button.
 // Clicking the body asks for the information panel; the switch and the button sit above the body and take their own clicks.
 // A disabled item dims. The tile lifts 2 px on hover with a deeper shadow and a brighter edge, ripples on press and
 // enters with PageEnter (replays on each visit to the instance page; stagger capped at 8 steps).
-// A warning (a health finding names this mod) puts a dot with "!" on the icon's corner; hovering it reports
-// warning-hover, and ContentPanel shows the text in one tooltip.
+// A warning (a health finding names this mod) adds a 3 px left accent bar, subtle tinted background,
+// an icon badge, an inline "Clashes with <peer>" badge + reason, and quick Disable / Diagnostics buttons.
 export component ModTile inherits Rectangle {
     in property<int> index: 0;
     in property<string> name: "";
@@ -21,20 +46,27 @@ export component ModTile inherits Rectangle {
     in property<bool> menu-open: false;
     in property<bool> has-thumbnail: false;
     in property<image> thumbnail;
-    // Empty means no warning. warning-tone is "red" or "amber" (the dot's colour).
+    // Empty means no warning. warning-tone is "red" or "amber".
     in property<string> warning: "";
     in property<string> warning-tone: "amber";
+    in property<string> warning-peers: "";
+    in property<string> warning-reason: "";
     callback toggled(bool);
     callback info-clicked();
     callback menu-clicked();
     callback warning-hover(bool);
-    property<bool> badge-hover: badge-area.has-hover;
+    callback open-diagnostics();
+    property<bool> has-warning: root.warning != "";
+    property<bool> is-red: root.warning-tone == "red";
+    property<color> accent-color: root.is-red ? Tokens.error : Tokens.warn;
+    property<string> badge-text: root.warning-peers != "" ? "Clashes with " + root.warning-peers : root.warning;
+    property<string> reason-text: root.warning-reason != "" ? root.warning-reason : root.warning;
+    property<length> right-reserve: root.has-warning ? (root.on ? 304px : 222px) : 114px;
+    property<bool> badge-hover: badge-area.has-hover || (root.has-warning && inline-badge-area.has-hover);
     changed badge-hover => { root.warning-hover(root.badge-hover); }
     background: transparent;
 
-    PageEnter {
-        page: "instance";
-        index: root.index;
+    Rectangle {
         width: parent.width;
         height: parent.height;
         card := Rectangle {
@@ -42,64 +74,126 @@ export component ModTile inherits Rectangle {
             height: parent.height;
             y: (pr.has-hover || root.menu-open) ? -2px : 0px;
             animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            opacity: root.on ? 1 : 0.5;
+            opacity: root.on ? 1 : 0.76;
             animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            background: root.menu-open ? #FFFFFF1C : pr.pressed ? #FFFFFF18 : pr.has-hover ? #FFFFFF14 : #FFFFFF0C;
-            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            background: root.has-warning ? root.accent-color.mix(Tokens.surface-2, 0.07)
+                : (pr.has-hover || root.menu-open) ? Tokens.surface-3 : Tokens.surface-2;
             border-radius: 12px;
             border-width: 1px;
-            border-color: (pr.has-hover || root.menu-open) ? #FFFFFF48 : #FFFFFF14;
-            drop-shadow-color: #00000050;
-            drop-shadow-blur: (pr.has-hover || root.menu-open) ? 16px : 0px;
-            drop-shadow-offset-y: (pr.has-hover || root.menu-open) ? 6px : 0px;
-            animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            border-color: root.has-warning ? root.accent-color.with-alpha(0.45)
+                : (pr.has-hover || root.menu-open) ? Tokens.border-strong : Tokens.border;
+            Rectangle {
+                x: 1px; y: 6px; width: 3px; height: parent.height - 12px;
+                border-radius: 2px; visible: root.has-warning; background: root.accent-color;
+            }
 
             // The body: the whole tile opens the information panel. Declared first, so the controls above win their clicks.
             pr := Pressable {
+                scale-down: 1;
                 width: parent.width;
                 height: parent.height;
                 clicked => { root.info-clicked(); }
             }
-            if root.has-thumbnail: Rectangle {
-                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 8px; clip: true;
-                background: #30343DFF;
-                Image { width: parent.width; height: parent.height; source: root.thumbnail; image-fit: ImageFit.cover; }
+            ModArtwork {
+                x: 14px; y: (parent.height - 40px) / 2;
+                name: root.name; has-thumbnail: root.has-thumbnail; thumbnail: root.thumbnail;
             }
-            if !root.has-thumbnail: ItemIcon { x: 12px; y: (parent.height - 40px) / 2; size: 40px; name: root.name; }
             // The warning dot on the icon's top-right corner. Declared after the icon and the body, so it takes its clicks.
             Rectangle {
-                x: 42px; y: 8px; width: 18px; height: 18px; border-radius: 9px;
-                visible: root.warning != "";
-                background: root.warning-tone == "red" ? Tokens.error : #F5B942FF;
-                border-width: 2px; border-color: #1A1C22FF;
-                Text { width: parent.width; height: parent.height; text: "!"; color: #17191DFF; font-family: "Inter"; font-size: 12px; font-weight: 800;
+                x: 44px; y: 8px; width: 18px; height: 18px; border-radius: 9px;
+                visible: root.has-warning;
+                background: root.accent-color;
+                border-width: 2px; border-color: Tokens.surface;
+                Text { width: parent.width; height: parent.height; text: "!"; color: #FFFFFFFF; font-family: "Inter"; font-size: 12px; font-weight: 800;
                     horizontal-alignment: center; vertical-alignment: center; }
-                badge-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: default; }
+                badge-area := TouchArea { width: parent.width; height: parent.height; enabled: root.has-warning; mouse-cursor: default; }
+            }
+            Rectangle {
+                x: 66px; y: 11px; width: parent.width - 66px - root.right-reserve; height: 24px;
+                title-label := Text {
+                    x: 0px; y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    font-family: "Inter"; text: root.name == "" ? "Unnamed item" : root.name; color: InstanceStyle.primary-text;
+                    font-size: 15px; font-weight: 700; overflow: elide; vertical-alignment: center;
+                }
+                Rectangle {
+                    x: 0px; y: 25px;
+                    width: min(badge-text-el.preferred-width + 16px, parent.width);
+                    height: 22px; border-radius: 6px;
+                    visible: root.has-warning;
+                    background: root.is-red ? Tokens.error.with-alpha(0.14) : Tokens.warn.with-alpha(0.14);
+                    border-width: 1px; border-color: root.is-red ? Tokens.error.with-alpha(0.45) : Tokens.warn.with-alpha(0.45);
+                    badge-text-el := Text {
+                        x: 8px; y: 0px; width: parent.width - 16px; height: parent.height;
+                        text: root.badge-text; color: root.is-red ? Tokens.error : Tokens.warn;
+                        font-family: "Inter"; font-size: 11.5px; font-weight: 700;
+                        vertical-alignment: center; overflow: elide;
+                    }
+                    inline-badge-area := TouchArea {
+                        width: parent.width; height: parent.height; enabled: root.has-warning; mouse-cursor: pointer;
+                        clicked => { root.info-clicked(); }
+                    }
+                }
             }
             Text {
-                x: 64px; y: 12px; width: parent.width - 176px; height: 20px;
-                font-family: "Inter"; text: root.name; color: InstanceStyle.primary-text;
-                font-size: 15px; font-weight: 700; overflow: elide; vertical-alignment: center;
+                x: 66px; y: root.has-warning ? 67px : 39px; width: parent.width - 66px - root.right-reserve; height: 16px;
+                font-family: "Inter";
+                text: root.detail;
+                color: !root.has-warning ? InstanceStyle.secondary-text : (root.is-red ? Tokens.muted : Tokens.muted);
+                font-size: 12.5px; overflow: elide; vertical-alignment: center;
             }
-            Text {
-                x: 64px; y: 36px; width: parent.width - 176px; height: 18px;
-                font-family: "Inter"; text: root.detail; color: InstanceStyle.secondary-text;
-                font-size: 13px; overflow: elide; vertical-alignment: center;
+            if root.has-warning: Text {
+                x: 66px; y: 53px; width: parent.width - 66px - root.right-reserve; height: 14px;
+                text: root.reason-text; color: root.accent-color; font-size: 11px; overflow: elide;
             }
-            ToggleSwitch {
-                x: parent.width - 104px; y: (parent.height - 26px) / 2;
+            Rectangle {
+                x: parent.width - 292px; y: (parent.height - 28px) / 2; width: 74px; height: 28px; border-radius: 7px;
+                visible: root.has-warning && root.on;
+                background: disable-area.pressed ? Tokens.error.with-alpha(0.25) : disable-area.has-hover ? Tokens.error.with-alpha(0.14) : Tokens.error.with-alpha(0.10);
+                border-width: 1px; border-color: disable-area.has-hover ? Tokens.error : Tokens.error.with-alpha(0.40);
+                Text {
+                    width: parent.width; height: parent.height; text: "Disable"; color: Tokens.error;
+                    font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+                }
+                disable-area := TouchArea {
+                    width: parent.width; height: parent.height; enabled: root.has-warning && root.on; mouse-cursor: pointer;
+                    accessible-role: button; accessible-label: "Disable " + (root.name == "" ? "unnamed item" : root.name);
+                    clicked => { root.toggled(false); }
+                }
+            }
+            Rectangle {
+                x: parent.width - 210px; y: (parent.height - 28px) / 2; width: 94px; height: 28px; border-radius: 7px;
+                visible: root.has-warning;
+                background: diag-area.pressed ? Tokens.well : diag-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                border-width: 1px; border-color: diag-area.has-hover ? Tokens.border-strong : Tokens.border;
+                Text {
+                    width: parent.width; height: parent.height; text: "Diagnostics"; color: Tokens.ink;
+                    font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+                }
+                diag-area := TouchArea {
+                    width: parent.width; height: parent.height; enabled: root.has-warning; mouse-cursor: pointer;
+                    accessible-role: button; accessible-label: "Open diagnostics for " + (root.name == "" ? "unnamed item" : root.name);
+                    clicked => { root.open-diagnostics(); }
+                }
+            }
+            InstanceItemToggle {
+                x: parent.width - 104px; y: (parent.height - 36px) / 2;
                 checked: root.on;
                 changed(value) => { root.toggled(value); }
             }
             Rectangle {
                 x: parent.width - 40px; y: (parent.height - 28px) / 2; width: 28px; height: 28px; border-radius: 8px;
-                background: (menu-area.has-hover || root.menu-open) ? #FFFFFF1E : transparent;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                Image { x: 6px; y: 6px; width: 16px; height: 16px; source: Icons.ellipsis; colorize: #D8D8DCFF; }
+                Rectangle {
+                    width: parent.width; height: parent.height; border-radius: 8px;
+                    background: Tokens.surface-3; border-width: 1px; border-color: Tokens.border;
+                    opacity: (menu-area.has-hover || root.menu-open) ? 1 : 0;
+                    animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                }
+                Image { x: 6px; y: 6px; width: 16px; height: 16px; source: Icons.ellipsis; colorize: Tokens.muted; }
                 menu-area := TouchArea {
                     width: parent.width; height: parent.height; mouse-cursor: pointer;
-                    accessible-role: button; accessible-label: "More actions for " + root.name;
+                    accessible-role: button; accessible-label: "More actions for " + (root.name == "" ? "unnamed item" : root.name);
                     clicked => { root.menu-clicked(); }
                 }
             }

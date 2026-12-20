@@ -1,15 +1,12 @@
 import { Tokens } from "../../tokens.slint";
 export global DiscoverStyle {
-    // Warm glass: the sunset glow sits at the top right and the base is near-black at the bottom left,
-    // translucent so the wallpaper shows through (mockups 09-16). Local to Discover; Tokens is untouched.
-    out property <brush> panel: @linear-gradient(225deg, #2A2123E8 0%, #181A1EE8 50%, #0F1114EE 100%);
-    // Tint under the FrostPanel frost for the big panels: the warm dark of the sunset glass.
-    out property <color> frost-tint: #1E1719FF;
-    out property <color> surface: #FFFFFF0D;
-    out property <color> border: #FFFFFF20;
+    out property <brush> panel: Tokens.surface;
+    out property <color> frost-tint: Tokens.surface;
+    out property <color> surface: Tokens.surface-2;
+    out property <color> border: Tokens.border;
     out property <color> text: Tokens.ink;
-    out property <color> muted: #B9B0A5FF;
-    out property <color> subtle: #978F84FF;
-    out property <length> radius-panel: 22px;
+    out property <color> muted: Tokens.muted;
+    out property <color> subtle: Tokens.muted;
+    out property <length> radius-panel: 18px;
     out property <length> radius-control: 10px;
 }

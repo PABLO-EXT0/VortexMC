@@ -112,9 +112,17 @@ impl Rule for HorizonRule {
             } else {
                 vec![]
             };
+            let pinning: Vec<Mod> = ctx.horizon_facts["rows"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|r| r["kind"] == "native" && r["enabled"] == true && r["hooks"].is_null())
+                .map(named)
+                .collect();
+            let refs: Vec<&Mod> = pinning.iter().collect();
             found.push(finding("horizon_native_commits", "red", "These native mods cannot build together",
                 &format!("Every native mod must pin the same Horizon commit: {text}. Turn off all but one group on the Mods tab, or try building anyway there: it may work, but nobody has tested the mix."),
-                opts(&[], "declared", fixes, "")));
+                opts(&refs, "declared", fixes, "")));
         }
         found
     }
@@ -302,5 +310,49 @@ impl Rule for HorizonMods {
             ));
         }
         found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn horizon_native_commits_lists_both_clashing_mods_in_mods_involved() {
+        let ctx = Ctx {
+            horizon: true,
+            native_mods: vec![
+                json!({"id": "bridging", "horizon": "1111111aaa", "hooks": null}),
+                json!({"id": "chop", "horizon": "2222222bbb", "hooks": null}),
+            ],
+            horizon_facts: json!({
+                "status": {"state": "needs_rebuild"},
+                "rows": [
+                    {"id": "bridging", "name": "Bridging Mod", "file": "mods-native/bridging.hnmod", "kind": "native", "enabled": true, "hooks": null},
+                    {"id": "chop", "name": "Chop", "file": "mods-native/chop.hnmod", "kind": "native", "enabled": true, "hooks": null},
+                    {"id": "disabled", "name": "Disabled Mod", "file": "mods-native/disabled.hnmod", "kind": "native", "enabled": false, "hooks": null},
+                    {"id": "hooked", "name": "Hooked Mod", "file": "mods-native/hooked.hnmod", "kind": "native", "enabled": true, "hooks": 1},
+                    {"id": "jade", "name": "Jade", "file": "mods-content/jade.hmod", "kind": "content", "enabled": true}
+                ]
+            }),
+            ..Default::default()
+        };
+        let findings = HorizonRule.run(&ctx);
+        let commit_finding = findings
+            .iter()
+            .find(|f| f["rule_id"] == "horizon_native_commits")
+            .expect("expected horizon_native_commits finding");
+        let involved = commit_finding["mods_involved"]
+            .as_array()
+            .expect("mods_involved array");
+        assert_eq!(involved.len(), 2);
+        assert_eq!(
+            involved[0],
+            json!({"path": "mods-native/bridging.hnmod", "title": "Bridging Mod"})
+        );
+        assert_eq!(
+            involved[1],
+            json!({"path": "mods-native/chop.hnmod", "title": "Chop"})
+        );
     }
 }

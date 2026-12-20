@@ -1,11 +1,10 @@
 import { ControlStyle } from "style.slint";
 import { Icons } from "../icons/icons.slint";
-import { FocusRing } from "../widgets/motion.slint";
-import { GlassControl } from "../widgets/glass-control.slint";
+import { Tokens } from "../tokens.slint";
 
 // On/off switch. Space or Return toggles it; focused previews the keyboard ring.
 // One switch for every page: 48 x 26 track, 20 px knob, 3 px inset. On: accent track, near-black knob.
-// Off: grey track, white knob (mockups 37-53).
+// Off: charcoal glass track, white knob.
 export component ToggleSwitch inherits Rectangle {
     in-out property<bool> checked: false;
     in property<bool> disabled: false;
@@ -17,21 +16,20 @@ export component ToggleSwitch inherits Rectangle {
     width: 48px;
     height: 26px;
     border-radius: 13px;
-    background: root.checked ? root.accent : ControlStyle.track-off;
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.text;
+    background: root.checked ? root.accent : Tokens.surface-2;
+    border-width: 1px;
+    border-color: root.focused || kbd.has-focus ? Tokens.accent : Tokens.border;
     opacity: root.disabled ? 0.42 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-in-out; }
+    animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     Rectangle {
-        // The knob slides between the ends with a spring and stretches 4 px wider while it is pressed.
-        x: root.checked ? (action.pressed ? 21px : 25px) : 3px;
+        // The knob slides between the ends with a spring.
+        x: root.checked ? 25px : 3px;
         y: 3px;
-        width: action.pressed ? 24px : 20px;
+        width: 20px;
         height: 20px;
         border-radius: 10px;
         background: root.checked ? ControlStyle.on-accent : ControlStyle.knob;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
-        animate width { duration: ControlStyle.press; easing: ease-out; }
     }
     action := TouchArea {
         enabled: !root.disabled;
@@ -84,25 +82,22 @@ export component ValueSlider inherits Rectangle {
         }
     }
     Rectangle {
-        x: 58px; y: 14px; width: track.width; height: 4px; border-radius: 2px; background: ControlStyle.track;
+        x: 58px; y: 14px; width: track.width; height: 4px; border-radius: 2px; background: Tokens.border;
         Rectangle {
             width: parent.width * root.fraction; height: parent.height; border-radius: 2px; background: ControlStyle.accent;
-            // Eases to new values; follows the pointer at once while dragging.
-            animate width { duration: track.pressed ? 0ms : ControlStyle.slow; easing: ControlStyle.ease; }
         }
         Rectangle {
-            // Thumb grows from 18 px to 22 px while the pointer is over the track or dragging it. Centred on the fill's end.
-            property<length> d: track.pressed ? 22px : (track.has-hover ? 20px : 18px);
+            // A crisp circular thumb centred on the fill's end.
+            property<length> d: 18px;
             x: parent.width * root.fraction - self.width / 2;
             y: 2px - self.height / 2;
             width: d; height: d; border-radius: d / 2;
-            background: ControlStyle.knob; border-width: 2px; border-color: ControlStyle.accent;
-            animate x, y, width, height, border-radius { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+            background: ControlStyle.knob; border-width: 1px; border-color: Tokens.accent;
         }
     }
     if root.focused || kbd.has-focus: Rectangle {
         x: 56px; y: 4px; width: track.width + 4px; height: 24px; border-radius: 12px;
-        border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000;
+        border-width: 1px; border-color: Tokens.accent; background: #00000000;
     }
     kbd := FocusScope {
         focus-on-click: false;
@@ -130,29 +125,24 @@ export component TextField inherits Rectangle {
     callback submitted();
     callback cleared();
     height: 36px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: transparent;
     border-width: 0px;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
-    // Glass field: frost behind the text; the lit edge and focus ring carry the state.
-    GlassControl {
-        width: parent.width; height: parent.height;
-        hovered: root.hovered || input.has-focus;
-        radius: 8px;
-        tint-alpha: (root.focused || input.has-focus) ? 0.36 : 0.26;
-    }
     Rectangle {
-        width: parent.width; height: parent.height; border-radius: 8px;
-        background: #00000000;
+        width: parent.width; height: parent.height; border-radius: 10px;
+        background: root.hovered || input.has-focus ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
         border-color: root.error ? ControlStyle.error
-            : ((root.focused || input.has-focus) ? ControlStyle.accent : (root.hovered ? ControlStyle.edge-strong : ControlStyle.edge));
-        animate border-color { duration: ControlStyle.normal; easing: ease-in-out; }
+            : ((root.focused || input.has-focus) ? Tokens.accent : Tokens.border);
     }
-    FocusRing {
-        width: parent.width; height: parent.height; radius: 8px;
-        active: root.focused || input.has-focus;
+    Rectangle {
+        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+        border-radius: 12px; border-width: 1px; background: #00000000;
+        border-color: (root.error ? ControlStyle.error : Tokens.accent).with-alpha(0.28);
+        opacity: root.focused || input.has-focus ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; }
     }
     // No floating label, so the placeholder just fades out when text is typed.
     Text {
@@ -187,7 +177,7 @@ export component TextField inherits Rectangle {
 }
 
 // Search field: a clean solid field with a leading glyph, and Escape clears the query.
-// 36 px high, 8 px radius, solid white 5% fill, 1 px white 10% edge. Focus draws an accent edge and a faint glow ring.
+// 36 px high, translucent charcoal fill and 1 px specular edge. Focus uses the active accent.
 export component SearchField inherits Rectangle {
     in-out property<string> text: "";
     in property<string> placeholder: "Search";
@@ -198,31 +188,30 @@ export component SearchField inherits Rectangle {
     callback cleared();
     property<bool> active: root.focused || input.has-focus;
     height: 36px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: #00000000;
     border-width: 0px;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     // Faint accent glow ring just outside the field, shown while focused.
     Rectangle {
-        x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px;
-        border-radius: 11px;
-        border-width: 2px;
+        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
+        border-radius: 12px;
+        border-width: 1px;
         border-color: ControlStyle.accent.with-alpha(0.22);
         background: #00000000;
         opacity: root.active ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
-    // Solid field: white 5% over the panel, 1 px white 10% edge (accent when focused).
+    // Smoked Obsidian glass field with a consistent focus hairline.
     Rectangle {
-        width: parent.width; height: parent.height; border-radius: 8px;
-        background: root.hovered || input.has-focus ? #FFFFFF14 : #FFFFFF0D;
+        width: parent.width; height: parent.height; border-radius: 10px;
+        background: root.hovered || input.has-focus ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
-        border-color: root.active ? ControlStyle.accent : #FFFFFF1A;
-        animate background, border-color { duration: ControlStyle.normal; easing: ease-in-out; }
+        border-color: root.active ? Tokens.accent : Tokens.border;
     }
     // Leading search glyph, 10 px in from the left edge.
-    Image { x: 10px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: ControlStyle.muted; }
+    Image { x: 10px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: root.active ? Tokens.accent : ControlStyle.muted; }
     Text {
         x: 34px; width: parent.width - 44px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;
@@ -266,17 +255,16 @@ export component CheckBox inherits Rectangle {
     animate opacity { duration: ControlStyle.normal; }
     Rectangle {
         x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 4px;
-        background: root.checked ? ControlStyle.accent : (box-area.has-hover ? ControlStyle.hover : #121B22FF);
-        border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
-        border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
-        animate background, border-color { duration: ControlStyle.normal; easing: ease-in-out; }
-        // The tick draws in: it grows from nothing and fades in, centred in the box.
+        background: root.checked ? Tokens.accent : (box-area.has-hover ? Tokens.surface-3 : Tokens.surface-2);
+        border-width: 1px;
+        border-color: (root.focused || kbd.has-focus) ? Tokens.accent : Tokens.border;
+        // The tick fades in, centred in the box.
         Image {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-            width: root.checked ? 14px : 0px; height: root.checked ? 14px : 0px;
+            width: 14px; height: 14px;
             source: Icons.check; colorize: ControlStyle.on-accent;
             opacity: root.checked ? 1 : 0;
-            animate width, height, opacity { duration: root.checked ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.spring; }
+            animate opacity { duration: root.checked ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.spring; }
         }
     }
     Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }
@@ -307,17 +295,16 @@ export component RadioOption inherits Rectangle {
     animate opacity { duration: ControlStyle.normal; }
     Rectangle {
         x: 0px; y: 4px; width: 16px; height: 16px; border-radius: 8px;
-        border-width: (root.focused || kbd.has-focus) ? 2px : 1px;
-        border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
-        background: radio-area.has-hover ? ControlStyle.hover : #121B22FF;
-        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
-        // The dot pops: it springs from nothing to 8 px, centred.
+        border-width: 1px;
+        border-color: (root.focused || kbd.has-focus) ? Tokens.accent : Tokens.border;
+        background: radio-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+        // The dot fades in, centred.
         Rectangle {
-            x: root.selected ? 4px : 8px; y: root.selected ? 4px : 8px;
-            width: root.selected ? 8px : 0px; height: root.selected ? 8px : 0px;
+            x: 4px; y: 4px;
+            width: 8px; height: 8px;
             border-radius: 4px; background: ControlStyle.accent;
             opacity: root.selected ? 1 : 0;
-            animate x, y, width, height, opacity { duration: root.selected ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.spring; }
+            animate opacity { duration: root.selected ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.spring; }
         }
     }
     Text { x: 24px; height: parent.height; text: root.label; color: ControlStyle.text; font-size: 12px; vertical-alignment: center; }

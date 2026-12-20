@@ -1,20 +1,9 @@
 import { SavedServer } from "types.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { ProgressRing } from "../../controls/indicators.slint";
-import { Backdrop } from "../../widgets/frost.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// Banner tints, picked by the server's seed so one server keeps its colour.
-component BannerTint inherits Rectangle {
-    in property<int> seed: 0;
-    property<color> tint: mod(root.seed, 4) == 0 ? #FFBC7966 : mod(root.seed, 4) == 1 ? #5FC4B066
-        : mod(root.seed, 4) == 2 ? #9C8AE066 : #E0738A66;
-    background: @linear-gradient(135deg, root.tint 0%, #0A090C00 80%);
-}
-
-// One favourite: a saved server with its wallpaper banner, a frosted ping ring (ms) in the corner and a frosted plate
-// holding the name and the live player count. The banner shifts 8 px on hover; the ring fills from zero on entrance.
 export component FavTile inherits Rectangle {
     in property<SavedServer> server;
     in property<int> stagger: 0;
@@ -23,106 +12,74 @@ export component FavTile inherits Rectangle {
 
     property<bool> shown: false;
     init => { root.shown = true; }
+    background: transparent;
+    border-radius: 10px;
     clip: true;
-    background: #14121699;
-    border-radius: 18px;
-    border-width: 1px;
-    border-color: root.selected ? Tokens.accent : #FFFFFF1F;
-    animate border-color { duration: ControlStyle.fast; }
 
-    enter := Rectangle {
-        y: root.shown ? 0px : ControlStyle.rise;
+    FrostPanel {
+        y: 0px;
         width: parent.width; height: parent.height;
-        opacity: root.shown ? 1 : 0;
-        background: transparent;
-        animate opacity, y { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.stagger, 8) * ControlStyle.stagger; }
+        border-radius: root.border-radius;
+        hovered: tap.has-hover;
 
-        // The banner: the app's wallpaper, cropped to the tile, with a hue for this server, and a dark scrim below.
-        banner := Rectangle {
-            x: (tap.has-hover ? -16px : -8px); y: -8px; width: parent.width + 16px; height: parent.height + 16px;
-            clip: true;
-            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            Image {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                source: Backdrop.blurred; image-fit: cover;
-            }
-            BannerTint { x: 0px; y: 0px; width: parent.width; height: parent.height; seed: root.server.seed; }
+        Rectangle {
+            x: 16px; y: 17px; width: 9px; height: 9px; border-radius: 4.5px;
+            background: root.server.status == "online" ? Tokens.success
+                : root.server.status == "checking" ? Tokens.warn : Tokens.muted;
+        }
+        Text {
+            x: 33px; y: 11px; width: parent.width - 130px; height: 22px;
+            text: root.server.status == "online" ? "Online" : root.server.status == "checking" ? "Checking…" : "Offline";
+            color: Tokens.muted; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
+        }
+        Text {
+            x: parent.width - 108px; y: 11px; width: 92px; height: 22px;
+            text: root.server.status == "online" ? root.server.latency-ms + " ms" : "— ms";
+            color: root.server.status == "online" ? Tokens.success : Tokens.muted;
+            font-family: "Inter"; font-size: 14px; font-weight: 700; horizontal-alignment: right;
+        }
+        Text {
+            x: 16px; y: 42px; width: parent.width - 32px; height: 28px;
+            text: root.server.name; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; overflow: elide;
+        }
+        Text {
+            x: 16px; y: 72px; width: parent.width - 32px; height: 20px;
+            text: root.server.address;
+            color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
         }
         Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            background: @linear-gradient(180deg, #0A090C10 25%, #0A090CE6 100%);
+            x: 16px; y: 99px; width: parent.width - 32px; height: 1px; background: Tokens.hairline;
         }
-
-        // The ping ring: a frosted disc with the round trip and "ms" inside. The arc fills from zero.
-        Rectangle {
-            x: parent.width - 98px; y: 14px; width: 84px; height: 84px; border-radius: 42px;
-            background: #0C0A0E99;
-            border-width: 1px; border-color: #FFFFFF24;
-            ProgressRing {
-                x: 6px; y: 6px; diameter: 72px;
-                value: root.shown && root.server.status == "online" ? 1 - min(root.server.latency-ms, 250) / 250 * 0.9 : 0;
-            }
-            Text {
-                x: 0px; y: 22px; width: parent.width; height: 30px;
-                text: root.server.status == "online" ? "" + root.server.latency-ms : root.server.status == "checking" ? "…" : "—";
-                color: #FFFFFFFF; font-family: "Inter"; font-size: 24px; font-weight: 700; horizontal-alignment: center;
-            }
-            Text {
-                x: 0px; y: 52px; width: parent.width; height: 16px;
-                text: "ms"; color: #F2EEF0D1; font-family: "Inter"; font-size: 13px; font-weight: 600;
-                horizontal-alignment: center;
-            }
+        Text {
+            x: 16px; y: 104px; width: parent.width - 32px; height: 20px;
+            text: root.server.status == "online" ? root.server.online + " / " + root.server.max + " players"
+                : root.server.status == "checking" ? "Waiting for ping" : "Players unavailable";
+            color: Tokens.ink; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
         }
-
-        // The frosted plate: the name and the players, in full off-white.
-        Rectangle {
-            x: 16px; y: parent.height - 92px; width: min(parent.width - 32px, 330px); height: 76px;
-            border-radius: 14px;
-            background: #0C0A0E99;
-            border-width: 1px; border-color: #FFFFFF1F;
-            Text {
-                x: 16px; y: 10px; width: parent.width - 32px; height: 26px;
-                text: root.server.name; color: #FFFFFFFF; font-family: "Inter"; font-size: 20px; font-weight: 700;
-                overflow: elide;
-            }
-            HorizontalLayout {
-                x: 16px; y: 38px; width: parent.width - 32px; height: 34px; spacing: 6px;
-                alignment: start;
-                Text {
-                    text: root.server.status == "online" ? root.server.online
-                        : root.server.status == "checking" ? "…" : "Offline";
-                    color: #FFFFFFFF; font-family: "Inter"; font-size: 30px; font-weight: 700; vertical-alignment: center;
-                }
-                Text {
-                    visible: root.server.status == "online";
-                    text: "/ " + root.server.max + " online"; color: #F2EEF0D1; font-family: "Inter"; font-size: 15px;
-                    font-weight: 500; vertical-alignment: bottom; overflow: elide;
-                }
-            }
+        if root.selected : Rectangle {
+            width: parent.width; height: parent.height; border-radius: root.border-radius;
+            background: transparent; border-width: 2px; border-color: Tokens.violet;
         }
-
         tap := Pressable {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
-            ripple-color: #FFFFFF26;
+            ripple-color: Tokens.violet-soft;
             clicked => { root.clicked(); }
         }
     }
 }
 
-// Shown in the favourites row when no servers are saved yet.
 export component FavEmpty inherits Rectangle {
-    background: #14121699;
-    border-radius: 18px;
-    border-width: 1px;
-    border-color: #FFFFFF1F;
-    Text {
-        x: 24px; y: parent.height / 2 - 40px; width: parent.width - 48px; height: 30px;
-        text: "No saved servers yet"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700;
-        horizontal-alignment: center;
-    }
-    Text {
-        x: 24px; y: parent.height / 2 - 6px; width: parent.width - 48px; height: 44px;
-        text: "Servers you save appear here with their players and ping. Save one below, then click it to join.";
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap; horizontal-alignment: center;
+    background: transparent;
+    FrostPanel {
+        width: parent.width; height: parent.height; border-radius: 10px;
+        Text {
+            x: 24px; y: 32px; width: parent.width - 48px; height: 30px;
+            text: "No saved multiplayer servers"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700;
+        }
+        Text {
+            x: 24px; y: 67px; width: parent.width - 48px; height: 42px;
+            text: "Add a server below to track its live player count and ping, then join with any instance.";
+            color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+        }
     }
 }

@@ -18,19 +18,17 @@ export global PageRoute {
 export component PageEnter inherits Rectangle {
     in property<string> page;
     in property<int> index: 0;
-    // The rise distance: 1.2 x ControlStyle.rise (12 px, 6 px when subtle), as Reveal.
     property<bool> active: PageRoute.current == root.page;
-    property<bool> shown: false;
+    property<bool> shown: true;
     background: transparent;
 
-    // Restart on every visit: the page just became active, so hide the body without animating, then reveal next tick.
+    // Gentle vertical glide on visit without ever hiding content at opacity 0.
     changed active => {
         if (root.active) {
             root.shown = false;
             replay.running = true;
         }
     }
-    init => { replay.running = true; }
 
     replay := Timer {
         interval: 16ms;
@@ -45,13 +43,12 @@ export component PageEnter inherits Rectangle {
         width: parent.width;
         height: parent.height;
         background: transparent;
-        y: root.shown ? 0px : ControlStyle.rise * 1.2;
-        opacity: root.shown ? 1 : 0;
-        // Hiding is instant (duration 0); revealing uses the page duration, delayed by the index (capped at 8 steps).
-        animate y, opacity {
+        y: root.shown ? 0px : ControlStyle.rise * 0.6;
+        opacity: 1;
+        animate y {
             duration: root.shown ? ControlStyle.page : 0ms;
             easing: ControlStyle.ease;
-            delay: root.shown ? min(root.index, 8) * ControlStyle.stagger : 0ms;
+            delay: root.shown ? min(root.index, 6) * ControlStyle.stagger : 0ms;
         }
         @children
     }

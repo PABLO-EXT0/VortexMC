@@ -12,13 +12,13 @@ export component ActionButton inherits Rectangle {
     in property<length> label-size: 16px;
     callback clicked();
     background: root.disabled ? ButtonStyle.disabled-fill
-        : root.primary ? (area.pressed ? Tokens.accent.darker(0.12) : (area.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
+        : root.primary ? (area.pressed ? Tokens.horizon.darker(0.12) : (area.has-hover ? Tokens.horizon.brighter(0.08) : Tokens.horizon))
         : (area.pressed ? ButtonStyle.surface-press : (area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+
     border-color: root.disabled ? ButtonStyle.disabled-edge
-        : root.primary ? Tokens.accent.darker(0.20)
+        : root.primary ? Tokens.horizon.darker(0.20)
         : (area.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+
     border-width: 1px;
     border-radius: 10px;
     // Light top of the accent fill, and a 1px highlight inset from the corners.
@@ -39,10 +39,10 @@ export component ActionButton inherits Rectangle {
     Ripple { width: parent.width; height: parent.height; radius: 10px; pressed: area.pressed; origin-x: area.pressed-x; origin-y: area.pressed-y; fill: root.primary ? #00000026 : #FFFFFF24; }
     Text {
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
-        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? Tokens.light-mode ? #FFFFFFFF : #17191DFF : ButtonStyle.ink);
+
         font-family: "Inter"; font-size: root.label-size; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: root.width - 12px; x: 6px;
     }
     area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { focus.focus(); root.clicked(); } }
     focus := FocusScope {
@@ -52,5 +52,5 @@ export component ActionButton inherits Rectangle {
             reject
         }
     }
-    if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+    if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.horizon; background: transparent; }
 }

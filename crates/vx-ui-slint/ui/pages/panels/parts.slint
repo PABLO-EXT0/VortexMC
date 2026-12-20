@@ -1,19 +1,19 @@
+import { Tokens } from "../../tokens.slint";
 import { PanelStyle } from "style.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ButtonStyle } from "../../controls/button-style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// Text button used in panel headers and footers. filled draws the solid accent primary (with a light top and a
-// 1px highlight). Unfilled is ghost: clear at rest, accent text, an accent tint on hover. Disabled is opaque and muted.
-// Pressable: a press shrinks it and ripples from the pointer; Enter or Space fires clicked while focused.
+// Text button used in panel headers and footers, with a solid accent fill or an accent-tinted hover state.
+// Pressable: a press ripples from the pointer; Enter or Space fires clicked while focused.
 export component PanelButton inherits Pressable {
     in property<string> label: "Button";
     in property<bool> filled: false;
     in property<bool> disabled: false;
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     enabled: !root.disabled;
-    scale-down: ControlStyle.press-scale;
+    scale-down: 1.0;
     height: 30px;
     min-width: 88px;
     Rectangle {
@@ -21,32 +21,16 @@ export component PanelButton inherits Pressable {
         height: parent.height;
         border-radius: 8px;
         background: root.disabled ? ButtonStyle.disabled-fill
-            : root.filled ? (root.pressed ? root.accent.darker(0.14) : (root.has-hover ? root.accent.brighter(0.08) : root.accent))
+            : root.filled ? (root.pressed ? root.accent.darker(0.30) : (root.has-hover ? root.accent.darker(0.15) : root.accent.darker(0.25)))
             : (root.pressed ? root.accent.with-alpha(0.22) : (root.has-hover ? root.accent.with-alpha(0.12) : #00000000));
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-width: root.has-focus ? ControlStyle.ring : (root.disabled ? 1px : 0px);
         border-color: root.has-focus ? (root.filled ? PanelStyle.ink : root.accent) : ButtonStyle.disabled-edge;
-        animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-        Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            border-radius: 8px;
-            background: @linear-gradient(180deg, ButtonStyle.primary-light 0%, #FFFFFF00 100%);
-            opacity: (root.filled && !root.disabled) ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-        }
-        Rectangle {
-            x: 6px; y: 0px; width: parent.width - 12px; height: 1px;
-            background: ButtonStyle.primary-highlight;
-            opacity: (root.filled && !root.disabled) ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-        }
     }
     Text {
         width: parent.width - 20px;
         height: parent.height;
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : root.accent;
-        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : (Tokens.light-mode ? root.accent : root.accent.mix(Tokens.ink, 0.65));
         font-size: 14px;
         font-weight: 600;
         horizontal-alignment: center;
@@ -54,14 +38,14 @@ export component PanelButton inherits Pressable {
     }
 }
 
-// Square icon-only button for row actions such as dismiss and resume. Pressable: shrinks and ripples on press.
+// Square icon-only button for row actions such as dismiss and resume. Pressable: ripples on press.
 export component PanelIconButton inherits Pressable {
     in property<image> icon;
     in property<color> tint: PanelStyle.muted;
     in property<bool> disabled: false;
     in property<string> tooltip: "";
     enabled: !root.disabled;
-    scale-down: ControlStyle.press-scale;
+    scale-down: 1.0;
     width: 30px;
     height: 30px;
     Rectangle {
@@ -69,9 +53,8 @@ export component PanelIconButton inherits Pressable {
         height: parent.height;
         border-radius: 8px;
         background: root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
         border-width: root.has-focus ? ControlStyle.ring : 0px;
-        border-color: ControlStyle.accent;
+        border-color: Tokens.violet;
     }
     Image {
         x: 7px;
@@ -80,18 +63,17 @@ export component PanelIconButton inherits Pressable {
         height: 16px;
         source: root.icon;
         colorize: root.disabled ? ButtonStyle.disabled-ink : (root.has-hover ? PanelStyle.ink : root.tint);
-        animate colorize { duration: ControlStyle.fast; easing: ease-out; }
     }
 }
 
 // Rounded icon tile. name is a Lucide-style icon name from the Icons global.
 export component PanelTile inherits Rectangle {
     in property<string> name: "bell";
-    in property<color> tint: ControlStyle.accent;
+    in property<color> tint: Tokens.violet;
     width: 44px;
     height: 44px;
     border-radius: 10px;
-    background: #FFFFFF0A;
+    background: Tokens.surface-2;
     Image {
         x: 11px;
         y: 11px;
@@ -112,7 +94,7 @@ export component PanelState inherits Rectangle {
     in property<string> view-state: "ok";
     in property<string> empty-text: "Nothing here yet";
     in property<string> error-text: "Something went wrong";
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     callback retry();
     background: transparent;
     if root.view-state == "loading": Rectangle {
@@ -126,7 +108,7 @@ export component PanelState inherits Rectangle {
             for bar in 3: Rectangle {
                 height: 52px;
                 border-radius: 10px;
-                background: #FFFFFF0A;
+                background: Tokens.surface-2;
             }
         }
     }
@@ -175,7 +157,7 @@ export component PanelState inherits Rectangle {
 export component PanelLink inherits Rectangle {
     in property<string> label: "Action";
     in property<bool> disabled: false;
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     in property<int> label-weight: 600;
     callback clicked();
     height: 30px;
@@ -184,16 +166,15 @@ export component PanelLink inherits Rectangle {
     border-radius: 6px;
     border-width: keys.has-focus ? ControlStyle.ring : 0px;
     border-color: root.accent;
-    // Disabled links keep full opacity and switch to the muted ink, so the label stays readable on the dark panel.
+    // Disabled links stay readable against either palette.
     label-text := Text {
         x: 4px;
         height: parent.height;
         text: root.label;
-        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? root.accent.brighter(0.12) : root.accent);
-        animate color { duration: ControlStyle.fast; easing: ease-out; }
+        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? Tokens.violet-hi : (Tokens.light-mode ? root.accent : root.accent.mix(Tokens.ink, 0.65)));
         font-family: "Inter";
-        // 16.5px: the mockup's "Pause all" (68 px) and "Mark all read" (101 px) are about 4% wider than 16px.
-        font-size: 16.5px;
+        // Compact text keeps multiple header actions clear of the title.
+        font-size: 14px;
         font-weight: root.label-weight;
         vertical-alignment: center;
     }

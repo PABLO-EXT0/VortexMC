@@ -39,9 +39,10 @@ export component HomePage inherits Rectangle {
 
     background: transparent;
 
-    HomeBackground { visible: SettingsState.scenery; width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
-    // The hero, shelf and states share the whole canvas (the page is inset 87 px from the window edges).
-    RecentRail {
+    HomeBackground { x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
+    // AppWindow supplies the compatibility inset within the clipped workspace. Restore its exact content bounds.
+    rail := RecentRail {
+        picker-open: root.picker-open;
         x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
         recent: root.recent;
         rail-serial: root.rail-serial;
@@ -67,14 +68,17 @@ export component HomePage inherits Rectangle {
         cover-clicked(instance-id) => { root.pick-cover(instance-id); }
         cover-reset(instance-id) => { root.reset-cover(instance-id); }
     }
-    // Greeting above the hero and the skin figure at its right edge (both behind the Home greeting setting).
+    // Greeting and skin preview share the workspace canvas with the launch hero.
     HomeHero {
         x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
         account-name: root.account-name;
         account-type: root.account-type;
         player: root.player;
+        launch-top: rail.bar-top;
     }
     if root.picker-open: InstancePicker {
+        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+        bar-top: rail.bar-top; anchor-right: rail.edge + rail.picker-anchor;
         instances: root.instances;
         selected-id: root.selected-id;
         close => { root.toggle-picker(); }

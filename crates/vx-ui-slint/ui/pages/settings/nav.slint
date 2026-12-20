@@ -11,19 +11,19 @@ export component SettingsNav inherits Pressable {
     in property<bool> active: false;
     in property<bool> own-highlight: false;
     width: 330px; height: 46px;
-    background: (root.active && root.own-highlight) ? Tokens.accent.with-alpha(0.14) : (root.has-hover ? #FFFFFF12 : transparent);
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: (root.active && root.own-highlight) ? Tokens.accent : transparent; border-radius: 2px; }
+    background: (root.active && root.own-highlight) ? Tokens.violet-soft : (root.has-hover ? Tokens.hover : transparent);
+
+    Rectangle { x: 1px; y: 8px; width: 3px; height: root.height - 16px; background: (root.active && root.own-highlight) ? Tokens.violet : transparent; border-radius: 2px; }
     // Filled glyphs where the set has one (the mockup's nav), outline elsewhere. They sit 3 px above the text centre.
     // The icon and label dip 2 px while pressed, then spring back.
-    Image { x: 23px; y: 10px + (root.pressed ? 2px : 0px); width: 20px; height: 20px; colorize: root.active ? Tokens.accent : #D6D6D9FF;
+    Image { x: 13px; y: (root.height - 20px) / 2 + (root.pressed ? 2px : 0px); width: 20px; height: 20px; colorize: root.active ? Tokens.violet : Tokens.muted;
         animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
         source: root.label == "Appearance" ? Icons.palette-filled : root.label == "Interface" ? Icons.dashboard-filled : root.label == "Home & startup" ? Icons.home-filled
             : root.label == "Motion" ? Icons.sparkles : root.label == "Launcher" ? Icons.sliders-horizontal : root.label == "Java" ? Icons.cpu
             : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.storage-filled : root.label == "Security & privacy" ? Icons.shield-check-bold
             : root.label == "Updates" ? Icons.refresh-bold : Icons.info-bold;
     }
-    Text { x: 64px; y: root.pressed ? 2px : 0px; width: 250px; height: 46px; text: root.label; color: root.active ? Tokens.accent : #EEEEF0FF; font-family: "Inter"; font-size: 18px; font-weight: root.active ? 600 : 500; vertical-alignment: center;
+    Text { x: 43px; y: root.pressed ? 2px : 0px; width: root.width - 48px; height: root.height; text: root.label; color: root.active ? Tokens.violet : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: root.active ? 600 : 500; vertical-alignment: center; overflow: elide;
         animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
     }
     FocusRing { x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 9px; active: root.has-focus; }
@@ -34,7 +34,8 @@ export component SettingsNav inherits Pressable {
 export component SettingsNavIndicator inherits Rectangle {
     in property<length> target-y: 198px;
     x: 21px; y: root.target-y; width: 330px; height: 46px; border-radius: 9px;
-    background: Tokens.accent.with-alpha(0.14);
+    background: Tokens.violet-soft;
+    border-width: 1px; border-color: Tokens.violet.with-alpha(0.42);
     animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
-    Rectangle { x: 0px; y: 11px; width: 3px; height: 24px; background: Tokens.accent; border-radius: 2px; }
+    Rectangle { x: 1px; y: 8px; width: 3px; height: root.height - 16px; background: Tokens.violet; border-radius: 2px; }
 }

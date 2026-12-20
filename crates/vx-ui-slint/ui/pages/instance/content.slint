@@ -1,9 +1,7 @@
 import { FrostPanel } from "../../widgets/frost.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { ButtonStyle } from "../../controls/button-style.slint";
-import { Tooltip } from "../../controls/menus.slint";
+import { Dropdown, MenuLook } from "../../controls/menus.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { HorizonBar } from "horizon_bar.slint";
@@ -11,13 +9,37 @@ import { SlidingTab } from "tabs.slint";
 import { ModTile } from "mod_tile.slint";
 import { ModMenuRow } from "mod_menu.slint";
 import { SearchField } from "../../controls/inputs.slint";
-import { SectionSwap, Pop } from "../../widgets/motion.slint";
+import { SectionSwap } from "../../widgets/motion.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
 
-// Content tab panel: sub-tabs, a search field, the Mods conflict banner and the installed items as a tile grid.
-// The Horizon controls (horizon_bar.slint) are declared last, so their open menus draw above everything here.
-// Three tiles across at full width, two when the page is narrower than 1100 px. The list is keyed on the sub-tab,
-// so switching sub-tabs slides the grid in. Mockups 27-29 show the Horizon controls row on every content tab.
+// Filters act on the original model index, so actions always address the original file.
+component FilterChip inherits Rectangle {
+    in property<string> label;
+    in property<bool> selected;
+    callback clicked();
+    height: 34px;
+    border-radius: 10px;
+    border-width: 1px;
+    background: root.selected ? Tokens.violet-soft : hit.has-hover ? Tokens.hover : Tokens.surface-2;
+    border-color: root.selected || kbd.has-focus ? Tokens.violet.with-alpha(0.7) : Tokens.border;
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.label; font-size: 13px; font-weight: root.selected ? 700 : 500;
+        color: root.selected ? Tokens.violet : Tokens.ink;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    kbd := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == Key.Space { root.clicked(); return accept; }
+            reject
+        }
+        hit := TouchArea { mouse-cursor: pointer; clicked => { kbd.focus(); root.clicked(); } }
+    }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+}
+
 export component ContentPanel inherits Rectangle {
     in property<string> selected-content: "mods";
     in property<bool> is-horizon: true;
@@ -39,6 +61,8 @@ export component ContentPanel inherits Rectangle {
     in property<[image]> item-thumbnails: [];
     in property<[string]> item-warnings: [];
     in property<[string]> item-warning-tones: [];
+    in property<[string]> item-warning-peers: [];
+    in property<[string]> item-warning-reasons: [];
     in property<string> conflict-text: "";
     in-out property<string> item-query: "";
     in property<bool> downloading: false;
@@ -69,29 +93,53 @@ export component ContentPanel inherits Rectangle {
     callback open-diagnostics();
 
     background: transparent;
-    property<bool> entered: false;
-    init => { entered = true; }
-    opacity: entered ? 1 : 0;
-    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
 
-    // Grid geometry: tiles 72 px tall with 10 px gaps. The Horizon band (y 52 to 158) pushes the Installed row down;
-    // without it (native instances) everything below the sub-tabs moves up 96 px. The conflict banner (32 px, with
-    // 12 px under it) pushes the grid down 40 px while it shows.
-    property<int> cols: root.width < 1100px ? 2 : 3;
-    property<length> tile-w: (root.width - 44px - (root.cols - 1) * 12px) / root.cols;
-    property<length> band-shift: root.is-horizon ? 0px : 96px;
-    property<bool> conflict-shown: root.conflict-text != "" && root.selected-content == "mods";
-    property<length> grid-top: 262px - root.band-shift + (root.conflict-shown ? 40px : 0px);
+    property<length> band-shift: root.is-horizon ? (root.width < 1150px ? -52px : 0px) : 96px;
+    property<bool> mods: root.selected-content == "mods";
+    property<bool> conflict-shown: root.conflict-text != "" && root.mods;
+    property<bool> compact: root.width < 850px;
+    property<length> header-extra: root.width < 740px ? 44px : 0px;
+    property<length> filter-extra: root.compact ? 42px : 0px;
+    property<length> toolbar-y: 216px - root.band-shift + root.header-extra;
+    property<length> grid-top: 262px - root.band-shift + root.header-extra + root.filter-extra + (root.conflict-shown ? 118px : 0px);
+    property<int> filter: 0;
+    property<string> sort: "Installed order";
+    property<bool> sort-open: false;
     property<int> menu-index: -1;
-    // The badge tooltip: `warning-index` is the tile hovered now (-1 for none); the slot and text outlive the hover
-    // so the bubble fades out where it was.
     property<int> warning-index: -1;
-    property<int> warning-slot: 0;
     property<string> warning-text: "";
+    property<length> menu-x: 0px;
+    property<length> menu-y: 0px;
+    property<length> warning-y: 0px;
+    property<int> shown-count: round(items.preferred-height / 94px);
     property<image> no-image;
-    // The menu opens for an item of the current list. A new list (another sub-tab, a reload) closes it.
-    changed item-names => { root.menu-index = -1; root.warning-index = -1; }
-    changed selected-content => { root.menu-index = -1; root.warning-index = -1; }
+
+    pure function enabled(i: int) -> bool {
+        return i < root.item-enabled.length && root.item-enabled[i];
+    }
+    pure function has-issue(i: int) -> bool {
+        return i < root.item-warnings.length && root.item-warnings[i] != "";
+    }
+    pure function matches-filter(i: int) -> bool {
+        return root.filter == 0 || (root.filter == 1 && root.enabled(i))
+            || (root.filter == 2 && !root.enabled(i)) || (root.filter == 3 && root.has-issue(i));
+    }
+    // Stable grouping preserves the host's order and all parallel file, icon and warning indices.
+    pure function sort-group(i: int) -> int {
+        return root.sort == "Installed order" ? 0
+            : root.sort == "Issues first" ? (root.has-issue(i) ? 0 : 1)
+            : root.sort == "Enabled first" ? (root.enabled(i) ? 0 : 1)
+            : (root.enabled(i) ? 1 : 0);
+    }
+    function close-overlays() { root.menu-index = -1; root.warning-index = -1; }
+    changed item-names => { root.close-overlays(); grid.content-y = 0px; }
+    changed item-enabled => { root.close-overlays(); }
+    changed item-warnings => { root.close-overlays(); }
+    changed item-warning-peers => { root.close-overlays(); }
+    changed item-warning-reasons => { root.close-overlays(); }
+    changed filter => { root.close-overlays(); grid.content-y = 0px; }
+    changed sort => { root.close-overlays(); grid.content-y = 0px; }
+    changed selected-content => { root.close-overlays(); root.sort-open = false; root.filter = 0; root.sort = "Installed order"; grid.content-y = 0px; }
 
     // One frosted panel behind the whole tab; rows and menus draw on top of it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
@@ -103,149 +151,216 @@ export component ContentPanel inherits Rectangle {
     sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 18px; y: 8px; height: 34px; label: "Resource packs"; text-size: 16px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
     sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 18px; y: 8px; height: 34px; label: "Shaders"; text-size: 16px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
     Rectangle {
-        x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.accent;
-        animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.violet;
+        animate x { duration: ControlStyle.slow; easing: ControlStyle.spring; }
     }
-    InstanceActionButton { x: root.width - 372px; y: 5px; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: root.width - 214px; y: 5px; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
+    InstanceActionButton { x: root.width - (root.is-nightly && root.mods ? 172px : 372px); y: 5px + root.header-extra; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+    InstanceActionButton { x: root.width - 214px; y: 5px + root.header-extra; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
 
     // The rule under the sub-tabs. With the Horizon band it sits above the band's controls (HorizonBar, below).
-    Rectangle { x: 22px; y: 52px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: root.is-horizon; }
+    Rectangle { x: 22px; y: 52px + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: root.is-horizon; }
 
-    Rectangle { x: 22px; y: 158px - root.band-shift; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 22px; y: 168px - root.band-shift; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: 168px - root.band-shift; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: root.width - 174px; y: 168px - root.band-shift; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 22px; y: 158px - root.band-shift + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
+    Text { x: 22px; y: 168px - root.band-shift + root.header-extra; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: 168px - root.band-shift + root.header-extra; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+    InstanceActionButton { x: root.width - 174px; y: 168px - root.band-shift + root.header-extra; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
 
-    // Search and the count of the rows shown. Typing filters the rows in Rust (the text lives in InstanceState).
-    SearchField { x: 22px; y: 216px - root.band-shift; width: 280px; height: 34px; text <=> root.item-query; edited(t) => { root.search-items(t); } }
+    // Search uses the existing host callback. State and sort changes are local and never change the file IDs.
+    SearchField {
+        x: 22px; y: root.toolbar-y;
+        width: root.compact ? max(100px, root.width - 306px) : max(100px, root.width - 658px); height: 34px;
+        placeholder: "Filter installed content"; text <=> root.item-query; edited(t) => { root.search-items(t); }
+    }
+    HorizontalLayout {
+        x: root.compact ? 22px : root.width - 624px; y: root.toolbar-y + root.filter-extra;
+        width: root.mods ? 352px : 254px; height: 34px; spacing: 6px; alignment: start;
+        for label[i] in (root.mods ? ["All", "Enabled", "Disabled", "Conflicts"] : ["All", "Enabled", "Disabled"]): FilterChip {
+            width: i == 0 ? 56px : 92px;
+            label: label; selected: root.filter == i;
+            clicked => { root.filter = i; }
+        }
+    }
+    InstanceActionButton {
+        x: root.width - 88px; y: root.toolbar-y; width: 66px; height: 34px;
+        label: "Clear";
+        clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); }
+    }
     Text {
-        x: 318px; y: 216px - root.band-shift; width: 320px; height: 34px;
-        text: root.item-names.length == 1 ? "1 " + (root.selected-content == "mods" ? "mod" : root.selected-content == "shaders" ? "shader" : "resource pack")
-            : root.item-names.length + " " + (root.selected-content == "mods" ? "mods" : root.selected-content == "shaders" ? "shaders" : "resource packs");
-        color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
+        y: 168px - root.band-shift + root.header-extra;
+        width: max(0px, min(180px, root.width - 494px)); height: 40px;
+        // The count sits next to Installed, away from the top-right action buttons.
+        x: 116px;
+        text: root.shown-count + " shown";
+        color: InstanceStyle.secondary-text; font-size: 13px; vertical-alignment: center;
         visible: root.list-state == "ready";
     }
 
-    // Mods conflict banner: a slim row above the list, shown only while an active finding names a mod.
+    // Actual finding titles, clashing peers and reasons come from the host. Diagnostics contains the guided remediation.
     Rectangle {
-        x: 22px; y: 258px - root.band-shift; width: root.width - 44px; height: 32px; border-radius: 10px;
+        x: 22px; y: 258px - root.band-shift + root.header-extra + root.filter-extra; width: root.width - 44px; height: 110px; border-radius: 12px;
         visible: root.conflict-shown;
-        background: Tokens.error.transparentize(0.88);
-        border-width: 1px; border-color: Tokens.error.transparentize(0.55);
-        Text {
-            x: 14px; width: parent.width - 190px; height: parent.height;
-            text: root.conflict-text; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 14px; font-weight: 600;
-            vertical-alignment: center; overflow: elide;
-        }
+        background: Tokens.error.mix(Tokens.surface, 0.08);
+        border-width: 1px; border-color: Tokens.error.with-alpha(0.45);
         Rectangle {
-            x: parent.width - 166px; y: 4px; width: 156px; height: 24px; border-radius: 8px;
-            background: link-area.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface;
-            border-width: 1px; border-color: ButtonStyle.edge;
-            Text { width: parent.width; height: parent.height; text: "Open Diagnostics"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            link-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-diagnostics(); } }
+            width: parent.width; height: parent.height; border-radius: 12px; clip: true;
+            Rectangle { x: 0px; y: 0px; width: 3px; height: parent.height; background: Tokens.error; }
+        }
+        Rectangle { x: 14px; y: 12px; width: 28px; height: 28px; border-radius: 9px; background: Tokens.error.with-alpha(0.18);
+            Text { text: "!"; width: parent.width; height: parent.height; color: Tokens.error; font-size: 18px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Text {
+            x: 52px; y: 10px; width: parent.width - 264px; height: 22px;
+            text: root.conflict-text; color: Tokens.ink; font-size: 15px; font-weight: 700; overflow: elide; vertical-alignment: center;
+        }
+        Flickable {
+            x: 52px; y: 34px; width: parent.width - 264px; height: 48px;
+            content-width: self.width; content-height: max(self.height, finding-list.preferred-height);
+            finding-list := VerticalLayout {
+                width: parent.width; height: self.preferred-height; spacing: 2px;
+                for name[i] in root.item-names: Text {
+                    property<string> peers: i < root.item-warning-peers.length ? root.item-warning-peers[i] : "";
+                    property<string> reason: i < root.item-warning-reasons.length ? root.item-warning-reasons[i] : "";
+                    height: root.has-issue(i) ? self.preferred-height : 0px;
+                    visible: root.has-issue(i);
+                    text: !root.has-issue(i) ? ""
+                        : name
+                        + (self.peers != "" ? " (clashes with " + self.peers + ")" : "")
+                        + " — "
+                        + (self.reason != "" ? self.reason : root.item-warnings[i]);
+                    color: Tokens.ink; font-size: 12.5px; wrap: word-wrap;
+                }
+            }
+        }
+        Text {
+            x: 52px; y: 85px; width: parent.width - 264px; height: 18px;
+            text: "Disable one of the clashing mods below, or open Diagnostics for guided fixes.";
+            color: InstanceStyle.secondary-text; font-size: 12.5px; overflow: elide; vertical-alignment: center;
+        }
+        InstanceActionButton {
+            x: parent.width - 196px; y: 35px; width: 182px; height: 40px;
+            label: "Open diagnostics"; primary: true;
+            clicked => { root.open-diagnostics(); }
         }
     }
 
-    // The tile grid for the current sub-tab. Keyed on the sub-tab: each switch slides the grid in.
-    for section-key in [root.selected-content]: SectionSwap {
-        key: section-key;
-        direction: 1;
-        x: 0px; y: root.grid-top; width: root.width; height: max(0px, root.height - root.grid-top);
-
-        grid := BouncyScroll {
-            x: 22px; y: 0px; width: parent.width - 44px; height: max(0px, parent.height - 8px);
-            content-width: self.width;
-            content-height: max(self.height, ceil(root.item-names.length * 1.0 / root.cols) * 82px + 4px);
-            for row[i] in root.item-names: ModTile {
-                x: mod(i, root.cols) * (root.tile-w + 12px);
-                y: floor(i * 1.0 / root.cols) * 82px;
-                width: root.tile-w; height: 72px;
-                index: i;
-                name: row;
-                detail: i < root.item-details.length ? root.item-details[i] : "";
-                on: i < root.item-enabled.length && root.item-enabled[i];
-                menu-open: root.menu-index == i;
-                has-thumbnail: i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0;
-                thumbnail: i < root.item-thumbnails.length ? root.item-thumbnails[i] : root.no-image;
-                warning: i < root.item-warnings.length ? root.item-warnings[i] : "";
-                warning-tone: i < root.item-warning-tones.length ? root.item-warning-tones[i] : "amber";
-                toggled(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } }
-                info-clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } }
-                menu-clicked => { root.menu-index = root.menu-index == i ? -1 : i; }
-                warning-hover(on) => {
-                    if on {
-                        root.warning-slot = i;
-                        root.warning-text = i < root.item-warnings.length ? root.item-warnings[i] : "";
-                        root.warning-index = i;
-                    } else if root.warning-index == i {
-                        root.warning-index = -1;
+    // A compact, fully reflowing list. Hidden delegates have zero layout height; sorting only changes their group.
+    grid := BouncyScroll {
+        x: 22px; y: root.grid-top; width: parent.width - 44px; height: max(0px, parent.height - self.y - 8px);
+        content-width: self.width; content-height: max(self.height, items.preferred-height + 4px);
+        changed content-y => { root.close-overlays(); }
+        items := VerticalLayout {
+            x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 0px;
+            for group in [0, 1]: VerticalLayout {
+                spacing: 0px;
+                for name[i] in root.item-names: entry := Rectangle {
+                    property<bool> included: root.matches-filter(i) && root.sort-group(i) == group;
+                    height: self.included ? 94px : 0px;
+                    visible: self.included;
+                    if entry.included: tile := ModTile {
+                        x: 0px; y: 2px; width: parent.width; height: 86px;
+                        index: i; name: name;
+                        detail: i < root.item-details.length ? root.item-details[i] : "";
+                        on: root.enabled(i);
+                        menu-open: root.menu-index == i;
+                        has-thumbnail: i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0;
+                        thumbnail: i < root.item-thumbnails.length ? root.item-thumbnails[i] : root.no-image;
+                        warning: i < root.item-warnings.length ? root.item-warnings[i] : "";
+                        warning-tone: i < root.item-warning-tones.length ? root.item-warning-tones[i] : "amber";
+                        warning-peers: i < root.item-warning-peers.length ? root.item-warning-peers[i] : "";
+                        warning-reason: i < root.item-warning-reasons.length ? root.item-warning-reasons[i] : "";
+                        toggled(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } }
+                        info-clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } }
+                        open-diagnostics => { root.open-diagnostics(); }
+                        menu-clicked => {
+                            root.menu-x = tile.absolute-position.x - root.absolute-position.x + tile.width - 196px;
+                            root.menu-y = tile.absolute-position.y - root.absolute-position.y + tile.height + 4px;
+                            root.menu-index = root.menu-index == i ? -1 : i;
+                        }
+                        warning-hover(on) => {
+                            if on {
+                                root.warning-y = tile.absolute-position.y - root.absolute-position.y + 32px;
+                                root.warning-text = (i < root.item-warnings.length ? root.item-warnings[i] : "")
+                                    + (i < root.item-warning-peers.length && root.item-warning-peers[i] != "" ? " — Clashes with " + root.item-warning-peers[i] : "")
+                                    + (i < root.item-warning-reasons.length && root.item-warning-reasons[i] != "" ? ": " + root.item-warning-reasons[i] : "");
+                                root.warning-index = i;
+                            } else if root.warning-index == i { root.warning-index = -1; }
+                        }
                     }
                 }
             }
         }
+    }
 
-        if root.list-state == "loading": Text { x: 22px; y: 40px; width: parent.width - 44px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 16px; horizontal-alignment: center; }
-        if root.list-state == "failed": Text { x: 22px; y: 40px; width: parent.width - 44px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
-        // Designed empty state: a tile, one line of copy and the add action, sized to its content.
-        if (root.list-state == "empty" || (root.list-state == "ready" && root.item-names.length == 0)) && root.item-query == "": Rectangle {
-            x: 22px; y: 40px; width: parent.width - 44px; height: 196px; background: transparent;
-            Rectangle { x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px; border-radius: 16px; background: #30343DFF; }
-            Text { x: (parent.width - 52px) / 2; y: 0px; width: 52px; height: 52px;
-                text: root.selected-content == "mods" ? "◆" : root.selected-content == "shaders" ? "☆" : "▢";
-                color: Tokens.accent; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 0px; y: 66px; width: parent.width; height: 26px;
-                text: root.selected-content == "mods" ? "No mods installed yet" : root.selected-content == "shaders" ? "No shaders installed yet" : "No resource packs installed yet";
-                color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
-            Text { x: 0px; y: 98px; width: parent.width; height: 22px;
-                text: root.selected-content == "mods" ? "Add a mod file to get started." : root.selected-content == "shaders" ? "Add a shader pack file to use it here." : "Add a resource pack file to use it here.";
-                color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; }
-            InstanceActionButton { x: (parent.width - 200px) / 2; y: 136px; width: 200px; height: 40px;
-                label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs";
-                primary: true; disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    if root.list-state == "loading": Text { x: 22px; y: root.grid-top + 24px; width: parent.width - 44px; text: "Loading installed content…"; color: InstanceStyle.secondary-text; font-size: 16px; horizontal-alignment: center; }
+    if root.list-state == "failed": Text { x: 22px; y: root.grid-top + 24px; width: parent.width - 44px; text: root.error-message == "" ? "Could not load installed content. Try again." : root.error-message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
+    if (root.list-state == "empty" || root.list-state == "ready") && root.shown-count == 0: Rectangle {
+        x: 22px; y: root.grid-top + 8px; width: parent.width - 44px; height: 82px;
+        Text {
+            x: 0px; y: 0px; width: parent.width; height: 30px;
+            text: root.item-query != "" ? "No matching installed content" : (root.filter != 0 ? "No items match this filter" : "Nothing installed yet");
+            color: InstanceStyle.primary-text; font-size: 16px; font-weight: 600; horizontal-alignment: center;
         }
-        if root.list-state == "ready" && root.item-names.length == 0 && root.item-query != "": Text {
-            x: 22px; y: 40px; width: parent.width - 44px; text: "Nothing matches \"" + root.item-query + "\".";
-            color: InstanceStyle.secondary-text; font-size: 16px; horizontal-alignment: center;
-        }
-
-        // Outside click closes an open tile menu. It sits over the grid, under the menu.
-        if root.menu-index >= 0: TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu-index = -1; } }
-        // The "..." menu of one tile: Open folder, Change version (store-installed mods), Information, Remove.
-        if root.menu-index >= 0 && root.menu-index < root.item-files.length: Pop {
-            x: 22px + mod(root.menu-index, root.cols) * (root.tile-w + 12px) + root.tile-w - 196px;
-            y: grid.y + grid.content-y + floor(root.menu-index * 1.0 / root.cols) * 82px + 78px;
-            width: 196px;
-            height: (root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 4 : 3) * 36px + 12px;
-            origin-x: self.width; origin-y: 0px;
-            Rectangle {
-                width: parent.width; height: parent.height;
-                background: ControlStyle.menu; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge-strong;
-                drop-shadow-blur: 18px; drop-shadow-offset-y: 6px; drop-shadow-color: #00000080;
-                ModMenuRow { x: 4px; y: 6px; width: parent.width - 8px; label: "Open folder";
-                    clicked => { root.reveal-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
-                ModMenuRow { x: 4px; y: 42px; width: parent.width - 8px; label: "Change version"; visible: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index];
-                    clicked => { root.change-version(root.item-files[root.menu-index]); root.menu-index = -1; } }
-                ModMenuRow { x: 4px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 78px : 42px; width: parent.width - 8px; label: "Information";
-                    clicked => { root.show-information(root.item-files[root.menu-index]); root.menu-index = -1; } }
-                ModMenuRow { x: 4px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 114px : 78px; width: parent.width - 8px; label: "Remove"; danger: true;
-                    clicked => { root.remove-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
+        InstanceActionButton {
+            x: (parent.width - 200px) / 2; y: 34px; width: 200px; height: 36px;
+            label: root.item-query != "" || (root.filter != 0) ? "Clear filters" : "Add content";
+            disabled: root.operation-state != "";
+            clicked => {
+                if root.item-query != "" || (root.filter != 0) { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); }
+                else { root.add-content(); }
             }
         }
-        // The warning tooltip of a tile's badge: drawn after the grid, so it sits above the tiles it covers.
-        Tooltip {
-            x: min(22px + mod(root.warning-slot, root.cols) * (root.tile-w + 12px) + 36px, root.width - 322px);
-            y: grid.y + grid.content-y + floor(root.warning-slot * 1.0 / root.cols) * 82px + 32px;
-            width: 300px;
-            text: root.warning-text;
-            shown: root.warning-index >= 0;
+    }
+
+    // Menus live outside the scroll clip and are clamped to the panel, including rows near the bottom edge.
+    if root.menu-index >= 0: TouchArea { width: parent.width; height: parent.height; clicked => { root.menu-index = -1; } }
+    if root.menu-index >= 0 && root.menu-index < root.item-files.length: Rectangle {
+        x: clamp(root.menu-x, 8px, root.width - self.width - 8px);
+        y: clamp(root.menu-y, 8px, root.height - self.height - 8px);
+        width: 196px;
+        height: (root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 4 : 3) * 36px + 12px;
+        background: MenuLook.surface; border-radius: 12px; border-width: 1px; border-color: MenuLook.edge;
+
+        ModMenuRow { x: 6px; y: 6px; width: parent.width - 12px; label: "Open folder";
+            clicked => { root.reveal-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
+        ModMenuRow { x: 6px; y: 42px; width: parent.width - 12px; label: "Change version"; visible: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index];
+            clicked => { root.change-version(root.item-files[root.menu-index]); root.menu-index = -1; } }
+        ModMenuRow { x: 6px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 78px : 42px; width: parent.width - 12px; label: "Information";
+            clicked => { root.show-information(root.item-files[root.menu-index]); root.menu-index = -1; } }
+        ModMenuRow { x: 6px; y: root.item-switchable.length > root.menu-index && root.item-switchable[root.menu-index] ? 114px : 78px; width: parent.width - 12px; label: "Remove"; danger: true;
+            clicked => { root.remove-item(root.item-files[root.menu-index]); root.menu-index = -1; } }
+    }
+    Rectangle {
+        property<bool> shown: root.warning-index >= 0 && root.menu-index < 0 && root.warning-text != "";
+        x: 58px;
+        y: clamp(root.warning-y, 8px, max(8px, root.height - self.height - 8px));
+        width: min(740px, root.width - 80px);
+        height: tip-label.preferred-height + 16px;
+        border-radius: 8px;
+        background: MenuLook.surface;
+        border-width: 1px;
+        border-color: MenuLook.edge;
+        opacity: self.shown ? 1 : 0;
+        visible: self.shown || self.opacity > 0.01;
+        animate opacity { duration: self.shown ? ControlStyle.normal : ControlStyle.fast; easing: ease-out; }
+        tip-label := Text {
+            x: 10px; y: 8px; width: parent.width - 20px; height: self.preferred-height;
+            text: root.warning-text; color: ControlStyle.text;
+            font-size: 12px; wrap: word-wrap;
         }
+    }
+
+    // Sort appears after the list and its dividers so its open menu stacks over both.
+    Dropdown {
+        x: root.width - 268px; y: root.toolbar-y; width: 172px; height: 34px; value <=> root.sort; open <=> root.sort-open;
+        options: root.mods ? ["Installed order", "Issues first", "Enabled first", "Disabled first"] : ["Installed order", "Enabled first", "Disabled first"];
+        opened(opened) => { if opened { root.close-overlays(); } }
+        z: root.sort-open ? 10 : 0;
     }
 
     // Horizon controls last in the tree: the popups of an open menu draw over the divider, the Installed row and the
     // grid below it. Rows and buttons only take clicks where they are drawn (HorizonBar is transparent).
     HorizonBar {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        x: 0px; y: root.header-extra; width: parent.width; height: parent.height - root.header-extra;
         is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
         operation-state: root.operation-state;
         status-text: root.horizon-status-text; status-error: root.horizon-status-error;

@@ -11,16 +11,17 @@ export component DangerButton inherits Rectangle {
     min-width: 112px;
     border-radius: ControlStyle.radius-control;
     border-width: 1px;
-    border-color: root.disabled ? #6E3A39FF : (area.has-hover ? #E8786FFF : #C65D55FF);
-    background: root.disabled ? #2A1F21FF : (area.pressed ? #4A2226FF : (area.has-hover ? #3E2024FF : #35191DFF));
-    animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: root.disabled ? Tokens.border : Tokens.error.with-alpha(0.7);
+    background: root.disabled ? Tokens.surface-2 : area.pressed ? Tokens.error.with-alpha(0.25)
+        : area.has-hover ? Tokens.error.with-alpha(0.17) : Tokens.error.with-alpha(0.09);
+
     Text {
         width: parent.width; height: parent.height;
         text: root.label;
-        color: root.disabled ? #C98C86FF : (area.has-hover ? #FFC4BDFF : #FFB0A8FF);
-        font-family: "Inter"; font-size: 16px; font-weight: 600;
+        color: root.disabled ? Tokens.muted : Tokens.error;
+        font-family: "Inter"; font-size: 14px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
-        animate color { duration: ControlStyle.fast; easing: ease-out; }
+
     }
     area := TouchArea {
         enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;

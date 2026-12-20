@@ -1,19 +1,14 @@
 import { PanelStyle } from "style.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
-import { ControlStyle } from "../../controls/style.slint";
 
-// Shared popover surface: frosted glass over the blurred wallpaper. Panels inherit it and set their own width and height.
-// On first show the panel fades in and slides down 8 px (y from -8 px to 0); the host only sets width and height,
-// so the offset here is the panel's own. Reduced motion drops the move to zero.
+// The common crisp panel surface follows both flagship palettes.
 export component PanelFrame inherits FrostPanel {
-    tint: #14171DFF;
-    tint-alpha: Tokens.frost-alpha-strong;
+    tint: Tokens.surface;
+    tint-alpha: 1;
+    grain: false;
+    light: false;
     border-radius: PanelStyle.radius;
-    property<bool> entered: false;
-    init => { root.entered = true; }
-    y: root.entered ? 0px : -8px;
-    opacity: root.entered ? 1 : 0;
-    animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    property<bool> entered: true;
+    y: 0px;
 }

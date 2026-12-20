@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
 import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
@@ -12,7 +13,7 @@ export component NotificationsPanel inherits PanelFrame {
     in property<int> unread-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
     callback mark-all-read();
@@ -40,7 +41,7 @@ export component NotificationsPanel inherits PanelFrame {
         return tone == "success" ? ControlStyle.success
             : tone == "warning" ? ControlStyle.warning
             : tone == "danger" ? PanelStyle.danger
-            : PanelStyle.muted;
+            : Tokens.cyan;
     }
     width: 494px;
     height: 372px;
@@ -49,10 +50,10 @@ export component NotificationsPanel inherits PanelFrame {
         x: PanelStyle.pad;
         y: 26px;
         height: 30px;
-        width: 200px;
+        width: 208px;
         text: "Notifications";
         color: PanelStyle.text;
-        font-size: 25px;
+        font-size: 22px;
         font-weight: 700;
         vertical-alignment: center;
     }
@@ -98,14 +99,14 @@ export component NotificationsPanel inherits PanelFrame {
         x: 0;
         y: 78px;
         width: root.width;
-        height: root.height - 78px;
+        height: root.height - 78px - (root.notice == "" ? 0px : 48px);
         content-width: root.width;
         content-height: root.rows.length * 96px;
         for item[i] in root.rows: Rectangle {
             width: root.width;
             height: 96px;
             background: transparent;
-            property<bool> shown: false;
+            property<bool> shown: true;
             // Hover covers the whole row, the dismiss x included: the x sits on top of the row's touch area,
             // so the row alone loses hover the moment the pointer reaches the x.
             property<bool> hot: row.has-hover || dismiss-btn.has-hover;
@@ -122,16 +123,16 @@ export component NotificationsPanel inherits PanelFrame {
                 y: 0;
                 width: parent.width;
                 height: parent.height;
-                scale-down: ControlStyle.card-press-scale;
+                scale-down: 1.0;
                 clicked => { root.activate(item.id); }
             }
             Rectangle {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                background: row.pressed ? PanelStyle.pressed : (parent.hot ? PanelStyle.hover : transparent);
-                animate background { duration: ControlStyle.fast; easing: ease-out; }
+                x: 12px;
+                y: 4px;
+                width: parent.width - 24px;
+                height: parent.height - 8px;
+                border-radius: 10px;
+                background: row.pressed ? PanelStyle.pressed : (parent.hot || item.unread ? Tokens.surface-3 : Tokens.surface-2);
             }
             // The kind icon on a tile tinted by the notification's tone.
             Rectangle {
@@ -150,21 +151,21 @@ export component NotificationsPanel inherits PanelFrame {
                     colorize: root.tone-color(item.tone);
                 }
             }
-            // Unread dot: pops in with a spring when a row turns unread; on Mark all read it fades out, staggered by row.
+            // Unread dot: fades in when a row turns unread and fades out on Mark all read, staggered by row.
             Rectangle {
                 x: 13px + (8px - self.width) / 2;
                 y: 37px + (8px - self.height) / 2;
-                width: item.unread ? 8px : 0px;
-                height: item.unread ? 8px : 0px;
+                width: 8px;
+                height: 8px;
                 border-radius: 4px;
-                background: root.accent;
+                background: Tokens.cyan;
                 opacity: item.unread ? 1 : 0;
-                animate width, height, opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
+                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
             }
             Text {
                 x: 90px;
                 y: 17px;
-                width: root.width - 90px - 170px;
+                width: root.width - 90px - 80px - when-text.width;
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -174,12 +175,12 @@ export component NotificationsPanel inherits PanelFrame {
                 vertical-alignment: center;
                 overflow: elide;
             }
-            Text {
-                x: root.width - 160px;
+            when-text := Text {
+                x: root.width - 70px - self.width;
                 y: 17px;
-                width: 90px;
+                width: min(96px, self.preferred-width);
                 height: 24px;
-                text: item.when;
+                text: item.when; overflow: elide;
                 color: PanelStyle.muted;
                 font-size: 16px;
                 horizontal-alignment: right;
@@ -229,7 +230,7 @@ export component NotificationsPanel inherits PanelFrame {
         x: 0;
         y: 78px;
         width: root.width;
-        height: root.height - 78px;
+        height: root.height - 78px - (root.notice == "" ? 0px : 48px);
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
         empty-text: "You're all caught up";
         error-text: root.error-message;

@@ -5,14 +5,14 @@ use slint::ComponentHandle;
 use vx_ui_slint::{AppWindow, LogoTint, SettingsState, Tokens};
 
 /// Bundled themes the screenshot tour applies (mockups 02 and 03): the wallpaper and the accent the app decodes from it.
-const TOUR_CHERRY_DUSK: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp");
+const TOUR_LAKESIDE: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp");
 const TOUR_AURORA: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/aurora.webp");
 
 /// Screenshot tour only: sets the Home wallpaper (sharp and blurred) and accent for a named theme state. Any other
 /// state restores the bundled windmill wallpaper and `default_accent`.
 pub(crate) fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
     let theme = match state {
-        "02-home-cherry-dusk" => Some(("cherry-dusk", TOUR_CHERRY_DUSK)),
+        "02-home-lakeside" => Some(("lakeside", TOUR_LAKESIDE)),
         "03-home-aurora" => Some(("aurora", TOUR_AURORA)),
         _ => None,
     };
@@ -26,7 +26,7 @@ pub(crate) fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint:
     };
     // Mockups 02 and 03 show the accent the wallpaper gives in the design: pink and teal.
     let mockup = match key {
-        "cherry-dusk" => Some((0xFF, 0xAC, 0xD6)),
+        "lakeside" => Some((0xFF, 0xBC, 0x79)),
         "aurora" => Some((0x79, 0xE5, 0xDC)),
         _ => None,
     };

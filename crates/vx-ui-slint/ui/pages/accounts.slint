@@ -1,20 +1,14 @@
-import { PageEnter } from "../widgets/page-enter.slint";
 import { Tokens } from "../tokens.slint";
 import { AccountRow } from "accounts/account_row.slint";
-import { CarouselSlot, CarouselArrow } from "accounts/carousel.slint";
+import { AccountCard } from "accounts/carousel.slint";
 import { AccountInfoBar } from "accounts/info_bar.slint";
 import { ProfileButton } from "accounts/profile_button.slint";
 import { Skeleton } from "../controls/indicators.slint";
-import { Icons } from "../icons/icons.slint";
-import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 export { AccountRow } from "accounts/account_row.slint";
 
-// Character select: the chosen account stands centre stage on a glowing pedestal, its neighbours smaller and faded, and
-// "Add account" is the last slot. Arrows and the Left and Right keys move the selection. The bar under the stage holds
-// the selected account's actions, or the three sign-in routes when the add slot is selected.
-// Layout is in px on the 1920x1080 canvas: header 96 px, 16 px gap, the stage, a 16 px gap, then the 112 px info bar.
+// The profile grid selects an account by its original model index, or the add slot.
+// The action panel follows that selection.
 export component AccountsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<[AccountRow]> accounts: [];
@@ -68,8 +62,14 @@ export component AccountsPage inherits Rectangle {
         root.selected = slot;
         stage-keys.focus();
     }
+    property<int> selected-ordinal: 0;
+    property<int> keyboard-target: -1;
+    property<int> keyboard-request: 0;
     function step(delta: int) {
-        root.pick(max(0, min(root.accounts.length, root.selected + delta)));
+        let current = root.selected >= root.accounts.length ? root.match-count : root.selected-ordinal;
+        root.keyboard-target = mod(current + delta + root.match-count + 1, root.match-count + 1);
+        if root.keyboard-target == root.match-count { root.pick(root.accounts.length); }
+        else { root.keyboard-request += 1; }
     }
     callback add-offline(string);
     callback make-active(string);
@@ -79,93 +79,79 @@ export component AccountsPage inherits Rectangle {
     callback confirm-remove-account(string);
     callback cancel-remove();
 
-    // 0 to 1 breathing of the pedestal glow: a 3.2 s triangle wave, steady under reduced motion.
-    property<float> glow: ControlStyle.reduced-motion ? 0.85 : 0.6 + 0.4 * (1 - abs(2 * mod(animation-tick() / 1ms, 3200) / 3200 - 1));
-
-    width: 100%; height: 100%; background: transparent;
-    // Header card.
-    PageEnter { page: "accounts"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: 96px; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 24px; y: 12px; width: 420px; height: 46px; text: "Accounts"; color: Tokens.ink; font-family: "Inter"; font-size: 35px; font-weight: 700; vertical-alignment: center; }
-        Text { x: 24px; y: 56px; width: 420px; height: 24px; text: "Choose who launches Minecraft"; color: Tokens.muted; font-size: 16px; vertical-alignment: center; }
-        // Keychain notice: a small accent pill, elided when the window is narrow.
-        if root.token-warning != "" : Rectangle {
-            x: 460px; y: 28px; width: max(200px, min(640px, root.width - 800px)); height: 40px; border-radius: 10px;
-            background: Tokens.accent.with-alpha(0.10); border-width: 1px; border-color: Tokens.accent.with-alpha(0.4);
-            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: root.token-warning; color: Tokens.accent; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        }
-        Text { x: parent.width - 324px; y: 0px; width: 300px; height: 96px; text: root.total-count == 1 ? "1 player" : root.total-count + " players"; color: Tokens.muted; font-size: 20px; horizontal-alignment: right; vertical-alignment: center; }
-        outline-header := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    } }
-    // Stage: the carousel, its arrows and the position dots.
-    PageEnter { page: "accounts"; index: 1; x: 0px; y: 112px; width: parent.width; height: max(0px, root.height - 240px); FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong;
-        stage-keys := FocusScope {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            focus-on-click: false;
-            key-pressed(e) => {
-                if e.text == Key.LeftArrow { root.step(-1); return accept; }
-                if e.text == Key.RightArrow { root.step(1); return accept; }
-                reject
+    property<float> glow: 1;
+    in-out property<string> type-filter: "All";
+    pure function matches(i: int) -> bool {
+        return root.type-filter == "All" || root.accounts[i].provider == root.type-filter;
+    }
+    property<int> match-count: round(account-ranks.preferred-height / 1px);
+    property<int> columns: max(1, min(max(1, root.match-count), 5, floor((root.width - 22px) / 232px)));
+    property<length> card-width: min(360px, (root.width - 32px - (root.columns - 1) * 12px) / root.columns);
+    property<length> grid-left: (root.width - root.columns * root.card-width - (root.columns - 1) * 12px) / 2;
+    property<length> card-height: 250px;
+    property<length> info-height: root.width < 600px ? 220px : 160px;
+    property<length> grid-top: root.token-warning != "" || root.message != "" ? 124px : 90px;
+    width: 100%; height: 100%; background: #00000000;
+    Text { x: 16px; y: 12px; width: root.width - 168px; height: 36px; text: "Accounts"; color: Tokens.ink; font-size: 26px; font-weight: 700; }
+    ProfileButton { x: root.width - 144px; y: 10px; width: 128px; height: 38px; label: "+ Add account"; primary: true;
+        clicked => { root.pick(root.accounts.length); } }
+    for kind[i] in ["All", "Microsoft", "Offline"]: Rectangle {
+        x: 16px + i * 96px; y: 52px; width: 90px; height: 30px; border-radius: 6px;
+        background: root.type-filter == kind ? Tokens.violet-soft : filter-touch.has-hover ? Tokens.surface-3 : Tokens.surface;
+        border-width: 1px; border-color: root.type-filter == kind ? Tokens.violet : Tokens.border;
+        Text { text: kind; color: root.type-filter == kind ? Tokens.violet-hi : Tokens.ink; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        filter-touch := TouchArea { mouse-cursor: pointer; clicked => { root.type-filter = kind; } }
+    }
+    Text { x: 312px; y: 52px; width: max(0px, root.width - 328px); height: 30px; text: root.match-count + " / " + root.total-count + " profiles"; color: Tokens.muted; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+    if root.token-warning != "" || root.message != "": Text { x: 16px; y: 88px; width: root.width - 32px; height: 32px; text: root.message != "" ? root.message : root.token-warning; color: root.message != "" ? Tokens.error : Tokens.warn; font-size: 13px; wrap: word-wrap; }
+    stage-keys := FocusScope {
+        x: 0px; y: root.grid-top; width: root.width; height: max(0px, root.height - root.grid-top - root.info-height - 20px);
+        focus-on-click: false;
+        key-pressed(e) => { if e.text == Key.LeftArrow { root.step(-1); return accept; } if e.text == Key.RightArrow { root.step(1); return accept; } reject }
+    }
+    cards := Flickable {
+        x: 0px; y: root.grid-top; width: root.width; height: stage-keys.height;
+        content-width: self.width; content-height: max(self.height, ceil(root.match-count / (root.columns * 1.0)) * (root.card-height + 12px));
+        account-ranks := VerticalLayout {
+            x: 0px; y: 0px; width: root.width; height: self.preferred-height; spacing: 0px; alignment: start;
+            for account[index] in root.accounts: Rectangle {
+                height: root.matches(index) ? 1px : 0px;
+                property<float> ordinal: self.y / 1px;
+                property<bool> selected-row: root.selected == index && root.matches(index);
+                property<int> keyboard-request: root.keyboard-request;
+                changed selected-row => { if self.selected-row { root.selected-ordinal = round(self.ordinal); } }
+                changed ordinal => { if self.selected-row { root.selected-ordinal = round(self.ordinal); } }
+                changed keyboard-request => {
+                    if root.matches(index) && round(self.ordinal) == root.keyboard-target { root.pick(index); }
+                }
+                if root.matches(index): AccountCard {
+                    x: root.grid-left + mod(parent.ordinal, root.columns) * (root.card-width + 12px); y: floor(parent.ordinal / root.columns) * (root.card-height + 12px) - parent.y;
+                    width: root.card-width; height: root.card-height;
+                    account: account; selected: root.selected == index;
+                    picked => { root.pick(index); }
+                    activate => { root.pick(index); root.make-active(account.id); }
+                }
             }
         }
-        for account[index] in root.accounts : CarouselSlot {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            offset: index - root.selected;
-            figure: account.figure;
-            has-figure: account.has_figure;
-            initials: account.avatar_fallback;
-            glow: root.glow;
-            picked => { root.pick(index); }
-        }
-        CarouselSlot {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            visible: !(root.loading && root.accounts.length == 0);
-            is-add: true;
-            offset: root.accounts.length - root.selected;
-            glow: root.glow;
-            picked => { root.pick(root.accounts.length); }
-        }
-        if root.loading && root.accounts.length == 0 : Skeleton { x: parent.width / 2 - 110px; y: parent.height - 84px - 300px; width: 220px; height: 300px; radius: 16px; }
-        if root.message != "" : Text { x: 24px; y: 14px; width: parent.width - 48px; height: 24px; text: root.message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; overflow: elide; }
-        CarouselArrow { x: 20px; y: (parent.height - 48px) / 2 - 40px; glyph: Icons.chevron-left; available: root.selected > 0; clicked => { root.step(-1); } }
-        CarouselArrow { x: parent.width - 68px; y: (parent.height - 48px) / 2 - 40px; glyph: Icons.chevron-right; available: root.selected < root.accounts.length; clicked => { root.step(1); } }
-        // Position dots: one per slot, the selected one stretched. Clicking a dot selects its slot.
-        for account[index] in root.accounts : Rectangle {
-            x: parent.width / 2 - (root.accounts.length + 1) * 7px + index * 14px; y: parent.height - 26px;
-            width: root.selected == index ? 22px : 6px; height: 6px; border-radius: 3px;
-            background: root.selected == index ? Tokens.accent : #FFFFFF3D;
-            animate width, background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            TouchArea { x: -6px; y: -8px; width: parent.width + 12px; height: 22px; clicked => { root.pick(index); } }
-        }
-        Rectangle {
-            x: parent.width / 2 - (root.accounts.length + 1) * 7px + root.accounts.length * 14px; y: parent.height - 26px;
-            width: root.selected == root.accounts.length ? 22px : 6px; height: 6px; border-radius: 3px;
-            background: root.selected == root.accounts.length ? Tokens.accent : #FFFFFF3D;
-            animate width, background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            TouchArea { x: -6px; y: -8px; width: parent.width + 12px; height: 22px; clicked => { root.pick(root.accounts.length); } }
-        }
-        outline-stage := Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; border-width: 1px; border-color: #FFFFFF1F; background: transparent; }
-    } }
-    // Info bar: the selected account's name, badge, status and actions, or the add-profile sign-in row.
-    PageEnter { page: "accounts"; index: 2; x: 0px; y: root.height - 112px; width: parent.width; height: 112px;
-        AccountInfoBar {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            account: root.accounts[root.selected];
-            add-mode: root.selected >= root.accounts.length;
-            ms-busy: root.ms-starting;
-            offline-name <=> root.offline-name;
-            make-active(id) => { root.make-active(id); }
-            change-skin(id) => { root.change-skin(id); }
-            sign-out(id) => { root.sign-out(id); }
-            remove(id) => { root.request-remove(id); }
-            sign-in-microsoft => { root.ms-starting = true; root.sign-in-microsoft(); }
-            open-elyby => { root.show-elyby-dialog = true; }
-            submit-offline => { root.submit-offline(); }
-        }
+        if root.loading && root.accounts.length == 0: Skeleton { x: 16px; y: 0px; width: root.card-width; height: root.card-height; radius: 10px; }
+        if !root.loading && root.match-count == 0: Text { x: 16px; y: 12px; width: parent.width - 32px; height: 40px; text: "No matching profiles"; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
+    }
+    changed type-filter => { cards.content-y = 0px; if root.selected < root.accounts.length && !root.matches(root.selected) { root.pick(root.accounts.length); } }
+    AccountInfoBar {
+        x: 16px; y: root.height - root.info-height - 12px; width: root.width - 32px; height: root.info-height;
+        account: root.selected < root.accounts.length && root.selected >= 0 ? root.accounts[root.selected] : {id: "", name: "", provider: "", has_figure: false, avatar_fallback: "", active: false}; add-mode: root.selected < 0 || root.selected >= root.accounts.length;
+        ms-busy: root.ms-starting;
+        offline-name <=> root.offline-name;
+        make-active(id) => { root.make-active(id); }
+        change-skin(id) => { root.change-skin(id); }
+        sign-out(id) => { root.sign-out(id); }
+        remove(id) => { root.request-remove(id); }
+        sign-in-microsoft => { root.ms-starting = true; root.sign-in-microsoft(); }
+        open-elyby => { root.show-elyby-dialog = true; }
+        submit-offline => { root.submit-offline(); }
     }
     if root.show-elyby-dialog : Rectangle {
-        x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
+        x: 0px; y: 0px; width: root.width; height: root.height; background: #000000B9;
         TouchArea { clicked => { root.close-elyby(); } }
         // Ancestor of the fields, so Escape reaches it from whichever input has focus (key events bubble up).
         elyby-keys := FocusScope {
@@ -174,21 +160,21 @@ export component AccountsPage inherits Rectangle {
             key-pressed(e) => { if e.text == Key.Escape { root.close-elyby(); return accept; } reject }
         }
         Rectangle {
-            x: 623px; y: 144px; width: 502px; height: 470px; border-radius: Tokens.radius-panel; background: #191B20F0; border-width: 1px; border-color: #FFFFFF1F;
+            x: (parent.width - self.width) / 2; y: max(0px, (parent.height - self.height) / 2); width: 502px; height: 470px; border-radius: Tokens.radius-panel; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
             TouchArea { }
             Text { x: 24px; y: 28px; width: 454px; height: 40px; text: "Sign in with Ely.by"; color: Tokens.ink; font-family: "Inter"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 24px; y: 77px; width: 454px; height: 36px; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            Rectangle { x: 24px; y: 109px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: #FFFFFF24;
+            Rectangle { x: 24px; y: 109px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
                 if root.elyby-username == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Username or email"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
                 TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; enabled: !root.elyby-busy; text <=> root.elyby-username; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
             }
             Text { x: 24px; y: 162px; width: 454px; height: 36px; text: "Password"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            Rectangle { x: 24px; y: 194px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: #FFFFFF24;
+            Rectangle { x: 24px; y: 194px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
                 if root.elyby-password == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Password"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
                 TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; text <=> root.elyby-password; input-type: InputType.password; enabled: !root.elyby-busy; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
             }
             Text { x: 24px; y: 247px; width: 454px; height: 36px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-            Rectangle { x: 24px; y: 279px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: #FFFFFF24;
+            Rectangle { x: 24px; y: 279px; width: 454px; height: 46px; border-radius: Tokens.radius-control; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
                 if root.elyby-code == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "6-digit code"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
                 TextInput { x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; enabled: !root.elyby-busy; text <=> root.elyby-code; color: Tokens.ink; font-size: 17px; accepted => { root.submit-elyby-if-ready(); } }
             }
@@ -199,7 +185,7 @@ export component AccountsPage inherits Rectangle {
     }
     // Microsoft device-code sign-in: shows the code and the sign-in page; closes when the `login` event reports done, error or cancelled.
     if root.show-ms-dialog : Rectangle {
-        x: -86px; y: -161px; width: 1920px; height: 1080px; background: #000000B9;
+        x: 0px; y: 0px; width: root.width; height: root.height; background: #000000B9;
         TouchArea { clicked => { root.cancel-microsoft(); } }
         ms-keys := FocusScope {
             focus-on-click: false;
@@ -207,11 +193,11 @@ export component AccountsPage inherits Rectangle {
             key-pressed(e) => { if e.text == Key.Escape { root.cancel-microsoft(); return accept; } reject }
         }
         Rectangle {
-            x: 623px; y: 144px; width: 502px; height: 420px; border-radius: Tokens.radius-panel; background: #191B20F0; border-width: 1px; border-color: #FFFFFF1F;
+            x: (parent.width - self.width) / 2; y: max(0px, (parent.height - self.height) / 2); width: 502px; height: 420px; border-radius: Tokens.radius-panel; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
             TouchArea { }
             Text { x: 24px; y: 28px; width: 454px; height: 40px; text: "Sign in with Microsoft"; color: Tokens.ink; font-family: "Inter"; font-size: 25px; font-weight: 700; vertical-alignment: center; }
             Text { x: 24px; y: 80px; width: 454px; height: 52px; text: "Open the sign-in page and enter this code:"; color: Tokens.muted; font-size: 17px; wrap: word-wrap; vertical-alignment: center; }
-            Rectangle { x: 24px; y: 144px; width: 454px; height: 72px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: #FFFFFF24;
+            Rectangle { x: 24px; y: 144px; width: 454px; height: 72px; border-radius: Tokens.radius-control; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
                 Text { width: parent.width; height: parent.height; text: root.ms-user-code; color: Tokens.ink; font-family: "Inter"; font-size: 32px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
             }
             Text { x: 24px; y: 232px; width: 454px; height: 60px; text: "Waiting for you to finish in the browser. This closes on its own when sign-in completes."; color: Tokens.muted; font-size: 16px; wrap: word-wrap; }
@@ -220,7 +206,7 @@ export component AccountsPage inherits Rectangle {
         }
     }
     if root.confirm-remove : ConfirmDialog {
-        x: -86px; y: -161px; width: 1920px; height: 1080px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         title: "Remove this profile?";
         message: "This removes the account from the launcher.";
         confirm-label: "Remove profile";

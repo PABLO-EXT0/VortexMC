@@ -1,0 +1,99 @@
+import { Tokens } from "../tokens.slint";
+import { Nav, Chrome } from "../host/nav.slint";
+
+component RailItem inherits Rectangle {
+    in property<float> ui-scale: 1;
+    in property<bool> collapsed;
+    in property<bool> active;
+    in property<bool> badge;
+    in property<string> label;
+    in property<image> icon;
+    callback activated();
+    height: 40px * root.ui-scale;
+    border-radius: 7px * root.ui-scale;
+    background: root.active ? Tokens.violet-soft : area.has-hover ? Tokens.surface-2 : #00000000;
+    Rectangle {
+        visible: root.active; x: 0px; y: 7px * root.ui-scale; width: 3px * root.ui-scale; height: parent.height - 14px * root.ui-scale;
+        border-radius: 2px; background: @linear-gradient(180deg, Tokens.violet 0%, Tokens.cyan 100%);
+    }
+    Image {
+        x: root.collapsed ? (parent.width - self.width)/2 : 13px * root.ui-scale;
+        width: 20px * root.ui-scale; height: self.width; source: root.icon; colorize: root.active ? Tokens.violet-hi : Tokens.muted;
+    }
+    Text {
+        visible: !root.collapsed; x: 45px * root.ui-scale; width: parent.width - self.x - 16px * root.ui-scale; height: parent.height;
+        text: root.label; font-size: 15px * root.ui-scale; font-weight: root.active ? 700 : 500; vertical-alignment: center;
+        color: root.active ? Tokens.ink : Tokens.muted; overflow: elide;
+    }
+    Rectangle {
+        visible: root.badge; x: parent.width - 11px * root.ui-scale; y: 7px * root.ui-scale;
+        background: Tokens.cyan; width: 7px * root.ui-scale; height: self.width; border-radius: self.width/2;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { root.activated(); }
+        clicked => { root.activated(); }
+        FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject }
+        }
+    }
+}
+
+export component LeftRail inherits Rectangle {
+    in property<float> ui-scale: 1;
+    in property<bool> collapsed;
+    callback toggle();
+    background: Tokens.rail;
+    property<string> active-route: Nav.route == "instance" ? "instances" : Nav.route;
+    property<length> row-width: root.width - 16px * root.ui-scale;
+    pure function route-icon(id: string) -> image {
+        id == "home" ? @image-url("../icons/house.svg") :
+        id == "discover" ? @image-url("../icons/compass.svg") :
+        id == "instances" ? @image-url("../icons/boxes.svg") :
+        id == "skin" ? @image-url("../icons/shirt.svg") :
+        id == "accounts" ? @image-url("../icons/users-round.svg") :
+        id == "horizon" ? @image-url("../icons/sparkles.svg") :
+        id == "servers" ? @image-url("../icons/server.svg") : @image-url("../icons/layout-grid.svg")
+    }
+    Rectangle { x: parent.width - 1px; width: 1px; height: parent.height; background: Tokens.border; }
+    Text {
+        visible: !root.collapsed; x: 20px * root.ui-scale; y: 18px * root.ui-scale;
+        text: "WORKSPACE"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;
+    }
+    for tab[i] in Nav.header-tabs: RailItem {
+        x: 8px * root.ui-scale; y: (42px + i * 44px) * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; label: tab.label; icon: root.route-icon(tab.id);
+        active: root.active-route == tab.id;
+        init => { if self.active { Nav.route-slot = i; } }
+        changed active => { if self.active { Nav.route-slot = i; } }
+        activated => { Nav.go(tab.id); }
+    }
+    Rectangle {
+        x: 12px * root.ui-scale; y: (51px + Nav.header-tabs.length * 44px) * root.ui-scale;
+        width: parent.width - 24px * root.ui-scale; height: 1px; background: Tokens.border;
+    }
+    RailItem {
+        x: 8px * root.ui-scale; y: (60px + Nav.header-tabs.length * 44px) * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/download.svg"); label: "Downloads"; badge: Chrome.download-progress >= 0;
+        active: Nav.active-panel == "downloads";
+        activated => { if Nav.active-panel == "downloads" { Nav.active-panel = ""; } else { Nav.open-panel("downloads"); } }
+    }
+    RailItem {
+        x: 8px * root.ui-scale; y: (104px + Nav.header-tabs.length * 44px) * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/bell.svg"); label: "Notifications"; badge: Chrome.has-unread;
+        active: Nav.active-panel == "notifications";
+        activated => { if Nav.active-panel == "notifications" { Nav.active-panel = ""; } else { Nav.open-panel("notifications"); } }
+    }
+    RailItem {
+        x: 8px * root.ui-scale; y: root.height - 96px * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/settings.svg"); label: "Settings"; active: Nav.route == "settings";
+        activated => { Nav.go("settings"); }
+    }
+    RailItem {
+        x: 8px * root.ui-scale; y: root.height - 48px * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; label: root.collapsed ? "Expand rail" : "Collapse rail";
+        icon: root.collapsed ? @image-url("../icons/chevron-right.svg") : @image-url("../icons/panel-left.svg");
+        activated => { root.toggle(); }
+    }
+}

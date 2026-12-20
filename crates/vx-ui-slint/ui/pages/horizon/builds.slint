@@ -8,7 +8,7 @@ import { BouncyScroll } from "../../widgets/scroll.slint";
 import { ActionButton } from "./action_button.slint";
 import { HorizonBuild } from "./types.slint";
 
-// Small text button for the build rows. tone "danger" is the red confirm; live false hides and disables it.
+// Small text button for build rows. The danger tone is used for confirmation.
 component RowChip inherits Rectangle {
     in property<string> label;
     in property<string> tone: "ghost";
@@ -17,13 +17,13 @@ component RowChip inherits Rectangle {
     callback clicked();
     border-radius: 9px;
     border-width: 1px;
-    border-color: root.tone == "danger" ? Tokens.error.with-alpha(0.5) : #FFFFFF2E;
+    border-color: root.tone == "danger" ? Tokens.error.with-alpha(0.5) : Tokens.border-strong;
     background: root.tone == "danger"
         ? (area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
-        : (area.has-hover ? #FFFFFF22 : #FFFFFF10);
-    opacity: root.live ? 1 : 0;
-    animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
-    area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); if root.live { root.clicked(); } } }
+        : (area.has-hover ? Tokens.surface-3 : Tokens.surface-2);
+    visible: root.live;
+    animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+    area := TouchArea { enabled: root.live; mouse-cursor: pointer; clicked => { focus.focus(); if root.live { root.clicked(); } } }
     focus := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
@@ -36,10 +36,10 @@ component RowChip inherits Rectangle {
         color: root.tone == "danger" ? Tokens.error : Tokens.ink;
         horizontal-alignment: center; vertical-alignment: center;
     }
-    if focus.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+    if focus.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.cyan; background: transparent; }
 }
 
-// One installed build. Hover shows Remove; a pending remove swaps the right side for "Remove? Yes / Cancel".
+// One installed build with an available Remove action and inline confirmation.
 export component BuildRow inherits Rectangle {
     in property<HorizonBuild> build;
     in property<int> slot;
@@ -49,10 +49,11 @@ export component BuildRow inherits Rectangle {
     callback cancel-remove();
     property<bool> shown: false;
     init => { self.shown = true; }
-    height: 60px;
-    border-radius: 14px;
-    background: row-area.pressed ? #FFFFFF1C : (row-area.has-hover || pending ? #FFFFFF10 : #FFFFFF00);
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    height: 72px;
+    border-radius: 9px;
+    border-width: 1px; border-color: Tokens.border;
+    background: row-area.pressed ? Tokens.surface-3 : (row-area.has-hover || pending ? Tokens.surface-2 : Tokens.surface-2);
+
     row-area := TouchArea {}
     // Press ripple from the pointer-down point, under the row's content.
     Ripple {
@@ -66,34 +67,34 @@ export component BuildRow inherits Rectangle {
         animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * ControlStyle.stagger; easing: ease-out; }
         ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
         Text {
-            x: 64px; y: 10px; width: parent.width - 320px; height: 22px; text: root.build.name;
+            x: 64px; y: 10px; width: parent.width - 180px; height: 22px; text: root.build.name;
             color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; vertical-alignment: center;
         }
         Text {
-            x: 64px; y: 32px; width: parent.width - 320px; height: 18px; text: root.build.version;
+            x: 64px; y: 30px; width: parent.width - 180px; height: 18px; text: root.build.version;
             color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide; vertical-alignment: center;
         }
-        // Size column: right-aligned in a fixed column that ends 24 px before the action slot, on every row.
+        // Disk size sits under the build version.
         if !root.pending: Text {
-            x: parent.width - 236px; y: 0px; width: 112px; height: parent.height;
+            x: 64px; y: 48px; width: 112px; height: 14px;
             text: root.build.size == "" ? "—" : root.build.size;
-            color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+            color: Tokens.muted; font-family: "Inter"; font-size: 11px; horizontal-alignment: left; vertical-alignment: center;
         }
-        // Action slot (same x and width as Remove): the In use pill, or the hover Remove chip.
+        // The same action slot holds either the In use badge or the Remove action.
         if root.build.in-use && !root.pending: Rectangle {
             x: parent.width - 108px; y: 18px; width: 84px; height: 24px; border-radius: 12px;
-            background: Tokens.accent.with-alpha(0.16); border-width: 1px; border-color: Tokens.accent.with-alpha(0.4);
-            Text { width: 100%; height: 100%; text: "In use"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            background: Tokens.cyan.with-alpha(0.16); border-width: 1px; border-color: Tokens.cyan.with-alpha(0.4);
+            Text { width: 100%; height: 100%; text: "In use"; color: Tokens.cyan; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         }
         remove-chip := RowChip {
             x: parent.width - 108px; y: 13px; width: 84px; height: 34px;
             label: "Remove";
-            live: !root.build.in-use && !root.pending && (row-area.has-hover || remove-chip.hovered);
+            live: !root.build.in-use && !root.pending;
             clicked => { root.ask-remove(); }
         }
         if root.pending: Rectangle {
             x: parent.width - 236px; y: 10px; width: 224px; height: 40px; border-radius: 12px;
-            background: #262A31FF; border-width: 1px; border-color: #FFFFFF2E;
+            background: Tokens.surface-3; border-width: 1px; border-color: Tokens.border-strong;
             Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
             RowChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; tone: "danger"; clicked => { root.confirm-remove(); } }
             RowChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
@@ -112,16 +113,16 @@ export component HorizonBuildsCard inherits GlassCard {
     callback install();
     property<int> used-pct: round(max(0, min(1, root.disk-used-fraction)) * 100.0);
     Text {
-        x: 24px; y: 18px; width: 260px; height: 30px; text: "Installed builds"; color: Tokens.ink;
+        x: 24px; y: 18px; width: root.width - 120px; height: 30px; text: "Managed Builds"; color: Tokens.ink;
         font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: center;
     }
     Text {
-        x: root.width - 224px; y: 18px; width: 200px; height: 30px;
+        x: root.width - 114px; y: 18px; width: 90px; height: 30px;
         text: root.builds.length == 1 ? "1 build" : "\{root.builds.length} builds";
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+        color: Tokens.muted; font-family: "Inter"; font-size: 11px; horizontal-alignment: left; vertical-alignment: center;
     }
     for placeholder[index] in [0, 1]: Skeleton {
-        visible: root.loading; x: 12px; y: 58px + index * 66px; width: root.width - 24px; height: 60px; radius: 14px;
+        visible: root.loading; x: 12px; y: 58px + index * 78px; width: root.width - 24px; height: 72px; radius: 14px;
     }
     if root.builds.length == 0 && !root.loading: Text {
         x: 24px; y: 60px; width: root.width - 48px; height: 44px; wrap: word-wrap;
@@ -129,15 +130,16 @@ export component HorizonBuildsCard inherits GlassCard {
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; vertical-alignment: top;
     }
     if root.builds.length == 0 && !root.loading: ActionButton {
-        x: 24px; y: 110px; width: 180px; height: 40px; label: "Install build"; primary: true; label-size: 15px;
+        x: 24px; y: 124px; width: 180px; height: 40px; label: "Install build"; primary: true; label-size: 15px;
         clicked => { root.install(); }
     }
     BouncyScroll {
+        visible: root.builds.length > 0 && !root.loading;
         x: 12px; y: 56px; width: root.width - 24px; height: root.height - 56px - 50px;
         content-width: root.width - 24px;
-        content-height: max(1px, root.builds.length * 66px);
+        content-height: max(1px, root.builds.length * 78px);
         for build[index] in root.builds: BuildRow {
-            x: 0px; y: index * 66px; width: parent.width;
+            x: 0px; y: index * 78px; width: parent.width;
             build: build; slot: index;
             pending: root.pending-id == build.id;
             ask-remove => { root.pending-id = build.id; }
@@ -148,12 +150,12 @@ export component HorizonBuildsCard inherits GlassCard {
     // Disk share: Horizon's part of the disk, with the free space beside it.
     Rectangle {
         x: 24px; y: root.height - 30px; width: root.width - 48px; height: 6px; border-radius: 3px;
-        background: #FFFFFF1F; clip: true;
+        background: Tokens.border-strong; clip: true;
         Rectangle {
             x: 0px; y: 0px; height: parent.height; border-radius: 3px;
             width: parent.width * max(0, min(1, root.disk-used-fraction));
-            background: Tokens.accent;
-            animate width { duration: ControlStyle.slow; easing: ease-out-quart; }
+            background: Tokens.cyan;
+
         }
     }
     Text {

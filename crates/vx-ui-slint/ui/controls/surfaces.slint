@@ -37,9 +37,9 @@ export component DialogFrame inherits Rectangle {
         FrostPanel {
         width: parent.width;
         height: parent.height;
-        tint: ControlStyle.surface;
-        tint-alpha: Tokens.frost-alpha-strong;
-        border-radius: 12px;
+        tint: #0A0C11FF;
+        tint-alpha: 0.74;
+        border-radius: 18px;
         edge: false;
         Text {
             x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
@@ -59,8 +59,8 @@ export component DialogFrame inherits Rectangle {
         }
         // Border drawn over the frosted fill, so it stays visible.
         Rectangle {
-            width: parent.width; height: parent.height; border-radius: 12px;
-            background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
+            width: parent.width; height: parent.height; border-radius: 18px;
+            background: #00000000; border-width: 1px; border-color: Tokens.border;
         }
         @children
         }
@@ -94,11 +94,10 @@ export component Toast inherits Rectangle {
         height: parent.height;
         x: root.entered ? 0px : 24px;
         animate x { duration: ControlStyle.page; easing: ease-out-quart; }
-        background: (root.hovered || toast-area.has-hover) ? #1D2630F0 : ControlStyle.surface;
-        animate background { duration: ControlStyle.normal; easing: ease-out; }
+        background: (root.hovered || toast-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
-        border-color: ControlStyle.edge;
-        border-radius: 10px;
+        border-color: Tokens.border;
+        border-radius: 12px;
         Rectangle {
             x: 14px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
             background: root.tone == "error" ? ControlStyle.error
@@ -127,14 +126,14 @@ export component CardFrame inherits Rectangle {
     in property<bool> disabled: false;
     in property<bool> down: false;
     callback clicked();
-    background: (root.down || card-area.pressed) ? ControlStyle.pressed
-        : ((root.hovered || card-area.has-hover) ? #161E27E3 : ControlStyle.glass);
-    border-width: (root.focused || card-focus.has-focus) ? 2px : 1px;
+    background: (root.down || card-area.pressed) ? Tokens.well
+        : ((root.hovered || card-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2);
+    border-width: 1px;
     border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent
-        : ((root.hovered || card-area.has-hover) ? ControlStyle.edge-strong : ControlStyle.edge);
-    border-radius: ControlStyle.radius;
+        : ((root.hovered || card-area.has-hover) ? Tokens.border-strong : Tokens.border);
+    border-radius: 18px;
     opacity: root.disabled ? 0.48 : 1;
-    animate background, border-color, opacity { duration: ControlStyle.normal; easing: ease-out; }
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     card-area := TouchArea {
         enabled: !root.disabled; mouse-cursor: pointer;
         clicked => { card-focus.focus(); root.clicked(); }
@@ -183,7 +182,7 @@ export component ScrollArea inherits Rectangle {
         }
     }
     Rectangle {
-        y: -root.shown-y;
+        x: 0px; y: -root.shown-y;
         width: parent.width - 12px;
         height: max(parent.height, root.content-height);
         @children
@@ -195,7 +194,7 @@ export component ScrollArea inherits Rectangle {
         border-radius: self.width / 2;
         background: (rail.has-hover || rail.pressed) ? #FFFFFF8C : #FFFFFF59;
         opacity: (root.max-scroll > 0px && (root.hovered || bar-timer.running || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
-        animate background, opacity, width { duration: ControlStyle.fast; easing: ease-out; }
+        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
     }
     // Wide hit strip over the rail. Drag deltas are taken from pressed frames so the
     // scroll position never runs away: each move adds only the change since the last one.

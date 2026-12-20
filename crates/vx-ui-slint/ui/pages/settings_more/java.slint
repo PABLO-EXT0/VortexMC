@@ -1,18 +1,18 @@
 import { SettingRow, SectionHeader } from "common.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Type } from "../../tokens.slint";
+import { Tokens, Type } from "../../tokens.slint";
 import { SettingsStyle } from "../settings/style.slint";
 
 // One detected or managed runtime, on the 56 px row pitch. Rows are read-only: removing a runtime needs its own confirmation.
 component RuntimeRow inherits Rectangle {
     in property<string> name; in property<string> subtitle; in property<color> accent;
     height: SettingsStyle.row-pitch;
-    Rectangle { x: 0px; y: 8px; width: 40px; height: 40px; border-radius: 10px; background: #d9874b28; border-color: #ffbc7940; border-width: 1px;
+    Rectangle { x: 0px; y: 8px; width: 40px; height: 40px; border-radius: 10px; background: Tokens.violet-soft; border-color: Tokens.violet.with-alpha(0.25); border-width: 1px;
         Image { x: 9px; y: 9px; width: 22px; height: 22px; source: Icons.cpu; colorize: root.accent; }
     }
     Text { x: 56px; y: 8px; width: parent.width - 180px; height: SettingsStyle.row-label-height; text: root.name; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: 600; vertical-alignment: center; overflow: elide; }
     Text { x: 56px; y: 30px; width: parent.width - 180px; height: SettingsStyle.hint-height; text: root.subtitle; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; overflow: elide; }
-    Text { x: parent.width - 120px; y: 8px; width: 120px; height: SettingsStyle.row-label-height; horizontal-alignment: right; text: "Installed"; color: #7ED69AFF; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; font-weight: 600; vertical-alignment: center; }
+    Text { x: parent.width - 120px; y: 8px; width: 120px; height: SettingsStyle.row-label-height; horizontal-alignment: right; text: "Installed"; color: Tokens.success; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; font-weight: 600; vertical-alignment: center; }
 }
 
 // The Java version menu is an ActionControl popup (opaque, above the rows below it).

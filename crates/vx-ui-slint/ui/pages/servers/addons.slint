@@ -1,3 +1,5 @@
+import { FilterChip } from "filter-chip.slint";
+import { AddonItem } from "types.slint";
 import { ServersState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
@@ -12,10 +14,10 @@ component ConfirmChip inherits Rectangle {
     callback clicked();
     border-radius: 9px;
     border-width: 1px;
-    border-color: root.danger ? Tokens.error.with-alpha(0.5) : #FFFFFF2E;
+    border-color: root.danger ? Tokens.error.with-alpha(0.5) : Tokens.border-strong;
     background: root.danger
         ? (chip-area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
-        : (chip-area.has-hover ? #FFFFFF22 : #FFFFFF10);
+        : (chip-area.has-hover ? Tokens.surface-3 : Tokens.surface-2);
     Text {
         width: 100%; height: 100%; text: root.label; font-family: "Inter"; font-size: 14px; font-weight: 600;
         color: root.danger ? Tokens.error : Tokens.ink;
@@ -36,18 +38,23 @@ component AddonRowView inherits Rectangle {
     callback removed();
     callback cancel-remove();
     height: 64px;
-    border-radius: 10px;
-    background: row-area.has-hover ? ControlStyle.hover : #00000000;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-radius: 6px;
+    background: row-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+    border-width: 1px; border-color: Tokens.border;
+
 
     Text {
-        x: 12px; y: 8px; width: parent.width - (root.confirming ? 250px : 220px); height: 24px;
+        x: 28px; y: 8px; width: parent.width - (root.confirming ? 266px : 236px); height: 24px;
         text: root.title; color: root.enabled ? Tokens.ink : Tokens.muted;
         font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 12px; y: 34px; width: parent.width - (root.confirming ? 250px : 220px); height: 20px;
+        x: 28px; y: 34px; width: parent.width - (root.confirming ? 266px : 236px); height: 20px;
         text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+    }
+    Rectangle {
+        x: 12px; y: 15px; width: 8px; height: 8px; border-radius: 4px;
+        background: root.enabled ? Tokens.success : Tokens.muted;
     }
     ToggleSwitch { visible: !root.confirming; x: parent.width - 196px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
     Button {
@@ -57,8 +64,8 @@ component AddonRowView inherits Rectangle {
         clicked => { root.ask-remove(); }
     }
     if root.confirming: Rectangle {
-        x: parent.width - 236px; y: 12px; width: 224px; height: 40px; border-radius: 12px;
-        background: #262A31FF; border-width: 1px; border-color: #FFFFFF2E;
+        x: parent.width - 236px; y: 12px; width: 224px; height: 40px; border-radius: 8px;
+        background: Tokens.surface-3; border-width: 1px; border-color: Tokens.border-strong;
         Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
         ConfirmChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; danger: true; clicked => { root.removed(); } }
         ConfirmChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
@@ -74,9 +81,10 @@ component HitRowView inherits Rectangle {
     callback install-newest();
     callback open-versions();
     height: 76px;
-    border-radius: 10px;
-    background: hit-area.has-hover ? ControlStyle.hover : #00000000;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    border-radius: 6px;
+    background: hit-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+    border-width: 1px; border-color: Tokens.border;
+
 
     Text {
         x: 12px; y: 8px; width: parent.width - 244px; height: 22px;
@@ -112,54 +120,94 @@ export component AddonsPanel inherits Rectangle {
     if root.live : Text {
         x: 0px; y: 0px; width: parent.width; height: 24px;
         text: "Stop the server to change its mods or plugins.";
-        color: ControlStyle.warning; font-family: "Inter"; font-size: 15px;
+        color: Tokens.warn; font-family: "Inter"; font-size: 15px;
+    }
+
+    property<bool> compact: root.width < 950px;
+    property<length> installed-width: root.compact ? root.width : (root.width - 16px) * 0.48;
+    property<length> installed-top: root.live ? 30px : 0px;
+    property<length> installed-bottom: root.compact ? root.height * 0.5 : root.height;
+    property<length> discovery-x: root.compact ? 0px : root.installed-width + 16px;
+    property<length> discovery-y: root.compact ? root.installed-bottom + 12px : root.installed-top;
+    property<length> discovery-width: root.width - root.discovery-x;
+    in-out property<string> installed-filter: "All";
+    in-out property<string> installed-query: "";
+
+    pure function matches(item: AddonItem) -> bool {
+        let q = root.installed-query.to-lowercase();
+        let data = (item.title + " " + item.file-name + " " + item.detail).to-lowercase();
+        (root.installed-filter == "All"
+            || (root.installed-filter == "Enabled" && item.enabled)
+            || (root.installed-filter == "Disabled" && !item.enabled)
+            || (root.installed-filter == "Missing" && item.missing))
+            && (q == "" || data.replace-all(q, "") != data)
     }
 
     // Installed
     Text {
-        x: 0px; y: 34px; width: 520px; height: 26px;
+        x: 0px; y: root.installed-top; width: root.installed-width; height: 26px;
         text: "Installed  (" + ServersState.addon-installed.length + ")";
         color: Tokens.ink; font-family: "Inter"; font-size: 19px; font-weight: 700;
     }
+    Flickable {
+        x: 0px; y: root.installed-top + 30px; width: root.installed-width; height: 30px;
+        content-width: max(self.width, installed-filters.preferred-width);
+        installed-filters := HorizontalLayout {
+            x: 0px; width: self.preferred-width; height: 30px; spacing: 6px;
+            for choice in ["All", "Enabled", "Disabled", "Missing"] : FilterChip {
+                width: 76px; label: choice; selected: root.installed-filter == choice;
+                clicked => { root.installed-filter = choice; }
+            }
+        }
+    }
+    TextField {
+        x: 0px; y: root.installed-top + 66px; width: root.installed-width; height: 34px;
+        placeholder: "Search installed addons"; text <=> root.installed-query;
+    }
     FrostPanel {
-        x: 0px; y: 70px; width: 540px; height: parent.height - 70px; border-radius: 12px;
-        tint-alpha: Tokens.frost-alpha-strong;
+        x: 0px; y: root.installed-top + 106px; width: root.installed-width;
+        height: max(0px, root.installed-bottom - self.y); border-radius: 8px;
+        tint-alpha: Tokens.frost-alpha;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
             content-height: installed-column.preferred-height;
             installed-column := VerticalLayout {
-                width: parent.width;
-                for item in ServersState.addon-installed : AddonRowView {
-                    title: item.title; detail: item.detail; enabled: item.enabled; locked: root.live;
-                    confirming: ServersState.addon-confirm-remove == item.file-name;
-                    toggled(v) => { ServersState.addon-toggle(item.file-name, v); }
-                    ask-remove => { ServersState.addon-confirm-remove = item.file-name; }
-                    cancel-remove => { ServersState.addon-confirm-remove = ""; }
-                    removed => { ServersState.addon-confirm-remove = ""; ServersState.addon-remove(item.file-name); }
+                width: parent.width; height: self.preferred-height; spacing: 0px;
+                for item in ServersState.addon-installed : Rectangle {
+                    height: root.matches(item) ? 70px : 0px;
+                    if root.matches(item) : AddonRowView {
+                        width: parent.width;
+                        title: item.title; detail: item.detail; enabled: item.enabled; locked: root.live;
+                        confirming: ServersState.addon-confirm-remove == item.file-name;
+                        toggled(v) => { ServersState.addon-toggle(item.file-name, v); }
+                        ask-remove => { ServersState.addon-confirm-remove = item.file-name; }
+                        cancel-remove => { ServersState.addon-confirm-remove = ""; }
+                        removed => { ServersState.addon-confirm-remove = ""; ServersState.addon-remove(item.file-name); }
+                    }
                 }
             }
         }
-        if ServersState.addon-installed.length == 0 : Text {
+        if installed-column.preferred-height == 0px : Text {
             x: 0px; y: parent.height / 2 - 20px; width: parent.width; height: 40px;
-            text: "Nothing installed yet. Search on the right to add one.";
+            text: ServersState.addon-installed.length == 0 ? "Nothing installed yet. Search Modrinth to add one." : "No addons match your filters.";
             color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; wrap: word-wrap;
         }
     }
 
     // Search
     search-field := TextField {
-        x: 580px; y: 28px; width: parent.width - 580px - 116px; height: 40px;
+        x: root.discovery-x; y: root.discovery-y; width: root.discovery-width - 116px; height: 40px;
         text <=> ServersState.addon-query; placeholder: "Search Modrinth";
         disabled: root.live;
         submitted => { ServersState.addon-search(ServersState.addon-query); }
     }
     Button {
-        x: parent.width - 108px; y: 28px; width: 108px; height: 40px;
+        x: parent.width - 108px; y: root.discovery-y; width: 108px; height: 40px;
         label: "Search"; kind: "secondary"; disabled: root.live || ServersState.addon-query == "";
         clicked => { ServersState.addon-search(ServersState.addon-query); }
     }
     Text {
-        x: 580px; y: 74px; width: parent.width - 580px; height: 22px;
+        x: root.discovery-x; y: root.discovery-y + 44px; width: root.discovery-width; height: 22px;
         text: ServersState.addon-busy ? "Installing…" : ServersState.addon-status == "searching" ? "Searching…"
             : ServersState.addon-status == "empty" ? "No results"
             : ServersState.addon-message;
@@ -167,13 +215,13 @@ export component AddonsPanel inherits Rectangle {
         font-family: "Inter"; font-size: 15px; overflow: elide;
     }
     FrostPanel {
-        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px; border-radius: 12px;
-        tint-alpha: Tokens.frost-alpha-strong;
+        x: root.discovery-x; y: root.discovery-y + 72px; width: root.discovery-width; height: max(0px, parent.height - self.y); border-radius: 8px;
+        tint-alpha: Tokens.frost-alpha;
         Flickable {
             x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
             content-height: hits-column.preferred-height;
             hits-column := VerticalLayout {
-                width: parent.width;
+                width: parent.width; spacing: 6px;
                 for hit in ServersState.addon-hits : HitRowView {
                     title: hit.title; summary: hit.summary; meta: hit.meta; locked: root.live || ServersState.addon-busy;
                     install-newest => { ServersState.addon-install(hit.project-id, ""); }
@@ -185,8 +233,8 @@ export component AddonsPanel inherits Rectangle {
 
     // Versions of one project: pick one to install (it replaces the version already here)
     if ServersState.addon-versions-for != "" : Rectangle {
-        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px;
-        background: ControlStyle.surface; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge-strong;
+        x: root.discovery-x; y: root.discovery-y + 72px; width: root.discovery-width; height: max(0px, parent.height - self.y);
+        background: Tokens.surface; border-radius: 8px; border-width: 1px; border-color: Tokens.border-strong;
         Text {
             x: 16px; y: 14px; width: parent.width - 150px; height: 26px;
             text: "Versions of " + ServersState.addon-versions-title; color: Tokens.ink;
@@ -202,7 +250,7 @@ export component AddonsPanel inherits Rectangle {
             versions-column := VerticalLayout {
                 width: parent.width; spacing: 6px;
                 for version in ServersState.addon-versions : Rectangle {
-                    height: 52px; border-radius: 10px; background: #FFFFFF0A;
+                    height: 52px; border-radius: 6px; background: Tokens.surface-2;
                     Text {
                         x: 12px; y: 0px; width: parent.width - 140px; height: parent.height;
                         text: version.label; color: version.downloadable ? Tokens.ink : Tokens.muted;

@@ -30,36 +30,36 @@ export component InstanceCompactRow inherits Rectangle {
     property<bool> busy: root.installing || root.downloading;
     property<bool> shown: false;
     init => { shown = true; }
-    background: hovered ? #FFFFFF12 : transparent;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    // Dark tint, so the text stays readable over bright scenery.
+    background: hovered ? Tokens.surface-2 : Tokens.surface;
+    border-width: 1px; border-color: Tokens.border; border-radius: 10px;
 
     body := Rectangle {
-        x: 0px; y: root.shown ? 0px : 8px; width: parent.width; height: parent.height;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         background: transparent;
-        opacity: root.shown ? 1 : 0;
-        animate opacity, y { duration: ControlStyle.slow; delay: min(root.row-index, 10) * ControlStyle.stagger; easing: ControlStyle.ease; }
+
 
         Rectangle {
-            x: 20px; y: 20px; width: 56px; height: 56px; border-radius: 8px; clip: true;
+            x: 20px; y: 14px; width: 56px; height: 56px; border-radius: 8px; clip: true;
             Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
             if root.cover.width == 0 : ItemIcon { size: 56px; name: root.name; }
         }
-        Text { font-family: "Inter"; x: 92px; y: 22px; width: parent.width - 430px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
-        Text { font-family: "Inter"; x: 92px; y: 52px; width: parent.width - 430px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
+        Text { font-family: "Inter"; x: 92px; y: 15px; width: parent.width - 430px; height: 27px; text: root.name; color: Tokens.ink; font-size: 20px; font-weight: 700; overflow: elide; }
+        Text { font-family: "Inter"; x: 92px; y: 45px; width: parent.width - 430px; height: 24px; text: root.loader + "  /   " + root.version; color: Tokens.muted; font-size: 16px; overflow: elide; }
         // Status dot, pulsing only while busy; the text steps right to make room for it.
         Rectangle {
-            x: parent.width - 330px; y: 40px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.accent;
+            x: parent.width - 330px; y: 40px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.cyan;
             opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 0;
             animate opacity { duration: ControlStyle.normal; easing: ease-out; }
         }
-        Text { font-family: "Inter"; x: root.busy ? parent.width - 316px : parent.width - 330px; y: 0; width: 170px; height: parent.height;
-            text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : root.playtime + " played";
-            color: root.broken ? Tokens.error : root.running ? Tokens.accent : Tokens.ink; font-size: 16px; font-weight: 500; vertical-alignment: center; overflow: elide;
+        Text { font-family: "Inter"; x: root.busy ? parent.width - 316px : parent.width - 330px; y: 0; width: 146px; height: parent.height;
+            text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : "Ready · " + root.playtime;
+            color: root.broken ? Tokens.error : root.running ? Tokens.cyan : root.busy ? Tokens.warn : Tokens.success; font-size: 16px; font-weight: 500; vertical-alignment: center; overflow: elide;
             animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
-        Text { x: parent.width - 150px; y: 0; width: 100px; height: parent.height; text: root.last-played; color: Tokens.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
+        Text { x: parent.width - 176px; y: 0; width: 108px; height: parent.height; text: root.last-played; color: Tokens.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
 
         PlayButton {
-            x: parent.width - 58px; y: 26px; width: 44px; height: 44px; compact: true;
+            x: parent.width - 58px; y: 20px; width: 44px; height: 44px; compact: true;
             state: root.play-kind; label: root.play-label;
             play => { root.launch-requested(root.instance-id); }
             stop => { root.stop-requested(root.instance-id); }
@@ -72,6 +72,6 @@ export component InstanceCompactRow inherits Rectangle {
                 }
             }
         }
-        if root.row-index > 0: Rectangle { x: 20px; y: 0px; width: parent.width - 40px; height: 1px; background: #FFFFFF20; }
+        if root.row-index > 0: Rectangle { x: 20px; y: 0px; width: parent.width - 40px; height: 1px; background: Tokens.border; }
     }
 }

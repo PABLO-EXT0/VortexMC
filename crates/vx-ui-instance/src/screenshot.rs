@@ -111,8 +111,8 @@ fn sample_model() -> InstanceViewModel {
     }
 }
 
-/// Thirty mods, so the tile grid shows more rows than fit at once. Every third row has a bundled
-/// thumbnail (`bundled:` keys, thumbnails.rs), so the shots prove that icons render.
+/// Thirty mods, so the tile grid shows more rows than fit at once. Each leaves `icon_path` empty
+/// so the shots render distinct color-coded letter badges instead of cloned wallpapers.
 fn fixture_mods() -> Vec<ContentItem> {
     const NAMES: [&str; 30] = [
         "Terrain Tools",
@@ -152,19 +152,13 @@ fn fixture_mods() -> Vec<ContentItem> {
         .map(|(i, name)| {
             let file = format!("{}-{}.jar", name.to_lowercase().replace(' ', "-"), i);
             let game = if i % 6 == 5 { "1.21.1" } else { "1.21.4" };
-            let mut mod_item = item(
+            item(
                 name,
                 &file,
                 &format!("{}.{}.{}", 1 + i % 3, i % 9, i % 5),
                 game,
                 i % 7 != 3,
-            );
-            mod_item.icon_path = match i % 3 {
-                0 => "bundled:lakeside".into(),
-                1 => "bundled:cherry-dusk".into(),
-                _ => String::new(),
-            };
-            mod_item
+            )
         })
         .collect()
 }
@@ -180,5 +174,21 @@ fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> Con
         icon: String::new(),
         icon_path: String::new(),
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixture_mods_leave_icon_path_empty_for_letter_badges() {
+        let fixture = load_fixture("27-northstar-mods").expect("fixture loads");
+        assert!(!fixture.model.mods.is_empty());
+        assert!(fixture
+            .model
+            .mods
+            .iter()
+            .all(|item| item.icon_path.is_empty()));
     }
 }

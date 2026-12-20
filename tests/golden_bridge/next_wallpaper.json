@@ -5,7 +5,7 @@
   "response": {
    "ok": true,
    "data": {
-    "wallpaper": "cherry-dusk",
+    "wallpaper": "aurora",
     "config": {
      "theme": "custom",
      "theme_name": "Lakeside",
@@ -13,7 +13,7 @@
      "glass": 72,
      "blur": "medium",
      "reduce_transparency": false,
-     "wallpaper": "cherry-dusk",
+     "wallpaper": "aurora",
      "wallpaper_rotate": "daily",
      "wallpaper_match_accent": true,
      "wallpaper_dimming": 35,

@@ -222,26 +222,6 @@ pub(super) fn remove(ui: &AppWindow, bridge: &Bridge, id: String) {
     );
 }
 
-/// Join: starts the instance straight onto the server's address (quick play).
-pub(super) fn join(ui: &AppWindow, bridge: &Bridge, address: String, instance: String) {
-    ui.global::<ServersState>()
-        .set_notice(format!("Starting the game to join {address}…").into());
-    let shown = address.clone();
-    glue::call(
-        bridge,
-        "launch_instance",
-        vec![json!(instance), json!(false), Value::Null, json!(address)],
-        ui.as_weak(),
-        move |ui, result| {
-            let text = match result {
-                Ok(_) => format!("Launching to {shown}."),
-                Err(e) => e.message,
-            };
-            ui.global::<ServersState>().set_notice(text.into());
-        },
-    );
-}
-
 /// Every 2 seconds on the list: the last lines of the first live hosted server's console, for its board tile.
 pub(super) fn poll_snippet(ui: &AppWindow, bridge: &Bridge) {
     let target = with(|p| {
@@ -314,7 +294,8 @@ pub(super) fn poll_snippet(ui: &AppWindow, bridge: &Bridge) {
     );
 }
 
-/// Wires the board's callbacks: ping, add, remove and Join.
+/// Wires the board's callbacks: ping, add and remove. `join_requested` is wired in
+/// `vx_ui_pages::play_flow` so joining a server runs pre-launch checks and `LaunchBlockedDialog`.
 pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<ServersState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
@@ -333,12 +314,6 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
     s.on_saved_remove(move |id| {
         if let Some(ui) = w.upgrade() {
             remove(&ui, &b, id.to_string());
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_join_requested(move |address, instance| {
-        if let Some(ui) = w.upgrade() {
-            join(&ui, &b, address.to_string(), instance.to_string());
         }
     });
 }

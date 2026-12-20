@@ -1,5 +1,4 @@
 import { SettingsMoreContent } from "settings_more/content.slint";
 
-// The Launcher to Usage sections as one embeddable panel. The sidebar belongs to SettingsPage (settings.slint),
-// which draws the one glass panel and swaps this in with a SectionSwap, so the sidebar never reloads.
+// Embeddable settings section panel. SettingsPage owns the persistent category sidebar and scrollable surface.
 export component SettingsMorePage inherits SettingsMoreContent {}

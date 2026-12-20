@@ -6,42 +6,42 @@ import { Tokens } from "../../tokens.slint";
 export global SettingsStyle {
     out property<color> panel: Tokens.panel;
     out property<length> pad: 24px;
-    out property<length> content-width: 926px;
+    in-out property<length> content-width: 926px;
 
     // Page title and sub-tabs.
-    out property<length> title-size: 28px;
-    out property<int> title-weight: 600;
+    out property<length> title-size: 30px;
+    out property<int> title-weight: 700;
     out property<length> subtab-size: 15px;
 
     // Section headers: 28 px above the block they start, 8 px below the caption.
-    out property<length> header-size: 14px;
+    out property<length> header-size: 15px;
     out property<int> header-weight: 600;
-    out property<color> header-ink: #FFFFFFB3;
+    out property<color> header-ink: Tokens.muted;
     out property<length> header-height: 20px;
     out property<length> header-gap-above: 28px;
     out property<length> header-gap-below: 8px;
 
-    // Rows: 56 px, or 68 px when a hint sits under the label.
-    out property<length> row-pitch: 56px;
-    out property<length> row-pitch-hint: 68px;
+    // Rows: 60 px, or 72 px when a hint sits under the label.
+    out property<length> row-pitch: 60px;
+    out property<length> row-pitch-hint: 72px;
     out property<length> row-pitch-tight: 56px;
-    out property<length> row-pitch-presets: 56px;
+    out property<length> row-pitch-presets: 60px;
     out property<length> row-label-size: 16px;
     out property<int> row-label-weight: 500;
-    out property<color> row-label-ink: #FFFFFFEB;
+    out property<color> row-label-ink: Tokens.ink;
     out property<length> row-label-height: 22px;
     out property<length> hint-size: 13px;
-    out property<color> hint-ink: #FFFFFF99;
-    out property<length> hint-top: 36px;
+    out property<color> hint-ink: Tokens.muted;
+    out property<length> hint-top: 39px;
     out property<length> hint-height: 18px;
-    out property<length> label-top-hint: 12px;
+    out property<length> label-top-hint: 15px;
 
     // Right-side controls: 36 px tall, 14 px text, 200 px wide. Controls sit flush right in the row.
-    out property<length> control-width: 200px;
+    out property<length> control-width: min(200px, content-width * 0.45);
     out property<length> control-height: 36px;
     out property<length> control-font: 14px;
     out property<length> control-left: content-width - control-width;
-    out property<length> toggle-left: 878px;
+    out property<length> toggle-left: content-width - toggle-width;
     out property<length> toggle-width: 48px;
     out property<length> toggle-height: 26px;
     out property<length> label-left: 0px;
@@ -53,11 +53,11 @@ export global SettingsStyle {
     out property<length> search-height: 40px;
     out property<length> search-icon: 18px;
     out property<length> search-font: 14px;
-    out property<color> placeholder-ink: #FFFFFF80;
+    out property<color> placeholder-ink: Tokens.muted;
 
     // Field surface shared by every input, stepper and button in the page.
-    out property<color> field: #1C2029FF;
-    out property<color> field-hover: #262A34FF;
-    out property<color> field-edge: #FFFFFF1F;
-    out property<color> muted-ink: #B4B7BEFF;
+    out property<color> field: Tokens.well;
+    out property<color> field-hover: Tokens.surface-3;
+    out property<color> field-edge: Tokens.hairline;
+    out property<color> muted-ink: Tokens.muted;
 }

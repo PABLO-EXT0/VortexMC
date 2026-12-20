@@ -1,4 +1,4 @@
-import { SettingRow } from "common.slint";
+import { SettingRow, SectionHeader } from "common.slint";
 import { Tokens } from "../../tokens.slint";
 import { SettingsStyle } from "../settings/style.slint";
 
@@ -14,8 +14,9 @@ export component LauncherSection inherits Rectangle {
     in property<string> discord-detail: "minimal";
     callback setting-changed(string, string);
     callback action-requested(string);
+    SectionHeader { x: 0px; y: 0px; text: "Launcher behavior"; width: root.width; }
     for label[index] in ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence"] : SettingRow {
-        y: index * SettingsStyle.row-pitch + (index > 3 && !root.tray ? SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch : 0px);
+        y: 28px + index * SettingsStyle.row-pitch + (index > 3 && !root.tray ? SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch : 0px);
         width: parent.width; label: label;
         key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
         toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: index == 4;
@@ -25,7 +26,7 @@ export component LauncherSection inherits Rectangle {
         changed(key, value) => { root.setting-changed(key, value); }
     }
     SettingRow {
-        y: 5 * SettingsStyle.row-pitch + (root.tray ? 0px : SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch); width: parent.width; label: "Show on Discord"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
+        y: 28px + 5 * SettingsStyle.row-pitch + (root.tray ? 0px : SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch); width: parent.width; label: "Show on Discord"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
         options: ["Just that I am playing", "Instance and version"];
         value: root.discord-detail == "full" ? "Instance and version" : "Just that I am playing";
         key: "launcher.discord_detail";

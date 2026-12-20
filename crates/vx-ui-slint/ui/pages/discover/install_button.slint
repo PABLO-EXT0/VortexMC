@@ -1,36 +1,37 @@
-import { ControlStyle } from "../../controls/style.slint";
-import { ButtonStyle } from "../../controls/button-style.slint";
-import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { Tokens } from "../../tokens.slint";
-import { DiscoverStyle as Style } from "style.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// The Install button on a result card. It is a secondary button (opaque, accent-tinted). It morphs into the progress
-// state while the install runs: the box narrows or widens (its right edge stays 37px in from the card's right edge)
-// and the label and icon crossfade between "Install" with the plus and "Installing…" with a spinning arc.
-// Reduced motion swaps the arc for a still "...". The card keeps this element while the install runs,
-// so the busy flip animates in place rather than rebuilding the button.
+// A small progress mark using only opacity; shared by the search and install buttons.
+export component DiscoverBusyMark inherits Rectangle {
+    in property<color> ink: Tokens.ink;
+    width: 14px; height: 14px;
+    background: transparent;
+    for i in [0, 1, 2]: Rectangle {
+        x: i * 5px; y: 5px; width: 4px; height: 4px; border-radius: 2px;
+        background: root.ink;
+        opacity: ControlStyle.reduced-motion ? 1 : 0.6 + 0.4 * sin((animation-tick() / 1ms / 4 - i * 90) * 1deg);
+    }
+}
+
+// The Install button keeps the same target and element when its label changes to Installing….
 export component DiscoverInstallButton inherits Rectangle {
     in property <bool> busy: false;
-    // Where the button's right edge sits, set by the card (its column edge less 37px).
+    in property <bool> accent: false;
     in property <length> right-edge: 421px;
     callback clicked;
     property <bool> shown: false;
     init => { root.shown = true; }
+    property <color> ink: #FFFFFFFF;
     width: root.busy ? 124px : 105px;
     height: 44px;
     x: root.right-edge - self.width;
     y: 25px;
-    opacity: root.shown ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    border-radius: 10px;
-    background: area.pressed ? ButtonStyle.surface-press : (area.has-hover && !root.busy ? ButtonStyle.surface-hover : ButtonStyle.surface);
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: 1px;
-    border-color: (area.has-hover && !root.busy) ? ButtonStyle.edge-hover : ButtonStyle.edge;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
 
+    border-radius: 10px;
+    background: area.pressed ? Tokens.violet.darker(0.10) : area.has-hover && !root.busy ? Tokens.violet-hi : Tokens.violet;
+    border-width: 1px;
+    border-color: focus.has-focus ? Tokens.cyan : Tokens.violet;
     idle := Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.busy ? 0 : 1;
@@ -38,30 +39,36 @@ export component DiscoverInstallButton inherits Rectangle {
         HorizontalLayout {
             width: parent.width; height: parent.height; alignment: center; spacing: 6px;
             Rectangle {
-                width: 18px;
-                Image { width: 18px; height: 18px; x: 2px; y: (parent.height - self.height) / 2 - 3px; source: Icons.plus; colorize: ButtonStyle.ink; }
+                width: 14px;
+                Image { width: 14px; height: 14px; y: (parent.height - self.height) / 2; source: Icons.plus; colorize: root.ink; }
             }
-            Text { text: "Install"; color: ButtonStyle.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
+            Text { text: "Install"; color: root.ink; font-size: 14px; font-weight: 600; vertical-alignment: center; }
         }
     }
-
     progress := Rectangle {
         width: parent.width; height: parent.height; background: transparent;
         opacity: root.busy ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         HorizontalLayout {
-            width: parent.width; height: parent.height; alignment: center; spacing: 6px;
+            width: parent.width; height: parent.height; alignment: center; spacing: 4px;
             Rectangle {
-                width: 18px;
-                BusySpinner { x: 4px; y: (parent.height - self.height) / 2; ink: ButtonStyle.ink; }
+                width: 14px;
+                DiscoverBusyMark { y: (parent.height - self.height) / 2; ink: root.ink; }
             }
-            Text { text: "Installing…"; color: ButtonStyle.ink; font-size: 17px; font-weight: 500; vertical-alignment: center; }
+            Text { text: "Installing…"; color: root.ink; font-size: 13px; font-weight: 600; vertical-alignment: center; }
         }
     }
-
     area := TouchArea {
         enabled: !root.busy;
         mouse-cursor: root.busy ? default : pointer;
-        clicked => { root.clicked(); }
+        clicked => { focus.focus(); root.clicked(); }
+    }
+    focus := FocusScope {
+        enabled: !root.busy;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; }
+            reject
+        }
     }
 }

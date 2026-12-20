@@ -81,8 +81,8 @@ const BUNDLED: &[(&str, &[u8])] = &[
         include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
     ),
     (
-        "cherry-dusk",
-        include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
+        "aurora",
+        include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
     ),
     (
         "tropical-cove",

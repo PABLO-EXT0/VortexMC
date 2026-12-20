@@ -9,13 +9,18 @@ export component ModMenuRow inherits Rectangle {
     callback clicked();
     height: 36px;
     border-radius: 8px;
-    background: row-area.has-hover ? #FFFFFF14 : transparent;
-    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    background: transparent;
+    Rectangle {
+        width: parent.width; height: parent.height; border-radius: 8px;
+        background: root.danger ? Tokens.error.with-alpha(0.12) : Tokens.hover;
+        opacity: row-area.has-hover ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
     Text {
         x: 10px; y: 0px; width: parent.width - 20px; height: parent.height;
         font-family: "Inter"; text: root.label; font-size: 15px; font-weight: 500;
         color: root.danger ? InstanceStyle.danger : Tokens.ink;
         vertical-alignment: center; overflow: elide;
     }
-    row-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    row-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: root.label; clicked => { root.clicked(); } }
 }

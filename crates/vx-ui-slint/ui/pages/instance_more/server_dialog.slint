@@ -1,23 +1,26 @@
+import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { DialogFrame } from "../../controls/surfaces.slint";
 import { Button } from "../../controls/buttons.slint";
+import { FocusRing } from "../../widgets/motion.slint";
+import { MoreStyle } from "./style.slint";
 
-// One text line of the server dialog: a glass box with a placeholder. Enter calls submitted(); Escape calls cancelled().
+// One text line of the server dialog: a token-backed field with a placeholder. Enter calls submitted(); Escape calls cancelled().
 component ServerField inherits Rectangle {
     in-out property<string> text: "";
     in property<string> placeholder: "";
     callback submitted();
     callback cancelled();
     height: 40px;
-    border-radius: 8px;
-    background: #FFFFFF0F;
+    border-radius: MoreStyle.control-radius;
+    background: input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
     border-width: 1px;
-    border-color: input.has-focus ? ControlStyle.accent : ControlStyle.edge;
-    animate border-color { duration: ControlStyle.normal; easing: ease-in-out; }
+    border-color: input.has-focus ? Tokens.violet : Tokens.border;
+    FocusRing { width: parent.width; height: parent.height; radius: MoreStyle.control-radius; active: input.has-focus; }
     input := TextInput {
         x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
         text <=> root.text;
-        color: ControlStyle.text; font-size: 14px;
+        color: Tokens.ink; font-size: 14px;
         vertical-alignment: center;
         single-line: true;
         accepted => { root.submitted(); }
@@ -28,7 +31,7 @@ component ServerField inherits Rectangle {
     }
     if root.text == "": Text {
         x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
-        text: root.placeholder; color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+        text: root.placeholder; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
     }
 }
 
@@ -50,27 +53,27 @@ export component ServerDialog inherits Rectangle {
         close => { root.cancelled(); }
         Text {
             x: 22px; y: 58px; width: dialog.card-width - 44px; height: 18px;
-            text: "Name"; color: ControlStyle.muted; font-size: 13px;
+            text: "Name"; color: Tokens.muted; font-size: 13px;
         }
         name-field := ServerField {
             x: 22px; y: 80px; width: dialog.card-width - 44px;
             text: root.name; placeholder: "My server";
-            submitted => { root.saved(name-field.text, address-field.text); }
+            submitted => { if !root.busy { root.saved(name-field.text, address-field.text); } }
             cancelled => { root.cancelled(); }
         }
         Text {
             x: 22px; y: 132px; width: dialog.card-width - 44px; height: 18px;
-            text: "Address"; color: ControlStyle.muted; font-size: 13px;
+            text: "Address"; color: Tokens.muted; font-size: 13px;
         }
         address-field := ServerField {
             x: 22px; y: 154px; width: dialog.card-width - 44px;
             text: root.address; placeholder: "play.example.net";
-            submitted => { root.saved(name-field.text, address-field.text); }
+            submitted => { if !root.busy { root.saved(name-field.text, address-field.text); } }
             cancelled => { root.cancelled(); }
         }
         if root.error != "": Text {
             x: 22px; y: 204px; width: dialog.card-width - 44px; height: 20px;
-            text: root.error; color: ControlStyle.error; font-size: 13px; overflow: elide;
+            text: root.error; color: Tokens.error; font-size: 13px; overflow: elide;
         }
         Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
         Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: "Save"; disabled: root.busy; clicked => { root.saved(name-field.text, address-field.text); } }

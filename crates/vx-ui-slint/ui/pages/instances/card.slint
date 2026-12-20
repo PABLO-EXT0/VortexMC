@@ -2,14 +2,9 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
-import { Ripple } from "../../widgets/motion.slint";
-import { PageEnter } from "../../widgets/page-enter.slint";
-import { InstancesPageStyle } from "style.slint";
+import { InstancePill, LoaderPalette } from "style.slint";
 
-// One instance as a cover card (the Cinematic shelf tile). The picture fills the card; name and meta sit on a
-// bottom scrim; the status pill is top-left. Play rises in from below on hover (or stays while running).
-// Hover lifts the face 8 px, zooms the cover 4% and lights the edge. Press insets the face 1 px and ripples.
-// Entrance: PageEnter, staggered by slot. No cover: a palette gradient (picked from the name) and an item icon.
+// Cover, health and quick play on a flat theme surface.
 export component InstanceCard inherits Rectangle {
     in property<string> instance-id;
     in property<string> name;
@@ -24,7 +19,7 @@ export component InstanceCard inherits Rectangle {
     in property<bool> broken: false;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
-    // Position in the grid. The entrance is staggered by it (capped at 8 steps).
+    // Position in the grid.
     in property<int> slot: 0;
     callback launch-requested(string);
     callback stop-requested(string);
@@ -37,12 +32,12 @@ export component InstanceCard inherits Rectangle {
     property<length> press-x: 0px;
     property<length> press-y: 0px;
     property<bool> busy: root.installing || root.downloading;
-    property<bool> status-shown: root.running || root.broken || root.busy;
-    property<bool> play-shown: root.hovered || root.running || root.busy;
+    property<bool> status-shown: true;
+    property<bool> play-shown: true;
     property<bool> glowing: root.play-kind == "launching" || root.play-kind == "downloading";
-    property<float> glow-breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
-    property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : "Playing";
-    property<color> status-color: root.broken ? #FFB2A4FF : root.running ? #A8EBC0FF : Tokens.accent;
+    property<float> glow-breathe: 0.5;
+    property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Playing" : "Ready";
+    property<color> status-color: root.broken ? Tokens.error : root.busy ? Tokens.cyan : Tokens.success;
     // Palette for the no-cover gradient, chosen from the name so an instance keeps its colours.
     property<string> lower: root.name.to-lowercase();
     property<int> vowels: root.lower.character-count - root.lower.replace-all("a", "").replace-all("e", "").replace-all("i", "").replace-all("o", "").replace-all("u", "").character-count;
@@ -51,77 +46,79 @@ export component InstanceCard inherits Rectangle {
     property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][root.tone];
     background: transparent;
 
-    PageEnter {
-        page: "instances";
-        index: root.slot;
+    Rectangle {
+        background: transparent;
         width: parent.width; height: parent.height;
 
-        // The card face: lifts 8 px on hover, insets 1 px while pressed. Shadow deepens on hover.
+        // Static card face and responsive metadata strip.
         face := Rectangle {
-            x: root.press ? 1px : 0px;
-            y: (root.hovered ? -8px : 0px) + (root.press ? 1px : 0px);
-            width: parent.width - (root.press ? 2px : 0px);
-            height: parent.height - (root.press ? 2px : 0px);
-            background: @linear-gradient(135deg, root.tone-top 0%, root.tone-bottom 100%);
-            border-radius: 18px;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            background: Tokens.surface;
+            border-radius: 12px;
             clip: true;
-            drop-shadow-color: #00000090;
-            drop-shadow-blur: root.hovered ? 30px : 10px;
-            drop-shadow-offset-y: root.hovered ? 12px : 4px;
-            animate x, y, width, height { duration: root.press ? ControlStyle.press : ControlStyle.release; easing: ControlStyle.spring; }
-            animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
-            // The cover: zooms 4% on hover, inside the face.
             Image {
-                x: root.hovered ? -parent.width * 0.02 : 0px;
-                y: root.hovered ? -parent.height * 0.02 : 0px;
-                width: root.hovered ? parent.width * 1.04 : parent.width;
-                height: root.hovered ? parent.height * 1.04 : parent.height;
+                x: 0px; y: 0px; width: parent.width; height: parent.height - 98px;
                 source: root.cover; image-fit: ImageFit.cover;
-                animate x, y, width, height { duration: ControlStyle.normal; easing: ControlStyle.ease; }
             }
-            if root.cover.width == 0 : ItemIcon { x: (parent.width - 72px) / 2; y: (parent.height - 72px) / 2 - 20px; size: 72px; name: root.name; }
-            // Bottom scrim: clear at the top, dark under the text.
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height;
-                background: @linear-gradient(180deg, #08070A00 30%, #08070AE8 100%); }
-            // Press ripple from the pointer, under the text and the Play button.
-            Ripple { x: 0px; y: 0px; width: parent.width; height: parent.height; pressed: root.press; origin-x: root.press-x; origin-y: root.press-y; radius: 18px; fill: #FFFFFF26; }
-            // Hairline edge, lit on hover.
+            if root.cover.width == 0 : ItemIcon { x: (parent.width - 64px) / 2; y: 34px; size: 64px; name: root.name; }
             Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-                border-width: 1px; border-radius: 18px;
-                border-color: root.hovered ? Tokens.accent.with-alpha(0.55) : #FFFFFF28;
-                animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+                x: 0px; y: parent.height - 98px; width: parent.width; height: 98px;
+                border-radius: 0px; background: Tokens.surface;
             }
-            // Launch glow: the accent edge breathes while this instance launches or downloads.
+            Rectangle { x: 12px; y: parent.height - 98px; width: parent.width - 24px; height: 1px; background: Tokens.border; }
             Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 18px;
-                border-width: 2px; border-color: Tokens.accent.with-alpha(0.55 + 0.45 * root.glow-breathe);
-                opacity: root.glowing ? 1 : 0;
+                width: parent.width; height: parent.height; background: Tokens.hover; border-radius: 12px;
+                opacity: root.hovered && !root.press ? 1 : 0;
+                animate opacity { duration: ControlStyle.fast; }
             }
-
+            Rectangle {
+                width: parent.width; height: parent.height; background: Tokens.violet-soft; border-radius: 12px;
+                opacity: root.press ? 1 : 0;
+                animate opacity { duration: ControlStyle.fast; }
+            }
+            // Card detail is the primary target; Play is placed above this area.
+            card-area := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height; mouse-cursor: pointer;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+                clicked => { root.open-requested(root.instance-id); }
+            }
+            Rectangle {
+                width: parent.width; height: parent.height; border-width: 1px; border-radius: 12px;
+                border-color: Tokens.border; background: transparent;
+            }
+            Rectangle {
+                width: parent.width; height: parent.height; border-width: 2px; border-radius: 12px;
+                border-color: Tokens.violet.with-alpha(0.85); background: transparent;
+                opacity: root.hovered ? 1 : 0;
+                animate opacity { duration: ControlStyle.fast; }
+            }
             // Status pill, top-left (running, preparing, downloading or broken).
             if root.status-shown : Rectangle {
-                x: 14px; y: 14px; height: 30px; width: 136px; border-radius: 15px;
-                background: #0B0A0EB8; border-width: 1px; border-color: root.status-color.with-alpha(0.45);
-                Rectangle { x: 12px; y: 11px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
+                x: 14px; y: 10px; height: 26px; width: 136px; border-radius: 8px;
+                background: Tokens.surface; border-width: 1px; border-color: root.status-color.with-alpha(0.45);
+                Rectangle { x: 12px; y: 9px; width: 7px; height: 7px; border-radius: 4px; background: root.status-color;
                     opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 1; }
                 Text { x: 26px; y: 0px; width: parent.width - 32px; height: parent.height; text: root.status-text; color: root.status-color;
                     font-family: "Inter"; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             }
 
-            // Name and meta on the scrim.
-            Text { x: 18px; y: parent.height - 84px; width: parent.width - 100px; height: 30px; text: root.name; color: Tokens.ink;
-                font-family: "Inter"; font-size: 24px; font-weight: 700; overflow: elide; }
-            Text { x: 18px; y: parent.height - 50px; width: parent.width - 100px; height: 24px;
-                text: root.loader + "  ·  " + root.version + "  ·  " + root.playtime + " played";
-                color: #F4EFEABD; font-family: "Inter"; font-size: 15px; overflow: elide; }
-
-            // Play: rises in on hover, stays while running or busy. Its box sits bottom-right.
+            Text { x: 14px; y: parent.height - 91px; width: parent.width - 78px; height: 25px; text: root.name; color: Tokens.ink;
+                font-family: "Inter"; font-size: 19px; font-weight: 700; overflow: elide; }
+            InstancePill { x: 14px; y: parent.height - 61px; width: 88px; height: 23px; label: root.loader; tone: LoaderPalette.tone(root.loader); }
+            InstancePill { x: 108px; y: parent.height - 61px; width: max(65px, min(112px, parent.width - 175px)); height: 23px; label: root.version; }
+            Text { x: 14px; y: parent.height - 31px; width: parent.width - 80px; height: 19px;
+                text: root.playtime + " played"; color: Tokens.muted; font-size: 13px; overflow: elide; }
+            // Persistent quick Play / Stop action.
             Rectangle {
-                x: parent.width - 60px; y: parent.height - 52px + (root.play-shown ? 0px : 10px); width: 42px; height: 42px;
-                opacity: root.play-shown ? 1 : 0;
-                animate opacity, y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                x: parent.width - 60px; y: parent.height - 64px; width: 42px; height: 42px;
                 play-area := TouchArea { width: parent.width; height: parent.height; }
                 PlayButton {
                     x: 0px; y: 3px; width: 42px; height: 36px; compact: true;
@@ -131,17 +128,6 @@ export component InstanceCard inherits Rectangle {
                 }
             }
 
-            // The whole card opens the instance; right-click asks for the menu. Declared before the labels so
-            // the labels and Play keep their own clicks.
-            card-area := TouchArea { x: 0; y: 0; width: parent.width; height: parent.height;
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down) { root.press-x = self.mouse-x; root.press-y = self.mouse-y; }
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                        root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                    }
-                }
-                clicked => { root.open-requested(root.instance-id); }
-            }
             open-scope := FocusScope {
                 x: 0; y: 0; width: parent.width; height: parent.height; focus-on-click: false;
                 key-pressed(e) => {
@@ -150,7 +136,7 @@ export component InstanceCard inherits Rectangle {
                     reject
                 }
             }
-            if open-scope.has-focus: Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-width: 2px; border-color: Tokens.accent; border-radius: 18px; background: transparent; }
+            if open-scope.has-focus: Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-width: 2px; border-color: Tokens.violet; border-radius: 12px; background: transparent; }
         }
     }
 }

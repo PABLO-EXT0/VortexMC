@@ -1,10 +1,7 @@
-import { ItemIcon } from "../../controls/item_icon.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
-import { DiscoverButton, DiscoverFadeText } from "filter_panel.slint";
-import { DiscoverInstallButton } from "install_button.slint";
+import { DiscoverInstallSlot } from "install_slot.slint";
+import { DiscoverTileIcon } from "tile_icon.slint";
 import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverResultCard inherits Rectangle {
@@ -14,85 +11,54 @@ export component DiscoverResultCard inherits Rectangle {
     in property <bool> install-enabled: false;
     in property <bool> installing: false;
     in property <bool> show-incompatible: false;
-    // The card's width: the grid divides the page into three columns.
     in property <length> card-w: 458px;
     callback install-request(string);
     callback version-request(string, length, length);
-    // The first index of the newest page (the wave). Cards before it were already on screen, so they show at once.
     in property <int> wave-start: 0;
-    // False until the first frame. Each card of the newest page rises in as it is built, staggered from its own
-    // position in that page (the first card of the page is step 0, capped at 10 steps).
     property <bool> shown: false;
     init => { root.shown = true; }
     property <bool> entered: root.shown || root.index < root.wave-start;
-    // A press shrinks the card surface by the card press inset (1px at 0.98 scale).
-    property <length> press-inset: (1 - ControlStyle.card-press-scale) * 50px;
-    width: root.card-w; height: 108px; background: transparent;
+    property <bool> pack-picker: root.item.modpack && !root.item.installed && !root.installing && root.install-enabled;
+    property <length> action-w: 124px;
+    property <length> text-w: max(0px, root.card-w - 86px - root.action-w - 24px);
+    property <string> author: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author);
+    property <string> metadata: root.item.horizon ? root.item.updated :
+        root.item.category + ((root.item.category != "" && root.item.updated != "") ? " · " : "") + root.item.updated;
+    property <string> metrics: root.metadata + ((root.metadata != "" && root.item.downloads != "") ? " · " : "") + root.item.downloads;
+    width: root.card-w;
+    height: 164px;
+    background: hover.has-hover ? Tokens.surface-2 : Tokens.surface;
+    border-width: 1px; border-color: hover.has-hover ? Tokens.border-strong : Tokens.border; border-radius: 10px;
     hover := TouchArea { }
-
-    enter := Rectangle {
-        x: 0px; y: root.entered ? 0px : 8px; width: parent.width; height: parent.height; background: transparent;
-        opacity: root.entered ? 1 : 0;
-        animate opacity, y { delay: min(max(root.index - root.wave-start, 0), 8) * ControlStyle.stagger; duration: ControlStyle.slow; easing: ControlStyle.ease; }
-
-        // Hover lift: the card's visuals rise 2px, deepen their shadow and brighten the edge (as the instance cards). The hit area above stays put, so hover does not flicker.
-        lift := Rectangle {
-            x: 0px; y: hover.has-hover ? -2px : 0px; width: parent.width; height: parent.height; background: transparent;
-            drop-shadow-color: #00000050;
-            drop-shadow-blur: hover.has-hover ? 16px : 0px;
-            drop-shadow-offset-y: hover.has-hover ? 6px : 0px;
-            animate y, drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-
-            Rectangle {
-                x: hover.pressed ? root.press-inset : 0px;
-                y: hover.pressed ? root.press-inset : 0px;
-                width: hover.pressed ? parent.width - 2 * root.press-inset : parent.width;
-                height: hover.pressed ? parent.height - 2 * root.press-inset : parent.height;
-                border-radius: 12px;
-                background: hover.pressed ? #FFFFFF14 : (hover.has-hover ? #FFFFFF08 : transparent);
-                border-width: 1px; border-color: hover.has-hover ? #FFFFFF48 : #FFFFFF00;
-                animate x, y, width, height { duration: hover.pressed ? ControlStyle.press : ControlStyle.release; easing: hover.pressed ? ease-out : ControlStyle.spring; }
-                animate background, border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-            }
-
-            Rectangle {
-                x: 6px; y: 21px; width: 52px; height: 52px; border-radius: 10px; background: #66544DFF; clip: true;
-                // The letter tile stays under the picture and fades out as the picture fades in over it.
-                ItemIcon { size: 52px; name: root.item.title; opacity: root.item.icon.width > 0 ? 0 : 1; animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
-                if root.item.icon.width > 0: Image {
-                    width: parent.width; height: parent.height; source: root.item.icon; image-fit: ImageFit.cover;
-                    property <bool> shown: false;
-                    init => { self.shown = true; }
-                    opacity: self.shown ? 1 : 0;
-                    animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                }
-            }
-            Text { x: 75px; y: 12px; width: root.card-w - 225px; height: 25px; text: root.item.title; color: #FFFFFFFF; font-size: 19px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-            Text { x: 75px; y: 38px; width: root.card-w - 225px; height: 22px; text: root.item.horizon ? "Horizon native" : (root.item.author == "" ? "Unknown author" : root.item.author); color: #B8BCC4FF; font-size: 16px; vertical-alignment: center; overflow: elide; }
-            Text { x: 75px; y: 63px; width: root.card-w - 225px; height: 21px; text: root.item.horizon ? root.item.updated : root.item.category + "   ·   " + root.item.updated; color: #B8BCC4FF; font-size: 15px; vertical-alignment: center; overflow: elide; }
-
-            // Install-slot states fade in when they are built (see DiscoverButton and DiscoverFadeText).
-            if root.item.installed: DiscoverButton { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; label: "Installed"; icon: Icons.check; disabled: true; }
-            if !root.item.installed && !root.installing && !root.install-enabled: DiscoverFadeText { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; text: "Choose instance"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if !root.item.installed && !root.installing && root.install-enabled && !root.item.can-install && root.show-incompatible: DiscoverFadeText { x: root.card-w - 142px; y: 25px; width: 105px; height: 44px; text: "Incompatible"; color: #AAA197FF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            // Install morphs into the progress state while this card's install runs (the same element, so it animates).
-            if root.installing || (!root.item.installed && root.install-enabled && (root.item.can-install || !root.show-incompatible)): DiscoverInstallButton { right-edge: root.card-w - 37px; busy: root.installing; clicked => { root.install-request(root.item.id); } }
-            // Modpacks: the build picker, under Install. Opens the page's menu anchored under this button.
-            if root.item.modpack && !root.item.installed && !root.installing && root.install-enabled: Rectangle {
-                x: root.card-w - 142px; y: 73px; width: 105px; height: 22px; border-radius: 7px; clip: true;
-                background: pack-area.has-hover ? #FFFFFF18 : #FFFFFF0C; border-width: 1px; border-color: #FFFFFF24;
-                property <bool> shown: false;
-                init => { self.shown = true; }
-                opacity: self.shown ? 1 : 0;
-                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-                Text { x: 8px; width: parent.width - 30px; height: parent.height; text: root.item.pack-version == "Newest compatible" ? "Newest" : root.item.pack-version; color: #E6E1D8FF; font-size: 13px; vertical-alignment: center; overflow: elide; }
-                Image { x: parent.width - 18px; y: parent.height / 2 - 5px; width: 10px; height: 10px; source: Icons.chevron-down; colorize: #E6E1D8FF; }
-                pack-area := TouchArea {
-                    width: parent.width; height: parent.height; mouse-cursor: pointer;
-                    clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); }
-                }
-            }
-            if floor(root.index / 3) < floor((root.result-count - 1) / 3): Rectangle { x: 0px; y: 101px; width: root.card-w - 37px; height: 1px; background: #FFFFFF12; }
+    DiscoverTileIcon { x: 12px; y: 12px; size: 44px; icon: root.item.icon; name: root.item.title; }
+    Text { x: 66px; y: 12px; width: parent.width - 78px; height: 23px; text: root.item.title; color: Tokens.ink; font-size: 17px; font-weight: 700; overflow: elide; }
+    Rectangle {
+        x: 66px; y: 36px; width: min(parent.width - 78px, author-label.preferred-width + 12px); height: 20px;
+        background: Tokens.cyan-soft; border-radius: 5px;
+        author-label := Text { x: 6px; width: parent.width - 12px; height: parent.height; text: root.author; color: Tokens.cyan; font-size: 12px; vertical-alignment: center; overflow: elide; }
+    }
+    Text { x: 12px; y: 66px; width: parent.width - 24px; height: 18px; text: root.item.summary; color: Tokens.muted; font-size: 13px; overflow: elide; }
+    HorizontalLayout {
+        x: 12px; y: 88px; width: parent.width - 24px; height: 24px; spacing: 5px; alignment: start;
+        for label in [root.item.horizon ? "Horizon" : root.item.category, root.item.downloads, root.item.modpack ? root.item.pack-version : root.item.updated]: Rectangle {
+            visible: label != "";
+            width: label == "" ? 0px : min((root.card-w - 34px) / 3, tag.preferred-width + 12px);
+            background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border; border-radius: 5px;
+            tag := Text { x: 6px; width: parent.width - 12px; height: parent.height; text: label; color: Tokens.muted; font-size: 11px; vertical-alignment: center; overflow: elide; }
         }
+    }
+    DiscoverInstallSlot {
+        x: parent.width - root.action-w - 12px; y: 122px;
+        slot-width: root.action-w; slot-height: 32px;
+        item: root.item; install-enabled: root.install-enabled; accent: true;
+        installing: root.installing; show-incompatible: root.show-incompatible;
+        clicked => { root.install-request(root.item.id); }
+    }
+    if root.pack-picker: Rectangle {
+        x: 12px; y: 122px; width: parent.width - root.action-w - 36px; height: 32px;
+        background: Tokens.surface-2; border-width: 1px; border-color: pack-area.has-hover ? Tokens.violet : Tokens.border; border-radius: 7px;
+        Text { x: 8px; width: parent.width - 30px; height: parent.height; text: root.item.pack-version == "Newest compatible" ? "Newest compatible" : root.item.pack-version; color: Tokens.ink; font-size: 12px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 20px; y: (parent.height - 12px) / 2; width: 12px; height: 12px; source: Icons.chevron-down; colorize: Tokens.muted; }
+        pack-area := TouchArea { mouse-cursor: pointer; clicked => { root.version-request(root.item.id, self.absolute-position.x, self.absolute-position.y + self.height); } }
     }
 }

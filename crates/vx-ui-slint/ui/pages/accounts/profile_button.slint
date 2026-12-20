@@ -16,20 +16,21 @@ export component ProfileButton inherits Pressable {
     in property<bool> busy: false;
     in property<int> label-weight: 500;
     enabled: !root.disabled && !root.busy;
+    scale-down: 1; ripple-color: #00000000;
     Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: 10px;
         background: root.disabled ? ButtonStyle.disabled-fill
-            : root.primary ? (root.pressed ? Tokens.accent.darker(0.12) : (root.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent))
-            : (root.pressed ? ButtonStyle.surface-press : (root.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+            : root.primary ? (root.pressed ? Tokens.violet.darker(0.12) : (root.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
+            : (root.pressed ? Tokens.surface-3 : (root.has-hover ? Tokens.surface-3 : Tokens.surface-2));
+
         border-width: 1px;
         border-color: root.disabled ? ButtonStyle.disabled-edge
-            : root.primary ? Tokens.accent.darker(0.20)
+            : root.primary ? Tokens.violet.darker(0.20)
             : root.danger ? (root.has-hover ? Tokens.error : Tokens.error.with-alpha(0.55))
-            : (root.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            : (root.has-hover ? Tokens.border-strong : Tokens.border);
+
         // Light top of the accent fill and a 1px highlight inset from the corners.
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
@@ -49,7 +50,7 @@ export component ProfileButton inherits Pressable {
     spinner := BusySpinner {
         x: (parent.width - label-text.width - 22px) / 2;
         y: (parent.height - self.height) / 2;
-        ink: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
+        ink: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #FFFFFFFF : Tokens.ink);
         opacity: root.busy ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
@@ -60,12 +61,12 @@ export component ProfileButton inherits Pressable {
         x: (parent.width - self.width - self.lead) / 2 + self.lead;
         animate x { duration: ControlStyle.normal; easing: ease-out; }
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : root.danger ? Tokens.error : ButtonStyle.ink);
-        animate color { duration: ControlStyle.normal; easing: ease-in-out; }
-        font-size: 17px;
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #FFFFFFFF : root.danger ? Tokens.error : Tokens.ink);
+
+        font-size: 13px;
         font-weight: root.label-weight;
         overflow: elide;
         vertical-alignment: center;
     }
-    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
+    if root.has-focus: Rectangle { width: parent.width; height: parent.height; border-radius: 10px; border-width: 2px; border-color: Tokens.violet; background: transparent; }
 }

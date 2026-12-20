@@ -1,11 +1,11 @@
-import { TrashState } from "trash/state.slint";
+import { TrashState, TrashRow } from "trash/state.slint";
 import { TrashRowView } from "trash/row.slint";
 import { Tokens } from "../tokens.slint";
 import { Button, PillTabs } from "../controls/buttons.slint";
 import { EmptyState } from "../controls/indicators.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Nav } from "../host/nav.slint";
 
 // The Trash page: the items and worlds the launcher deleted, for restore or delete for good. Items and Worlds are
@@ -13,74 +13,72 @@ import { Nav } from "../host/nav.slint";
 export component TrashPage inherits Rectangle {
     width: 1356px;
     // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
-    height: 100%;
-    background: transparent;
+    height: 800px;
+    background: Tokens.bg;
 
     property<int> count: TrashState.tab == "worlds" ? TrashState.worlds.length : TrashState.items.length;
 
+    property<string> query: "";
+    pure function matches(item: TrashRow) -> bool {
+        let q = root.query.to-lowercase();
+        let haystack = (item.title + " " + item.subtitle).to-lowercase();
+        q == "" || haystack.replace-all(q, "") != haystack
+    }
+
     Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: root.height - 58px; background: transparent;
-
-        // The header: title, the summary and notice lines, and Empty trash and Back to Settings.
-        FrostPanel {
-            x: 28px; y: 0px; width: parent.width - 56px; height: 104px; border-radius: 22px;
-            Text {
-                x: 28px; y: 14px; width: parent.width - 470px; height: 40px;
-                text: "Trash"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
-            }
-            Text {
-                x: 28px; y: 52px; width: parent.width - 470px; height: 22px;
-                text: TrashState.summary; color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
-            }
-            Text {
-                x: 28px; y: 76px; width: parent.width - 470px; height: 18px;
-                text: TrashState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; overflow: elide;
-            }
-            Button {
-                x: parent.width - 428px; y: 30px; width: 180px; height: 44px;
-                label: "Empty trash"; kind: "secondary";
-                disabled: TrashState.busy || root.count == 0;
-                clicked => { TrashState.empty(); }
-            }
-            Button {
-                x: parent.width - 232px; y: 30px; width: 204px; height: 44px;
-                label: "Back to Settings"; kind: "secondary";
-                clicked => { Nav.go("settings"); }
-            }
+        x: 16px; y: 16px; width: root.width - 32px; height: 110px;
+        border-radius: 12px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
+        Text { x: 18px; y: 12px; width: parent.width - 36px; height: 32px; text: "Trash"; color: Tokens.ink; font-size: 26px; font-weight: 700; }
+        Text { x: 18px; y: 48px; width: parent.width - 36px; height: 22px; text: TrashState.summary; color: Tokens.muted; font-size: 14px; overflow: elide; }
+        Text { x: 18px; y: 80px; width: parent.width - 36px; height: 20px; text: TrashState.notice; color: Tokens.warn; font-size: 13px; overflow: elide; }
+        Button {
+            x: parent.width - 266px; y: 12px; width: 132px; height: 34px;
+            label: "Empty trash"; kind: "secondary"; disabled: TrashState.busy || root.count == 0;
+            clicked => { TrashState.empty(); }
         }
+        Button {
+            x: parent.width - 122px; y: 12px; width: 110px; height: 34px;
+            label: "Settings"; kind: "secondary"; clicked => { Nav.go("settings"); }
+        }
+    }
 
-        // The tabs: the same list, items or worlds.
+    Rectangle {
+        x: 16px; y: 138px; width: root.width - 32px; height: 52px;
+        background: Tokens.rail; border-width: 1px; border-color: Tokens.border; border-radius: 10px;
         PillTabs {
-            x: 28px; y: 124px; width: 260px;
-            items: ["Items", "Worlds"];
-            selected: TrashState.tab == "worlds" ? 1 : 0;
+            x: 8px; y: 5px; width: min(250px, parent.width * 0.44); height: 42px;
+            items: ["Items", "Worlds"]; selected: TrashState.tab == "worlds" ? 1 : 0;
             selected-changed(index) => { TrashState.tab-selected(index == 1 ? "worlds" : "items"); }
         }
+        Rectangle {
+            x: parent.width - self.width - 8px; y: 7px; width: min(320px, parent.width * 0.52); height: 38px;
+            background: Tokens.well; border-width: 1px; border-radius: 7px; border-color: input.has-focus ? Tokens.cyan : Tokens.border;
+            Image { x: 10px; y: 10px; width: 18px; height: 18px; source: Icons.search-filled; colorize: Tokens.muted; }
+            if root.query == "": Text { x: 36px; height: parent.height; width: parent.width - 46px; text: "Search deleted entries"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
+            input := TextInput { x: 36px; width: parent.width - 46px; height: parent.height; text <=> root.query; single-line: true; color: Tokens.ink; font-size: 14px; vertical-alignment: center; }
+        }
+    }
 
-        // The rows: one list per tab; the other tab's rows stay hidden and take no room.
-        Flickable {
-            x: 0px; y: 180px; width: parent.width; height: parent.height - 180px;
-            content-height: max(self.height, 8px + root.count * 88px);
-            for item[index] in TrashState.items : TrashRowView {
-                x: 28px; y: 8px + index * 88px; width: root.width - 56px;
-                visible: TrashState.tab == "items";
-                entry: item;
-            }
-            for item[index] in TrashState.worlds : TrashRowView {
-                x: 28px; y: 8px + index * 88px; width: root.width - 56px;
-                visible: TrashState.tab == "worlds";
-                entry: item;
+    ScrollView {
+        x: 16px; y: 202px; width: root.width - 32px; height: root.height - 218px;
+        content-height: rows.height;
+        rows := VerticalLayout {
+            width: parent.width; height: self.preferred-height; alignment: start; spacing: 0px;
+            for item in (TrashState.tab == "worlds" ? TrashState.worlds : TrashState.items): Rectangle {
+                property<bool> matched: root.matches(item);
+                visible: self.matched; min-height: self.matched ? 88px : 0px; max-height: self.min-height;
+                TrashRowView { width: parent.width; entry: item; }
             }
         }
-        if !TrashState.loaded : Text {
-            x: 0px; y: 180px + (parent.height - 180px) / 2 - 14px; width: parent.width; height: 28px;
-            text: "Loading trash…"; color: Tokens.muted; font-family: "Inter"; font-size: 17px; horizontal-alignment: center;
-        }
-        if TrashState.loaded && root.count == 0 : EmptyState {
-            x: (parent.width - self.width) / 2; y: 180px + 40px; width: min(640px, parent.width - 56px); height: 170px;
-            icon: Icons.trash;
-            title: "Nothing in the trash";
-            description: "Deleted items and worlds wait here until they expire.";
-        }
+    }
+    if !TrashState.loaded: Text {
+        x: 16px; y: 240px; width: root.width - 32px; height: 28px;
+        text: "Loading trash…"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center;
+    }
+    if TrashState.loaded && (root.count == 0 || rows.height == 0px): EmptyState {
+        x: (parent.width - self.width) / 2; y: 230px; width: min(640px, root.width - 32px); height: 170px;
+        icon: Icons.trash;
+        title: root.count == 0 ? "Nothing in the trash" : "No matching entries";
+        description: root.count == 0 ? "Deleted items and worlds wait here until they expire." : "Try searching for a different name or location.";
     }
 }

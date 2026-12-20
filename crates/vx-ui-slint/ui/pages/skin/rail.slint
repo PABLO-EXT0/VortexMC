@@ -31,41 +31,44 @@ export component SkinRail inherits Rectangle {
     }
 
     recent := FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: 372px;
+        x: 0px; y: 0px; width: parent.width; height: root.height * 0.53;
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
 
-        Text { x: 20px; y: 18px; text: "Recent looks"; color: Tokens.ink; font-family: "Space Grotesk";
+        Text { x: 20px; y: 18px; text: "My Skins · Recent looks"; color: Tokens.ink; font-family: "Space Grotesk";
             font-size: 19px; font-weight: 700; }
         Text { x: 20px; y: 60px; width: parent.width - 40px; height: 40px; visible: root.recent-names.length == 0;
-            text: "No saved looks yet. Save a skin from Catalog and it shows up here.";
+            text: "No saved looks yet. Save a skin from Skin Catalog (Online) and it shows up here.";
             color: Tokens.muted; font-size: 14px; wrap: word-wrap; }
 
-        for name[i] in root.recent-names: Rectangle {
-            x: 10px; y: 56px + i * 72px; width: parent.width - 20px; height: 68px; border-radius: 12px;
+        Flickable {
+            x: 8px; y: 54px; width: parent.width - 16px; height: max(0px, parent.height - 62px);
+            content-width: self.width; content-height: max(self.height, root.recent-names.length * 64px);
+            for name[i] in root.recent-names: Rectangle {
+            x: 2px; y: i * 64px; width: parent.width - 4px; height: 60px; border-radius: 12px;
             background: row-area.has-hover || apply-area.has-hover ? ControlStyle.hover : #00000000;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+
 
             row-area := TouchArea { width: parent.width; height: parent.height; }
             Image {
-                x: 12px; y: 12px; width: 44px; height: 44px; image-fit: contain; image-rendering: pixelated;
+                x: 8px; y: 10px; width: 40px; height: 40px; image-fit: ImageFit.contain; image-rendering: pixelated;
                 source: root.recent-heads[i];
                 visible: root.recent-heads.length > i && root.recent-heads[i].width > 0;
             }
-            Text { x: 68px; y: 12px; width: parent.width - 170px; height: 22px; text: name;
+            Text { x: 56px; y: 12px; width: parent.width - 148px; height: 22px; text: name;
                 color: Tokens.ink; font-size: 16px; font-weight: 600; overflow: elide; vertical-alignment: center; }
-            Text { x: 68px; y: 36px; width: parent.width - 170px; height: 20px;
+            Text { x: 56px; y: 36px; width: parent.width - 148px; height: 20px;
                 text: root.recent-meta.length > i ? root.recent-meta[i] : "";
                 color: Tokens.muted; font-size: 13px; overflow: elide; vertical-alignment: center; }
 
             // Apply: hidden until the row is hovered, then slides in 14 px from the right.
             Rectangle {
-                x: parent.width - 12px - 84px + (row-area.has-hover || apply-area.has-hover ? 0px : 14px);
+                x: parent.width - 12px - 84px;
                 y: 18px; width: 84px; height: 32px; border-radius: 9px;
-                opacity: row-area.has-hover || apply-area.has-hover ? 1 : 0;
-                background: apply-area.pressed ? Tokens.accent.darker(0.12) : (apply-area.has-hover ? Tokens.accent.brighter(0.08) : Tokens.accent);
+                opacity: 1;
+                background: apply-area.pressed ? Tokens.violet.darker(0.12) : (apply-area.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet);
                 animate x, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-                animate background { duration: ControlStyle.fast; easing: ease-out; }
-                Text { width: parent.width; height: parent.height; text: "Apply"; color: ControlStyle.on-accent;
+
+                Text { width: parent.width; height: parent.height; text: "Apply"; color: #FFFFFFFF;
                     font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 apply-area := TouchArea {
                     width: parent.width; height: parent.height;
@@ -75,18 +78,19 @@ export component SkinRail inherits Rectangle {
                 }
             }
         }
+        }
     }
 
     drop := FrostPanel {
-        x: 0px; y: 390px; width: parent.width; height: root.height - 390px;
+        x: 0px; y: recent.height + 12px; width: parent.width; height: max(0px, root.height - self.y);
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 22px;
 
         zone := Rectangle {
-            x: 14px; y: 14px; width: parent.width - 28px; height: parent.height - 28px; border-radius: 16px;
+            x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; border-radius: 16px;
             border-width: 1px;
-            border-color: drop-area.has-hover ? Tokens.accent : Tokens.accent.with-alpha(0.38);
-            background: drop-area.has-hover ? Tokens.accent.with-alpha(0.10) : Tokens.accent.with-alpha(0.04);
-            animate border-color, background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            border-color: drop-area.has-hover ? Tokens.violet : Tokens.violet.with-alpha(0.38);
+            background: drop-area.has-hover ? Tokens.violet.with-alpha(0.10) : Tokens.violet.with-alpha(0.04);
+
 
             drop-area := TouchArea {
                 width: parent.width; height: parent.height;
@@ -95,26 +99,26 @@ export component SkinRail inherits Rectangle {
                 clicked => { root.choose-png(); }
             }
             Rectangle {
-                x: (parent.width - 56px) / 2; y: root.ring-up ? 34px : 40px; width: 56px; height: 56px; border-radius: 28px;
-                background: Tokens.accent.with-alpha(0.12);
+                x: (parent.width - 42px) / 2; y: root.ring-up ? 4px : 8px; width: 42px; height: 42px; border-radius: 21px;
+                background: Tokens.violet.with-alpha(0.12);
                 animate y { duration: ControlStyle.reduced-motion ? 0ms : 1800ms; easing: ease-in-out; }
                 Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 24px; height: 24px;
-                    source: Icons.upload; colorize: Tokens.accent; }
+                    source: Icons.upload; colorize: Tokens.violet; }
             }
-            Text { x: 0px; y: 110px; width: parent.width; height: 26px; text: "Drop a 64 x 64 PNG";
+            Text { x: 0px; y: 50px; width: parent.width; height: 26px; text: "Upload a skin";
                 color: Tokens.ink; font-size: 17px; font-weight: 700; horizontal-alignment: center; }
-            Text { x: 0px; y: 138px; width: parent.width; height: 22px; text: "or browse your files";
+            Text { x: 0px; y: 76px; width: parent.width; height: 22px; text: "Browse for a 64 × 64 PNG";
                 color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
 
             // Pending file: name it, and Apply uploads it as the account's skin.
-            if root.has-custom: Text { x: 20px; y: 192px; width: parent.width - 40px; height: 22px; text: root.custom-name;
+            if root.has-custom: Text { x: 20px; y: 102px; width: parent.width - 40px; height: 22px; text: root.custom-name;
                 color: Tokens.ink; font-size: 15px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
             if root.has-custom: SkinButton {
-                x: (parent.width - self.width) / 2; y: 224px; width: 150px; label: root.busy ? "Applying…" : "Apply"; kind: "primary";
+                x: (parent.width - self.width) / 2; y: 126px; width: 150px; label: root.busy ? "Applying…" : "Apply"; kind: "primary";
                 enabled: root.account-ready && !root.busy;
                 clicked => { root.apply-current(); }
             }
-            if root.busy: BusySpinner { x: (parent.width - 150px) / 2 - 34px; y: 238px; ink: Tokens.ink; }
+            if root.busy: BusySpinner { x: (parent.width - 150px) / 2 - 34px; y: 140px; ink: Tokens.ink; }
         }
     }
 }

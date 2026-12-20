@@ -5,7 +5,7 @@ import { FocusRing } from "../../widgets/motion.slint";
 import { MoreStyle } from "./style.slint";
 
 // Field pieces of the Settings panel. Every field is 40 px tall and takes the width of its column (set by the
-// panel). Labels sit above each field at 13 px in #FFFFFFB3.
+// panel). Labels sit above each field in the shared muted text color.
 
 // Text box: the name and JVM fields. Centred text, placeholder in the muted colour.
 export component SettingsInput inherits Rectangle {
@@ -14,10 +14,10 @@ export component SettingsInput inherits Rectangle {
     height: 40px;
     border-radius: MoreStyle.control-radius;
     background: input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+
     border-width: 1px;
-    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: input.has-focus ? Tokens.violet : MoreStyle.card-edge;
+
 
     FocusRing {
         width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
@@ -43,10 +43,10 @@ export component SettingsDropdown inherits Rectangle {
     height: 40px;
     border-radius: MoreStyle.control-radius;
     background: area.has-hover || root.open ? MoreStyle.control-hover : MoreStyle.control;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+
     border-width: 1px;
-    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: (area.has-hover || root.open) ? Tokens.violet : MoreStyle.card-edge;
+
 
     Text {
         x: 14px; width: root.width - 46px; height: root.height; text: root.value;
@@ -64,10 +64,10 @@ export component MemoryInput inherits Rectangle {
     in-out property<string> text;
     height: 40px;
     border-radius: MoreStyle.control-radius;
-    background: MoreStyle.control;
+    background: input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
     border-width: 1px;
-    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: input.has-focus ? Tokens.violet : MoreStyle.card-edge;
+
 
     // Zero-opacity copies of the strings give the widths used to centre the pair.
     measure-value := Text { opacity: 0; text: root.text; font-size: 15px; }
@@ -95,11 +95,13 @@ export component WindowSizeInput inherits Rectangle {
     in-out property<string> height-text;
     height: 40px;
     border-radius: MoreStyle.control-radius;
-    background: MoreStyle.control;
+    background: width-input.has-focus || height-input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
     border-width: 1px;
-    border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42FF;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+    border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.violet : MoreStyle.card-edge;
 
+
+    FocusRing { width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+        active: width-input.has-focus || height-input.has-focus; }
     measure-width := Text { opacity: 0; text: root.width-text; font-size: 15px; }
     measure-height := Text { opacity: 0; text: root.height-text; font-size: 15px; }
     measure-cross := Text { opacity: 0; text: "×"; font-size: 15px; }

@@ -1,8 +1,28 @@
 import { TrashRow, TrashState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Button } from "../../controls/buttons.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
+
+
+
+component TrashAction inherits Rectangle {
+    in property<string> label;
+    in property<bool> disabled: false;
+    in property<bool> danger: false;
+    callback clicked();
+    property<color> tone: root.danger ? Tokens.error : Tokens.cyan;
+    border-radius: 7px;
+    background: root.disabled ? Tokens.surface-2 : area.has-hover ? root.tone.with-alpha(0.20) : root.danger ? Tokens.surface-2 : Tokens.cyan-soft;
+    border-width: 1px;
+    border-color: keys.has-focus ? root.tone : root.tone.with-alpha(0.45);
+    Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? Tokens.muted : root.tone; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if !root.disabled && (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
 
 // One trashed entry: a glass row with its name, where it came from, its size and when it is deleted for good, and
 // the Restore and Delete for good buttons. Restore is off for a world whose instance is gone.
@@ -11,30 +31,30 @@ export component TrashRowView inherits Rectangle {
     height: 76px;
     background: transparent;
 
-    FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 18px;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 10px; background: Tokens.surface; border-width: 1px; border-color: Tokens.border;
         Text {
-            x: 24px; y: 12px; width: parent.width - 384px; height: 24px;
+            x: 24px; y: 12px; width: parent.width - 286px; height: 24px;
             text: root.entry.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
         }
         Text {
-            x: 24px; y: 36px; width: parent.width - 384px; height: 18px;
+            x: 24px; y: 36px; width: parent.width - 286px; height: 18px;
             text: root.entry.subtitle; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
         }
         Text {
-            x: 24px; y: 54px; width: parent.width - 384px; height: 18px;
+            x: 24px; y: 54px; width: parent.width - 286px; height: 18px;
             text: root.entry.size-text + ", " + root.entry.left-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
             overflow: elide;
         }
-        Button {
-            x: parent.width - 344px; y: 16px; width: 150px; height: 44px;
-            label: "Restore"; kind: "primary";
+        TrashAction {
+            x: parent.width - 246px; y: 20px; width: 108px; height: 36px;
+            label: "Restore";
             disabled: !root.entry.can-restore || TrashState.busy;
             clicked => { TrashState.restore(root.entry.id); }
         }
-        Button {
-            x: parent.width - 184px; y: 16px; width: 160px; height: 44px;
-            label: "Delete for good"; kind: "secondary";
+        TrashAction {
+            x: parent.width - 126px; y: 20px; width: 110px; height: 36px;
+            label: "Delete"; danger: true;
             disabled: TrashState.busy;
             clicked => { TrashState.purge(root.entry.id); }
         }

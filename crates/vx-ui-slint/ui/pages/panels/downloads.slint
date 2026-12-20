@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
@@ -15,7 +16,7 @@ export component DownloadsPanel inherits PanelFrame {
     in property<int> failed-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     callback pause-all();
     callback resume-all();
     callback resume-group(string);
@@ -34,10 +35,10 @@ export component DownloadsPanel inherits PanelFrame {
         x: PanelStyle.pad;
         y: 26px;
         height: 30px;
-        width: 260px;
+        width: 204px;
         text: "Downloads";
         color: PanelStyle.text;
-        font-size: 25px;
+        font-size: 22px;
         font-weight: 700;
         vertical-alignment: center;
     }
@@ -85,7 +86,7 @@ export component DownloadsPanel inherits PanelFrame {
             width: root.width;
             height: 96px;
             background: transparent;
-            property<bool> shown: false;
+            property<bool> shown: true;
             init => { self.shown = true; }
             y: i * 96px + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
@@ -94,15 +95,15 @@ export component DownloadsPanel inherits PanelFrame {
             live-hover := Pressable {
                 width: parent.width;
                 height: parent.height;
-                scale-down: ControlStyle.card-press-scale;
+                scale-down: 1.0;
             }
             Rectangle {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                background: live-hover.has-hover ? PanelStyle.hover : transparent;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                x: 12px;
+                y: 4px;
+                width: parent.width - 24px;
+                height: parent.height - 8px;
+                border-radius: 10px;
+                background: live-hover.has-hover ? Tokens.surface-3 : Tokens.surface-2;
             }
             ItemIcon {
                 x: 30px;
@@ -113,7 +114,7 @@ export component DownloadsPanel inherits PanelFrame {
             Text {
                 x: 90px;
                 y: 19px;
-                width: 300px;
+                width: 294px;
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -128,7 +129,7 @@ export component DownloadsPanel inherits PanelFrame {
                 width: 60px;
                 height: 24px;
                 text: item.percent;
-                color: root.accent;
+                color: Tokens.cyan;
                 font-size: 17px;
                 font-weight: 600;
                 horizontal-alignment: right;
@@ -141,7 +142,7 @@ export component DownloadsPanel inherits PanelFrame {
                 height: 24px;
                 text: item.detail;
                 // Lighter than PanelStyle.muted, matching mockup 05's size line.
-                color: #C1C4C9FF;
+                color: Tokens.muted;
                 font-size: 16px;
                 vertical-alignment: center;
                 overflow: elide;
@@ -158,10 +159,9 @@ export component DownloadsPanel inherits PanelFrame {
                     y: 0px;
                     width: parent.width * max(0, min(1, item.fraction));
                     // The panel refreshes every 2 s; ease between reports instead of jumping.
-                    animate width { duration: ControlStyle.slow; easing: ControlStyle.ease; }
                     height: parent.height;
                     border-radius: 3px;
-                    background: root.accent;
+                    background: Tokens.cyan;
                     clip: true;
                     // Sheen: a light band sweeps along the fill while the download is running.
                     Rectangle {
@@ -188,7 +188,7 @@ export component DownloadsPanel inherits PanelFrame {
             width: root.width;
             height: 96px;
             background: transparent;
-            property<bool> shown: false;
+            property<bool> shown: true;
             init => { self.shown = true; }
             y: (root.live.length + j) * 96px + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
@@ -197,15 +197,15 @@ export component DownloadsPanel inherits PanelFrame {
             stopped-hover := Pressable {
                 width: parent.width;
                 height: parent.height;
-                scale-down: ControlStyle.card-press-scale;
+                scale-down: 1.0;
             }
             Rectangle {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                background: stopped-hover.has-hover ? PanelStyle.hover : transparent;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                x: 12px;
+                y: 4px;
+                width: parent.width - 24px;
+                height: parent.height - 8px;
+                border-radius: 10px;
+                background: stopped-hover.has-hover ? Tokens.surface-3 : Tokens.surface-2;
             }
             PanelTile {
                 x: 30px;

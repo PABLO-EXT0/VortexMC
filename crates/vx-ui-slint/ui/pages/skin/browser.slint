@@ -1,12 +1,10 @@
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { SkinCard } from "skin-card.slint";
 import { SkinTab } from "tab.slint";
 import { SkinButton } from "button.slint";
 
-// The grid for Catalog / My skins / Capes. It fills the main area when one of the sub-tabs is picked (the
-// dressing room is hidden meanwhile). The sub-tabs live on the page, so this keeps the source tabs and the grid.
+// Shared library for the saved and online skin/cape tabs.
 export component SkinBrowser inherits FrostPanel {
     in-out property<string> view: "Catalog";
     in-out property<string> category: "Skins";
@@ -28,75 +26,98 @@ export component SkinBrowser inherits FrostPanel {
     callback go-back();
     callback retry();
 
-    width: 1270px; height: 719px;
-    border-radius: 22px;
+    in property<[string]> recent-names: [];
+    in property<[string]> recent-meta: [];
+    in-out property<string> query: "";
+    in-out property<string> filter: "All";
+    property<bool> providers: root.category == "Skins" && root.view == "Catalog";
+    property<bool> model-filter: root.filter == "Classic" || root.filter == "Slim";
+    changed category => { root.filter = "All"; }
+    changed view => { root.filter = "All"; }
+    changed source => { root.filter = "All"; }
 
-    // Source tabs (Skins category only), top right.
-    for provider[i] in ["laby", "critical"]: SkinTab {
-        visible: root.category == "Skins";
-        x: 960px + i * 127px; y: 22px; width: 112px;
-        label: provider == "laby" ? "LabyMod" : "Critical"; selected: root.source == provider; underline-width: 88px; underline-y: 50px;
-        clicked => { root.change-source(provider); }
+    // Only the recent-look metadata exposes a skin variant. Unknown models are excluded from model filters.
+    pure function recent-variant(name: string, n: int, variant: string) -> bool {
+        return n < root.recent-names.length && n < root.recent-meta.length && root.recent-names[n] == name && root.recent-meta[n].starts-with(variant);
     }
+    pure function known-model(name: string, variant: string) -> bool {
+        return root.recent-variant(name, 0, variant) || root.recent-variant(name, 1, variant) || root.recent-variant(name, 2, variant) || root.recent-variant(name, 3, variant);
+    }
+    pure function matches(i: int) -> bool {
+        let title = root.card-names[i].to-lowercase();
+        let q = root.query.to-lowercase();
+        let search-match = q == "" || title.replace-all(q, "") != title;
+        if !search-match { return false; }
+        if root.filter == "Favorites" { return i < root.card-saved.length && root.card-saved[i]; }
+        if root.model-filter { return root.category == "Skins" && root.view == "My Skins" && root.known-model(root.card-names[i], root.filter) && !root.known-model(root.card-names[i], root.filter == "Classic" ? "Slim" : "Classic"); }
+        return true;
+    }
+    property<int> match-count: round(rank-layout.preferred-height / 1px);
+    property<int> columns: max(1, min(5, max(1, root.match-count), floor((root.width - 22px) / 160px)));
+    property<length> card-width: min(250px, (root.width - 32px - (root.columns - 1) * 10px) / root.columns);
+    property<length> grid-left: (root.width - root.columns * root.card-width - (root.columns - 1) * 10px) / 2;
+    property<length> card-height: 256px;
+    width: 700px; height: 600px; border-radius: 12px;
 
-    // Everything under the tabs is rebuilt for each view, category and provider, so the content fades in on every switch.
-    for section-key in [root.view + "/" + root.category + "/" + root.source]: Rectangle {
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        x: 0px; y: 0px; width: 1270px; height: 719px; background: transparent;
-        opacity: self.shown ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-
-        Text {
-            x: 28px; y: 26px;
-            text: root.category == "Capes" ? "Available capes" : (root.view == "Catalog" ? "Suggested skins" : "Saved skins");
-            color: Tokens.ink; font-family: "Space Grotesk"; font-size: 23.5px; font-weight: 700;
-        }
-        if root.content-state != "ready" || root.card-names.length == 0: Rectangle {
-            x: 28px; y: 200px; width: 1214px; height: 258px; border-radius: 15px;
-            background: #181A2099; border-color: #33363DFF; border-width: 1px;
-            Text {
-                x: 40px; y: 84px; width: 1134px; height: 42px;
-                text: root.content-state == "loading" ? root.status
-                    : root.content-state == "error" ? root.status
-                    : root.content-state == "empty" ? root.status : root.status;
-                color: root.content-state == "error" ? #FF8989FF : Tokens.muted;
-                font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
+    Text { x: 16px; y: 12px; width: root.width - 32px; height: 30px;
+        text: root.category == "Capes" ? "Online capes" : root.view == "Catalog" ? "Online skins" : "Saved skins";
+        color: Tokens.ink; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+    Rectangle {
+        x: 16px; y: 48px; width: root.width - 32px; height: 36px;
+        background: Tokens.well; border-width: 1px; border-color: search.has-focus ? Tokens.violet : Tokens.border; border-radius: 7px;
+        if root.query == "": Text { x: 12px; width: parent.width - 24px; height: parent.height; text: "Search current results…"; color: Tokens.muted; vertical-alignment: center; font-size: 13px; }
+        search := TextInput { x: 12px; width: parent.width - 24px; height: parent.height; text <=> root.query; single-line: true; vertical-alignment: center; color: Tokens.ink; font-size: 14px; }
+    }
+    for chip[i] in ["All", "Classic", "Slim", "Favorites", "Clear"]: SkinTab {
+        x: 16px + i * (root.width - 32px) / 5; y: 92px; width: (root.width - 32px) / 5 - 4px; height: 30px;
+        label: chip; selected: root.filter == chip;
+        clicked => { if chip == "Clear" { root.query = ""; root.filter = "All"; } else { root.filter = chip; } }
+    }
+    for provider[i] in ["laby", "critical"]: SkinTab {
+        visible: root.providers; x: 16px + i * (root.width - 32px) / 2; y: 130px; width: (root.width - 32px) / 2 - 4px; height: 30px;
+        label: provider == "laby" ? "LabyMod" : "Critical"; selected: root.source == provider; clicked => { root.change-source(provider); }
+    }
+    property<length> results-top: root.providers ? 166px : 128px;
+    Text { x: 16px; y: root.results-top; width: root.width - 32px; height: root.model-filter ? 38px : 22px;
+        text: root.model-filter ? (root.category == "Capes" ? "Arm model filters apply to skins." : root.view == "Catalog" ? "Online results do not expose arm models. Use All or Favorites." : "Model filter uses known recent saved looks.") : root.match-count + " items on this page";
+        color: Tokens.muted; font-size: 12px; wrap: word-wrap; vertical-alignment: center; }
+    property<length> grid-top: root.results-top + (root.model-filter ? 42px : 26px);
+    if root.content-state != "ready" || root.match-count == 0: Rectangle {
+        x: 16px; y: root.grid-top; width: root.width - 32px; height: max(0px, root.height - self.y - 56px);
+        border-radius: 8px; background: Tokens.well; border-color: Tokens.border; border-width: 1px;
+        Text { x: 12px; y: 16px; width: parent.width - 24px; height: 62px; text: root.content-state == "ready" ? (root.card-names.length == 0 ? root.status : "No matching items") : root.status;
+            color: root.content-state == "error" ? Tokens.error : Tokens.muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; }
+        if root.content-state == "error": SkinButton { x: (parent.width - self.width) / 2; y: 86px; width: 120px; height: 36px; label: "Retry"; clicked => { root.retry(); } }
+    }
+    grid := Flickable {
+        visible: root.content-state == "ready" && root.match-count > 0;
+        x: 0px; y: root.grid-top; width: parent.width; height: max(0px, parent.height - self.y - (root.has-back || root.has-more ? 52px : 10px));
+        content-width: self.width; content-height: max(self.height, ceil(root.match-count / (root.columns * 1.0)) * (root.card-height + 10px) + 10px);
+        rank-layout := VerticalLayout {
+            x: 0px; y: 0px; width: root.width; height: self.preferred-height; spacing: 0px; alignment: start;
+            for title[i] in root.card-names: Rectangle {
+                height: root.matches(i) ? 1px : 0px;
+                property<float> ordinal: self.y / 1px;
+                if root.matches(i): SkinCard {
+                    x: root.grid-left + mod(parent.ordinal, root.columns) * (root.card-width + 10px); y: 4px + floor(parent.ordinal / root.columns) * (root.card-height + 10px) - parent.y;
+                    width: root.card-width; height: root.card-height; index: i; title: title;
+                    cape: root.category == "Capes";
+                    has-art: root.card-images.length > i && root.card-images[i].width > 0; art: root.card-images[i];
+                    saved: root.card-saved.length > i && root.card-saved[i]; equipped: root.card-active.length > i && root.card-active[i];
+                    enabled: !root.busy; apply-enabled: root.account-ready && !root.busy; save-enabled: !root.busy && root.card-images.length > i;
+                    apply(n) => { root.apply-card(n); } toggle-saved(n) => { root.toggle-saved(n); }
+                }
             }
-            if root.content-state == "error": Text { x: 0px; y: 132px; width: parent.width;
-                text: "Check your connection and try again."; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
-            if root.content-state == "error": SkinButton {
-                x: (parent.width - self.width) / 2; y: 172px; width: 150px; label: "Retry";
-                clicked => { root.retry(); }
-            }
         }
-        for title[i] in root.card-names: SkinCard {
-            visible: root.content-state == "ready" && root.card-names.length > 0;
-            x: 28px + i * 203px; y: 200px; index: i; title: title;
-            cape: root.category == "Capes";
-            has-art: root.card-images.length > i && root.card-images[i].width > 0;
-            // Read only when has-art is true, so the out-of-range default is never shown.
-            art: root.card-images[i];
-            saved: root.card-saved.length > i && root.card-saved[i];
-            equipped: root.card-active.length > i && root.card-active[i];
-            enabled: !root.busy;
-            apply-enabled: root.account-ready && !root.busy;
-            save-enabled: !root.busy && root.card-images.length > i;
-            apply(n) => { root.apply-card(n); }
-            toggle-saved(n) => { root.toggle-saved(n); }
-        }
-
-        if root.has-back && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
-            x: 1010px; y: 650px; width: 120px; height: 32px; enabled: !root.busy;
-            clicked => { root.go-back(); }
-            Text { text: "← Back"; color: Tokens.accent; font-size: 14px; horizontal-alignment: right; }
-        }
-        if root.has-more && (root.view == "Catalog" || root.view == "My Skins"): TouchArea {
-            x: 1138px; y: 650px; width: 120px; height: 32px; enabled: !root.busy;
-            clicked => { root.load-more(); }
-            Text { text: root.busy ? "Loading…" : root.view == "Catalog" ? "Load more →" : "More saved →";
-                color: root.busy ? Tokens.muted : Tokens.accent;
-                font-size: 14px; horizontal-alignment: right; }
-        }
+    }
+    changed query => { grid.content-y = 0px; }
+    changed filter => { grid.content-y = 0px; }
+    if root.has-back && root.category != "Capes": SkinButton {
+        x: 16px; y: root.height - 44px; width: 100px; height: 34px; label: "← Back"; enabled: !root.busy;
+        clicked => { root.go-back(); }
+    }
+    if root.has-more && root.category != "Capes": SkinButton {
+        x: root.width - 142px; y: root.height - 44px; width: 126px; height: 34px; label: root.busy ? "Loading…" : "Load more →"; enabled: !root.busy;
+        clicked => { root.load-more(); }
     }
 }

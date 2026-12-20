@@ -3,7 +3,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { ActionButton } from "./action_button.slint";
 
-// Title row: "HORIZON · <instance> <version>" eyebrow, "Build pipeline" title, the build in use, and the update button.
+// Title row: "HORIZON · <instance> <version>" eyebrow, "Set up Horizon" title, the build in use, and the update button.
 export component HorizonHeader inherits Rectangle {
     in property<string> instance-name: "";
     in property<string> instance-version: "";
@@ -16,27 +16,32 @@ export component HorizonHeader inherits Rectangle {
     Text {
         x: 0px; y: 0px; width: root.width - 320px; height: 20px; overflow: elide;
         text: root.instance-name == "" ? "HORIZON" : "HORIZON · " + root.instance-name + root.version-text;
-        color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: 1.6px;
+        color: Tokens.horizon; font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: 1.6px;
         vertical-alignment: center;
     }
     Text {
-        x: 0px; y: 20px; width: 290px; height: 44px; text: "Build pipeline"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 34px; font-weight: 700; vertical-alignment: center;
+        x: 0px; y: 20px; width: root.width - 280px; height: 44px; text: "Horizon Runtime"; color: Tokens.ink;
+        font-family: "Inter"; font-size: 28px; font-weight: 700; vertical-alignment: center;
+    }
+    // Backs the status line, so it stays readable over bright scenery.
+    Rectangle {
+        x: 0px; y: 56px; width: root.width - 280px; height: 18px;
+        border-radius: 15px; background: transparent;
+    }
+    subtitle-text := Text {
+        x: 0px; y: 57px; width: root.width - 280px; height: 18px; overflow: elide;
+        text: root.subtitle == "" ? "Four steps to get Horizon running." : root.subtitle;
+        color: Tokens.muted; font-family: "Inter"; font-size: 13px; vertical-alignment: center;
     }
     Text {
-        x: 300px; y: 30px; width: root.width - 820px; height: 24px; overflow: elide;
-        text: root.subtitle == "" ? "Builds, instances and the dedicated server" : root.subtitle;
-        color: Tokens.muted; font-family: "Inter"; font-size: 16px; vertical-alignment: center;
-    }
-    Text {
-        x: root.width - 480px; y: 21px; width: 150px; height: 22px;
+        x: root.width - 260px; y: 55px; width: 260px; height: 20px;
         text: root.busy ? "Working…" : "Loading…"; opacity: (root.loading || root.busy) ? 1 : 0;
         color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
     // A spinner just left of the update button while Horizon works on the network. Clicks are ignored then.
     BusySpinner {
-        x: root.width - 310px; y: 21px; ink: Tokens.accent;
+        x: root.width - 280px; y: 59px; ink: Tokens.horizon;
         opacity: (root.busy || root.loading) ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }

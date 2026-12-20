@@ -7,9 +7,10 @@ export component SkinTab inherits Rectangle {
     in property<length> underline-width: 72px;
     in property<length> underline-y: 54px;
     callback clicked();
-    height: 58px; border-radius: 7px;
-    background: area.pressed ? #23262C33 : transparent;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
+    height: 58px; border-radius: 11px;
+    background: root.selected ? Tokens.violet-soft : area.pressed ? Tokens.surface-3 : area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+    border-width: 1px;
+    border-color: root.selected || focus-scope.has-focus ? Tokens.violet : Tokens.border;
 
     focus-scope := FocusScope {
         width: parent.width; height: parent.height;
@@ -19,21 +20,20 @@ export component SkinTab inherits Rectangle {
         }
         area := TouchArea {
             width: parent.width; height: parent.height;
+            mouse-cursor: pointer;
             clicked => { root.clicked(); }
-            Text { x: 0px; width: parent.width; text: root.label; horizontal-alignment: left;
-                color: root.selected ? Tokens.accent : area.pressed ? Tokens.muted : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
-                animate color { duration: ControlStyle.fast; easing: ease-out; }
-                font-size: 19px; font-weight: 600; vertical-alignment: center; }
-            // The underline grows in and out under the selected tab instead of jumping.
+            Text {
+                x: 5px; width: parent.width - 10px; height: parent.height - 4px;
+                text: root.label; horizontal-alignment: center; vertical-alignment: center;
+                color: root.selected ? Tokens.violet-hi : area.has-hover || focus-scope.has-focus ? Tokens.ink : Tokens.muted;
+                font-size: 12px; font-weight: 600; wrap: word-wrap;
+            }
             Rectangle {
-                x: 0px; y: root.underline-y;
-                width: root.selected || focus-scope.has-focus ? root.underline-width : 0px;
-                height: root.selected ? 3px : 2px;
+                x: (parent.width - self.width) / 2; y: min(root.underline-y, parent.height - 4px);
+                width: min(root.underline-width, parent.width - 20px); height: 2px; border-radius: 1px;
                 opacity: root.selected || focus-scope.has-focus ? 1 : 0;
-                background: root.selected ? Tokens.accent : #FFFFFF99;
-                animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                background: root.selected ? Tokens.violet : Tokens.border-strong;
                 animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-                animate height { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             }
         }
     }

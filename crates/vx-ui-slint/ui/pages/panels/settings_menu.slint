@@ -1,3 +1,4 @@
+import { Tokens } from "../../tokens.slint";
 import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
 import { PanelButton } from "parts.slint";
@@ -8,7 +9,7 @@ import { Pressable } from "../../widgets/motion.slint";
 // Quick settings menu (centred under the gear). Each section opens the full Settings page.
 // Rows rise in staggered (cap 10), shrink and ripple on press.
 export component SettingsMenu inherits PanelFrame {
-    in property<color> accent: ControlStyle.accent;
+    in property<color> accent: Tokens.violet;
     callback open-settings(string);
     width: 294px;
     height: 300px;
@@ -19,13 +20,13 @@ export component SettingsMenu inherits PanelFrame {
         height: 22px;
         width: parent.width - 32px;
         text: "Settings";
-        color: PanelStyle.muted;
-        font-size: 14px;
+        color: Tokens.ink;
+        font-size: 16px;
         font-weight: 600;
         vertical-alignment: center;
     }
     for section[i] in ["Appearance", "Interface", "Home & startup", "Motion"]: touch := Pressable {
-        property<bool> shown: false;
+        property<bool> shown: true;
         init => { self.shown = true; }
         x: 8px;
         y: 44px + i * 44px + (self.shown ? 0px : 6px);
@@ -33,14 +34,13 @@ export component SettingsMenu inherits PanelFrame {
         animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
         width: parent.width - 16px;
         height: 40px;
-        scale-down: ControlStyle.card-press-scale;
+        scale-down: 1.0;
         clicked => { root.open-settings(section); }
         Rectangle {
             width: parent.width;
             height: parent.height;
             border-radius: 9px;
-            background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? PanelStyle.hover : transparent);
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            background: touch.pressed ? PanelStyle.pressed : (touch.has-hover ? Tokens.violet-soft : Tokens.surface-2);
             border-width: touch.has-focus ? ControlStyle.ring : 0px;
             border-color: root.accent;
         }

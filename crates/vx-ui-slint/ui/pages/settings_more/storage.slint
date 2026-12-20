@@ -26,7 +26,7 @@ export component StorageSection inherits Rectangle {
     private property<length> backups-top: root.trash-top + root.header + 3 * root.row-step + SettingsStyle.header-gap-above;
     private property<length> setup-top: root.backups-top + root.header + 2 * root.row-step + SettingsStyle.header-gap-above;
     Rectangle {
-        width: parent.width; height: 80px;
+        x: 0px; y: 0px; width: parent.width; height: 80px;
         background: SettingsMoreStyle.card; border-color: SettingsMoreStyle.border; border-width: 1px; border-radius: SettingsMoreStyle.card-radius;
         Text { x: SettingsMoreStyle.card-pad; y: 12px; width: parent.width * 0.6 - 24px; height: 24px; text: root.used-text + " used by VortexMC"; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.header-weight; vertical-alignment: center; overflow: elide; }
         Text { x: parent.width * 0.6; y: 12px; width: parent.width * 0.4 - SettingsMoreStyle.card-pad; height: 24px; horizontal-alignment: right; text: root.free-text + " free on disk"; color: Tokens.muted; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; overflow: elide; }
@@ -36,18 +36,18 @@ export component StorageSection inherits Rectangle {
     }
     // Keep every row reachable at the default window size.
     BouncyScroll { x: 0px; y: 100px; width: parent.width; height: parent.height - 100px; content-height: root.setup-top + root.header + root.row-step + 16px;
-        SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Files"; }
-        SettingRow { y: root.header; width: parent.width; label: "Data folder"; value: root.data-folder-value; action: root.data-folder-action; accent: root.accent; activated(key) => { root.action-requested(key); } }
-        SettingRow { y: root.header + root.row-step; width: parent.width; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; last: true; activated(key) => { root.section-selected("Usage"); } }
-        SectionHeader { x: 0px; y: root.trash-top; width: parent.width; text: "Trash"; }
-        SettingRow { y: root.trash-top + root.header; width: parent.width; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; step-down: "step:trash.keep_days:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-        SettingRow { y: root.trash-top + root.header + root.row-step; width: parent.width; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; step-down: "step:trash.max_mb:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-        SettingRow { y: root.trash-top + root.header + 2 * root.row-step; width: parent.width; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
-        SectionHeader { x: 0px; y: root.backups-top; width: parent.width; text: "Backups"; }
-        SettingRow { y: root.backups-top + root.header; width: parent.width; label: "Back up worlds when the game closes"; toggle: true; checked: root.auto-backups; key: "world_backups.auto_on_exit"; accent: root.accent;
+        SectionHeader { x: 0px; y: 0px; width: parent.width - 14px; text: "Files"; }
+        SettingRow { y: root.header; width: parent.width - 14px; label: "Data folder"; value: root.data-folder-value; action: root.data-folder-action; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: root.header + root.row-step; width: parent.width - 14px; label: "Disk usage"; value: "View breakdown"; action: "navigate:Usage"; accent: root.accent; last: true; activated(key) => { root.section-selected("Usage"); } }
+        SectionHeader { x: 0px; y: root.trash-top; width: parent.width - 14px; text: "Trash"; }
+        SettingRow { y: root.trash-top + root.header; width: parent.width - 14px; label: "Trash retention"; value: root.trash-days; key: "trash.keep_days"; action: "step:trash.keep_days:increment"; step-down: "step:trash.keep_days:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: root.trash-top + root.header + root.row-step; width: parent.width - 14px; label: "Trash size limit"; value: root.trash-limit; key: "trash.max_mb"; action: "step:trash.max_mb:increment"; step-down: "step:trash.max_mb:decrement"; accent: root.accent; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: root.trash-top + root.header + 2 * root.row-step; width: parent.width - 14px; label: "Deleted items"; value: "Open trash"; action: "open_trash"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+        SectionHeader { x: 0px; y: root.backups-top; width: parent.width - 14px; text: "Backups"; }
+        SettingRow { y: root.backups-top + root.header; width: parent.width - 14px; label: "Back up worlds when the game closes"; toggle: true; checked: root.auto-backups; key: "world_backups.auto_on_exit"; accent: root.accent;
             changed(key, value) => { root.setting-changed(key, value); } }
-        SettingRow { y: root.backups-top + root.header + root.row-step; width: parent.width; label: "Automatic backups kept per world"; value: root.keep-auto; key: "world_backups.keep_auto"; action: "step:world_backups.keep_auto:increment"; step-down: "step:world_backups.keep_auto:decrement"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
-        SectionHeader { x: 0px; y: root.setup-top; width: parent.width; text: "Setup"; }
-        SettingRow { y: root.setup-top + root.header; width: parent.width; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+        SettingRow { y: root.backups-top + root.header + root.row-step; width: parent.width - 14px; label: "Automatic backups kept per world"; value: root.keep-auto; key: "world_backups.keep_auto"; action: "step:world_backups.keep_auto:increment"; step-down: "step:world_backups.keep_auto:decrement"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+        SectionHeader { x: 0px; y: root.setup-top; width: parent.width - 14px; text: "Setup"; }
+        SettingRow { y: root.setup-top + root.header; width: parent.width - 14px; label: "Initial setup"; value: "Run again"; action: "restart_onboarding"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
     }
 }

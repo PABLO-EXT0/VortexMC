@@ -1,14 +1,11 @@
 import { ControlStyle } from "../../controls/style.slint";
-import { Icons } from "../../icons/icons.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { Tokens } from "../../tokens.slint";
-import { ButtonStyle } from "../../controls/button-style.slint";
 import { MoreStyle } from "./style.slint";
-import { Pressable, Pop, HoverLift } from "../../widgets/motion.slint";
+import { Pressable, HoverLift, FocusRing } from "../../widgets/motion.slint";
 
 // Pieces of the saves page: buttons, the three-dot trigger, the popover menu, and the world, screenshot and list rows.
-// Every card is a Pressable (press shrinks its body, the ripple starts at the pointer) and lifts on hover. The cover
-// zooms by geometry on hover (the software renderer ignores transform-scale). The parent wraps each card in a Reveal.
+// Each card uses the shared press, ripple and hover-lift feedback. The parent wraps each card in a Reveal.
 
 // A 40 px button with the press and ripple of Pressable. Primary is the accent button.
 export component SaveButton inherits Pressable {
@@ -18,32 +15,33 @@ export component SaveButton inherits Pressable {
     in property<length> button-height: 40px;
     width: root.button-width;
     height: root.button-height;
+    scale-down: 1;
     Rectangle {
         width: parent.width; height: parent.height;
         border-radius: ControlStyle.radius-control;
         border-width: 1px;
-        border-color: root.primary ? Tokens.accent.darker(0.20) : (root.has-hover ? ButtonStyle.edge-hover : ButtonStyle.edge);
-        background: root.primary
-            ? (root.pressed ? #E8A862FF : (root.has-hover ? #FFC98AFF : Tokens.accent))
-            : (root.pressed ? ButtonStyle.surface-press : (root.has-hover ? ButtonStyle.surface-hover : ButtonStyle.surface));
-        animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+        border-color: root.primary ? Tokens.violet : (root.has-hover ? Tokens.border-strong : Tokens.border);
+        background: !root.enabled ? Tokens.well : root.primary
+            ? (root.pressed ? Tokens.violet.darker(0.12) : (root.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
+            : (root.pressed ? Tokens.well : (root.has-hover ? Tokens.surface-3 : Tokens.surface-2));
     }
     Text { width: parent.width; height: parent.height; text: root.label;
-        color: root.primary ? ControlStyle.on-accent : ButtonStyle.ink;
-        font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        color: !root.enabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
+        font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    FocusRing { width: parent.width; height: parent.height; radius: ControlStyle.radius-control; active: root.has-focus; }
 }
 
 // Icon tile for empty, loading and error states (an ui/icons SVG, tinted).
 export component SaveTile inherits Rectangle {
     in property<image> icon;
-    in property<color> glyph-color: Tokens.accent;
+    in property<color> glyph-color: Tokens.violet;
     in property<length> tile: 56px;
     width: root.tile;
     height: root.tile;
     border-radius: 16px;
-    background: #FFFFFF14;
+    background: Tokens.well;
     border-width: 1px;
-    border-color: #FFFFFF1F;
+    border-color: MoreStyle.card-edge;
     Image { x: (parent.width - 26px) / 2; y: (parent.height - 26px) / 2; width: 26px; height: 26px;
         source: root.icon; colorize: root.glyph-color; }
 }
@@ -53,39 +51,40 @@ export component MoreTrigger inherits Pressable {
     in property<bool> open: false;
     width: 36px;
     height: 36px;
+    scale-down: 1;
     Rectangle {
         width: parent.width; height: parent.height;
         border-radius: 10px;
         border-width: 1px;
-        border-color: #FFFFFF1F;
-        background: root.open ? #FFBC7940 : (root.has-hover ? #FFFFFF2E : #0B0D11B8);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-color: root.open ? MoreStyle.selected-edge : (root.has-hover ? MoreStyle.card-edge-hover : MoreStyle.card-edge);
+        background: root.open ? MoreStyle.selected : (root.has-hover ? MoreStyle.card-hover : MoreStyle.card);
+
     }
     for dot[k] in [0, 1, 2]: Rectangle {
         x: 15px; y: 8px + k * 6px; width: 4px; height: 4px; border-radius: 2px;
-        background: (root.open || root.has-hover) ? Tokens.accent : MoreStyle.text;
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        background: (root.open || root.has-hover) ? Tokens.violet : MoreStyle.text;
+
     }
 }
 
-// The row menu. It grows in from its top-right corner on open (Pop). Picking an action calls picked(action).
-// Create it only while it is open (an `if` in the parent), so each open plays the entrance.
-export component MorePopover inherits Pop {
+// Flat row menu, created only while open. Picking an action calls picked(action).
+export component MorePopover inherits Rectangle {
+    in property<length> origin-x: root.width - 16px;
+    in property<length> origin-y: 0px;
     in property<[string]> actions;
     callback picked(string);
     width: 184px;
     height: root.actions.length * 36px + 8px;
-    origin-x: root.width - 16px;
-    origin-y: 0px;
     Rectangle {
         width: parent.width; height: parent.height;
         border-radius: ControlStyle.radius-menu;
         background: Tokens.popover;
-        border-width: 1px; border-color: #38404BFF;
+        border-width: 1px; border-color: MoreStyle.card-edge-hover;
+        Rectangle { x: 10px; y: 0px; width: parent.width - 20px; height: 1px; background: MoreStyle.card-highlight; }
         for action[j] in root.actions: Rectangle {
             x: 4px; y: 4px + j * 36px; width: parent.width - 8px; height: 32px; border-radius: 8px;
-            background: item-area.has-hover ? #FFFFFF1F : #00000000;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
+            background: item-area.has-hover ? Tokens.hover : #00000000;
+
             Text { x: 12px; width: parent.width - 24px; height: parent.height; text: action;
                 color: action == "Delete" || action == "Remove" ? MoreStyle.danger : MoreStyle.text;
                 font-size: 14px; vertical-alignment: center; }
@@ -95,7 +94,7 @@ export component MorePopover inherits Pop {
     }
 }
 
-// A world: the cover on top (cover zoom on hover), then title, detail, "Back up" and the menu under it.
+// A world: the cover, title, detail, "Back up" and the menu.
 export component WorldCard inherits Rectangle {
     in property<string> title;
     in property<string> detail;
@@ -108,26 +107,24 @@ export component WorldCard inherits Rectangle {
     property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
-        scale-down: ControlStyle.card-press-scale;
+        scale-down: 1;
         HoverLift {
             width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
             Rectangle {
-                width: parent.width; height: parent.height; border-radius: 14px;
-                background: root.hot ? #1F252EF2 : #171C23EB;
-                border-width: 1px; border-color: root.hot ? #FFFFFF33 : #FFFFFF1F;
-                animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+                width: parent.width; height: parent.height; border-radius: 9px;
+                background: root.hot ? MoreStyle.card-hover : MoreStyle.card;
+                border-width: 1px; border-color: root.hot ? MoreStyle.card-edge-hover : MoreStyle.card-edge;
             }
             thumb-box := Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: root.thumb-h; clip: true; background: #242A33FF;
-                border-top-left-radius: 14px; border-top-right-radius: 14px;
+                x: 0px; y: 0px; width: parent.width; height: root.thumb-h; clip: true; background: MoreStyle.card-hover;
+                border-top-left-radius: 9px; border-top-right-radius: 9px;
                 border-bottom-left-radius: 0px; border-bottom-right-radius: 0px;
-                // The cover grows about 2% on hover, by geometry, and is clipped by the thumbnail box.
+                // Slight hover pan within the clipped cover.
                 cover := Rectangle {
-                    property<bool> zoom: root.hot;
-                    x: self.zoom ? -6px : 0px; y: self.zoom ? -4px : 0px;
-                    width: parent.width + (self.zoom ? 12px : 0px); height: parent.height + (self.zoom ? 8px : 0px);
+                    x: root.hot ? -6px : -3px; y: root.hot ? -4px : -2px;
+                    width: parent.width + 12px; height: parent.height + 8px;
                     background: transparent;
-                    animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+                    animate x, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
                     if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
                     if root.thumb.width == 0: ItemIcon { x: (parent.width - 56px) / 2; y: (parent.height - 56px) / 2; size: 56px; name: root.title; }
                 }
@@ -141,7 +138,7 @@ export component WorldCard inherits Rectangle {
     // Declared after the card, so presses on these buttons reach them and not the card. Same lift and place as the card's content.
     HoverLift {
         width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
-        save-btn := SaveButton { x: 12px; y: root.thumb-h + 56px; label: root.action-label; button-width: 136px; button-height: 40px;
+        save-btn := SaveButton { x: 12px; y: root.thumb-h + 56px; label: root.action-label; button-width: min(136px, parent.width - 66px); button-height: 40px;
             clicked => { root.action(); } }
         more-btn := MoreTrigger { x: parent.width - 48px; y: root.thumb-h + 58px; open: root.menu-open;
             clicked => { root.menu(); } }
@@ -159,21 +156,20 @@ export component ShotCard inherits Rectangle {
     property<bool> hot: card.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
-        scale-down: ControlStyle.card-press-scale;
+        scale-down: 1;
         clicked => { root.action(); }
         HoverLift {
             width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
             frame := Rectangle {
                 x: 0px; y: 0px; width: parent.width; height: parent.height - 40px; border-radius: 12px; clip: true;
-                background: #1A1F26FF;
-                border-width: 1px; border-color: root.hot ? #FFBC7966 : #FFFFFF24;
-                animate border-color { duration: ControlStyle.fast; easing: ease-out; }
+                background: MoreStyle.card;
+                border-width: 1px; border-color: root.hot ? MoreStyle.selected-edge : MoreStyle.card-edge;
+
                 cover := Rectangle {
-                    property<bool> zoom: root.hot;
-                    x: self.zoom ? -6px : 0px; y: self.zoom ? -4px : 0px;
-                    width: parent.width + (self.zoom ? 12px : 0px); height: parent.height + (self.zoom ? 8px : 0px);
+                    x: root.hot ? -6px : -3px; y: root.hot ? -4px : -2px;
+                    width: parent.width + 12px; height: parent.height + 8px;
                     background: transparent;
-                    animate x, y, width, height { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+                    animate x, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
                     if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
                     if root.thumb.width == 0: ItemIcon { x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; size: 48px; name: root.title; }
                 }
@@ -188,8 +184,7 @@ export component ShotCard inherits Rectangle {
     HoverLift {
         width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
         Rectangle { x: parent.width - 42px; y: 8px; width: 36px; height: 36px; background: transparent;
-            opacity: (root.hot || root.menu-open) ? 1 : 0;
-            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+            opacity: 1;
             more-btn := MoreTrigger { open: root.menu-open; clicked => { root.menu(); } }
         }
     }
@@ -211,17 +206,16 @@ export component ListRow inherits Rectangle {
     property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
     card := Pressable {
         width: parent.width; height: parent.height;
-        scale-down: ControlStyle.card-press-scale;
+        scale-down: 1;
         HoverLift {
             width: parent.width; height: parent.height; hovered: root.hot; lift: 1px;
             Rectangle {
-                width: parent.width; height: parent.height; border-radius: 14px;
-                background: root.hot ? #1F252EF2 : #171C23EB;
-                border-width: 1px; border-color: root.hot ? #FFFFFF33 : #FFFFFF1F;
-                animate background, border-color { duration: ControlStyle.fast; easing: ease-out; }
+                width: parent.width; height: parent.height; border-radius: 9px;
+                background: root.hot ? MoreStyle.card-hover : MoreStyle.card;
+                border-width: 1px; border-color: root.hot ? MoreStyle.card-edge-hover : MoreStyle.card-edge;
             }
             Rectangle {
-                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 10px; clip: true; background: #242A33FF;
+                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 10px; clip: true; background: MoreStyle.card-hover;
                 if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
                 if root.thumb.width == 0: ItemIcon { x: 0px; y: 0px; size: 40px; name: root.title; }
             }
@@ -230,15 +224,15 @@ export component ListRow inherits Rectangle {
                 color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
             if root.auto: Rectangle {
                 x: 72px + min(title-text.preferred-width, title-text.width - 48px); y: 10px; width: 42px; height: 18px;
-                border-radius: 6px; background: #FFBC7930; border-width: 1px; border-color: #FFBC7980;
-                Text { width: parent.width; height: parent.height; text: "Auto"; color: Tokens.accent;
+                border-radius: 6px; background: Tokens.cyan-soft; border-width: 1px; border-color: Tokens.cyan.with-alpha(0.35);
+                Text { width: parent.width; height: parent.height; text: "Auto"; color: Tokens.cyan;
                     font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
             }
             Text { x: 64px; y: 28px; width: parent.width - 330px; height: 16px; text: root.detail;
                 color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
             if root.badge != "": Rectangle { x: parent.width - 336px; y: (parent.height - 24px) / 2; width: 128px; height: 24px; border-radius: 12px;
-                background: #E8A33A24; border-width: 1px; border-color: #E8A33A99;
-                Text { width: parent.width; height: parent.height; text: root.badge; color: #F5B95A; font-size: 12px; font-weight: 600;
+                background: ControlStyle.warning.with-alpha(0.14); border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.40);
+                Text { width: parent.width; height: parent.height; text: root.badge; color: ControlStyle.warning; font-size: 12px; font-weight: 600;
                     horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             }
             @children

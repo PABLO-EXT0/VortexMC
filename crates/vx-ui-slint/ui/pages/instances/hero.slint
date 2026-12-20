@@ -4,20 +4,6 @@ import { ItemIcon } from "../../controls/item_icon.slint";
 import { PlayButton } from "../../controls/play_button.slint";
 import { Button } from "../../controls/buttons.slint";
 
-// One stat tile under the hero's title: a value and a label on a dark frosted tile.
-component HeroStat inherits Rectangle {
-    in property<string> value;
-    in property<string> label;
-    background: #0A090DA6;
-    border-radius: 14px;
-    border-width: 1px;
-    border-color: #FFFFFF1F;
-    Text { x: 16px; y: 12px; width: parent.width - 32px; height: 34px; text: root.value; color: Tokens.ink; font-family: "Inter"; font-size: 28px; font-weight: 700; overflow: elide; }
-    Text { x: 16px; y: 46px; width: parent.width - 32px; height: 20px; text: root.label; color: Tokens.muted; font-family: "Inter"; font-size: 15px; overflow: elide; }
-}
-
-// The hero card: the last-played instance, tall, with its cover drifting slowly (Ken Burns) behind a bottom
-// fade. Its text, stats and actions sit on the fade, so they stay readable over any picture.
 export component InstancesHero inherits Rectangle {
     in property<string> instance-id;
     in property<string> name;
@@ -40,74 +26,23 @@ export component InstancesHero inherits Rectangle {
     callback open-requested(string);
 
     property<bool> has-cover: root.cover.width > 0;
-    // 0 -> 1 -> 0 over 16 s. Frozen at 0 under reduced motion.
-    property<float> drift: ControlStyle.reduced-motion ? 0 : 0.5 - 0.5 * cos(mod(animation-tick() / 1ms, 16000) / 16000 * 360deg);
-    property<length> stats-y: root.height - 36px - 68px - 26px - 74px;
-    property<length> inner-w: root.width - 72px;
-    property<length> tile-w: (root.inner-w - 24px) / 3;
-    property<bool> status-shown: root.running || root.installing || root.downloading || root.broken;
-    property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : "Running";
-    property<color> status-color: root.broken ? #FFB2A4FF : root.running ? #A8EBC0FF : Tokens.accent;
-
-    background: #0B0A0EFF;
-    border-radius: 22px;
-    clip: true;
-
-    // The fallback when there is no cover: a deep gradient in the accent family.
-    Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; visible: !root.has-cover;
-        background: @linear-gradient(160deg, #3A2A1FFF 0%, #17110DFF 60%, #0B0A0EFF 100%); }
-    // The cover, drifting. Scale 1.04 -> 1.11 and 23 px of travel, as in the mockup.
-    Image {
-        width: parent.width * (1.04 + 0.07 * root.drift);
-        height: parent.height * (1.04 + 0.07 * root.drift);
-        x: (parent.width - self.width) / 2 - 23px * root.drift;
-        y: (parent.height - self.height) / 2;
-        source: root.cover; image-fit: ImageFit.cover;
-        visible: root.has-cover;
+    property<bool> status-shown: true;
+    property<string> status-text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.downloading ? "Downloading…" : root.running ? "Running" : "Ready";
+    property<color> status-color: root.broken ? Tokens.error : root.running || (!root.installing && !root.downloading) ? Tokens.success : Tokens.cyan;
+    background: Tokens.surface;
+    border-width: 1px; border-color: Tokens.border; border-radius: 12px; clip: true;
+    Rectangle {
+        x: 0px; y: 0px; width: 180px; height: parent.height;
+        background: Tokens.violet-soft; clip: true;
+        Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+        if !root.has-cover: ItemIcon { x: 58px; y: 30px; size: 64px; name: root.name; }
+        TouchArea { mouse-cursor: pointer; clicked => { root.open-requested(root.instance-id); } }
     }
-    if !root.has-cover : ItemIcon { x: (parent.width - 96px) / 2; y: parent.height * 0.3; size: 96px; name: root.name; }
-    // Bottom fade (mockup): clear at the top, nearly opaque under the text.
-    Rectangle { x: 0; y: 0; width: parent.width; height: parent.height;
-        background: @linear-gradient(180deg, #0A090D0D 20%, #0A090D8C 55%, #0A090DF2 90%); }
-    // Hairline edge.
-    Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; border-radius: 22px; border-width: 1px; border-color: #FFFFFF24; background: transparent; }
-
-    // Clicking the cover opens the instance. Declared first, so the text and buttons above it keep their clicks.
-    cover-area := TouchArea { x: 0; y: 0; width: parent.width; height: root.stats-y - 16px; clicked => { root.open-requested(root.instance-id); } }
-
-    // Status pill, top-left (running, preparing, downloading or broken).
-    if root.status-shown : Rectangle {
-        x: 24px; y: 24px; height: 36px; width: 180px; border-radius: 18px;
-        background: #0B0A0EB3; border-width: 1px; border-color: root.status-color.with-alpha(0.45);
-        Rectangle { x: 16px; y: 14px; width: 8px; height: 8px; border-radius: 4px; background: root.status-color; }
-        Text { x: 32px; y: 0; width: parent.width - 40px; height: parent.height; text: root.status-text; color: root.status-color;
-            font-family: "Inter"; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-    }
-
-    // Title block, above the stats.
-    Text { x: 36px; y: root.stats-y - 150px; width: root.inner-w; height: 22px;
-        text: root.running ? "Playing now" : root.last-played == "Never" ? "Not played yet" : "Last played · " + root.last-played;
-        color: Tokens.accent; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; }
-    Text { x: 36px; y: root.stats-y - 120px; width: root.inner-w; height: 62px; text: root.name; color: Tokens.ink;
-        font-family: "Inter"; font-size: 50px; font-weight: 700; letter-spacing: -1px; overflow: elide; }
-    Text { x: 36px; y: root.stats-y - 50px; width: root.inner-w; height: 24px; text: root.loader + "  ·  Minecraft " + root.version;
-        color: #F4EFEAB3; font-family: "Inter"; font-size: 19px; overflow: elide; }
-
-    // Three stats from real data: playtime, worlds and screenshots.
-    HeroStat { x: 36px; y: root.stats-y; width: root.tile-w; height: 74px; value: root.playtime; label: "Played"; }
-    HeroStat { x: 36px + root.tile-w + 12px; y: root.stats-y; width: root.tile-w; height: 74px; value: root.worlds + ""; label: "Worlds"; }
-    HeroStat { x: 36px + 2 * (root.tile-w + 12px); y: root.stats-y; width: root.tile-w; height: 74px; value: root.screenshots + ""; label: "Screenshots"; }
-
-    // Actions: Play (or Stop while running) and Settings.
-    PlayButton {
-        x: 36px; y: root.height - 36px - 68px; width: 220px; height: 68px;
-        state: root.play-kind; label: root.play-label;
-        play => { root.launch-requested(root.instance-id); }
-        stop => { root.stop-requested(root.instance-id); }
-    }
-    Button {
-        x: 36px + 220px + 12px; y: root.height - 36px - 60px; width: 160px; height: 60px;
-        label: "Settings"; kind: "ghost";
-        clicked => { root.settings-requested(root.instance-id); }
-    }
+    Text { x: 196px; y: 13px; width: parent.width - 430px; height: 18px; text: "LAST PLAYED  ·  " + root.status-text; color: root.status-color; font-size: 12px; font-weight: 600; overflow: elide; }
+    Text { x: 196px; y: 34px; width: parent.width - 430px; height: 32px; text: root.name; color: Tokens.ink; font-size: 25px; font-weight: 700; overflow: elide; }
+    Text { x: 196px; y: 68px; width: parent.width - 430px; height: 22px; text: root.loader + "  ·  Minecraft " + root.version + "  ·  " + root.last-played; color: Tokens.muted; font-size: 14px; overflow: elide; }
+    Text { x: 196px; y: 94px; width: parent.width - 430px; height: 18px; text: root.playtime + " played  ·  " + root.worlds + " worlds  ·  " + root.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; overflow: elide; }
+    PlayButton { x: parent.width - 212px; y: 22px; width: 196px; height: 42px; state: root.play-kind; label: root.play-label; play => { root.launch-requested(root.instance-id); } stop => { root.stop-requested(root.instance-id); } }
+    Button { x: parent.width - 212px; y: 72px; width: 96px; height: 34px; label: "Settings"; kind: "secondary"; clicked => { root.settings-requested(root.instance-id); } }
+    Button { x: parent.width - 108px; y: 72px; width: 92px; height: 34px; label: "Open"; kind: "secondary"; clicked => { root.open-requested(root.instance-id); } }
 }

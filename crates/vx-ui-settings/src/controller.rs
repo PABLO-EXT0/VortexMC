@@ -265,6 +265,24 @@ fn apply_accent(ui: &AppWindow, match_accent: bool) {
     }
 }
 
+/// Picks the active wallpaper id for the UI, falling back to `"windmill-dusk"` (or the first listed wallpaper)
+/// when the saved id matches no entry (such as removed legacy ids).
+fn selected_wallpaper_id(m: &SettingsModel) -> String {
+    let candidate = m
+        .selected_wallpaper
+        .as_deref()
+        .or_else(|| m.config["appearance"]["wallpaper"].as_str());
+    if let Some(id) = candidate.filter(|id| m.wallpapers.iter().any(|w| w.id == *id)) {
+        return id.to_string();
+    }
+    m.wallpapers
+        .iter()
+        .find(|w| w.id == "windmill-dusk")
+        .or_else(|| m.wallpapers.first())
+        .map(|w| w.id.clone())
+        .unwrap_or_default()
+}
+
 fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     let s = ui.global::<SettingsState>();
     let (c, ap) = (&m.config, &m.config["appearance"]);
@@ -351,11 +369,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     ui.global::<Nav>()
         .set_header_tabs(crate::header_tab_model(&m.config));
 
-    let selected = m
-        .selected_wallpaper
-        .clone()
-        .or_else(|| ap["wallpaper"].as_str().map(str::to_owned))
-        .unwrap_or_default();
+    let selected = selected_wallpaper_id(m);
     s.set_wallpaper_selected(selected.as_str().into());
     s.set_wallpaper_ids(strings(m.wallpapers.iter().map(|w| w.id.clone())));
     s.set_wallpaper_names(strings(m.wallpapers.iter().map(|w| w.name.clone())));
@@ -589,5 +603,25 @@ mod theme_tests {
         assert!(hex_to_hsv("").is_empty());
         assert!(hex_to_hsv("#12345").is_empty());
         assert!(hex_to_hsv("#GGGGGG").is_empty());
+    }
+
+    #[test]
+    fn selected_wallpaper_falls_back_from_removed_legacy_ids() {
+        let mut model = SettingsModel::default();
+        model.apply_wallpapers(&json!({
+            "wallpapers": [
+                {"id": "windmill-dusk", "name": "Windmill dusk", "path": "/w.webp", "accent": "#E8BA6E", "builtin": true},
+                {"id": "lakeside", "name": "Lakeside", "path": "/l.webp", "accent": "#FFBC79", "builtin": true}
+            ],
+            "selected": "cherry-dusk"
+        }));
+        assert_eq!(selected_wallpaper_id(&model), "windmill-dusk");
+
+        model.selected_wallpaper = None;
+        model.apply_config(json!({"appearance": {"wallpaper": "cherry-grove"}}));
+        assert_eq!(selected_wallpaper_id(&model), "windmill-dusk");
+
+        model.apply_config(json!({"appearance": {"wallpaper": "lakeside"}}));
+        assert_eq!(selected_wallpaper_id(&model), "lakeside");
     }
 }

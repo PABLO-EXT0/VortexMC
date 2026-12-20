@@ -11,7 +11,7 @@ export component JoinPanel inherits Rectangle {
 
     Text {
         x: 0px; y: 0px; width: parent.width; height: 30px;
-        text: "Play on this server"; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700;
+        text: "Connect to your local server"; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700;
     }
     Text {
         x: 0px; y: 36px; width: parent.width; height: 44px;
@@ -21,16 +21,16 @@ export component JoinPanel inherits Rectangle {
 
     Rectangle {
         x: 0px; y: 102px; width: parent.width; height: 56px;
-        background: #0E1115E6; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge;
+        background: Tokens.well; border-radius: 8px; border-width: 1px; border-color: Tokens.border;
         address := TextInput {
             x: 18px; y: 0px; width: parent.width - 150px; height: parent.height;
             text: ServersState.join-address; read-only: true;
-            color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 600;
+            color: Tokens.cyan; font-family: "monospace"; font-size: 18px; font-weight: 600;
             vertical-alignment: center;
         }
         Button {
             x: parent.width - 124px; y: 8px; width: 110px; height: 40px;
-            label: "Copy"; kind: "secondary"; disabled: ServersState.join-address == "";
+            label: "Copy"; kind: "primary"; disabled: ServersState.join-address == "";
             clicked => {
                 address.select-all();
                 address.copy();
@@ -53,6 +53,6 @@ export component JoinPanel inherits Rectangle {
     }
     for lan[index] in ServersState.join-lan : Text {
         x: 0px; y: 256px + index * 30px; width: parent.width; height: 26px;
-        text: lan; color: Tokens.ink; font-family: "Inter"; font-size: 17px;
+        text: lan; color: Tokens.cyan; font-family: "monospace"; font-size: 17px;
     }
 }

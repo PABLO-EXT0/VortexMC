@@ -9,9 +9,8 @@ export component InstanceItemToggle inherits Rectangle {
     callback changed(bool);
     width: 56px;
     height: 36px;
-    background: area.pressed ? #41454EFF : area.has-hover ? #393D46FF : transparent;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-color: fs.has-focus ? Tokens.accent : transparent;
+    background: transparent;
+    border-color: fs.has-focus ? Tokens.violet : transparent;
     border-width: fs.has-focus ? 2px : 0px;
     border-radius: 16px;
     opacity: root.disabled ? 0.48 : 1;
@@ -20,9 +19,20 @@ export component InstanceItemToggle inherits Rectangle {
     accessible-checked: root.checked;
     accessible-action-default => { if (!root.disabled) { root.changed(!root.checked); } }
     Rectangle {
+        width: parent.width; height: parent.height; border-radius: 16px;
+        background: Tokens.hover;
+        opacity: area.has-hover && !root.disabled ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+    Rectangle {
         x: 4px; y: 5px; width: 48px; height: 26px;
-        background: root.checked ? Tokens.accent : #4A4D55FF; border-radius: 13px;
-        Rectangle { x: root.checked ? 25px : 3px; y: 3px; width: 20px; height: 20px; background: root.checked ? #252831FF : #FFFFFFFF; border-radius: 10px; }
+        background: root.checked ? Tokens.violet : Tokens.well; border-radius: 13px;
+        border-width: 1px; border-color: root.checked ? Tokens.violet.brighter(0.2) : Tokens.border-strong;
+        Rectangle {
+            x: root.checked ? 25px : 3px; y: 3px; width: 20px; height: 20px;
+            background: root.checked ? #FFFFFFFF : Tokens.muted; border-radius: 10px;
+            animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
+        }
     }
     fs := FocusScope {
         width: parent.width; height: parent.height;

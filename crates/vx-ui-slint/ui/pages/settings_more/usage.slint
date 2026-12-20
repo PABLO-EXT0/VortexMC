@@ -8,7 +8,7 @@ component UsageLegendRow inherits Rectangle {
     // Rounded square swatch, centred on the label line.
     Rectangle { x: 0px; y: (parent.height - 12px) / 2; width: 12px; height: 12px; border-radius: 3px; background: root.tint; }
     Text { x: 28px; y: 0px; height: parent.height; text: root.label; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
-    Text { x: parent.width - SettingsStyle.control-width; y: 0px; width: SettingsStyle.control-width; height: parent.height; horizontal-alignment: right; vertical-alignment: center; text: root.value; color: #f0f0f2FF; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 600; }
+    Text { x: parent.width - SettingsStyle.control-width; y: 0px; width: SettingsStyle.control-width; height: parent.height; horizontal-alignment: right; vertical-alignment: center; text: root.value; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.control-font; font-weight: 600; }
 }
 
 // Six segments, left to right. Shares are normalised by their sum so the bar always fills its track;
@@ -21,11 +21,11 @@ component UsageBar inherits Rectangle {
     property<length> span: root.width - 18px;
     height: 14px; background: transparent;
     Rectangle { x: 0px; width: root.span * root.instances-fill / root.total; height: parent.height; border-radius: 2px; background: root.accent; }
-    Rectangle { x: root.span * (root.instances-fill) / root.total + 3px; width: root.span * root.worlds-fill / root.total; height: parent.height; border-radius: 2px; background: #c8a0f0FF; }
-    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill) / root.total + 6px; width: root.span * root.java-fill / root.total; height: parent.height; border-radius: 2px; background: #8fd8f0FF; }
-    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill) / root.total + 9px; width: root.span * root.backups-fill / root.total; height: parent.height; border-radius: 2px; background: #7fd6b0FF; }
-    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill) / root.total + 12px; width: root.span * root.screenshots-fill / root.total; height: parent.height; border-radius: 2px; background: #e8d890FF; }
-    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill) / root.total + 15px; width: root.span * root.trash-fill / root.total; height: parent.height; border-radius: 2px; background: #b0b4bcFF; }
+    Rectangle { x: root.span * (root.instances-fill) / root.total + 3px; width: root.span * root.worlds-fill / root.total; height: parent.height; border-radius: 2px; background: Tokens.violet-hi; }
+    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill) / root.total + 6px; width: root.span * root.java-fill / root.total; height: parent.height; border-radius: 2px; background: Tokens.cyan; }
+    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill) / root.total + 9px; width: root.span * root.backups-fill / root.total; height: parent.height; border-radius: 2px; background: Tokens.success; }
+    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill) / root.total + 12px; width: root.span * root.screenshots-fill / root.total; height: parent.height; border-radius: 2px; background: Tokens.warn; }
+    Rectangle { x: root.span * (root.instances-fill + root.worlds-fill + root.java-fill + root.backups-fill + root.screenshots-fill) / root.total + 15px; width: root.span * root.trash-fill / root.total; height: parent.height; border-radius: 2px; background: Tokens.muted; }
 }
 
 export component UsageSection inherits Rectangle {
@@ -46,11 +46,11 @@ export component UsageSection inherits Rectangle {
     SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Disk usage"; }
     UsageBar { x: 0px; y: 28px; width: parent.width; instances-fill: root.instances-fill; worlds-fill: root.worlds-fill; java-fill: root.java-fill; backups-fill: root.backups-fill; screenshots-fill: root.screenshots-fill; trash-fill: root.trash-fill; accent: root.accent; }
     UsageLegendRow { y: 60px; width: parent.width; label: "Instances"; value: root.instances-size; tint: root.accent; }
-    UsageLegendRow { y: 96px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: #c8a0f0FF; }
-    UsageLegendRow { y: 132px; width: parent.width; label: "Java runtimes"; value: root.java-size; tint: #8fd8f0FF; }
-    UsageLegendRow { y: 168px; width: parent.width; label: "Backups"; value: root.backups-size; tint: #7fd6b0FF; }
-    UsageLegendRow { y: 204px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: #e8d890FF; }
-    UsageLegendRow { y: 240px; width: parent.width; label: "Trash"; value: root.trash-size; tint: #b0b4bcFF; }
+    UsageLegendRow { y: 96px; width: parent.width; label: "Worlds"; value: root.worlds-size; tint: Tokens.violet-hi; }
+    UsageLegendRow { y: 132px; width: parent.width; label: "Java runtimes"; value: root.java-size; tint: Tokens.cyan; }
+    UsageLegendRow { y: 168px; width: parent.width; label: "Backups"; value: root.backups-size; tint: Tokens.success; }
+    UsageLegendRow { y: 204px; width: parent.width; label: "Screenshots"; value: root.screenshots-size; tint: Tokens.warn; }
+    UsageLegendRow { y: 240px; width: parent.width; label: "Trash"; value: root.trash-size; tint: Tokens.muted; }
     Button { x: parent.width - SettingsStyle.control-width; y: 296px; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Open data folder"; kind: "secondary";
         clicked => { root.action-requested("open_folder:data"); }
     }

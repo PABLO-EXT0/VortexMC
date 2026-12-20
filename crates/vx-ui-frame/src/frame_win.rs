@@ -33,10 +33,10 @@ use windows_sys::Win32::{
 const DWMWCP_DONOTROUND: u32 = 1;
 const DWMWCP_ROUND: u32 = 2;
 const SNAP_SUBCLASS_ID: usize = 1;
-// Caption geometry in logical px. Mirrors caption-windows.slint: three 67 px buttons, 86 px high,
+// Caption geometry in logical px. Mirrors caption-windows.slint: three 67 px buttons, 48 px high,
 // flush with the window's right edge.
 const BUTTON_WIDTH: f64 = 67.0;
-const HEADER_HEIGHT: f64 = 86.0;
+const HEADER_HEIGHT: f64 = 48.0;
 
 fn resize_direction(edge: Edge) -> ResizeDirection {
     match edge {
@@ -249,12 +249,12 @@ mod tests {
 
     #[test]
     fn maximize_hit_covers_only_the_maximize_button() {
-        // 1920 px window at 100%: the maximise button spans x 1786..1853 and y 0..86.
+        // 1920 px window at 100%: the maximise button spans x 1786..1853 and y 0..48.
         assert!(maximize_hit(1786, 0, 1920, 1.0));
-        assert!(maximize_hit(1852, 85, 1920, 1.0));
+        assert!(maximize_hit(1852, 47, 1920, 1.0));
         assert!(!maximize_hit(1785, 10, 1920, 1.0));
         assert!(!maximize_hit(1853, 10, 1920, 1.0));
-        assert!(!maximize_hit(1800, 86, 1920, 1.0));
+        assert!(!maximize_hit(1800, 48, 1920, 1.0));
         assert!(!maximize_hit(1800, -1, 1920, 1.0));
         // 150% scaling: the same logical geometry in physical pixels.
         assert!(maximize_hit(2679, 0, 2880, 1.5));

@@ -1,12 +1,9 @@
 import { Tokens } from "../../tokens.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { ProfileButton } from "profile_button.slint";
 import { AccountRow } from "account_row.slint";
 
-// Bar under the carousel. For the selected account: name, provider badge, launch status and its actions. For the add
-// slot: the three sign-in routes (Microsoft, Ely.by, offline username). Each change re-creates the content, which
-// fades in (the cross-fade). Actions sit on fixed slots counted from the right edge, so they do not jump between rows.
+// Actions for the selected account or the add-profile sign-in routes.
 export component AccountInfoBar inherits FrostPanel {
     in property<AccountRow> account;
     in property<bool> add-mode: false;
@@ -21,53 +18,40 @@ export component AccountInfoBar inherits FrostPanel {
     callback submit-offline();
 
     tint-alpha: Tokens.frost-alpha-strong;
+    border-radius: 12px;
     property<string> info-key: root.add-mode ? "#add" : root.account.id;
     property<bool> ms-account: root.account.provider == "Microsoft";
-    property<color> provider-color: root.account.provider == "Microsoft" ? #A9C8FFFF : (root.account.provider == "Ely.by" ? #B8E6C4FF : #D9D2C8FF);
-    // Remove profile is the last slot, Sign out (Microsoft only) sits before it, and the primary action before those.
-    property<length> remove-x: root.width - 194px;
-    property<length> signout-x: root.remove-x - 140px;
-    property<length> primary-x: (root.ms-account ? root.signout-x : root.remove-x) - 180px;
-
-    for info-item in [root.info-key]: Rectangle {
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-        opacity: self.shown ? 1 : 0;
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-
-        if !root.add-mode : Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-            Text { x: 24px; y: 14px; width: max(0px, root.width - 600px); height: 38px; text: root.account.name; color: Tokens.ink; font-family: "Inter"; font-size: 26px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-            Rectangle {
-                x: 24px; y: 58px; height: 24px; width: badge-text.preferred-width + 20px; border-radius: 12px; border-width: 1px;
-                border-color: root.provider-color.with-alpha(0.5); background: root.provider-color.with-alpha(0.1);
-                badge-text := Text { x: 10px; y: 0px; height: parent.height; text: root.account.provider; color: root.provider-color; font-size: 13px; font-weight: 600; vertical-alignment: center; }
-            }
-            Rectangle { x: 24px; y: 91px; width: 8px; height: 8px; border-radius: 4px; background: root.account.active ? #99DFB1FF : #8A9099FF; }
-            Text { x: 40px; y: 83px; width: max(0px, root.width - 620px); height: 24px; text: root.account.active ? "Active for launch" : "Ready to launch"; color: root.account.active ? #99DFB1FF : Tokens.muted; font-size: 15px; vertical-alignment: center; }
-
-            if !root.account.active : ProfileButton { x: root.primary-x; y: 32px; width: 170px; height: 48px; label: "Use for launch"; primary: true; label-weight: 600; clicked => { root.make-active(root.account.id); } }
-            if root.account.active && root.account.provider == "Offline" : ProfileButton { x: root.primary-x; y: 32px; width: 170px; height: 48px; label: "Change skin"; clicked => { root.change-skin(root.account.id); } }
-            if root.ms-account : ProfileButton { x: root.signout-x; y: 32px; width: 130px; height: 48px; label: "Sign out"; clicked => { root.sign-out(root.account.id); } }
-            ProfileButton { x: root.remove-x; y: 32px; width: 170px; height: 48px; label: "Remove profile"; danger: true; clicked => { root.remove(root.account.id); } }
+    property<color> provider-color: root.ms-account ? Tokens.violet-hi : Tokens.muted;
+    property<length> remove-x: root.width - 142px;
+    property<length> signout-x: root.remove-x - 116px;
+    property<length> primary-x: (root.ms-account ? root.signout-x : root.remove-x) - 142px;
+    if !root.add-mode: Rectangle {
+        Text { x: 16px; y: 12px; width: parent.width - 32px; height: 32px; text: root.account.name; color: Tokens.ink; font-size: 22px; font-weight: 700; overflow: elide; }
+        Rectangle { x: 16px; y: 48px; height: 24px; width: badge-text.preferred-width + 20px; border-radius: 5px; background: root.ms-account ? Tokens.violet-soft : Tokens.surface-3;
+            badge-text := Text { x: 10px; height: parent.height; text: root.account.provider; color: root.provider-color; font-size: 13px; vertical-alignment: center; } }
+        Text { x: 16px; y: 80px; width: parent.width - 32px; height: 24px; text: root.account.active ? "●  Active for launch" : "Ready to launch"; color: root.account.active ? Tokens.cyan : Tokens.muted; font-size: 13px; }
+        HorizontalLayout {
+            x: 16px; y: root.height - 48px; width: root.width - 32px; height: 36px; spacing: 8px;
+            if !root.account.active: ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Switch account"; primary: true; clicked => { root.make-active(root.account.id); } }
+            if root.account.active && root.account.provider == "Offline": ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Change skin"; clicked => { root.change-skin(root.account.id); } }
+            if root.ms-account: ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Sign out"; clicked => { root.sign-out(root.account.id); } }
+            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Remove profile"; danger: true; clicked => { root.remove(root.account.id); } }
         }
-
-        if root.add-mode : Rectangle {
-            // The sign-in group ends 24 px from the right edge: Microsoft, Ely.by, offline field, Use offline profile.
-            property<length> group-x: root.width - 884px;
-            x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-            Text { x: 24px; y: 14px; width: max(0px, root.width - 948px); height: 36px; text: "Add a profile"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700; vertical-alignment: center; }
-            Text { x: 24px; y: 52px; width: max(0px, root.width - 948px); height: 26px; text: "Sign in with Microsoft or Ely.by, or create an offline profile."; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide; }
-            ProfileButton { x: parent.group-x; y: 32px; width: 210px; height: 48px; label: "Sign in with Microsoft"; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
-            ProfileButton { x: parent.group-x + 220px; y: 32px; width: 190px; height: 48px; label: "Sign in with Ely.by"; clicked => { root.open-elyby(); } }
-            // Outlined text input: the standard field edge, accent when focused.
-            Rectangle { x: parent.group-x + 420px; y: 32px; width: 240px; height: 48px; border-radius: Tokens.radius-control; background: #101216FF; border-width: 1px; border-color: offline-input.has-focus ? Tokens.accent : ControlStyle.edge;
-                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                if root.offline-name == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Offline username"; color: Tokens.muted; font-size: 17px; vertical-alignment: center; }
-                offline-input := TextInput { x: 14px; width: parent.width - 28px; height: parent.height; text <=> root.offline-name; color: Tokens.ink; font-size: 17px; vertical-alignment: center; accepted => { root.submit-offline(); } }
+    }
+    if root.add-mode: Rectangle {
+        Text { x: 16px; y: 10px; width: parent.width - 32px; height: 30px; text: "Add a profile"; color: Tokens.ink; font-size: 20px; font-weight: 700; }
+        HorizontalLayout {
+            x: 16px; y: 46px; width: parent.width - 32px; height: 36px; spacing: 8px;
+            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Microsoft sign-in"; primary: true; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
+            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Ely.by sign-in"; clicked => { root.open-elyby(); } }
+        }
+        HorizontalLayout {
+            x: 16px; y: 94px; width: parent.width - 32px; height: 36px; spacing: 8px;
+            Rectangle { min-width: 100px; min-height: 36px; horizontal-stretch: 2; border-radius: 7px; background: Tokens.well; border-width: 1px; border-color: offline-input.has-focus ? Tokens.violet : Tokens.border;
+                if root.offline-name == "": Text { x: 10px; width: parent.width - 20px; height: parent.height; text: "Offline username"; color: Tokens.muted; font-size: 13px; vertical-alignment: center; }
+                offline-input := TextInput { x: 10px; width: parent.width - 20px; height: parent.height; text <=> root.offline-name; single-line: true; color: Tokens.ink; font-size: 14px; vertical-alignment: center; accepted => { root.submit-offline(); } }
             }
-            ProfileButton { x: parent.group-x + 670px; y: 32px; width: 190px; height: 48px; label: "Use offline profile"; primary: true; label-weight: 600; clicked => { root.submit-offline(); } }
+            ProfileButton { min-width: 90px; min-height: 36px; horizontal-stretch: 1; label: "Add offline"; disabled: root.offline-name == ""; clicked => { root.submit-offline(); } }
         }
     }
 }

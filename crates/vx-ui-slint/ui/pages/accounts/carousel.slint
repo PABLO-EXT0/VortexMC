@@ -33,9 +33,9 @@ export component CarouselSlot inherits Rectangle {
         x: root.cx - self.width / 2;
         y: root.floor-y - self.height / 2;
         border-radius: self.height / 2;
-        background: @radial-gradient(circle, Tokens.accent.with-alpha(0.5) 0%, Tokens.accent.with-alpha(0) 70%);
+        background: @radial-gradient(circle, Tokens.violet.with-alpha(0.5) 0%, Tokens.violet.with-alpha(0) 70%);
         opacity: root.is-add ? 0 : (abs(root.offset) == 0 ? root.glow : (abs(root.offset) == 1 ? 0.3 : 0));
-        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     // The whole skin figure (nearest-neighbour scaled, so its pixels stay crisp).
     if root.has-figure && !root.is-add : Image {
@@ -47,7 +47,7 @@ export component CarouselSlot inherits Rectangle {
         image-fit: contain;
         image-rendering: pixelated;
         opacity: root.op;
-        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
     }
     // No skin yet: a dim figure-shaped slot with the account's initial.
     if !root.has-figure && !root.is-add : Rectangle {
@@ -56,12 +56,12 @@ export component CarouselSlot inherits Rectangle {
         width: root.fig-w;
         height: root.fig-h;
         border-radius: 16px;
-        background: #37333BFF;
+        background: Tokens.surface-2;
         border-width: 1px;
-        border-color: #FFFFFF1F;
+        border-color: Tokens.border;
         opacity: root.op;
-        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        Text { width: parent.width; height: parent.height; text: root.initials; color: #E5E8EEFF; font-size: root.fig-h * 0.22; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        Text { width: parent.width; height: parent.height; text: root.initials; color: Tokens.ink; font-size: root.fig-h * 0.22; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     }
     // Add account: the same card shape as an account figure (1px border, plus glyph), last in the carousel.
     if root.is-add : Rectangle {
@@ -70,13 +70,13 @@ export component CarouselSlot inherits Rectangle {
         width: root.fig-w;
         height: root.fig-h;
         border-radius: 16px;
-        background: touch.has-hover ? #45404AFF : #37333BFF;
+        background: touch.has-hover ? Tokens.surface-3 : Tokens.surface-2;
         border-width: 1px;
-        border-color: #FFFFFF26;
+        border-color: Tokens.border;
         opacity: root.op;
-        animate x, y, width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: parent.width * 0.32; height: self.width; source: Icons.plus; colorize: Tokens.accent; }
+        animate x, y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: parent.width * 0.32; height: self.width; source: Icons.plus; colorize: Tokens.violet; }
         Text { x: (parent.width - 180px) / 2; y: -40px; width: 180px; height: 26px; text: "Add account"; color: Tokens.muted; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     }
     // The figure column is the click target. Only the centre and its two neighbours can be picked.
@@ -99,10 +99,10 @@ export component CarouselArrow inherits Rectangle {
     width: 48px;
     height: 48px;
     border-radius: 24px;
-    background: arrow-touch.has-hover && root.available ? #FFFFFF24 : #FFFFFF12;
+    background: arrow-touch.has-hover && root.available ? Tokens.surface-3 : Tokens.surface-2;
     border-width: 1px;
-    border-color: arrow-touch.has-hover && root.available ? Tokens.accent.with-alpha(0.5) : #FFFFFF26;
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    border-color: arrow-touch.has-hover && root.available ? Tokens.violet.with-alpha(0.5) : Tokens.border;
+
     opacity: root.available ? 1 : 0.35;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     Image { x: 14px; y: 14px; width: 20px; height: 20px; source: root.glyph; colorize: ControlStyle.text; }
@@ -111,4 +111,36 @@ export component CarouselArrow inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+}
+
+import { AccountRow } from "account_row.slint";
+import { ProfileButton } from "profile_button.slint";
+
+export component AccountCard inherits Rectangle {
+    in property<AccountRow> account;
+    in property<bool> selected: false;
+    callback picked();
+    callback activate();
+    background: root.selected ? Tokens.surface-2 : Tokens.surface;
+    border-width: 1px; border-radius: 10px;
+    border-color: root.selected || root.account.active ? Tokens.violet : Tokens.border;
+    TouchArea { mouse-cursor: pointer; clicked => { root.picked(); } }
+    Rectangle {
+        x: 10px; y: 10px; width: root.width - 20px; height: root.height - 110px;
+        border-radius: 7px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
+        if root.account.has_figure: Image { x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px; source: root.account.figure; image-fit: contain; image-rendering: pixelated; }
+        if !root.account.has_figure: Text { width: parent.width; height: parent.height; text: root.account.avatar_fallback; color: Tokens.violet-hi; font-size: 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 12px; y: root.height - 95px; width: root.width - 24px; height: 22px; text: root.account.name; color: Tokens.ink; font-weight: 700; font-size: 15px; overflow: elide; }
+    Rectangle {
+        x: 12px; y: root.height - 69px; width: type-text.preferred-width + 16px; height: 22px; border-radius: 5px;
+        background: root.account.provider == "Microsoft" ? Tokens.violet-soft : Tokens.surface-3;
+        type-text := Text { x: 8px; height: parent.height; text: root.account.provider; color: root.account.provider == "Microsoft" ? Tokens.violet-hi : Tokens.ink; font-size: 11px; vertical-alignment: center; }
+    }
+    if root.account.active: Rectangle {
+        x: root.width - 72px; y: root.height - 69px; width: 60px; height: 22px; border-radius: 5px; background: Tokens.cyan-soft;
+        Text { text: "Active"; color: Tokens.cyan; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    ProfileButton { x: 12px; y: root.height - 38px; width: parent.width - 24px; height: 30px; label: root.account.active ? "Manage profile" : "Switch account"; primary: !root.account.active;
+        clicked => { if root.account.active { root.picked(); } else { root.activate(); } } }
 }

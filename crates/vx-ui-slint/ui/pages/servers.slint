@@ -1,93 +1,78 @@
-import { PageEnter } from "../widgets/page-enter.slint";
 import { ServersState } from "servers/state.slint";
-import { SavedServer } from "servers/types.slint";
-import { ServersWelcome } from "servers/welcome.slint";
 import { ServerDetail } from "servers/detail.slint";
 import { CreateServerDialog } from "servers/create.slint";
-import { FavTile, FavEmpty } from "servers/board-favs.slint";
-import { HostedTile } from "servers/board-hosted.slint";
+import { HostedTile, HostingEmpty } from "servers/board-hosted.slint";
 import { QuickJoinTile } from "servers/board-join.slint";
 import { ServerTable } from "servers/board-table.slint";
 import { Tokens } from "../tokens.slint";
-import { Button } from "../controls/buttons.slint";
+import { ServerAction } from "servers/filter-chip.slint";
 import { EmptyState } from "../controls/indicators.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 
-// The Servers page: the status board (saved servers as favourites, the hosted server, Quick join and the server
-// table), the welcome card when there is nothing yet, or one server's detail. The New server dialog sits on top.
+// The server board combines local hosting, Quick join and the searchable server table.
 export component ServersPage inherits Rectangle {
     width: 1356px;
-    // The host places the page 58 px down (app.slint), so the content area is the window less that offset.
-    height: 100%;
+    height: 800px;
     background: transparent;
 
-    // Board geometry: three columns with 16 px gaps and 28 px side margins.
-    property<length> slot: (root.width - 56px - 32px) / 3;
+    property<length> slot: (root.width - 48px) / 3;
+    property<bool> stacked: root.width < 900px;
+    property<length> join-width: root.stacked ? root.width - 32px : max(290px, root.slot);
+    property<length> host-width: root.stacked ? root.width - 32px : root.width - 44px - root.join-width;
     property<bool> has-target: ServersState.saved-selected >= 0 && ServersState.saved-selected < ServersState.saved.length;
     property<bool> has-instance: ServersState.join-index >= 0 && ServersState.join-index < ServersState.join-instances.length;
     property<bool> has-hosted: ServersState.hosted-focus >= 0 && ServersState.hosted-focus < ServersState.servers.length;
 
     if ServersState.selected-id == "" : Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: root.height - 58px; background: transparent;
+        x: 0px; y: 0px; width: parent.width; height: root.height; background: transparent;
 
         // The header: title, one line of text, the notice, and New server.
-        PageEnter { page: "servers"; index: 0; x: 0px; y: 0px; width: parent.width; height: parent.height; FrostPanel {
-            x: 28px; y: 0px; width: parent.width - 56px; height: 104px; border-radius: 22px;
+        Rectangle {
+            x: 16px; y: 8px; width: parent.width - 32px; height: 88px;
             Text {
-                x: 28px; y: 14px; width: parent.width - 296px; height: 40px;
-                text: "My servers"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
+                x: 0px; y: 0px; width: parent.width - 246px; height: 35px;
+                text: "Servers & Local Hosting"; color: Tokens.ink; font-family: "Inter"; font-size: 26px; font-weight: 700; overflow: elide;
             }
             Text {
-                x: 28px; y: 52px; width: parent.width - 296px; height: 22px;
-                text: "Host a Minecraft server on this computer. Servers stop when VortexMC closes.";
+                x: 0px; y: 38px; width: parent.width - 246px; height: 22px;
+                text: "Join multiplayer worlds or host your own Minecraft server on this computer.";
                 color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
             }
             Text {
-                x: 28px; y: 76px; width: parent.width - 296px; height: 18px;
+                x: 0px; y: 61px; width: parent.width - 246px; height: 18px;
                 text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; overflow: elide;
             }
-            Button {
-                x: parent.width - 248px; y: 30px; width: 220px; height: 44px;
-                label: "New server"; kind: "primary";
+            ServerAction {
+                x: parent.width - 220px; y: 16px; width: 220px; height: 40px;
+                label: "Create local server";
                 clicked => { ServersState.create-preset = ""; ServersState.open-create(); }
             }
-        } }
+        }
 
-        // The board, straight on the wallpaper. It scrolls when the window is short.
+        // Scroll the board inside the page content area when the window is short.
         board := Flickable {
-            x: 0px; y: 124px; width: parent.width; height: parent.height - 124px;
+            x: 0px; y: 98px; width: parent.width; height: max(0px, parent.height - 98px);
             content-width: parent.width;
-            content-height: table.y + table.height + 28px;
+            content-height: max(self.height, table.y + table.height + (root.stacked ? 236px : 16px));
+            visible: ServersState.page-status != "loading" && ServersState.page-status != "error";
 
-            // Favourites: up to three saved servers, each with its live count and ping.
-            if ServersState.saved.length == 0 : FavEmpty {
-                x: 28px; y: 4px; width: parent.width - 56px; height: 184px;
-            }
-            for item[index] in ServersState.saved : FavTile {
-                x: 28px + mod(index, 3) * (root.slot + 16px); y: 4px; width: root.slot; height: 184px;
-                visible: index < 3;
-                server: item;
-                stagger: index;
-                selected: ServersState.saved-selected == index;
-                clicked => { ServersState.saved-selected = index; }
-            }
-
-            // Middle row: Hosted by you (when a server is hosted here), then Quick join.
+            // Local hosting and multiplayer are equally accessible, including on an empty board.
             if root.has-hosted : HostedTile {
-                x: 28px; y: 204px; width: root.slot * 2 + 16px; height: 264px;
+                x: 16px; y: root.stacked ? table.y + table.height + 12px : 4px; width: root.host-width; height: 208px;
                 server: ServersState.servers[ServersState.hosted-focus];
                 snippet: ServersState.hosted-snippet;
                 open-requested => { ServersState.open-server(self.server.id); }
                 start-requested => { ServersState.start-server(self.server.id); }
                 stop-requested => { ServersState.stop-server(self.server.id); }
             }
+            if !root.has-hosted : HostingEmpty {
+                x: 16px; y: root.stacked ? table.y + table.height + 12px : 4px; width: root.host-width; height: 208px;
+            }
             QuickJoinTile {
-                x: root.has-hosted ? 28px + root.slot * 2 + 32px : 28px;
-                y: 204px;
-                width: root.has-hosted ? root.slot : parent.width - 56px;
-                height: 264px;
+                x: root.stacked ? 16px : 28px + root.host-width; y: 4px;
+                width: root.join-width; height: 208px;
                 instances: ServersState.join-instances;
                 index <=> ServersState.join-index;
                 target: root.has-target ? ServersState.saved[ServersState.saved-selected] : {
@@ -99,7 +84,7 @@ export component ServersPage inherits Rectangle {
 
             // The full server table: hosted servers and saved ones.
             table := ServerTable {
-                x: 28px; y: 488px; width: parent.width - 56px;
+                x: 16px; y: 224px; width: parent.width - 32px;
                 hosted: ServersState.servers;
                 saved: ServersState.saved;
                 instance-name: root.has-instance ? ServersState.join-instances[ServersState.join-index].name : "";
@@ -112,9 +97,6 @@ export component ServersPage inherits Rectangle {
         if ServersState.servers.length == 0 && ServersState.saved.length == 0 && ServersState.page-status == "loading" : Text {
             x: 0px; y: 124px + (parent.height - 124px) / 2 - 14px; width: parent.width; height: 28px;
             text: "Loading servers…"; color: Tokens.muted; font-family: "Inter"; font-size: 17px; horizontal-alignment: center;
-        }
-        if ServersState.servers.length == 0 && ServersState.saved.length == 0 && ServersState.page-status == "ready" : ServersWelcome {
-            x: 0px; y: 124px; width: parent.width; height: parent.height - 124px;
         }
         if ServersState.page-status == "error" : FrostPanel {
             x: (parent.width - self.width) / 2; y: 124px + 60px; width: min(640px, parent.width - 56px); height: 240px;
@@ -131,7 +113,7 @@ export component ServersPage inherits Rectangle {
     }
 
     if ServersState.selected-id != "" : ServerDetail {
-        x: 0px; y: 0px; width: parent.width; height: root.height - 58px;
+        x: 0px; y: 0px; width: parent.width; height: root.height;
     }
 
     CreateServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }

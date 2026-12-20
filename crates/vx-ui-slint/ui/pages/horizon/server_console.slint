@@ -46,10 +46,10 @@ export component HorizonServerConsoleSheet inherits Rectangle {
             FrostPanel {
                 width: parent.width;
                 height: parent.height;
-                tint: ControlStyle.surface;
+                tint: Tokens.surface;
                 tint-alpha: Tokens.frost-alpha-strong;
-                border-radius: 12px;
-                edge: false;
+                border-radius: Tokens.radius-panel;
+                edge: true;
                 card := Rectangle {
                     width: parent.width;
                     height: parent.height;
@@ -57,7 +57,7 @@ export component HorizonServerConsoleSheet inherits Rectangle {
 
                     Text {
                         x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
-                        text: "Server console"; color: ControlStyle.text; font-size: 19px; font-weight: 700;
+                        text: "Horizon server console"; color: ControlStyle.text; font-size: 19px; font-weight: 700;
                     }
                     Rectangle {
                         x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
@@ -109,7 +109,7 @@ export component HorizonServerConsoleSheet inherits Rectangle {
 
                     // Border drawn over the frosted fill, so it stays visible.
                     Rectangle {
-                        width: parent.width; height: parent.height; border-radius: 12px;
+                        width: parent.width; height: parent.height; border-radius: Tokens.radius-panel;
                         background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
                     }
                 }

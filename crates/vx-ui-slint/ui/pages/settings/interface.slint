@@ -7,7 +7,7 @@ import { SettingsStyle } from "style.slint";
 export component InterfaceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    width: 973px; height: 850px; background: transparent;
+    width: SettingsStyle.content-width + 48px; height: 850px; background: transparent;
     PageTitle { value: "Interface"; }
     Rule { x: 24px; y: 92px; }
     SettingRow { x: 24px; y: 108px; label: "Tab order & visibility"; value: "Edit tabs"; action(key) => { root.action("tab_order", ""); } }

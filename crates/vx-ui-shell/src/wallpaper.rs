@@ -24,7 +24,7 @@ pub(crate) const DEFAULT_WALLPAPER: &[u8] =
 /// and the header panels (05-06) keep the default windmill.
 pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
     match state {
-        "02-home-cherry-dusk" => include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp"),
+        "02-home-lakeside" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
         "03-home-aurora" | "38-settings-wallpapers" => {
             include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
         }
@@ -44,21 +44,13 @@ pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
     }
 }
 
-/// The decoded picture is at least this big (physical px, aspect kept): the largest common monitor. A window
-/// that fits inside it is drawn from the same picture at any size, so resizing never needs a re-decode.
-const DECODE_FLOOR: (u32, u32) = (2560, 1440);
-
-/// The size a wallpaper is decoded at for a window of `width` x `height` physical px: the window scaled up
-/// until it covers `DECODE_FLOOR`, then capped as `capped_target` caps it.
+/// The size a wallpaper is decoded at for a window's exact physical pixel dimensions.
 pub(crate) fn decode_target(width: u32, height: u32) -> (u32, u32) {
-    let (w, h) = (width.max(1) as f64, height.max(1) as f64);
-    let k = (DECODE_FLOOR.0 as f64 / w)
-        .max(DECODE_FLOOR.1 as f64 / h)
-        .max(1.0);
-    vx_ui_skin::wallpaper::capped_target((w * k).round() as u32, (h * k).round() as u32)
+    vx_ui_skin::wallpaper::capped_target(width, height)
 }
 
 /// True when a picture decoded at `decoded` px covers a window of `window` px in both directions.
+#[cfg(test)]
 pub(crate) fn covers(decoded: (u32, u32), window: (u32, u32)) -> bool {
     decoded.0 >= window.0 && decoded.1 >= window.1
 }
@@ -147,9 +139,9 @@ mod tests {
     use super::{covers, decode_target};
 
     #[test]
-    fn small_windows_decode_at_the_monitor_floor() {
-        assert_eq!(decode_target(1920, 1080), (2560, 1440));
-        assert_eq!(decode_target(1280, 720), (2560, 1440));
+    fn windows_decode_at_their_physical_size() {
+        assert_eq!(decode_target(1920, 1080), (1920, 1080));
+        assert_eq!(decode_target(1280, 720), (1280, 720));
         assert_eq!(decode_target(2560, 1440), (2560, 1440));
     }
 
@@ -163,7 +155,7 @@ mod tests {
     fn a_window_inside_the_decoded_picture_needs_no_decode() {
         let decoded = decode_target(1920, 1080);
         assert!(covers(decoded, (1920, 1080)));
-        assert!(covers(decoded, (1000, 1400)));
+        assert!(covers(decoded, (1000, 1000)));
         assert!(!covers(decoded, (2800, 1000)));
     }
 }

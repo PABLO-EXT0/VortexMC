@@ -307,10 +307,6 @@ const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
         include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
     ),
     (
-        "cherry-grove",
-        include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
-    ),
-    (
         "tropical-cove",
         include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
     ),
@@ -327,7 +323,7 @@ const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
 /// Cover per fixture row, in the order of the fixture rows below.
 const FIXTURE_COVERS: [Option<&str>; 6] = [
     Some("lakeside"),
-    Some("cherry-grove"),
+    Some("lakeside"),
     Some("tropical-cove"),
     Some("windmill-dusk"),
     Some("aurora"),

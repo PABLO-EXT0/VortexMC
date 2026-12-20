@@ -58,7 +58,7 @@ const SCREENSHOT_STATES: &[&str] = &[
     "loading",
     "error",
     "01-home-bookshelf",
-    "02-home-cherry-dusk",
+    "02-home-lakeside",
     "03-home-aurora",
     "07-home-maximized",
 ];
@@ -101,12 +101,12 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             "builtin:lakeside",
         ),
         (
-            "cherry-grove",
-            "Cherry Grove",
+            "lakeside",
+            "Lakeside",
             "Fabric",
             "1.21.1",
             86_400.0,
-            "builtin:cherry-grove",
+            "builtin:lakeside",
         ),
         (
             "better-adventures",

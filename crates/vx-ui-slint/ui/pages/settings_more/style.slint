@@ -3,9 +3,13 @@ import { SettingsStyle } from "../settings/style.slint";
 // Shared with the Appearance and Interface pages: one panel surface, one control size.
 export global SettingsMoreStyle {
     out property<color> panel: SettingsStyle.panel;
-    out property<color> border: #FFFFFF24;
-    out property<color> muted: #B0B0B6FF;
-    out property<color> divider: #FFFFFF0F;
+    out property<color> border: Tokens.hairline;
+    out property<color> muted: Tokens.muted;
+    out property<color> divider: Tokens.divider;
+    out property<color> card: Tokens.surface-2;
+    out property<color> track: Tokens.border-strong;
+    out property<length> card-radius: 12px;
+    out property<length> card-pad: 16px;
     out property<length> row-height: SettingsStyle.row-pitch;
     out property<length> control-width: SettingsStyle.control-width;
     out property<length> control-height: SettingsStyle.control-height;
@@ -13,8 +17,8 @@ export global SettingsMoreStyle {
     out property<length> sidebar-width: 372px;
     out property<length> panel-gap: 20px;
     out property<length> radius-panel: 22px;
-    out property<color> hover: #FFFFFF10;
+    out property<color> hover: Tokens.hover;
     out property<color> pressed: Tokens.hover;
     out property<color> danger: Tokens.error;
-    out property<color> success: #7ED69AFF;
+    out property<color> success: Tokens.success;
 }

@@ -23,19 +23,9 @@ const BUILTINS: &[(&str, &str, &[u8])] = &[
         include_bytes!("../assets/wallpapers/windmill-dusk.webp"),
     ),
     (
-        "cherry-grove",
-        "Cherry Grove",
-        include_bytes!("../assets/wallpapers/cherry-grove.webp"),
-    ),
-    (
         "lakeside",
         "Lakeside",
         include_bytes!("../assets/wallpapers/lakeside.webp"),
-    ),
-    (
-        "cherry-dusk",
-        "Cherry dusk",
-        include_bytes!("../assets/wallpapers/cherry-dusk.webp"),
     ),
     (
         "aurora",
@@ -230,6 +220,21 @@ impl Appearance {
         self.file_for(id).map(|(path, _)| path)
     }
 
+    /// Resolves `configured` to an existing wallpaper `(id, path, file_key)`, falling back to the first bundled wallpaper.
+    fn resolve_wallpaper(&self, configured: Option<&str>) -> VxResult<(String, PathBuf, String)> {
+        if let Some(id) = configured {
+            if let Some((path, file_key)) = self.file_for(id).filter(|(p, _)| regular_file(p)) {
+                return Ok((id.to_string(), path, file_key));
+            }
+        }
+        let fallback = BUILTINS[0].0;
+        let (path, file_key) = self
+            .file_for(fallback)
+            .filter(|(p, _)| regular_file(p))
+            .ok_or_else(|| VxError::validation("Selected wallpaper was not found."))?;
+        Ok((fallback.to_string(), path, file_key))
+    }
+
     pub fn list_wallpapers(&self) -> VxResult<Value> {
         self.ensure_builtins()?;
         let mut rows = Vec::new();
@@ -246,7 +251,12 @@ impl Appearance {
                 rows.push(json!({"id":id,"name":w["name"],"path":path.to_string_lossy(),"accent":accent,"builtin":false}));
             }
         }
-        Ok(json!({"wallpapers":rows,"selected":self.ctx.config.section("appearance")["wallpaper"]}))
+        let configured = self.ctx.config.section("appearance")["wallpaper"].clone();
+        let selected = self
+            .resolve_wallpaper(configured.as_str())
+            .map(|(id, _, _)| id)
+            .unwrap_or_else(|_| BUILTINS[0].0.to_string());
+        Ok(json!({"wallpapers":rows,"selected":selected}))
     }
 
     pub fn add_wallpaper(&self, source: &Path) -> VxResult<Value> {
@@ -431,13 +441,7 @@ impl Appearance {
         self.rotate_if_due()?;
         self.ensure_builtins()?;
         let settings = self.ctx.config.section("appearance");
-        let id = settings["wallpaper"].as_str().unwrap_or("lakeside");
-        let Some((path, file_key)) = self.file_for(id) else {
-            return Err(VxError::validation("Selected wallpaper was not found."));
-        };
-        if !regular_file(&path) {
-            return Err(VxError::validation("Selected wallpaper was not found."));
-        }
+        let (id, path, file_key) = self.resolve_wallpaper(settings["wallpaper"].as_str())?;
         let accent = if settings["wallpaper_match_accent"] == true {
             self.accent_or_default(&path, &file_key)
         } else {

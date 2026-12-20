@@ -1,4 +1,5 @@
-import { ServerCard, ConsoleLine } from "types.slint";
+import { ServerCard } from "types.slint";
+import { ServersState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
@@ -14,20 +15,18 @@ export component HostedTile inherits FrostPanel {
     callback start-requested();
     callback stop-requested();
 
-    tint-alpha: 0.78;
-    border-radius: 18px;
+    tint-alpha: Tokens.frost-alpha;
+    border-radius: 10px;
     hovered: false;
 
-    // The status dot breathes while the server runs (still under reduced motion).
+    // The solid status dot keeps runtime state legible.
     Rectangle {
         x: 22px; y: 26px; width: 12px; height: 12px; border-radius: 6px;
-        background: root.server.state == "crashed" ? Tokens.error : root.server.live ? ControlStyle.success : Tokens.muted;
-        opacity: root.server.state == "running" && !ControlStyle.reduced-motion
-            ? 0.55 + 0.45 * sin(mod(animation-tick() / 1ms, 1800) / 1800 * 360deg) : 1;
+        background: root.server.state == "crashed" ? Tokens.error : root.server.live ? Tokens.success : Tokens.muted;
     }
     Text {
         x: 44px; y: 20px; width: parent.width * 0.5 - 64px; height: 24px;
-        text: "HOSTED BY YOU · " + root.server.state-label.to-uppercase();
+        text: "LOCAL HOSTING · " + root.server.state-label.to-uppercase();
         color: Tokens.muted; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
     }
     Text {
@@ -39,26 +38,26 @@ export component HostedTile inherits FrostPanel {
         text: "Port " + root.server.port + " · " + root.server.version
             + (root.server.players == "" ? "" : " · " + root.server.players)
             + (root.server.uptime == "" ? "" : " · " + root.server.uptime);
-        color: #C4BDC3FF; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
     }
     Button {
-        x: 22px; y: parent.height - 66px; width: 124px; height: 40px;
+        x: 22px; y: parent.height - 66px; width: min(124px, (parent.width * 0.5 - 56px) / 2); height: 40px;
         label: root.server.can-stop ? "Stop" : "Start";
         kind: root.server.can-stop ? "secondary" : "primary";
         disabled: !root.server.can-start && !root.server.can-stop;
         clicked => { if root.server.can-stop { root.stop-requested(); } else { root.start-requested(); } }
     }
     Button {
-        x: 158px; y: parent.height - 66px; width: 124px; height: 40px;
-        label: "Console"; kind: "ghost";
+        x: 34px + min(124px, (parent.width * 0.5 - 56px) / 2); y: parent.height - 66px; width: min(124px, (parent.width * 0.5 - 56px) / 2); height: 40px;
+        label: "Open"; kind: "secondary";
         clicked => { root.open-requested(); }
     }
 
     // The console: the last lines the server printed, on a dark strip so the text reads over any wallpaper.
     Rectangle {
         x: parent.width * 0.5 + 8px; y: 22px; width: parent.width * 0.5 - 30px; height: parent.height - 44px;
-        border-radius: 12px; background: #060508C7;
-        border-width: 1px; border-color: #FFFFFF14;
+        border-radius: 8px; background: Tokens.well;
+        border-width: 1px; border-color: Tokens.border;
         clip: true;
         Text {
             x: 14px; y: 12px; width: parent.width - 28px; height: 18px;
@@ -68,7 +67,7 @@ export component HostedTile inherits FrostPanel {
             x: 14px; y: 38px; width: parent.width - 28px; height: parent.height - 50px; spacing: 4px;
             alignment: end;
             for line in root.snippet : Text {
-                text: line; color: #D9DCE3FF; font-family: "Inter"; font-size: 14px; overflow: elide;
+                text: line; color: Tokens.ink; font-family: "monospace"; font-size: 12px; overflow: elide;
             }
         }
         if root.snippet.length == 0 : Text {
@@ -76,6 +75,37 @@ export component HostedTile inherits FrostPanel {
             text: root.server.live ? "Waiting for output…" : "Start the server to see its console.";
             color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
             horizontal-alignment: center;
+        }
+    }
+}
+
+// The hosting entry point remains available before any worlds have been created.
+export component HostingEmpty inherits FrostPanel {
+    border-radius: 10px;
+
+    Text {
+        x: 22px; y: 14px; width: parent.width - 44px; height: 22px;
+        text: "LOCAL HOSTING"; color: Tokens.cyan; font-family: "Inter"; font-size: 13px; font-weight: 700;
+    }
+    Text {
+        x: 22px; y: 40px; width: parent.width - 44px; height: 32px;
+        text: "Host your own world"; color: Tokens.ink; font-family: "Inter"; font-size: 27px; font-weight: 700;
+    }
+    Text {
+        x: 22px; y: 76px; width: parent.width - 44px; height: 54px;
+        text: "Run a Minecraft server here for friends on your network. Local servers stop when VortexMC closes.";
+        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+    }
+    HorizontalLayout {
+        x: 22px; y: parent.height - 60px; width: parent.width - 44px; height: 44px;
+        spacing: 10px;
+        for kind in ["Vanilla", "Fabric", "Paper"] : Button {
+            label: kind; kind: "secondary";
+            clicked => { ServersState.create-preset = kind; ServersState.open-create(); }
+        }
+        Button {
+            label: "Create server"; kind: "primary";
+            clicked => { ServersState.create-preset = ""; ServersState.open-create(); }
         }
     }
 }

@@ -11,9 +11,9 @@ export component SkinSegment inherits Rectangle {
 
     height: 48px;
     border-radius: 12px;
-    background: #00000052;
+    background: Tokens.well;
     border-width: 1px;
-    border-color: #FFFFFF1F;
+    border-color: Tokens.border;
     opacity: root.enabled ? 1 : 0.5;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 
@@ -25,7 +25,7 @@ export component SkinSegment inherits Rectangle {
         width: root.cell;
         height: root.height - 6px;
         border-radius: 9px;
-        background: @linear-gradient(180deg, Tokens.accent.brighter(0.10) 0%, Tokens.accent 100%);
+        background: Tokens.violet;
         opacity: root.selected >= 0 ? 1 : 0;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
@@ -37,16 +37,16 @@ export component SkinSegment inherits Rectangle {
         width: root.cell;
         height: root.height - 6px;
         border-radius: 9px;
-        background: area.pressed ? #FFFFFF1C : (area.has-hover && root.selected != i ? #FFFFFF0D : #00000000);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        background: area.pressed ? Tokens.surface-3 : (area.has-hover && root.selected != i ? Tokens.surface-2 : #00000000);
+
 
         Text {
             width: parent.width;
             height: parent.height;
             text: item;
-            color: root.selected == i ? ControlStyle.on-accent : area.has-hover ? Tokens.ink : Tokens.muted;
-            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
-            font-size: 16px;
+            color: root.selected == i ? #FFFFFFFF : area.has-hover ? Tokens.ink : Tokens.muted;
+
+            font-size: 12px;
             font-weight: 600;
             horizontal-alignment: center;
             vertical-alignment: center;

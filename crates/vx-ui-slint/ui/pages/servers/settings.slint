@@ -17,10 +17,11 @@ export component SettingsPanel inherits Rectangle {
     in property<bool> eula-accepted: false;
     background: transparent;
 
-    if root.live : Text {
+    Text {
         x: 0px; y: 0px; width: parent.width; height: 24px;
-        text: "Stop the server to change these settings.";
-        color: ControlStyle.warning; font-family: "Inter"; font-size: 15px;
+        text: root.live ? "Stop the server to change these settings." : "Server configuration";
+        color: root.live ? Tokens.warn : Tokens.ink;
+        font-family: "Inter"; font-size: 17px; font-weight: 600;
     }
 
     SettingLabel { x: 0px; y: 34px; width: (parent.width - 24px) / 2; text: "Port"; }
@@ -49,9 +50,14 @@ export component SettingsPanel inherits Rectangle {
     SettingError { x: 0px; y: 182px; width: (parent.width - 24px) / 2; text: ServersState.set-motd-error; }
     SettingError { x: (parent.width + 24px) / 2; y: 182px; width: (parent.width - 24px) / 2; text: ServersState.set-max-error; }
 
-    ToggleSwitch { x: 0px; y: 216px; checked <=> ServersState.set-offline; disabled: root.live; }
+    Rectangle {
+        x: 0px; y: 204px; width: parent.width; height: 52px;
+        border-radius: 10px; background: Tokens.surface-2;
+        border-width: 1px; border-color: Tokens.border;
+    }
+    ToggleSwitch { x: 12px; y: 216px; checked <=> ServersState.set-offline; disabled: root.live; }
     Text {
-        x: 62px; y: 214px; width: parent.width - 62px; height: 30px;
+        x: 72px; y: 214px; width: parent.width - 84px; height: 30px;
         text: "Offline mode (players without a premium account can join)";
         color: root.live ? Tokens.muted : Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center;
     }
@@ -83,7 +89,7 @@ export component SettingsPanel inherits Rectangle {
     // Once eula.txt accepts it, the button is replaced by a status line (UI-HSS-20).
     if root.eula-accepted : Text {
         x: parent.width - 170px; y: 374px; width: 170px; height: 40px;
-        text: "EULA accepted"; color: Tokens.muted; font-family: "Inter"; font-size: 15px;
+        text: "EULA accepted"; color: Tokens.success; font-family: "Inter"; font-size: 15px;
         horizontal-alignment: right; vertical-alignment: center;
     }
     if !root.eula-accepted : Button {

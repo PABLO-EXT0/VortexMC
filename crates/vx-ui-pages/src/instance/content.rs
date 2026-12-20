@@ -1,14 +1,13 @@
-//! The content tabs of the instance page (Mods, Resource packs, Shaders): their lists, the row actions
-//! (enable, add, remove, reveal, information) and the mod information panel. The lists are filled from the
-//! cache (cache.rs), so a tab switch or a reload after an action makes no bridge call of its own.
+//! Content tabs of the instance page (Mods, Resource packs, Shaders) and mod information panel.
+//! Lists come from `cache.rs`, so tab switches and post-action reloads make no extra bridge call.
 use super::{open_instance_id, perform};
 use crate::model;
-use slint::{ComponentHandle, Image, Model, SharedString};
+use slint::{ComponentHandle, Image, Model};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
-    add_action, cache, clamp_scroll, conflict_text, filtered_items, find_item, item_detail,
-    remove_intent, reveal_intent, tab_items, toggle_intent, AddAction, ContentItem,
+    add_action, cache, can_change_version, clamp_scroll, conflict_text, filtered_items, find_item,
+    item_detail, remove_intent, reveal_intent, tab_items, toggle_intent, AddAction, ContentItem,
     InstanceViewModel, Pictures,
 };
 use vx_ui_instance_more::confirm;
@@ -19,12 +18,14 @@ thread_local! {
     static OPENED: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-/// The open instance's row for `file` on the shown tab, copied out of the cache.
-fn shown_item(ui: &AppWindow, file: &str) -> Option<ContentItem> {
+/// The open instance's `(tab, is_horizon, id, item)` for `file` on the shown tab, from the cache.
+fn shown_row(ui: &AppWindow, file: &str) -> Option<(String, bool, String, ContentItem)> {
     let s = ui.global::<InstanceState>();
     let tab = s.get_content_tab().to_string();
     let id = open_instance_id(ui);
-    cache::with(&id, |c| find_item(tab_items(&c.model, &tab), file).cloned()).flatten()
+    let item =
+        cache::with(&id, |c| find_item(tab_items(&c.model, &tab), file).cloned()).flatten()?;
+    Some((tab, s.get_is_horizon(), id, item))
 }
 
 /// The mod information item to keep showing after a load: the open one, if it is still in the instance.
@@ -54,37 +55,31 @@ pub fn opening(ui: &AppWindow, id: &str) {
     }
 }
 
-/// Fills the content list of `tab` from `m`: names, details, files, ids, switches and thumbnails.
-/// The scroll offset is kept inside the new list. No bridge call.
+fn col<T: Clone + 'static>(
+    list: &[&ContentItem],
+    f: impl Fn(&ContentItem) -> T,
+) -> slint::ModelRc<T> {
+    model(list.iter().map(|i| f(i)).collect())
+}
+
+/// Fills the content list of `tab` from `m`. Keeps scroll offset inside the new list; no bridge call.
 pub fn apply_list(ui: &AppWindow, m: &InstanceViewModel, tab: &str, pictures: &Pictures) {
     let s = ui.global::<InstanceState>();
     let list = filtered_items(tab_items(m, tab), &s.get_item_query());
     s.set_item_scroll_offset(clamp_scroll(s.get_item_scroll_offset(), list.len()));
-    s.set_item_names(model(list.iter().map(|i| i.name.as_str().into()).collect()));
-    s.set_item_details(model(
-        list.iter()
-            .map(|i| item_detail(&i.version, &i.game_version).as_str().into())
-            .collect(),
-    ));
-    s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
-    s.set_item_ids(model(list.iter().map(|i| i.id.as_str().into()).collect()));
-    s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
-    s.set_item_switchable(model(
-        list.iter()
-            .map(|item| vx_ui_instance::can_change_version(item))
-            .collect(),
-    ));
-    s.set_item_thumbnails(model(
-        list.iter().map(|i| pictures.image(&i.icon_path)).collect(),
-    ));
-    s.set_item_warnings(model(
-        list.iter().map(|i| i.warning.as_str().into()).collect(),
-    ));
-    s.set_item_warning_tones(model(
-        list.iter()
-            .map(|i| i.warning_tone.as_str().into())
-            .collect(),
-    ));
+    s.set_item_names(col(&list, |i| i.name.as_str().into()));
+    s.set_item_details(col(&list, |i| {
+        item_detail(&i.version, &i.game_version).as_str().into()
+    }));
+    s.set_item_files(col(&list, |i| i.file.as_str().into()));
+    s.set_item_ids(col(&list, |i| i.id.as_str().into()));
+    s.set_item_enabled(col(&list, |i| i.enabled));
+    s.set_item_switchable(col(&list, can_change_version));
+    s.set_item_thumbnails(col(&list, |i| pictures.image(&i.icon_path)));
+    s.set_item_warnings(col(&list, |i| i.warning.as_str().into()));
+    s.set_item_warning_tones(col(&list, |i| i.warning_tone.as_str().into()));
+    s.set_item_warning_peers(col(&list, |i| i.peers.join(", ").into()));
+    s.set_item_warning_reasons(col(&list, |i| i.detail.as_str().into()));
     s.set_conflict_text(conflict_text(&m.mods).into());
 }
 
@@ -129,21 +124,12 @@ fn scroll(ui: &AppWindow, offset: i32) {
 
 /// Turns one row on or off, then reloads the instance so its state is the backend's.
 fn toggle(ui: &AppWindow, bridge: &Bridge, file: &str, enabled: bool) {
-    let Some(item) = shown_item(ui, file) else {
+    let Some((tab, horizon, id, item)) = shown_row(ui, file) else {
         return;
     };
-    let s = ui.global::<InstanceState>();
-    let tab = s.get_content_tab().to_string();
-    let Some(intent) = toggle_intent(
-        &tab,
-        s.get_is_horizon(),
-        open_instance_id(ui),
-        &item,
-        enabled,
-    ) else {
-        return;
-    };
-    perform(ui, bridge, intent, true);
+    if let Some(intent) = toggle_intent(&tab, horizon, id, &item, enabled) {
+        perform(ui, bridge, intent, true);
+    }
 }
 
 fn add(ui: &AppWindow, bridge: &Bridge) {
@@ -155,15 +141,12 @@ fn add(ui: &AppWindow, bridge: &Bridge) {
     }
 }
 
-/// Asks before a removal. The item goes only when the person confirms; the information panel then goes back to
-/// its list.
+/// Asks before removal; on confirm, removes the item and returns the info panel to the list.
 fn ask_remove(ui: &AppWindow, file: &str) {
-    let Some(item) = shown_item(ui, file) else {
+    let Some((tab, horizon, id, item)) = shown_row(ui, file) else {
         return;
     };
-    let s = ui.global::<InstanceState>();
-    let tab = s.get_content_tab().to_string();
-    let Some(intent) = remove_intent(&tab, s.get_is_horizon(), open_instance_id(ui), &item) else {
+    let Some(intent) = remove_intent(&tab, horizon, id, &item) else {
         return;
     };
     let name = if item.name.is_empty() {
@@ -184,13 +167,10 @@ fn ask_remove(ui: &AppWindow, file: &str) {
 }
 
 fn reveal(ui: &AppWindow, bridge: &Bridge, file: &str) {
-    let Some(item) = shown_item(ui, file) else {
+    let Some((tab, horizon, id, item)) = shown_row(ui, file) else {
         return;
     };
-    let s = ui.global::<InstanceState>();
-    let tab = s.get_content_tab().to_string();
-    let intent = reveal_intent(&tab, s.get_is_horizon(), open_instance_id(ui), &item);
-    perform(ui, bridge, intent, false);
+    perform(ui, bridge, reveal_intent(&tab, horizon, id, &item), false);
 }
 
 /// Opens the information panel for one row, filled from the cache.
@@ -230,25 +210,21 @@ fn live(w: &slint::Weak<AppWindow>, body: impl FnOnce(AppWindow)) {
 pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_navigate_content(move |tab: SharedString| live(&w, |ui| navigate(&ui, tab.as_str())));
+    s.on_navigate_content(move |tab| live(&w, |ui| navigate(&ui, tab.as_str())));
     let (w, b2) = (ui.as_weak(), b.clone());
     s.on_add_content(move || live(&w, |ui| add(&ui, &b2)));
     let (w, b2) = (ui.as_weak(), b.clone());
-    s.on_toggle_item(move |file: SharedString, on| {
-        live(&w, |ui| toggle(&ui, &b2, file.as_str(), on))
-    });
+    s.on_toggle_item(move |f, on| live(&w, |ui| toggle(&ui, &b2, f.as_str(), on)));
     let w = ui.as_weak();
-    s.on_remove_item(move |file: SharedString| live(&w, |ui| ask_remove(&ui, file.as_str())));
+    s.on_remove_item(move |f| live(&w, |ui| ask_remove(&ui, f.as_str())));
     let (w, b2) = (ui.as_weak(), b.clone());
-    s.on_reveal_item(move |file: SharedString| live(&w, |ui| reveal(&ui, &b2, file.as_str())));
+    s.on_reveal_item(move |f| live(&w, |ui| reveal(&ui, &b2, f.as_str())));
     let w = ui.as_weak();
-    s.on_show_information(move |file: SharedString| {
-        live(&w, |ui| show_information(&ui, file.as_str()))
-    });
+    s.on_show_information(move |f| live(&w, |ui| show_information(&ui, f.as_str())));
     let w = ui.as_weak();
     s.on_scroll_items(move |offset| live(&w, |ui| scroll(&ui, offset)));
     let w = ui.as_weak();
-    s.on_search_items(move |_text: SharedString| {
+    s.on_search_items(move |_| {
         live(&w, |ui| {
             navigate(&ui, &ui.global::<InstanceState>().get_content_tab())
         })

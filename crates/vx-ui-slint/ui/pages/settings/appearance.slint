@@ -17,16 +17,16 @@ component SubTab inherits Rectangle {
     preferred-height: 36px;
     horizontal-stretch: 0;
     border-radius: 6px;
-    background: area.has-hover && !root.selected ? #FFFFFF12 : transparent;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    lbl := Text { x: 0px; width: parent.width; height: parent.height; text: root.label; font-family: Type.ui-family; font-size: SettingsStyle.subtab-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; color: root.selected ? Tokens.accent : #C7C7CBFF; animate color { duration: ControlStyle.fast; easing: ease-out; } }
+    background: area.has-hover && !root.selected ? Tokens.hover : transparent;
+
+    lbl := Text { x: 0px; width: parent.width; height: parent.height; text: root.label; font-family: Type.ui-family; font-size: SettingsStyle.subtab-size; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; color: root.selected ? Tokens.accent : Tokens.muted;  }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
 export component AppearanceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
-    width: 973px; height: 850px; background: transparent;
+    width: SettingsStyle.content-width + 48px; height: 850px; background: transparent;
     PageTitle { value: "Appearance"; }
     // Sub-tab row, centred in the 926 px content width. Each tab is sized from its own label (preferred width plus
     // 14 px each side), so nothing is a guessed constant. One bar slides under the selected tab's real x and width.
@@ -35,7 +35,7 @@ export component AppearanceView inherits Rectangle {
             x: SettingsState.subsection == "Theme" ? tab-theme.x : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.x : tab-presets.x);
             width: SettingsState.subsection == "Theme" ? tab-theme.width : (SettingsState.subsection == "Wallpapers" ? tab-wallpapers.width : tab-presets.width);
             y: 33px; height: 3px; background: Tokens.accent;
-            animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         }
         HorizontalLayout { width: parent.width; height: parent.height; alignment: center; spacing: 4px;
             tab-theme := SubTab { label: "Theme"; selected: SettingsState.subsection == "Theme"; clicked => { SettingsState.subsection = "Theme"; } }

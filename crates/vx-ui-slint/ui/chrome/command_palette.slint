@@ -1,0 +1,129 @@
+import { ScrollView } from "std-widgets.slint";
+import { Tokens } from "../tokens.slint";
+import { Nav } from "../host/nav.slint";
+import { HomeState } from "../host/home.slint";
+import { InstancesState } from "../host/instances.slint";
+import { NewInstanceState } from "../host/new_instance.slint";
+
+struct JumpAction { label: string, id: string, kind: string }
+
+export component CommandPalette inherits Rectangle {
+    in-out property<bool> shown: false;
+    in property<float> ui-scale: 1;
+    callback toggle-rail();
+    callback dismissed();
+    visible: root.shown;
+    background: #070911A8;
+    property<string> query: "";
+    property<int> selection: 0;
+    property<int> activation: 0;
+    property<length> row-height: 38px * root.ui-scale;
+    property<[JumpAction]> extras: [
+        {label: "Settings", id: "settings", kind: "route"},
+        {label: "Trash", id: "trash", kind: "route"},
+        {label: "New Instance", id: "", kind: "new"},
+        {label: "Toggle Dark / Light mode", id: "", kind: "theme"},
+        {label: "Toggle Left Rail", id: "", kind: "rail"}
+    ];
+    property<int> route-count: Nav.header-tabs.length;
+    property<bool> use-home: HomeState.instances.length > 0;
+    property<int> instance-count: root.use-home ? HomeState.instances.length : InstancesState.instances.length;
+    property<int> action-count: root.route-count + root.extras.length + root.instance-count;
+    pure function action(index: int) -> JumpAction {
+        if index < root.route-count {
+            return {label: Nav.header-tabs[index].label, id: Nav.header-tabs[index].id, kind: "route"};
+        }
+        let offset = index - root.route-count;
+        if offset < root.extras.length { return root.extras[offset]; }
+        let i = offset - root.extras.length;
+        if root.use-home { return {label: HomeState.instances[i].name, id: HomeState.instances[i].id, kind: "instance"}; }
+        return {label: InstancesState.instances[i].name, id: InstancesState.instances[i].id, kind: "instance"};
+    }
+    pure function matches(item: JumpAction) -> bool {
+        let q = root.query.to-lowercase();
+        q == "" || item.label.to-lowercase().replace-all(q, "") != item.label.to-lowercase()
+            || item.kind.replace-all(q, "") != item.kind
+    }
+    function close() { root.shown = false; root.dismissed(); }
+    function run(item: JumpAction) {
+        root.close();
+        if item.kind == "route" { Nav.go(item.id); }
+        else if item.kind == "instance" { Nav.open-instance(item.id, "overview"); }
+        else if item.kind == "new" { NewInstanceState.show(0, ""); }
+        else if item.kind == "theme" { Tokens.light-mode = !Tokens.light-mode; }
+        else if item.kind == "rail" { root.toggle-rail(); }
+    }
+    changed shown => {
+        if root.shown { root.query = ""; root.selection = 0; search.focus(); }
+    }
+    changed query => { root.selection = 0; results.content-y = 0px; }
+    function move(delta: int) {
+        root.selection = clamp(root.selection + delta, 0, max(0, round(list.height / root.row-height) - 1));
+        let top = root.selection * root.row-height;
+        if top + root.row-height > -results.content-y + results.height { results.content-y = -(top + root.row-height - results.height); }
+        else if top < -results.content-y { results.content-y = -top; }
+    }
+    TouchArea { clicked => { root.close(); } }
+    card := Rectangle {
+        width: min(parent.width - 32px, 620px * root.ui-scale);
+        height: min(parent.height - 32px, 460px * root.ui-scale);
+        x: (parent.width - self.width)/2; y: min(105px * root.ui-scale, (parent.height - self.height)/2);
+        border-radius: 12px * root.ui-scale; border-width: 1px; border-color: Tokens.border-strong; background: Tokens.surface;
+        TouchArea { }
+        Rectangle {
+            x: 14px * root.ui-scale; y: 14px * root.ui-scale; width: parent.width - 28px * root.ui-scale; height: 45px * root.ui-scale;
+            border-radius: 7px * root.ui-scale; background: Tokens.well; border-width: 1px; border-color: Tokens.violet;
+            Image { source: @image-url("../icons/search.svg"); x: 12px * root.ui-scale; width: 18px * root.ui-scale; height: self.width; colorize: Tokens.muted; }
+            Text {
+                visible: root.query == ""; x: 41px * root.ui-scale; height: parent.height;
+                text: "Search pages, instances and actions…"; vertical-alignment: center; color: Tokens.muted; font-size: 15px * root.ui-scale;
+            }
+            search := TextInput {
+                x: 41px * root.ui-scale; width: parent.width - self.x - 12px * root.ui-scale; height: parent.height;
+                text <=> root.query; font-size: 15px * root.ui-scale; color: Tokens.ink; single-line: true; vertical-alignment: center;
+                key-pressed(e) => {
+                    if e.text == Key.Escape || (e.modifiers.control && e.text.to-lowercase() == "k") { root.close(); return accept; }
+                    if e.text == Key.UpArrow { root.move(-1); return accept; }
+                    if e.text == Key.DownArrow { root.move(1); return accept; }
+                    if e.text == Key.Return { root.activation += 1; return accept; }
+                    reject
+                }
+            }
+        }
+        results := ScrollView {
+            x: 14px * root.ui-scale; y: 71px * root.ui-scale; width: parent.width - 28px * root.ui-scale;
+            height: parent.height - self.y - 36px * root.ui-scale;
+            content-height: list.height;
+            list := VerticalLayout {
+                width: results.content-width; height: self.preferred-height; spacing: 0px; alignment: start;
+                for i in root.action-count: Rectangle {
+                    property<JumpAction> item: root.action(i);
+                    property<bool> matches: root.matches(self.item);
+                    property<bool> selected: self.matches && round(self.y / root.row-height) == root.selection;
+                    property<int> activation: root.activation;
+                    visible: self.matches; min-height: self.matches ? root.row-height : 0px; max-height: self.min-height;
+                    border-radius: 5px * root.ui-scale; background: self.selected || row-area.has-hover ? Tokens.violet-soft : #00000000;
+                    changed activation => { if root.shown && self.selected { root.run(self.item); } }
+                    Text {
+                        x: 12px * root.ui-scale; width: parent.width - 110px * root.ui-scale; height: parent.height;
+                        text: parent.item.label; color: Tokens.ink; font-size: 14px * root.ui-scale; vertical-alignment: center; overflow: elide;
+                    }
+                    Text {
+                        x: parent.width - 96px * root.ui-scale; width: 84px * root.ui-scale; height: parent.height;
+                        text: parent.item.kind == "instance" ? "Instance" : parent.item.kind == "route" ? "Page" : "Action";
+                        color: Tokens.muted; font-size: 11px * root.ui-scale; vertical-alignment: center; horizontal-alignment: right;
+                    }
+                    row-area := TouchArea { mouse-cursor: pointer; clicked => { root.run(parent.item); } }
+                }
+            }
+        }
+        Text {
+            visible: list.height == 0px; y: 90px * root.ui-scale; width: parent.width; height: 32px * root.ui-scale;
+            text: "No matching actions"; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center; font-size: 14px * root.ui-scale;
+        }
+        Text {
+            x: 17px * root.ui-scale; y: parent.height - 29px * root.ui-scale; height: 20px * root.ui-scale;
+            text: "↑ ↓ Navigate    Enter Open    Esc Close"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center;
+        }
+    }
+}

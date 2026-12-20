@@ -1,11 +1,10 @@
-import { ControlStyle } from "../../controls/style.slint";
-import { PlayButton } from "../../controls/play_button.slint";
-import { Button } from "../../controls/buttons.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
+import { PlaySpinner } from "../../controls/play_button.slint";
+import { Pressable } from "../../widgets/motion.slint";
+import { Icons } from "../../icons/icons.slint";
+import { HomeIconAction } from "icon_action.slint";
 import { Tokens, Type } from "../../tokens.slint";
+import { SettingsState } from "../settings/state.slint";
 
-// The hero for one recent instance. Every recent instance gets one; only the selected one (slot 0) is visible,
-// so a pick cross-fades the hero to the new instance. Coordinates are canvas coordinates (the rail frame is the window).
 export component HomeHeroSlide inherits Rectangle {
     in property<int> slot: 0;
     in property<string> instance-id;
@@ -17,7 +16,6 @@ export component HomeHeroSlide inherits Rectangle {
     in property<bool> has-cover: false;
     in property<image> icon;
     in property<bool> has-icon: false;
-    // 0-5: the designed placeholder palette, used when there is no picture.
     in property<int> palette: 0;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
@@ -25,118 +23,96 @@ export component HomeHeroSlide inherits Rectangle {
     callback stop(string);
     callback settings(string);
     callback open-folder(string);
-
-    // The hero is the selected card; it is live once it has been built (so the first frame animates in).
-    // Gated by `active`: while the rail is loading or in an error or empty state, no hero shows.
     in property<bool> active: true;
+    in property<bool> picker-open: false;
+    callback open-picker();
     property<bool> is-hero: root.slot == 0 && root.active;
-    property<bool> shown: false;
-    init => { root.shown = true; }
-    property<bool> live: root.is-hero && root.shown;
-    // The picture drifts 12 px either way on a 26 s sine (x offset only). Still under reduced motion or off the hero.
-    property<float> drift: (ControlStyle.reduced-motion || !root.live) ? 0 : sin(mod(animation-tick() / 1ms, 26000) / 26000 * 360deg);
-    // Two tones per palette, lighter top-left and deeper bottom-right (no picture).
-    property<color> tone-top: [#2B3A67FF, #5A2D5CFF, #22524AFF, #6B3A22FF, #2E4A2AFF, #3A3F66FF][mod(root.palette, 6)];
-    property<color> tone-bottom: [#0F1A33FF, #1E0F22FF, #0B1D1AFF, #20110AFF, #0F1A0EFF, #12142AFF][mod(root.palette, 6)];
-    property<string> status-text: root.play-kind == "running" ? "Running"
-        : (root.play-kind == "launching" ? "Launching" : (root.play-kind == "downloading" ? "Downloading"
-        : (root.play-kind == "broken" ? "Needs repair" : (root.play-kind == "failed" ? "Last launch failed" : "Ready"))));
-
+    out property<length> split-width: min(250px, max(142px, root.width - 170px));
+    out property<length> split-x: 0px;
+    property<bool> can-play: root.play-kind == "idle" || root.play-kind == "failed" || root.play-kind == "broken";
+    property<bool> can-stop: root.play-kind == "running";
+    property<bool> busy: root.play-kind == "launching" || root.play-kind == "stopping" || root.play-kind == "downloading" || root.play-kind == "busy";
+    property<color> hero-ink: SettingsState.scenery ? #F5F7FCFF : Tokens.ink;
+    property<color> hero-muted: SettingsState.scenery ? #CBD5E1FF : Tokens.muted;
     visible: root.is-hero;
-    opacity: root.live ? 1 : 0;
-    animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-    width: 100%; height: 100%;
-    clip: true;
+    background: #00000000;
 
-    // The picture: a little larger than the hero so the drift never shows an edge.
     Rectangle {
-        x: -24px + root.drift * 12px; y: -12px; width: parent.width + 48px; height: parent.height + 24px;
-        clip: true;
-        background: @linear-gradient(135deg, root.tone-top 0%, root.tone-bottom 100%);
-        if root.has-cover: Image {
-            source: root.cover; width: parent.width; height: parent.height; image-fit: ImageFit.cover;
+        x: 0px; y: 0px; width: 146px; height: 28px; border-radius: 14px;
+        border-width: 1px; border-color: Tokens.border-strong; background: Tokens.surface;
+        Rectangle {
+            x: 10px; y: 10px; width: 8px; height: 8px; border-radius: 4px; background: Tokens.cyan;
         }
-        if !root.has-cover: ItemIcon {
-            x: parent.width - 520px; y: 200px; size: 300px;
-            name: root.instance-name; has-image: root.has-icon; image-source: root.icon;
-            opacity: 0.16;
+        Text {
+            x: 24px; width: parent.width - 32px; height: parent.height;
+            text: "ACTIVE INSTANCE"; color: Tokens.ink; font-size: 11px; font-weight: 700;
+            vertical-alignment: center;
         }
     }
-    // Scrim: dark on the left behind the text, then a fade into the shelf at the bottom.
     Rectangle {
-        width: parent.width; height: parent.height;
-        background: @linear-gradient(90deg, #0C0A0DF5 0%, #0C0A0DC2 42%, #0C0A0D8A 60%, #0C0A0D14 80%, #0C0A0D00 100%);
-    }
-    Rectangle {
-        width: parent.width; height: parent.height;
-        background: @linear-gradient(180deg, #0C0A0D00 52%, #0C0A0DF2 100%);
-    }
-
-    // Text rises in sequence on load and on every change of hero: kicker, title, stats, actions.
-    kicker := Text {
-        x: 88px; y: root.live ? 370px : 370px + ControlStyle.rise; width: 900px; height: 24px;
-        text: "Last played · " + root.played; overflow: elide;
-        color: Tokens.accent; font-family: Type.ui-family; font-size: 16px; font-weight: 600;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 0ms; }
-    }
-    title := Text {
-        x: 88px; y: root.live ? 398px : 398px + ControlStyle.rise; width: min(1040px, parent.width - 176px); height: 112px;
-        text: root.instance-name; overflow: elide;
-        color: #F3EFE9FF; font-family: "Space Grotesk"; font-size: 104px; font-weight: 700;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 2 * ControlStyle.stagger; }
-    }
-    // Stat row: loader, Minecraft version and status, each with a thin divider before it.
-    stat-loader := Text {
-        x: 88px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 230px; height: 30px;
-        text: root.loader; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 4 * ControlStyle.stagger; }
-    }
-    Text { x: 88px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 230px; height: 18px; text: "Loader"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 4 * ControlStyle.stagger; } }
-    Rectangle { x: 326px; y: 528px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-    stat-version := Text {
-        x: 350px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 230px; height: 30px;
-        text: root.version; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 5 * ControlStyle.stagger; }
-    }
-    Text { x: 350px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 230px; height: 18px; text: "Minecraft"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 5 * ControlStyle.stagger; } }
-    Rectangle { x: 588px; y: 528px; width: 1px; height: 44px; background: #FFFFFF1F; opacity: root.live ? 1 : 0; animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-    stat-status := Text {
-        x: 612px; y: root.live ? 532px : 532px + ControlStyle.rise; width: 300px; height: 30px;
-        text: root.status-text; overflow: elide; color: #F3EFE9FF; font-family: Type.ui-family; font-size: 26px; font-weight: 600;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 6 * ControlStyle.stagger; }
-    }
-    Text { x: 612px; y: root.live ? 566px : 566px + ControlStyle.rise; width: 300px; height: 18px; text: "Status"; color: #A79F95FF; font-family: Type.ui-family; font-size: 14px; opacity: root.live ? 1 : 0; animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 6 * ControlStyle.stagger; } }
-
-    // Actions: one accent Play (the real launch, stop and download state from Rust), then Instance settings and Open folder.
-    play-area := Rectangle {
-        x: 88px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 260px; height: 60px;
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 7 * ControlStyle.stagger; }
-        PlayButton {
-            width: parent.width; height: parent.height;
-            state: root.play-kind;
-            label: root.play-label;
-            play => { root.play(root.instance-id); }
-            stop => { root.stop(root.instance-id); }
+        x: 154px; y: 0px; width: min(250px, max(0px, root.width - self.x)); height: 28px; border-radius: 14px;
+        border-width: 1px; border-color: Tokens.violet;
+        background: Tokens.surface;
+        Text {
+            x: 10px; width: parent.width - 20px; height: parent.height;
+            text: root.loader + " · MC " + root.version; color: Tokens.violet-hi;
+            font-size: 12px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
     }
-    settings-button := Button {
-        x: 364px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 210px; height: 60px;
-        label: "Instance settings"; kind: "secondary";
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 8 * ControlStyle.stagger; }
-        clicked => { root.settings(root.instance-id); }
+    Text {
+        x: 0px; y: 44px; width: root.width; height: 66px;
+        text: root.instance-name; color: root.hero-ink; font-family: Type.display-family;
+        font-size: root.width < 600px ? 42px : 56px; font-weight: 700;
+        vertical-alignment: center; overflow: elide;
     }
-    folder-button := Button {
-        x: 590px; y: root.live ? 600px : 600px + ControlStyle.rise; width: 176px; height: 60px;
-        label: "Open folder"; kind: "secondary";
-        opacity: root.live ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 9 * ControlStyle.stagger; }
-        clicked => { root.open-folder(root.instance-id); }
+    Text {
+        x: 0px; y: 116px; width: root.width; height: 22px;
+        text: root.played; color: root.hero-muted; font-size: 15px;
+        vertical-alignment: center; overflow: elide;
+    }
+
+    launch-button := Pressable {
+        x: root.split-x; y: 154px; width: root.split-width; height: 54px;
+        scale-down: 1.0; enabled: root.can-play || root.can-stop;
+        accessible-role: button; accessible-label: root.play-label;
+        clicked => { if root.can-stop { root.stop(root.instance-id); } else if root.can-play { root.play(root.instance-id); } }
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 11px;
+            border-width: 1px; border-color: launch-button.has-focus ? Tokens.cyan : Tokens.violet-hi;
+            background: root.can-stop ? Tokens.error.darker(0.35) : root.can-play
+                ? (launch-button.pressed ? Tokens.violet.mix(#5B21B6FF, 0.2) : (launch-button.has-hover ? Tokens.violet.mix(#5B21B6FF, 0.65) : Tokens.violet.mix(#5B21B6FF, 0.45)))
+                : Tokens.surface-2;
+            property<bool> has-glyph: root.can-play || root.can-stop || root.busy;
+            property<length> label-width: min(play-text.preferred-width, parent.width - (self.has-glyph ? 48px : 20px));
+            property<length> content-start: (self.width - self.label-width - (self.has-glyph ? 30px : 0px)) / 2;
+            if root.can-play || root.can-stop: Image {
+                x: parent.content-start; y: (parent.height - 20px) / 2;
+                source: root.can-stop ? Icons.square : Icons.play-filled;
+                width: 20px; height: 20px; colorize: #FFFFFFFF;
+            }
+            if root.busy: PlaySpinner {
+                x: parent.content-start; y: (parent.height - 18px) / 2;
+                size: 18px; dot-color: Tokens.cyan;
+            }
+            play-text := Text {
+                x: parent.content-start + (parent.has-glyph ? 30px : 0px);
+                y: 0px; width: parent.label-width; height: parent.height;
+                text: root.play-label; color: root.can-play || root.can-stop ? #FFFFFFFF : Tokens.ink;
+                font-size: 17px; font-weight: 700; vertical-alignment: center; overflow: elide;
+            }
+        }
+    }
+    HomeIconAction {
+        x: root.split-width + 10px; y: 154px; width: 54px; height: 54px;
+        glyph: root.picker-open ? "switch-up" : "switch"; label: "Instance switcher";
+        clicked => { root.open-picker(); }
+    }
+    HomeIconAction {
+        x: root.split-width + 74px; y: 154px; width: 44px; height: 54px;
+        glyph: "settings"; label: "Instance settings"; clicked => { root.settings(root.instance-id); }
+    }
+    HomeIconAction {
+        x: root.split-width + 126px; y: 154px; width: 44px; height: 54px;
+        glyph: "folder"; label: "Open folder"; clicked => { root.open-folder(root.instance-id); }
     }
 }
