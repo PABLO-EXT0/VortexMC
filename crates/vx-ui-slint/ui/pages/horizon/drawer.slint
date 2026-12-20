@@ -1,0 +1,86 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { GlassCard } from "./glass_card.slint";
+import { HorizonPill } from "./pill.slint";
+
+// Clean collapsible FrostPanel drawer used in Horizon's Guided Runway stack.
+export component HorizonDrawer inherits GlassCard {
+    in property<string> title;
+    in property<string> meta: "";
+    in property<string> badge: "";
+    in property<string> badge-tone: "muted";
+    in-out property<bool> open: false;
+    in property<length> body-height: 200px;
+
+    property<length> header-h: 52px;
+
+    height: root.open ? (root.header-h + root.body-height) : root.header-h;
+    clip: true;
+    hovered: hdr-area.has-hover;
+    tint-alpha: root.open ? Tokens.frost-alpha-strong : Tokens.frost-alpha;
+    animate height { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+
+    // Subtle open highlight wash on header
+    Rectangle {
+        x: 0px; y: 0px; width: root.width; height: root.header-h;
+        background: hdr-area.has-hover ? Tokens.hover : transparent;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    // Clickable drawer toggle header
+    hdr-area := TouchArea {
+        x: 0px; y: 0px; width: root.width; height: root.header-h;
+        mouse-cursor: pointer;
+        clicked => { root.open = !root.open; }
+    }
+
+    HorizontalLayout {
+        x: 20px; y: 0px; width: max(0px, root.width - 116px); height: root.header-h;
+        spacing: 10px; alignment: start;
+        Text {
+            text: root.title; color: Tokens.ink;
+            font-family: "Inter"; font-size: 14px; font-weight: 700;
+            vertical-alignment: center;
+        }
+        if root.badge != "": Rectangle {
+            width: badge-pill.preferred-width; height: root.header-h; background: transparent;
+            badge-pill := HorizonPill {
+                y: (parent.height - self.height) / 2;
+                label: root.badge;
+                tone: root.badge-tone;
+            }
+        }
+        if root.meta != "" && root.width >= 560px: Text {
+            horizontal-stretch: 1;
+            text: root.meta;
+            color: Tokens.muted;
+            font-family: "Inter"; font-size: 12px;
+            overflow: elide; vertical-alignment: center;
+        }
+    }
+
+    Text {
+        x: root.width - 96px; y: 0px; width: 76px; height: root.header-h;
+        text: root.open ? "Hide ▾" : "Expand ▸";
+        color: Tokens.accent;
+        font-family: "Inter"; font-size: 12px; font-weight: 600;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
+
+    // Divider between header and body when expanded
+    Rectangle {
+        x: 18px; y: root.header-h; width: max(0px, root.width - 36px); height: 1px;
+        background: Tokens.hairline;
+        opacity: root.open ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    // Body slot
+    Rectangle {
+        x: 0px; y: root.header-h; width: root.width; height: root.body-height;
+        background: transparent;
+        opacity: root.open ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        @children
+    }
+}

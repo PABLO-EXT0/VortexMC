@@ -1,8 +1,9 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 
-// Compact horizontal step item inside the hero card's 4-step pipeline stepper.
-component StepChip inherits Rectangle {
+// Single circular node + label in the horizontal 4-step runway progress track.
+component StepNode inherits Rectangle {
+    in property<string> num-label;
     in property<string> title;
     in property<string> instructions;
     in property<string> completion: "Done";
@@ -13,7 +14,7 @@ component StepChip inherits Rectangle {
     callback clicked();
 
     out property<bool> hovered: area.has-hover;
-    out property<string> tip-title: root.title + " · " + root.caption;
+    out property<string> tip-title: root.num-label + " " + root.title + " · " + root.caption;
     out property<string> tip-body: root.state == "run" || root.state == "blocked"
         ? (root.detail == "" ? root.instructions : root.detail) : root.instructions;
 
@@ -23,15 +24,26 @@ component StepChip inherits Rectangle {
         : root.state == "blocked" ? "Needs attention"
         : root.state == "next" ? "Up next"
         : "Waiting";
-    property<color> state-ink: root.state == "blocked" ? Tokens.error
-        : root.state == "wait" ? Tokens.muted
-        : root.state == "done" ? Tokens.success
-        : Tokens.accent;
+
+    property<bool> is-done: root.state == "done";
     property<bool> is-active: root.state == "next" || root.state == "run";
+    property<bool> is-blocked: root.state == "blocked";
+    property<color> node-fill: root.is-done ? Tokens.success
+        : root.is-active ? Tokens.accent
+        : root.is-blocked ? Tokens.error
+        : Tokens.surface-3;
+    property<color> label-ink: (root.is-done || root.is-active || area.has-hover) ? Tokens.ink
+        : root.is-blocked ? Tokens.error
+        : Tokens.muted;
+    property<color> caption-ink: root.is-done ? Tokens.success
+        : root.is-active ? Tokens.accent
+        : root.is-blocked ? Tokens.error
+        : Tokens.muted;
+
     property<bool> shown: false;
     init => { root.shown = true; }
 
-    height: 54px;
+    height: 78px;
     opacity: root.shown ? 1 : 0;
     animate opacity { duration: ControlStyle.slow; delay: min(root.slot, 6) * ControlStyle.stagger; easing: ControlStyle.ease; }
     background: transparent;
@@ -41,83 +53,75 @@ component StepChip inherits Rectangle {
         clicked => { root.clicked(); }
     }
 
-    pill := Rectangle {
-        x: 0px;
-        y: area.has-hover ? -2px : 0px;
-        width: parent.width;
-        height: parent.height;
-        border-radius: 10px;
+    // Soft halo ring behind active / blocked / hovered node
+    Rectangle {
+        x: (parent.width - 38px) / 2;
+        y: 3px;
+        width: 38px;
+        height: 38px;
+        border-radius: 19px;
+        background: root.is-active ? Tokens.accent.with-alpha(0.18)
+            : root.is-blocked ? Tokens.error.with-alpha(0.18)
+            : (area.has-hover ? Tokens.accent.with-alpha(0.14) : transparent);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    // Circular numbered / check node
+    Rectangle {
+        x: (parent.width - 28px) / 2;
+        y: area.has-hover ? 6px : 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: root.node-fill;
         border-width: 1px;
-        border-color: area.has-hover ? Tokens.accent.with-alpha(0.68)
-            : root.is-active ? Tokens.accent.with-alpha(0.48)
-            : root.state == "blocked" ? Tokens.error.with-alpha(0.48)
-            : root.state == "done" ? Tokens.success.with-alpha(0.32)
-            : Tokens.hairline;
-        background: area.has-hover ? Tokens.surface-3
-            : root.is-active ? Tokens.accent.with-alpha(0.10)
-            : root.state == "blocked" ? Tokens.error.with-alpha(0.08)
-            : Tokens.surface-2.with-alpha(0.65);
+        border-color: (root.is-done || root.is-active || root.is-blocked)
+            ? root.node-fill.brighter(0.16)
+            : (area.has-hover ? Tokens.accent.with-alpha(0.60) : Tokens.border-strong);
         animate y, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-        // Number badge
-        Rectangle {
-            x: 10px; y: 11px; width: 32px; height: 32px; border-radius: 9px;
-            background: root.state == "done" ? Tokens.success.with-alpha(0.16)
-                : root.is-active ? Tokens.accent.with-alpha(0.20)
-                : root.state == "blocked" ? Tokens.error.with-alpha(0.18)
-                : Tokens.surface-3;
-            border-width: 1px;
-            border-color: root.state-ink.with-alpha(0.45);
-            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            Text {
-                text: "0\{root.slot + 1}";
-                color: root.state-ink;
-                font-family: "Inter"; font-size: 12px; font-weight: 700;
-                horizontal-alignment: center; vertical-alignment: center;
-            }
-        }
-
-        // Title + compact status
         Text {
-            x: 50px; y: 9px; width: max(0px, parent.width - 60px); height: 18px;
-            text: root.title; color: Tokens.ink;
-            font-family: "Inter"; font-size: 13px; font-weight: 600;
-            overflow: elide; vertical-alignment: center;
+            width: 100%; height: 100%;
+            text: root.is-done ? "✓" : root.num-label;
+            color: (root.is-done || root.is-active || root.is-blocked) ? #0B1018FF : Tokens.muted;
+            font-family: "Inter"; font-size: root.is-done ? 13px : 11px; font-weight: 800;
+            horizontal-alignment: center; vertical-alignment: center;
         }
-        Text {
-            x: 50px; y: 27px; width: max(0px, parent.width - 60px); height: 16px;
-            text: root.caption; color: root.state-ink;
-            font-family: "Inter"; font-size: 11px; font-weight: 600;
-            overflow: elide; vertical-alignment: center;
-        }
+    }
 
-        // Active running progress bar along bottom edge
-        if root.state == "run": Rectangle {
-            x: 10px; y: parent.height - 4px; width: max(0px, parent.width - 20px); height: 3px;
-            border-radius: 2px; background: Tokens.border-strong; clip: true;
-            Rectangle {
-                x: root.progress >= 0 ? 0px : parent.width * 1.35 * (mod(animation-tick() / 1ms, 1400) / 1400) - parent.width * 0.35;
-                width: root.progress >= 0 ? parent.width * min(1, root.progress) : parent.width * 0.35;
-                height: parent.height; border-radius: 2px;
-                background: Tokens.accent;
-            }
-        }
+    // Step title label
+    Text {
+        x: 4px;
+        y: 44px;
+        width: max(0px, parent.width - 8px);
+        height: 17px;
+        text: root.width >= 150px ? root.num-label + " " + root.title : root.title;
+        color: root.label-ink;
+        font-family: "Inter"; font-size: 12px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    // Compact state caption
+    Text {
+        x: 4px;
+        y: 61px;
+        width: max(0px, parent.width - 8px);
+        height: 15px;
+        text: root.caption;
+        color: root.caption-ink;
+        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }
 
-// Connector arrow between horizontal stepper chips.
-component StepArrow inherits Rectangle {
+// Horizontal connecting track line between two step nodes.
+component TrackLine inherits Rectangle {
     in property<bool> done: false;
-    width: 20px;
-    height: 54px;
-    background: transparent;
-    Text {
-        width: 100%; height: 100%; text: "→";
-        color: root.done ? Tokens.accent : Tokens.muted.with-alpha(0.55);
-        font-family: "Inter"; font-size: 14px; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center;
-        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    }
+    height: 2px;
+    border-radius: 1px;
+    background: root.done ? Tokens.accent : Tokens.border-strong;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 }
 
 // Floating tooltip for a pipeline step. Declared last in HorizonPage so it renders above cards.
@@ -146,7 +150,7 @@ export component HorizonStepTip inherits Rectangle {
     }
 }
 
-// Sleek compact horizontal 4-step pipeline stepper integrated along the bottom of the Hero card.
+// Clean horizontal 4-step runway progress track inside the Hero FrostPanel card.
 export component HorizonPipeline inherits Rectangle {
     in property<bool> player-done: false;
     in property<bool> tools-done: false;
@@ -168,23 +172,25 @@ export component HorizonPipeline inherits Rectangle {
     property<int> current: !root.d0 ? 0 : (!root.d1 ? 1 : (!root.d2 ? 2 : (!root.d3 ? 3 : -1)));
     property<string> current-state: root.error-text != "" ? "blocked" : (root.busy ? "run" : "next");
 
-    property<bool> compact: root.width < 760px;
-    property<length> arrow-w: root.compact ? 0px : 20px;
-    property<length> gap-y: 8px;
-    property<length> chip-w: root.compact ? (root.width - 10px) / 2 : (root.width - 3 * root.arrow-w) / 4;
+    property<length> col-w: root.width / 4;
+    property<length> line-inset: 22px;
+    property<length> line-w: max(0px, root.col-w - 2 * root.line-inset);
 
     out property<int> hot: n0.hovered ? 0 : (n1.hovered ? 1 : (n2.hovered ? 2 : (n3.hovered ? 3 : -1)));
-    out property<length> hot-center: root.compact
-        ? (mod(root.hot, 2) * (root.chip-w + 10px) + root.chip-w / 2)
-        : (root.hot * (root.chip-w + root.arrow-w) + root.chip-w / 2);
+    out property<length> hot-center: (root.hot + 0.5) * root.col-w;
     out property<string> hot-title: root.hot == 0 ? n0.tip-title : (root.hot == 1 ? n1.tip-title : (root.hot == 2 ? n2.tip-title : n3.tip-title));
     out property<string> hot-body: root.hot == 0 ? n0.tip-body : (root.hot == 1 ? n1.tip-body : (root.hot == 2 ? n2.tip-body : n3.tip-body));
 
     background: transparent;
 
-    n0 := StepChip {
-        x: 0px; y: 0px; width: root.chip-w;
-        slot: 0; title: "Prerequisites";
+    // Connecting lines drawn behind the circular nodes
+    TrackLine { x: 0.5 * root.col-w + root.line-inset; y: 21px; width: root.line-w; done: root.d0; }
+    TrackLine { x: 1.5 * root.col-w + root.line-inset; y: 21px; width: root.line-w; done: root.d1; }
+    TrackLine { x: 2.5 * root.col-w + root.line-inset; y: 21px; width: root.line-w; done: root.d2; }
+
+    n0 := StepNode {
+        x: 0px; y: 0px; width: root.col-w;
+        slot: 0; num-label: "01"; title: "Prerequisites";
         instructions: "Add your player account in Accounts and install the Horizon runtime prerequisites on this machine.";
         completion: "Ready";
         state: root.d0 ? "done" : (root.current == 0 ? root.current-state : "wait");
@@ -192,12 +198,9 @@ export component HorizonPipeline inherits Rectangle {
         detail: root.current-state == "blocked" ? root.error-text : root.build-message;
         clicked => { root.step-clicked(0); }
     }
-    if !root.compact: StepArrow { x: root.chip-w; y: 0px; done: root.d0; }
-
-    n1 := StepChip {
-        x: root.compact ? root.chip-w + 10px : root.chip-w + root.arrow-w;
-        y: 0px; width: root.chip-w;
-        slot: 1; title: "Base build";
+    n1 := StepNode {
+        x: root.col-w; y: 0px; width: root.col-w;
+        slot: 1; num-label: "02"; title: "Base build";
         instructions: "Check for a new build or install one below in Managed Builds. Pick an installed Horizon base for your instance.";
         completion: "Installed";
         state: root.d1 ? "done" : (root.current == 1 ? root.current-state : "wait");
@@ -205,12 +208,9 @@ export component HorizonPipeline inherits Rectangle {
         detail: root.current-state == "blocked" ? root.error-text : root.build-message;
         clicked => { root.step-clicked(1); }
     }
-    if !root.compact: StepArrow { x: 2 * root.chip-w + root.arrow-w; y: 0px; done: root.d1; }
-
-    n2 := StepChip {
-        x: root.compact ? 0px : 2 * (root.chip-w + root.arrow-w);
-        y: root.compact ? 54px + root.gap-y : 0px; width: root.chip-w;
-        slot: 2; title: "Attach";
+    n2 := StepNode {
+        x: 2 * root.col-w; y: 0px; width: root.col-w;
+        slot: 2; num-label: "03"; title: "Attach";
         instructions: "Create or open a Horizon instance. In its settings, pick Content → Base build, then run Prepare game.";
         completion: "Prepared";
         state: root.d2 ? "done" : (root.current == 2 ? root.current-state : "wait");
@@ -218,17 +218,26 @@ export component HorizonPipeline inherits Rectangle {
         detail: root.current-state == "blocked" ? root.error-text : root.build-message;
         clicked => { root.step-clicked(2); }
     }
-    if !root.compact: StepArrow { x: 3 * root.chip-w + 2 * root.arrow-w; y: 0px; done: root.d2; }
-
-    n3 := StepChip {
-        x: root.compact ? root.chip-w + 10px : 3 * (root.chip-w + root.arrow-w);
-        y: root.compact ? 54px + root.gap-y : 0px; width: root.chip-w;
-        slot: 3; title: "Launch";
+    n3 := StepNode {
+        x: 3 * root.col-w; y: 0px; width: root.col-w;
+        slot: 3; num-label: "04"; title: "Launch";
         instructions: "Launch your Horizon instance and check Diagnostics to confirm the game and runtime started cleanly.";
         completion: "Launched";
         state: root.d3 ? "done" : (root.current == 3 ? root.current-state : "wait");
         progress: root.build-progress;
         detail: root.current-state == "blocked" ? root.error-text : root.build-message;
         clicked => { root.step-clicked(3); }
+    }
+
+    // Active running progress bar below the track
+    if root.busy && root.current >= 0: Rectangle {
+        x: 24px; y: 82px; width: max(0px, root.width - 48px); height: 3px;
+        border-radius: 2px; background: Tokens.border-strong; clip: true;
+        Rectangle {
+            x: root.build-progress >= 0 ? 0px : parent.width * 1.35 * (mod(animation-tick() / 1ms, 1400) / 1400) - parent.width * 0.35;
+            width: root.build-progress >= 0 ? parent.width * min(1, root.build-progress) : parent.width * 0.35;
+            height: parent.height; border-radius: 2px;
+            background: Tokens.accent;
+        }
     }
 }

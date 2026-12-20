@@ -4,6 +4,7 @@ import { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.sli
 import { GlassCard } from "horizon/glass_card.slint";
 import { HorizonHeader } from "horizon/header.slint";
 import { HorizonPipeline, HorizonStepTip } from "horizon/pipeline.slint";
+import { HorizonDrawer } from "horizon/drawer.slint";
 import { HorizonLogPanel } from "horizon/log_next.slint";
 import { HorizonBuildsCard } from "horizon/builds.slint";
 import { HorizonInstancesCard } from "horizon/instances.slint";
@@ -11,7 +12,7 @@ import { HorizonServerCard } from "horizon/server.slint";
 
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 
-// Horizon Runtime Studio: unified hero card with integrated 4-step pipeline stepper over a balanced 2-column workspace.
+// Horizon Guided Runway: centered hero card with 4-step progress track + collapsible FrostPanel drawers.
 export component HorizonPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<string> update-label: "Check for new build";
@@ -75,36 +76,36 @@ export component HorizonPage inherits Rectangle {
         + (root.prepared-done ? 1 : 0)
         + (root.played-done ? 1 : 0);
 
-    // Centered studio container geometry
-    property<length> col-w: max(0px, min(root.width - 72px, 1240px));
+    // Centered single-column runway geometry
+    property<length> col-w: max(0px, min(root.width - 72px, 960px));
     property<length> col-x: (root.width - root.col-w) / 2;
-    property<length> top-pad: 20px;
-    property<length> bottom-pad: 28px;
-    property<length> gutter: 16px;
+    property<length> top-pad: 22px;
+    property<length> bottom-pad: 32px;
+    property<length> gap: 12px;
 
-    // Top Hero Card with integrated compact 4-step pipeline stepper
-    property<length> stepper-h: root.col-w < 760px ? 116px : 54px;
-    property<length> hero-h: 121px + root.stepper-h + 18px;
+    // Hero card geometry
+    property<length> header-h: 162px;
+    property<length> track-h: root.busy && root.done-count < 4 ? 92px : 80px;
+    property<length> hero-h: 24px + root.header-h + 16px + 1px + 14px + root.track-h + 18px;
 
-    // Main 2-column workspace (~58% left / ~42% right, matched 600px baseline)
-    property<bool> two-col: root.col-w >= 860px;
-    property<length> work-y: root.top-pad + root.hero-h + root.gutter;
-    property<length> left-w: root.two-col ? round(((root.col-w - root.gutter) * 0.58) / 1px) * 1px : root.col-w;
-    property<length> right-w: root.two-col ? root.col-w - root.gutter - root.left-w : root.col-w;
-    property<length> builds-h: 272px;
-    property<length> instances-h: 312px;
-    property<length> server-h: 232px;
-    property<length> log-h: root.two-col ? (root.builds-h + root.gutter + root.instances-h - root.server-h - root.gutter) : 300px;
-    property<length> total-h: root.two-col
-        ? (root.work-y + root.builds-h + root.gutter + root.instances-h + root.bottom-pad)
-        : (root.work-y + root.builds-h + root.instances-h + root.server-h + root.log-h + 3 * root.gutter + root.bottom-pad);
+    // Drawer open states (Managed Builds expanded by default)
+    property<bool> builds-open: true;
+    property<bool> instances-open: false;
+    property<bool> server-open: false;
+    property<bool> log-open: false;
+
+    // Drawer body heights
+    property<length> builds-body-h: root.builds.length == 0 ? 156px : min(280px, max(156px, root.builds.length * 68px + 68px));
+    property<length> instances-body-h: root.instances.length == 0 ? 156px : min(300px, max(168px, root.instances.length * 62px + 70px));
+    property<length> server-body-h: (root.col-w >= 600px ? 114px : 162px) + (root.server-offline ? 26px : 0px);
+    property<length> log-body-h: 236px;
 
     // Next primary CTA label & state derived from real runtime flags.
     function status-label() -> string {
         if (root.error-text != "") { return "Needs attention"; }
         if (root.busy) { return "Working…"; }
-        if (root.done-count == 4) { return "Ready · 4/4"; }
-        return "\{root.done-count}/4 steps";
+        if (root.done-count == 4) { return "Runtime Ready"; }
+        return "\{root.done-count}/4 steps ready";
     }
     function status-tone() -> string {
         if (root.error-text != "") { return "danger"; }
@@ -155,13 +156,22 @@ export component HorizonPage inherits Rectangle {
         width: root.width;
         height: root.height;
         content-width: root.width;
-        content-height: root.total-h;
+        content-height: d-log.y + d-log.height + root.bottom-pad;
 
-        // Top Hero Card with integrated compact horizontal 4-step pipeline stepper
+        // Top Centered Hero Runway Card
         hero := GlassCard {
             x: root.col-x; y: root.top-pad; width: root.col-w; height: root.hero-h;
+            tint-alpha: Tokens.frost-alpha-strong;
+
+            // Subtle top accent wash
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                border-radius: 14px;
+                background: @linear-gradient(180deg, Tokens.accent.with-alpha(0.12) 0%, #FFFFFF00 68%);
+            }
+
             HorizonHeader {
-                x: 22px; y: 18px; width: parent.width - 44px; height: 74px;
+                x: 24px; y: 24px; width: parent.width - 48px; height: root.header-h;
                 instance-name: root.instance-name;
                 instance-version: root.instance-version;
                 subtitle: root.busy && root.build-message != "" ? root.build-message : root.subtitle;
@@ -177,12 +187,14 @@ export component HorizonPage inherits Rectangle {
                 update-clicked => { root.run-next(); }
                 secondary-clicked => { root.check-update(); }
             }
+
             Rectangle {
-                x: 22px; y: 106px; width: parent.width - 44px; height: 1px;
+                x: 24px; y: 24px + root.header-h + 16px; width: parent.width - 48px; height: 1px;
                 background: Tokens.hairline;
             }
+
             pipe := HorizonPipeline {
-                x: 22px; y: 121px; width: parent.width - 44px; height: root.stepper-h;
+                x: 24px; y: 24px + root.header-h + 16px + 1px + 14px; width: parent.width - 48px; height: root.track-h;
                 player-done: root.player-done;
                 tools-done: root.tools-done;
                 builds-installed: root.builds-installed;
@@ -198,63 +210,103 @@ export component HorizonPage inherits Rectangle {
             }
         }
 
-        // Left Column (~58%): Managed Builds stacked above Horizon Instances
-        HorizonBuildsCard {
+        // Drawer 1: Managed Builds (expanded by default)
+        d-builds := HorizonDrawer {
             x: root.col-x;
-            y: root.work-y;
-            width: root.left-w;
-            height: root.builds-h;
-            builds: root.builds;
-            loading: root.loading;
-            disk-used-fraction: root.disk-used-fraction;
-            free-space: root.free-space == "" ? "—" : root.free-space;
-            pending-id <=> root.pending-remove-build-id;
-            remove(id) => { root.remove-build(id); }
-            install => { root.install-update(); }
-        }
-        HorizonInstancesCard {
-            x: root.col-x;
-            y: root.work-y + root.builds-h + root.gutter;
-            width: root.left-w;
-            height: root.instances-h;
-            instances: root.instances;
-            loading: root.loading;
-            open-instance(id) => { root.open-instance(id); }
-            see-all => { root.open-instances(); }
+            y: hero.y + hero.height + root.gap;
+            width: root.col-w;
+            title: "Managed Builds";
+            badge: root.builds.length == 1 ? "1 build" : "\{root.builds.length} builds";
+            badge-tone: root.builds.length > 0 ? "accent" : "muted";
+            meta: root.disk-pill == "" ? "Cached Horizon base runtimes" : root.disk-pill;
+            open <=> root.builds-open;
+            body-height: root.builds-body-h;
+
+            HorizonBuildsCard {
+                width: parent.width; height: parent.height;
+                builds: root.builds;
+                loading: root.loading;
+                disk-used-fraction: root.disk-used-fraction;
+                free-space: root.free-space == "" ? "—" : root.free-space;
+                pending-id <=> root.pending-remove-build-id;
+                remove(id) => { root.remove-build(id); }
+                install => { root.install-update(); }
+            }
         }
 
-        // Right Column (~42%): Horizon Local Server stacked above Build Output
-        HorizonServerCard {
-            x: root.two-col ? root.col-x + root.left-w + root.gutter : root.col-x;
-            y: root.two-col ? root.work-y : root.work-y + root.builds-h + root.instances-h + 2 * root.gutter;
-            width: root.right-w;
-            height: root.server-h;
-            server-label: root.server-label;
-            server-offline: root.server-offline;
-            server-address: root.server-address;
-            can-start: root.server-can-start;
-            can-stop: root.server-can-stop;
-            configured: root.server-configured;
-            can-setup: root.server-can-setup;
-            can-console: root.server-can-console;
-            start => { root.server-start(); }
-            stop => { root.server-stop(); }
-            open-setup => { root.server-open-setup(); }
-            open-console => { root.server-open-console(); }
-        }
-        HorizonLogPanel {
-            x: root.two-col ? root.col-x + root.left-w + root.gutter : root.col-x;
-            y: (root.two-col ? root.work-y : root.work-y + root.builds-h + root.instances-h + 2 * root.gutter) + root.server-h + root.gutter;
-            width: root.right-w;
-            height: root.log-h;
-            lines: root.build-log;
-            busy: root.busy;
+        // Drawer 2: Horizon Instances (collapsible)
+        d-instances := HorizonDrawer {
+            x: root.col-x;
+            y: d-builds.y + d-builds.height + root.gap;
+            width: root.col-w;
+            title: "Horizon Instances";
+            badge: root.instances.length == 1 ? "1 profile" : "\{root.instances.length} profiles";
+            badge-tone: root.instances.length > 0 ? "accent" : "muted";
+            meta: "Filter by Ready or Needs build";
+            open <=> root.instances-open;
+            body-height: root.instances-body-h;
+
+            HorizonInstancesCard {
+                width: parent.width; height: parent.height;
+                instances: root.instances;
+                loading: root.loading;
+                open-instance(id) => { root.open-instance(id); }
+                see-all => { root.open-instances(); }
+            }
         }
 
-        // Drawn last: step hover tooltip sits above all workspace cards.
+        // Drawer 3: Local Server (collapsible)
+        d-server := HorizonDrawer {
+            x: root.col-x;
+            y: d-instances.y + d-instances.height + root.gap;
+            width: root.col-w;
+            title: "Local Server";
+            badge: root.server-label == "" ? "Unknown" : root.server-label;
+            badge-tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted");
+            meta: root.server-address == "" ? "Dedicated local server controls" : root.server-address;
+            open <=> root.server-open;
+            body-height: root.server-body-h;
+
+            HorizonServerCard {
+                width: parent.width; height: parent.height;
+                server-label: root.server-label;
+                server-offline: root.server-offline;
+                server-address: root.server-address;
+                can-start: root.server-can-start;
+                can-stop: root.server-can-stop;
+                configured: root.server-configured;
+                can-setup: root.server-can-setup;
+                can-console: root.server-can-console;
+                start => { root.server-start(); }
+                stop => { root.server-stop(); }
+                open-setup => { root.server-open-setup(); }
+                open-console => { root.server-open-console(); }
+            }
+        }
+
+        // Drawer 4: Build Output (collapsible)
+        d-log := HorizonDrawer {
+            x: root.col-x;
+            y: d-server.y + d-server.height + root.gap;
+            width: root.col-w;
+            title: "Build Output";
+            badge: root.busy ? "Streaming" : "Idle";
+            badge-tone: root.busy ? "accent" : "muted";
+            meta: root.build-log.length == 0 ? "No output yet" : (root.build-log.length == 1 ? "1 line" : "\{root.build-log.length} lines");
+            open <=> root.log-open;
+            body-height: root.log-body-h;
+
+            HorizonLogPanel {
+                width: parent.width; height: parent.height;
+                lines: root.build-log;
+                busy: root.busy;
+            }
+        }
+
+        // Drawn last: step hover tooltip sits above all cards and drawers.
         HorizonStepTip {
-            x: max(root.col-x, min(root.col-x + 22px + pipe.hot-center - 180px, root.col-x + root.col-w - self.width));
-            y: root.top-pad + root.hero-h + 8px;
+            x: max(root.col-x, min(root.col-x + 24px + pipe.hot-center - 180px, root.col-x + root.col-w - self.width));
+            y: hero.y + hero.height + 8px;
             title: pipe.hot-title;
             body: pipe.hot-body;
             shown: pipe.hot >= 0;

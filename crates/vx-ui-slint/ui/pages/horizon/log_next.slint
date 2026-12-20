@@ -2,7 +2,6 @@ import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { GlassCard } from "./glass_card.slint";
 import { ActionButton } from "./action_button.slint";
-import { HorizonPill } from "./pill.slint";
 
 // One line of build output. Rises and fades in smoothly when appended.
 component LogLine inherits Text {
@@ -22,29 +21,18 @@ component LogLine inherits Text {
     animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 }
 
-// Sleek Build Output terminal log card with monospace output and live streaming badge.
-export component HorizonLogPanel inherits GlassCard {
+// Sleek Build Output terminal log drawer body with monospace output.
+export component HorizonLogPanel inherits Rectangle {
     in property<[string]> lines: [];
     in property<bool> busy: false;
 
-    property<int> rows: max(1, round((root.height - 86px) / 20px));
+    background: transparent;
+    property<int> rows: max(1, round((root.height - 46px) / 20px));
     property<int> first: max(0, root.lines.length - root.rows);
-
-    // Header row
-    Text {
-        x: 20px; y: 16px; width: max(0px, root.width - 130px); height: 26px;
-        text: "Build Output"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center;
-    }
-    HorizonPill {
-        x: root.width - self.width - 20px; y: 17px;
-        label: root.busy ? "Streaming" : "Idle";
-        tone: root.busy ? "accent" : "muted";
-    }
 
     // Recessed terminal well
     Rectangle {
-        x: 16px; y: 52px; width: root.width - 32px; height: max(0px, root.height - 68px); clip: true;
+        x: 16px; y: 14px; width: root.width - 32px; height: max(0px, root.height - 28px); clip: true;
         border-radius: 10px; background: Tokens.well; border-width: 1px; border-color: Tokens.hairline;
 
         if root.lines.length == 0: Rectangle {
