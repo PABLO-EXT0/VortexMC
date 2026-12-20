@@ -93,7 +93,7 @@ export component AppWindow inherits Window {
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
     property<bool> subtle-motion: SettingsState.motion-style == "subtle";
-    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; root.apply-drift(); }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
@@ -134,50 +134,58 @@ export component AppWindow inherits Window {
             }
         }
     }
-    // Ken Burns drift: the wallpaper is 3% larger than the window and pans on a 40 s ping-pong, stepped every 100 ms
-    // by a Timer (not animation-tick, so the window repaints 10 times a second, not every frame). Off under reduced
-    // motion and Lite mode. Backdrop.wall-* carry the box, and the glass crops against it.
-    property<bool> drift-on: !ControlStyle.reduced-motion && !SettingsState.lite;
-    property<int> drift-step: 0;
-    function apply-drift() {
-        Backdrop.drift-zoom = root.drift-on ? 1.03 : 1.0;
-        if (!root.drift-on) { Backdrop.drift-x = 0; Backdrop.drift-y = 0; }
-    }
-    changed drift-on => { root.apply-drift(); }
-    changed drift-step => { Backdrop.drift-x = sin(root.drift-step / 400.0 * 360deg); Backdrop.drift-y = 0.6 * sin(root.drift-step / 570.0 * 360deg); }
-    drift-timer := Timer { interval: 100ms; running: root.drift-on; triggered => { root.drift-step += 1; } }
+    // Wallpaper: static. No drift, no zoom, no position animation. The sharp layers are the window's size, image-fit
+    // cover, so a resize just reveals more or less of the picture; Rust decodes it large enough that it is rarely
+    // re-decoded. Rust sets wallpaper-key before the picture: a new key is a new wallpaper and fades in; the same
+    // key (a re-decode for a bigger window, or a radius change) swaps in place with no fade and no blur swap.
+    in-out property<string> wallpaper-key: "";
+    property<string> shown-key: "";
+    property<bool> blur-instant: false;
     // Crossfade between two sharp layers. The top layer (B or A-under-B) fades over ControlStyle.slow * 2: a new image
     // loads into the layer that is not showing, then that layer fades in on top (or the top one fades out over it).
     property<bool> wall-b-top: false;
     property<image> wall-a;
     property<image> wall-b;
     changed wallpaper => {
-        if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-b-top = false; }
-        else { root.wall-b = root.wallpaper; root.wall-b-top = true; }
+        if (root.wallpaper-key == root.shown-key) {
+            root.blur-instant = true;
+            if (root.wall-b-top) { root.wall-b = root.wallpaper; } else { root.wall-a = root.wallpaper; }
+        } else {
+            root.blur-instant = false;
+            root.shown-key = root.wallpaper-key;
+            if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-b-top = false; }
+            else { root.wall-b = root.wallpaper; root.wall-b-top = true; }
+        }
     }
     // The placeholder shows until the first wallpaper has faded in; it is then hidden.
     Image {
         visible: !root.wallpaper-ready || wall-b-layer.opacity < 1;
         source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
     }
     wall-a-layer := Image {
         source: root.wall-a; image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
     }
     wall-b-layer := Image {
         source: root.wall-b; image-fit: ImageFit.cover;
-        x: Backdrop.wall-x; y: Backdrop.wall-y; width: Backdrop.wall-w; height: Backdrop.wall-h;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         opacity: root.wall-b-top ? 1 : 0;
         animate opacity { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
     }
-    // The blurred copy switches at the midpoint of that crossfade (ControlStyle.slow in).
+    // The blurred copy switches at the midpoint of a wallpaper crossfade (ControlStyle.slow in), or at once when
+    // the picture is the same wallpaper (blur-instant).
     blur-swap := Timer {
         interval: max(1ms, ControlStyle.slow);
         running: false;
         triggered => { Backdrop.blurred = root.blurred-wallpaper; self.running = false; }
     }
-    changed blurred-wallpaper => { if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; } }
+    changed blurred-wallpaper => {
+        if (root.blur-instant) {
+            blur-swap.running = false;
+            Backdrop.blurred = root.blurred-wallpaper;
+        } else if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; }
+    }
     // Background dimming (Settings > Wallpapers): a black veil over the wallpaper, under every page. 35 -> 0.28.
     Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #000000.with-alpha(SettingsState.dimming * 0.008); }
     // Pages stay alive across routes (visible, never `if`) so their state survives navigation.

@@ -24,7 +24,8 @@ mod tour_theme;
 mod wallpaper;
 
 use wallpaper::{
-    current_wallpaper_path, start_wallpaper, to_image, tour_wallpaper, DEFAULT_WALLPAPER,
+    covers, current_wallpaper_path, decode_target, start_wallpaper, to_image, tour_wallpaper,
+    DEFAULT_WALLPAPER,
 };
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
@@ -260,7 +261,7 @@ pub fn run(
                         *current = Some(path.clone());
                     }
                     let size = ui.window().size();
-                    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
+                    let target = decode_target(size.width, size.height);
                     let next = generation.fetch_add(1, Ordering::SeqCst) + 1;
                     start_wallpaper(
                         ui.as_weak(),
@@ -311,23 +312,31 @@ pub fn run(
         if size.width == 0 || size.height == 0 {
             return;
         }
-        let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
-        if wallpaper_target.get() != Some(target) {
-            if wallpaper_target.get().is_none() {
+        // `wallpaper_target` is the decode size last asked for. A window that fits inside it is drawn from the
+        // same picture: nothing is decoded, and a pending grow request is stale.
+        let window_px = (size.width, size.height);
+        let canvas = decode_target(size.width, size.height);
+        match wallpaper_target.get() {
+            None => {
                 // First decode: no debounce, the window needs its wallpaper right away.
-                wallpaper_target.set(Some(target));
+                wallpaper_target.set(Some(canvas));
                 let generation = wallpaper_generation.fetch_add(1, Ordering::SeqCst) + 1;
                 let bundled = *report_bundle.lock().unwrap_or_else(|e| e.into_inner());
                 start_wallpaper(
                     event_weak.clone(),
                     current_wallpaper_path(&wallpaper_config),
                     bundled,
-                    target,
+                    canvas,
                     generation,
                     wallpaper_generation.clone(),
                 );
-            } else {
-                // Resizing: restart a single-shot debounce so only the settled size is decoded.
+            }
+            Some(decoded) if covers(decoded, window_px) || decoded == canvas => {
+                wallpaper_timer.stop();
+            }
+            Some(_) => {
+                // The window grew past the decoded picture: once the size settles, decode a larger one.
+                // The size is read again when the timer fires, so the request covers the settled window.
                 let weak = event_weak.clone();
                 let config = wallpaper_config.clone();
                 let requested = wallpaper_target.clone();
@@ -337,26 +346,33 @@ pub fn run(
                     slint::TimerMode::SingleShot,
                     std::time::Duration::from_millis(250),
                     move || {
-                        if requested.get() == Some(target) {
+                        let Some(window) = weak.upgrade() else {
+                            return;
+                        };
+                        let now = window.window().size();
+                        if now.width == 0 || now.height == 0 {
                             return;
                         }
-                        requested.set(Some(target));
+                        let now_window = (now.width, now.height);
+                        let canvas = decode_target(now.width, now.height);
+                        let decoded = requested.get();
+                        if decoded.is_some_and(|d| covers(d, now_window) || d == canvas) {
+                            return;
+                        }
+                        requested.set(Some(canvas));
                         let generation = generation_counter.fetch_add(1, Ordering::SeqCst) + 1;
                         let bundled = *bundle.lock().unwrap_or_else(|e| e.into_inner());
                         start_wallpaper(
                             weak.clone(),
                             current_wallpaper_path(&config),
                             bundled,
-                            target,
+                            canvas,
                             generation,
                             generation_counter.clone(),
                         );
                     },
                 );
             }
-        } else {
-            // Back at the size already decoded: a pending debounce for another size is stale.
-            wallpaper_timer.stop();
         }
         apply_design_scale(native, size);
         // Grab strip: 6 OS pixels whatever the design scale is (logical px = OS px / fit).
