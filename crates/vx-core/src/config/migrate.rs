@@ -2,7 +2,7 @@
 
 use serde_json::{json, Map, Value};
 
-pub const CONFIG_VERSION: i64 = 8;
+pub const CONFIG_VERSION: i64 = 9;
 
 /// `{**raw, "version": v}`: existing keys keep their place.
 fn next(raw: &Map<String, Value>, version: i64) -> Map<String, Value> {
@@ -13,9 +13,21 @@ fn next(raw: &Map<String, Value>, version: i64) -> Map<String, Value> {
 
 /// Each step bumps the version. The current schema supplies new defaults and drops retired keys on load.
 pub fn step(version: i64, raw: &Map<String, Value>) -> Option<Map<String, Value>> {
-    (1..CONFIG_VERSION)
-        .contains(&version)
-        .then(|| next(raw, version + 1))
+    (1..CONFIG_VERSION).contains(&version).then(|| {
+        let mut out = next(raw, version + 1);
+        if version == 8 {
+            match_accent_on_by_default(&mut out);
+        }
+        out
+    })
+}
+
+/// v9: "Match accent to wallpaper" defaults to on. Files from v8 hold the old default `false`, which cannot be told
+/// apart from a deliberate choice, so they switch on once. Changes made after this upgrade are kept as saved.
+fn match_accent_on_by_default(out: &mut Map<String, Value>) {
+    if let Some(Value::Object(appearance)) = out.get_mut("appearance") {
+        appearance.insert("wallpaper_match_accent".into(), json!(true));
+    }
 }
 
 /// `None` when nothing changed (Python returns `raw` itself), so the caller knows whether to save. Newer files are

@@ -178,7 +178,7 @@ export component Header inherits Rectangle {
             init => { self.shown = true; }
             width: parent.width * 0.3; height: parent.height;
             x: self.shown ? parent.width : -self.width;
-            background: @linear-gradient(90deg, #FFBC7300 0%, #FFBC79 50%, #FFBC7300 100%);
+            background: @linear-gradient(90deg, Tokens.accent.with-alpha(0) 0%, Tokens.accent 50%, Tokens.accent.with-alpha(0) 100%);
             animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
         }
     }
@@ -195,7 +195,7 @@ export component Header inherits Rectangle {
         x: 28px * root.ui-scale; y: 13px * root.ui-scale;
         width: 64px * root.ui-scale; height: 64px * root.ui-scale;
         border-radius: self.width / 2;
-        background: @radial-gradient(circle, #FFBC7366 0%, #FFBC7300 70%);
+        background: @radial-gradient(circle, Tokens.accent.with-alpha(0.4) 0%, Tokens.accent.with-alpha(0) 70%);
         opacity: root.logo-hover ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }

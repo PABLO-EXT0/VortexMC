@@ -5,6 +5,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
+#[path = "dominant.rs"]
+pub mod dominant;
+
 /// The sharp backdrop of `load_backdrop` / `decode_backdrop` never needs more than a 1920x1080 picture.
 const SHARP_MAX: (u32, u32) = (1920, 1080);
 /// The blurred copy of `decode_backdrop` is made at quarter scale and stretched back up when Slint draws it.
@@ -36,22 +39,34 @@ pub struct Backdrop {
 type CacheKey = (PathBuf, u32, u32, u32);
 static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
 
-/// Pick a vivid, legible accent from the most saturated mid-tone wallpaper pixels.
+/// The wallpaper's dominant vivid colour (see `dominant`): the hue that covers the most area wins, so a
+/// large sky or lawn beats a few small vivid details. Falls back to the Ember default for grey pictures.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
-    let mut best = (0u16, (255u8, 210u8, 119u8));
-    for px in pixels.rgba.as_chunks::<4>().0.iter().step_by(32) {
-        let (r, g, b) = (px[0], px[1], px[2]);
-        let hi = r.max(g).max(b);
-        let lo = r.min(g).min(b);
-        if !(52..=238).contains(&hi) {
-            continue;
-        }
-        let score = (hi - lo) as u16;
-        if score > best.0 {
-            best = (score, (r, g, b));
-        }
+    let rgb = pixels
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|px| [px[0], px[1], px[2]]);
+    dominant::dominant_rgb(rgb).unwrap_or(dominant::FALLBACK_RGB)
+}
+
+/// Glass tone: the blurred copy gets 1.25x saturation and a slight lift, so frosted panels read rich, not muddy grey.
+fn glass_tone(rgba: &mut RgbaImage) {
+    const SATURATION: f32 = 1.25;
+    const LIFT: f32 = 0.04;
+    for px in rgba.pixels_mut() {
+        let [r, g, b, a] = px.0;
+        let (r, g, b) = (r as f32, g as f32, b as f32);
+        let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        let tone = |c: f32| {
+            let saturated = luma + (c - luma) * SATURATION;
+            (saturated + (255.0 - saturated) * LIFT)
+                .round()
+                .clamp(0.0, 255.0) as u8
+        };
+        *px = image::Rgba([tone(r), tone(g), tone(b), a]);
     }
-    best.1
 }
 
 /// Physical window size, scaled down to fit `MAX_TARGET` while keeping the aspect ratio.
@@ -185,8 +200,11 @@ pub fn load_blurred_bytes(
             (target_h / BLUR_DIVISOR).max(1),
             FilterType::Triangle,
         );
-        let blurred = imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
-        // Stretched back to the drawn size here, so glass panels that crop it sample it 1:1.
+        let sigma = radius as f32 / BLUR_DIVISOR as f32;
+        // Two passes (a full pass, then half-sigma) give a smoother, slightly wider falloff than one pass.
+        let mut blurred = imageops::blur(&imageops::blur(&small, sigma), sigma * 0.5);
+        glass_tone(&mut blurred);
+        // Stretched back to the drawn size here (bilinear), so glass panels that crop it sample it 1:1.
         // Slint's software renderer would otherwise nearest-neighbour stretch the small copy.
         let full = imageops::resize(&blurred, target_w, target_h, FilterType::Triangle);
         Pixels {
@@ -222,6 +240,16 @@ mod tests {
             )
             .expect("encode test png");
         bytes
+    }
+
+    #[test]
+    fn glass_tone_adds_saturation_and_lifts_darks() {
+        let mut tile = RgbaImage::from_pixel(1, 1, image::Rgba([100, 80, 60, 255]));
+        glass_tone(&mut tile);
+        let [r, g, b, a] = tile.get_pixel(0, 0).0;
+        assert_eq!(a, 255);
+        assert!(r - b > 100 - 60, "chroma grew: {r} {g} {b}");
+        assert!(r > 100 && b > 60, "lifted: {r} {g} {b}");
     }
 
     #[test]

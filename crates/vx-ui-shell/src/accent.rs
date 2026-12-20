@@ -77,6 +77,22 @@ mod tests {
     }
 
     #[test]
+    fn readable_accent_keeps_blues_greens_and_purples_readable() {
+        for (name, dark) in [
+            ("blue", (0x1E, 0x3A, 0x8A)),
+            ("green", (0x14, 0x53, 0x2D)),
+            ("purple", (0x4C, 0x1D, 0x95)),
+        ] {
+            let (h0, _, _) = rgb_to_hsl(dark.0, dark.1, dark.2);
+            let lifted = readable_accent(dark);
+            let (h, s, l) = rgb_to_hsl(lifted.0, lifted.1, lifted.2);
+            assert!(l >= ACCENT_MIN_LIGHTNESS - 0.01, "{name} lightness {l}");
+            assert!(s <= ACCENT_MAX_SATURATION + 0.01, "{name} saturation {s}");
+            assert!(hue_gap(h, h0) < 2.0, "{name} hue {h} vs {h0}");
+        }
+    }
+
+    #[test]
     fn readable_accent_leaves_an_already_readable_pastel_alone() {
         assert_eq!(readable_accent((0xC8, 0xB4, 0xE6)), (0xC8, 0xB4, 0xE6));
     }

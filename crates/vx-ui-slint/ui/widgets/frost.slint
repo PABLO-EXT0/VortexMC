@@ -7,16 +7,15 @@ export global Backdrop {
     in-out property<image> blurred: @image-url("../../assets/wallpaper-placeholder.png");
     in-out property<length> window-width: 1920px;
     in-out property<length> window-height: 1080px;
-    // Ken Burns drift (app.slint sets these). The wallpaper is drawn drift-zoom times the window and panned by
-    // drift-x / drift-y, each -1..1 across the spare room (wall-w - window-width) / 2 per side. Glass crops the
-    // blurred image with the same wall-* box, so it stays aligned with the sharp wallpaper behind it.
-    in-out property<float> drift-zoom: 1.0;
-    in-out property<float> drift-x: 0;
-    in-out property<float> drift-y: 0;
-    out property<length> wall-w: window-width * drift-zoom;
-    out property<length> wall-h: window-height * drift-zoom;
-    out property<length> wall-x: (window-width - wall-w) / 2 + (wall-w - window-width) / 2 * 0.9 * drift-x;
-    out property<length> wall-y: (window-height - wall-h) / 2 + (wall-h - window-height) / 2 * 0.9 * drift-y;
+    // The wallpaper's cover box on the window: the blurred copy drawn at cover scale and centred. The sharp
+    // layers use image-fit cover on the window itself, which is the same crop (both copies share one aspect),
+    // so the glass crops below line up with them at every window size. Derived from the image, so it updates
+    // on every frame of a resize and is never animated. Parts outside the window are clipped by the window.
+    out property<float> wall-scale: max(window-width / 1px / max(1, blurred.width), window-height / 1px / max(1, blurred.height));
+    out property<length> wall-w: blurred.width * wall-scale * 1px;
+    out property<length> wall-h: blurred.height * wall-scale * 1px;
+    out property<length> wall-x: (window-width - wall-w) / 2;
+    out property<length> wall-y: (window-height - wall-h) / 2;
 }
 
 export component FrostPanel inherits Rectangle {
@@ -50,7 +49,7 @@ export component FrostPanel inherits Rectangle {
         border-radius: root.border-radius;
         // Slint's color.mix(other, f) keeps `f` of self, so the weights are 1 - mix for the palette colour.
         background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFFFF, 1 - root.lift * 0.5)
-            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.12, 0.98));
+            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.32, 0.98));
     }
     // (c) Film grain: a tiled 128 px noise image at very low opacity. Only when grain is true.
     if root.grain: Image {
