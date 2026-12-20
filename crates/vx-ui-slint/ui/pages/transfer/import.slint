@@ -250,7 +250,8 @@ export component ImportDialog inherits Rectangle {
 
         // Error line, shown above the footer on every step.
         Text {
-            x: 24px; y: parent.height - 100px; width: parent.width - 48px; height: 20px;
+            // Inside TransferFrame `parent` is the whole window: place it by the card size, or it draws off the card.
+            x: 24px; y: root.chh - 100px; width: root.cw - 48px; height: 20px;
             visible: TransferState.error != "";
             text: TransferState.error;
             color: Tokens.error; font-size: 14px; font-weight: 600; overflow: elide;
