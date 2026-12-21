@@ -47,12 +47,6 @@ export component HomeHeroSlide inherits Rectangle {
         background: Tokens.accent; border-radius: 9px;
         Path { x: 4px; y: 4px; width: 10px; height: 10px; commands: "M 5 0 L 6 4 L 10 5 L 6 6 L 5 10 L 4 6 L 0 5 L 4 4 Z"; fill: #FFFFFFFF; }
     }
-    // A soft, wallpaper-aligned contrast wash behind the title and metadata.
-    // It is intentionally unboxed so the scenic image stays open and vivid.
-    Rectangle {
-        x: 0px; y: 24px; width: parent.width; height: 190px;
-        background: @linear-gradient(180deg, #06102000 0%, #06102042 44%, #06102038 66%, #06102000 100%);
-    }
     title := Text {
         x: 0px; y: 42px; width: parent.width; height: 76px;
         text: root.instance-name; color: root.hero-ink; font-family: Type.display-family;

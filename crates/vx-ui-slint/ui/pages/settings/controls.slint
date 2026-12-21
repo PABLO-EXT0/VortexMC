@@ -181,20 +181,20 @@ export component SettingRow inherits Rectangle {
         y: 0px;
         animate opacity, y, background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         row-hover := TouchArea { }
-        Text { x: 0px; y: root.hint == "" ? 0px : SettingsStyle.label-top-hint; width: SettingsStyle.control-left - 24px; height: root.hint == "" ? root.height : SettingsStyle.row-label-height; text: root.label; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
-        if root.hint != "": Text { x: 0px; y: SettingsStyle.hint-top; width: SettingsStyle.control-left - 24px; height: SettingsStyle.hint-height; text: root.hint; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
-        if root.kind == "toggle": ToggleSwitch { x: SettingsStyle.toggle-left; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
+        Text { x: 0px; y: root.hint == "" ? 0px : SettingsStyle.label-top-hint; width: root.width - SettingsStyle.control-width - 24px; height: root.hint == "" ? root.height : SettingsStyle.row-label-height; text: root.label; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; horizontal-alignment: left; vertical-alignment: root.hint == "" ? center : top; overflow: elide; }
+        if root.hint != "": Text { x: 0px; y: SettingsStyle.hint-top; width: root.width - SettingsStyle.control-width - 24px; height: SettingsStyle.hint-height; text: root.hint; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; horizontal-alignment: left; vertical-alignment: top; overflow: elide; }
+        if root.kind == "toggle": ToggleSwitch { x: root.width - SettingsStyle.toggle-width; y: (root.height - SettingsStyle.toggle-height) / 2; checked <=> root.checked; disabled: root.disabled; accent: root.accent;
             changed(value) => { root.changed(root.label, value ? "true" : "false"); }
         }
-        if root.kind == "range": RangeControl { x: SettingsStyle.control-left; y: (root.height - SettingsStyle.control-height) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;
+        if root.kind == "range": RangeControl { x: root.width - SettingsStyle.control-width; y: (root.height - SettingsStyle.control-height) / 2; value <=> root.amount; disabled: root.disabled; accent: root.accent;
             committed(value) => { root.changed(root.label, "" + value); }
         }
-        if root.kind == "range": Text { x: SettingsStyle.content-width - SettingsStyle.value-width; y: 0px; width: SettingsStyle.value-width; height: root.height; text: "" + root.amount + "%"; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.control-font; horizontal-alignment: right; vertical-alignment: center; }
-        if root.kind == "select" || root.kind == "button": ActionControl { x: SettingsStyle.control-left; y: (root.height - SettingsStyle.control-height) / 2; label: root.label; value <=> root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
+        if root.kind == "range": Text { x: root.width - SettingsStyle.value-width; y: 0px; width: SettingsStyle.value-width; height: root.height; text: "" + root.amount + "%"; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.control-font; horizontal-alignment: right; vertical-alignment: center; }
+        if root.kind == "select" || root.kind == "button": ActionControl { x: root.width - SettingsStyle.control-width; y: (root.height - SettingsStyle.control-height) / 2; label: root.label; value <=> root.value; options: root.options; dropdown: root.kind == "select"; disabled: root.disabled; accent: root.accent;
             changed(value) => { root.changed(root.label, value); }
             clicked => { root.action(root.label); }
         }
-        if root.show-rule: Rule { y: root.height - 1px; }
+        if root.show-rule: Rule { width: root.width; y: root.height - 1px; }
     }
 }
 

@@ -160,8 +160,8 @@ export component InstancePage inherits Rectangle {
             clicked => { if root.play-kind == "running" { root.stop-instance(); } else { root.launch-instance(); } }
         }
         Rectangle { x: 0px; y: 126px; width: parent.width; height: 56px; border-radius: 14px; background: Tokens.chrome.with-alpha(0.94); border-width: 1px; border-color: Tokens.border; }
-        property<length> nav-width: min(parent.width - 32px, 1120px);
-        property<length> nav-left: (parent.width - self.nav-width) / 2;
+        property<length> nav-width: min(self.width - 32px, 1120px);
+        property<length> nav-left: (self.width - self.nav-width) / 2;
         for id[i] in ["overview", "mods", "resource-packs", "shaders", "worlds", "saved-servers", "screenshots", "backups", "diagnostics", "settings"]: Rectangle {
             property<string> label: id == "overview" ? "Overview" : id == "mods" ? "Mods" : id == "resource-packs" ? "Resource packs" : id == "shaders" ? "Shaders" : id == "worlds" ? "Worlds" : id == "saved-servers" ? "Saved servers" : id == "screenshots" ? "Screenshots" : id == "backups" ? "Backups" : id == "diagnostics" ? "Diagnostics" : "Settings";
             property<bool> selected: root.nav-selected == id;

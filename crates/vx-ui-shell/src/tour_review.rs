@@ -1,7 +1,7 @@
 //! Optional variants of the screenshot tour. The normal route hook fills the underlying page,
 //! then a "+variant" suffix opens one of its dialogs or selects a nested workspace. No action
 //! that installs, signs in, deletes a file, or launches a game is invoked by these fixtures.
-use slint::{ComponentHandle, ModelRc, SharedString};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use vx_ui_core::model;
 use vx_ui_slint::{
     AccountsState, AddonItem, AppWindow, BlockedFinding, CloseState, ConsoleLine, DiscoverState,
@@ -58,6 +58,8 @@ pub(super) fn apply(ui: &AppWindow, variant: &str) {
             s.set_detail_kind("Paper".into());
             s.set_addon_label("Plugins".into());
             s.set_detail_tab(variant.into());
+            s.set_join_address("localhost:25565".into());
+            s.set_join_lan(strings(&["192.0.2.10:25565"]));
             s.set_addon_installed(model(vec![AddonItem {
                 title: "LuckPerms".into(),
                 detail: "5.4.158".into(),
@@ -162,6 +164,14 @@ pub(super) fn apply(ui: &AppWindow, variant: &str) {
 pub(super) fn match_wallpaper(ui: &AppWindow, id: &str, accent: slint::Color) {
     let settings = ui.global::<vx_ui_slint::SettingsState>();
     settings.set_wallpaper_selected(id.into());
+    if let Some(preview) = settings
+        .get_wallpaper_ids()
+        .iter()
+        .position(|name| name.as_str() == id)
+        .and_then(|index| settings.get_wallpaper_images().row_data(index))
+    {
+        settings.set_theme_preview(preview);
+    }
     settings.set_wallpaper_accent(accent);
     settings.set_has_wallpaper_accent(true);
     settings.set_match_accent(true);

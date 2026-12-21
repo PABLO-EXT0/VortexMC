@@ -21,7 +21,7 @@ export component PanelButton inherits Pressable {
         height: parent.height;
         border-radius: 8px;
         background: root.disabled ? ButtonStyle.disabled-fill
-            : root.filled ? (root.pressed ? root.accent.darker(0.30) : (root.has-hover ? root.accent.darker(0.10) : root.accent.darker(0.20)))
+            : root.filled ? (root.pressed ? root.accent.darker(0.10) : (root.has-hover ? root.accent.brighter(0.10) : root.accent))
             : (root.pressed ? root.accent.with-alpha(0.24) : (root.has-hover ? root.accent.with-alpha(0.14) : #00000000));
         border-width: root.has-focus ? ControlStyle.ring : (root.disabled ? 1px : 0px);
         border-color: root.has-focus ? (root.filled ? PanelStyle.ink : root.accent) : ButtonStyle.disabled-edge;
@@ -32,7 +32,7 @@ export component PanelButton inherits Pressable {
         width: max(0px, parent.width - 20px);
         height: parent.height;
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? PanelStyle.on-accent : root.accent.mix(Tokens.ink, 0.65);
+        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? #0A1020FF : root.accent.mix(Tokens.ink, 0.65);
         font-size: 13px;
         font-weight: 600;
         horizontal-alignment: center;

@@ -9,7 +9,7 @@ export component AppearanceView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     background: transparent;
-    if SettingsState.subsection == "Theme": ThemePanel { height: max(500px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if SettingsState.subsection == "Wallpapers": WallpapersPanel { x: SettingsStyle.pad; y: 128px; width: max(0px, root.width - 48px); height: max(220px, root.height - 140px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
-    if SettingsState.subsection == "Presets": PresetsPanel { height: max(400px, parent.height - 128px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Theme": ThemePanel { y: 20px; height: max(500px, parent.height - 40px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Wallpapers": WallpapersPanel { x: SettingsStyle.pad; y: 14px; width: max(0px, root.width - 48px); height: max(220px, root.height - 28px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
+    if SettingsState.subsection == "Presets": PresetsPanel { y: 18px; height: max(400px, parent.height - 40px); changed(key, value) => { root.changed(key, value); } action(key, value) => { root.action(key, value); } }
 }

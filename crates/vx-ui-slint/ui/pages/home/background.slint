@@ -28,6 +28,15 @@ export component HomeBackground inherits Rectangle {
         width: parent.width; height: parent.height;
         background: @linear-gradient(45deg, #060910B8 0%, #06091072 32%, #06091000 60%);
     }
+    // A full-bleed center wash follows the Home hero across the wallpaper. The
+    // broad feathered band keeps the instance title and metadata readable with
+    // no panel edge, including over bright skies and windmills.
+    if SettingsState.scenery: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: @linear-gradient(180deg,
+            #06091000 10%, #06091012 19%, #06091032 29%,
+            #0609103C 34%, #06091028 42%, #0609100A 52%, #06091000 60%);
+    }
     // Bottom-edge readability scrim beneath the Recently Played dock.
     if SettingsState.scenery: Rectangle {
         width: parent.width; height: parent.height;

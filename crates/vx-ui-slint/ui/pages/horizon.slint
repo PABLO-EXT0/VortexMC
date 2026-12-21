@@ -85,6 +85,8 @@ export component HorizonPage inherits Rectangle {
     property<length> left-w: max(300px, min(430px, root.col-w * 0.31));
     property<length> right-x: root.col-x + root.left-w + root.gap-x;
     property<length> right-w: max(0px, root.col-w - root.left-w - root.gap-x);
+    property<length> orbit-w: min(root.width - 48px, 1100px);
+    property<length> orbit-x: (root.width - root.orbit-w) / 2;
     in-out property<string> active-view: "setup";
     property<length> top-pad: 22px;
     property<length> bottom-pad: 32px;
@@ -163,15 +165,15 @@ export component HorizonPage inherits Rectangle {
         width: root.width;
         height: root.height;
         content-width: root.width;
-        content-height: max(root.height, 72px + 300px + 18px + 490px + 32px);
+        content-height: max(root.height, root.active-view == "setup" ? 72px + 300px + 18px + 490px + 32px : 970px);
 
         // Vista hero: scenery stays open around the Horizon title and next setup action.
         hero := Rectangle {
+            visible: root.active-view == "setup";
             x: root.col-x; y: 72px; width: root.col-w; height: 300px; background: transparent;
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: 300px; background: @linear-gradient(90deg, #101826A8 0%, #10182652 42%, #00000000 100%); }
             Text { x: 0px; y: 10px; width: parent.width; height: 20px; text: "MINECRAFT " + root.instance-version; color: Tokens.accent; font-family: "Inter"; font-size: 12px; font-weight: 700; }
             Text { x: 0px; y: 35px; width: parent.width; height: 94px; text: "Horizon"; color: Tokens.ink; font-family: "Inter"; font-size: 80px; font-weight: 700; vertical-alignment: center; }
-            Text { x: 0px; y: 142px; width: min(parent.width - 24px, 840px); height: 38px; text: root.instance-name == "" ? "Set up your Horizon runtime and prepare an instance." : root.instance-name + " is ready for its first launch."; color: Tokens.ink; font-family: "Inter"; font-size: 18px; vertical-alignment: center; overflow: elide; }
+            Text { x: 0px; y: 142px; width: min(parent.width - 24px, 840px); height: 38px; text: root.instance-name == "" ? "Set up your Horizon runtime and prepare an instance." : root.instance-name + "  ·  " + root.status-label(); color: Tokens.ink; font-family: "Inter"; font-size: 18px; vertical-alignment: center; overflow: elide; }
             HorizontalLayout {
                 x: 0px; y: 210px; width: 450px; height: 52px; spacing: 12px;
                 Button { width: 180px; height: 52px; label: root.error-text != "" ? "Try again" : root.next-label(); kind: "primary"; disabled: root.busy; clicked => { root.run-next(); } }
@@ -179,8 +181,42 @@ export component HorizonPage inherits Rectangle {
             }
         }
 
+        Rectangle {
+            visible: root.active-view != "setup";
+            x: (root.width - self.width) / 2; y: 92px; width: min(800px, root.orbit-w); height: 198px; background: transparent;
+            Rectangle {
+                x: 44px; y: 8px; width: 176px; height: 176px; border-radius: 88px;
+                background: #101A2BEA; border-width: 7px; border-color: Tokens.accent;
+                Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; border-radius: 82px; border-width: 1px; border-color: #FFFFFF24; background: transparent; }
+                Text { x: 0px; y: 43px; width: parent.width; height: 54px; text: "\{root.done-count}"; color: Tokens.ink; font-family: "Inter"; font-size: 54px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                Text { x: 0px; y: 98px; width: parent.width; height: 24px; text: "/ 4  READY"; color: Tokens.accent; font-family: "Inter"; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text { x: 280px; y: 4px; width: parent.width - 292px; height: 22px; text: "MINECRAFT " + root.instance-version; color: Tokens.accent; font-family: "Inter"; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+            Text { x: 280px; y: 28px; width: parent.width - 292px; height: 82px; text: "Horizon"; color: Tokens.ink; font-family: "Inter"; font-size: 68px; font-weight: 700; vertical-alignment: center; }
+            Text { x: 280px; y: 111px; width: parent.width - 292px; height: 34px; text: root.instance-name == "" ? "Set up your Horizon runtime and prepare an instance." : root.instance-name + "  ·  " + root.status-label(); color: Tokens.ink; font-family: "Inter"; font-size: 17px; vertical-alignment: center; overflow: elide; }
+            HorizontalLayout {
+                x: 280px; y: 151px; width: 450px; height: 44px; spacing: 12px;
+                Button { width: 180px; height: 44px; label: root.error-text != "" ? "Try again" : root.next-label(); kind: "primary"; disabled: root.busy; clicked => { root.run-next(); } }
+                Button { width: 210px; height: 44px; label: "Check for new build"; kind: "secondary"; disabled: root.busy; clicked => { root.check-update(); } }
+            }
+        }
+
+        GlassCard {
+            visible: root.active-view != "setup";
+            x: root.orbit-x; y: 310px; width: root.orbit-w; height: 96px;
+            tint-alpha: Tokens.frost-alpha-strong;
+            HorizonPipeline {
+                x: 18px; y: 8px; width: parent.width - 36px; height: 80px;
+                player-done: root.player-done; tools-done: root.tools-done; builds-installed: root.builds-installed;
+                prepared-done: root.prepared-done; played-done: root.played-done; busy: root.busy;
+                error-text: root.error-text; build-progress: root.build-progress; build-message: root.build-message;
+                next-label: root.next-label(); run-next => { root.run-next(); } step-clicked(step) => { root.run-step(step); }
+            }
+        }
+
         // Setup is a clear, vertical four-step path.
         setup := GlassCard {
+            visible: root.active-view == "setup";
             x: root.col-x; y: hero.y + hero.height + 18px; width: root.left-w; height: 490px;
             tint-alpha: Tokens.frost-alpha-strong;
             Text { x: 24px; y: 18px; width: parent.width - 48px; height: 34px; text: "Setup"; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center; }
@@ -199,7 +235,10 @@ export component HorizonPage inherits Rectangle {
 
         // Four Orbit subviews share one readable workspace and preserve their live controls.
         nav := GlassCard {
-            x: root.right-x; y: hero.y + hero.height + 18px; width: root.right-w; height: 54px;
+            width: root.active-view == "setup" ? root.right-w : min(880px, root.orbit-w);
+            height: 54px;
+            x: root.active-view == "setup" ? root.right-x : (root.width - self.width) / 2;
+            y: root.active-view == "setup" ? hero.y + hero.height + 18px : 424px;
             tint-alpha: Tokens.frost-alpha-strong;
             for label[index] in ["Setup", "Managed builds", "Horizon instances", "Local server", "Build output"] : Rectangle {
                 x: index * (parent.width / 5); y: 5px; width: parent.width / 5; height: 44px; border-radius: 9px;
@@ -208,7 +247,9 @@ export component HorizonPage inherits Rectangle {
                 tab-touch := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.active-view = index == 0 ? "setup" : index == 1 ? "builds" : index == 2 ? "instances" : index == 3 ? "server" : "output"; } }
             }
         }
-        if root.active-view == "setup" : GlassCard {
+
+        GlassCard {
+            visible: root.active-view == "setup";
             x: root.right-x; y: nav.y + nav.height + 16px; width: root.right-w; height: 450px;
             tint-alpha: Tokens.frost-alpha-strong;
             Text { x: 28px; y: 22px; width: parent.width - 220px; height: 32px; text: root.error-text != "" ? "Needs attention" : root.busy ? "Preparing Horizon" : "Ready to launch"; color: Tokens.ink; font-family: "Inter"; font-size: 21px; font-weight: 700; }
@@ -245,24 +286,24 @@ export component HorizonPage inherits Rectangle {
         }
 
         d-builds := HorizonDrawer {
-            visible: root.active-view == "builds"; x: root.right-x; y: nav.y + nav.height + 16px; width: root.right-w; height: 450px;
+            visible: root.active-view == "builds"; x: root.orbit-x; y: 492px; width: root.orbit-w;
             title: "Managed Builds"; badge: root.builds.length == 1 ? "1 build" : "\{root.builds.length} builds"; badge-tone: root.builds.length > 0 ? "accent" : "muted";
-            meta: root.disk-pill == "" ? "Cached Horizon base runtimes" : root.disk-pill; open: true; body-height: 398px;
+            meta: root.disk-pill == "" ? "Cached Horizon base runtimes" : root.disk-pill; open: true; body-height: 390px;
             HorizonBuildsCard { width: parent.width; height: parent.height; builds: root.builds; loading: root.loading; disk-used-fraction: root.disk-used-fraction; free-space: root.free-space == "" ? "—" : root.free-space; pending-id <=> root.pending-remove-build-id; remove(id) => { root.remove-build(id); } install => { root.install-update(); } }
         }
         d-instances := HorizonDrawer {
-            visible: root.active-view == "instances"; x: root.right-x; y: nav.y + nav.height + 16px; width: root.right-w; height: 450px;
-            title: "Horizon Instances"; badge: root.instances.length == 1 ? "1 profile" : "\{root.instances.length} profiles"; badge-tone: root.instances.length > 0 ? "accent" : "muted"; meta: "Filter by Ready or Needs build"; open: true; body-height: 398px;
+            visible: root.active-view == "instances"; x: root.orbit-x; y: 492px; width: root.orbit-w;
+            title: "Horizon Instances"; badge: root.instances.length == 1 ? "1 profile" : "\{root.instances.length} profiles"; badge-tone: root.instances.length > 0 ? "accent" : "muted"; meta: "Filter by Ready or Needs build"; open: true; body-height: 390px;
             HorizonInstancesCard { width: parent.width; height: parent.height; instances: root.instances; loading: root.loading; open-instance(id) => { root.open-instance(id); } see-all => { root.open-instances(); } }
         }
         d-server := HorizonDrawer {
-            visible: root.active-view == "server"; x: root.right-x; y: nav.y + nav.height + 16px; width: root.right-w; height: 450px;
-            title: "Local Server"; badge: root.server-label == "" ? "Unknown" : root.server-label; badge-tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted"); meta: root.server-address == "" ? "Dedicated local server controls" : root.server-address; open: true; body-height: 398px;
+            visible: root.active-view == "server"; x: root.orbit-x; y: 492px; width: root.orbit-w;
+            title: "Local Server"; badge: root.server-label == "" ? "Unknown" : root.server-label; badge-tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted"); meta: root.server-address == "" ? "Dedicated local server controls" : root.server-address; open: true; body-height: 390px;
             HorizonServerCard { width: parent.width; height: parent.height; server-label: root.server-label; server-offline: root.server-offline; server-address: root.server-address; can-start: root.server-can-start; can-stop: root.server-can-stop; configured: root.server-configured; can-setup: root.server-can-setup; can-console: root.server-can-console; start => { root.server-start(); } stop => { root.server-stop(); } open-setup => { root.server-open-setup(); } open-console => { root.server-open-console(); } }
         }
         d-log := HorizonDrawer {
-            visible: root.active-view == "output"; x: root.right-x; y: nav.y + nav.height + 16px; width: root.right-w; height: 450px;
-            title: "Build Output"; badge: root.busy ? "Streaming" : "Idle"; badge-tone: root.busy ? "accent" : "muted"; meta: root.build-log.length == 0 ? "No output yet" : (root.build-log.length == 1 ? "1 line" : "\{root.build-log.length} lines"); open: true; body-height: 398px;
+            visible: root.active-view == "output"; x: root.orbit-x; y: 492px; width: root.orbit-w;
+            title: "Build Output"; badge: root.busy ? "Streaming" : "Idle"; badge-tone: root.busy ? "accent" : "muted"; meta: root.build-log.length == 0 ? "No output yet" : (root.build-log.length == 1 ? "1 line" : "\{root.build-log.length} lines"); open: true; body-height: 390px;
             HorizonLogPanel { width: parent.width; height: parent.height; lines: root.build-log; busy: root.busy; }
         }
     }

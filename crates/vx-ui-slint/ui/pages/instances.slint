@@ -172,18 +172,13 @@ export component InstancesPage inherits Rectangle {
             Rectangle { x: 0px; y: parent.height - 240px; width: parent.width; height: 240px; background: @linear-gradient(180deg, #06091000 0%, #060910B8 100%); }
             loader-pill := Rectangle { x: 18px; y: 18px; height: 28px; width: min(loader-label.preferred-width + 24px, parent.width - 36px); border-radius: 14px; background: Tokens.frost-tint.with-alpha(0.78); border-width: 1px; border-color: Tokens.border-strong; }
             loader-label := Text { x: 30px; y: 18px; height: 28px; width: max(0px, loader-pill.width - 24px); text: item.loader + " · " + item.version; color: Tokens.ink; font-size: 13px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-            Text { x: 30px; y: parent.height - 182px; width: parent.width - 60px; height: 56px; text: item.name; color: Tokens.ink; font-size: root.small-screen ? 32px : 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            Text { x: 24px; y: parent.height - 122px; width: parent.width - 48px; height: 24px; text: item.playtime + " played   ·   " + item.last_played; color: Tokens.ink.with-alpha(0.84); font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 24px; y: parent.height - 91px; width: parent.width - 48px; height: 22px; text: item.worlds + " worlds   ·   " + item.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 30px; y: parent.height - 140px; width: parent.width - 60px; height: 56px; text: item.name; color: Tokens.ink; font-size: root.small-screen ? 32px : 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Text { x: 24px; y: parent.height - 80px; width: parent.width - 48px; height: 24px; text: item.playtime + " played   ·   " + item.last_played; color: Tokens.ink.with-alpha(0.84); font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+            Text { x: 24px; y: parent.height - 49px; width: parent.width - 48px; height: 22px; text: item.worlds + " worlds   ·   " + item.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
             TouchArea {
                 width: parent.width; height: parent.height - 215px;
                 pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { root.menu-id = item.id; root.menu-x = self.absolute-position.x + self.mouse-x - root.absolute-position.x; root.menu-y = self.absolute-position.y + self.mouse-y - root.absolute-position.y; } }
                 clicked => { root.open-requested(item.id); }
-            }
-            Rectangle {
-                x: 0px; y: parent.height - 72px; width: parent.width; height: 72px;
-                background: Tokens.frost-tint.with-alpha(0.88);
-                PlayButton { x: (parent.width - 236px) / 2; y: 12px; width: 236px; height: 48px; state: item.play_kind; label: item.play_label; play => { root.launch-requested(item.id); } stop => { root.stop-requested(item.id); } }
             }
         }
         if self.active: Rectangle {

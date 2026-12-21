@@ -32,7 +32,7 @@ export component ConfirmDialog inherits Rectangle {
             x: 32px; y: 110px; width: dialog.card-width - 64px; height: dialog.card-height - 190px;
             text: root.message; color: ControlStyle.muted; font-size: 15px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center;
         }
-        Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
-        Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: root.confirm-label; clicked => { root.confirmed(); } }
+        Button { x: (dialog.card-width - 272px) / 2; y: dialog.card-height - 62px; width: 120px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
+        Button { x: (dialog.card-width - 272px) / 2 + 132px; y: dialog.card-height - 62px; width: 140px; label: root.confirm-label; clicked => { root.confirmed(); } }
     }
 }

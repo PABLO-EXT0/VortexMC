@@ -26,6 +26,7 @@ export component CommandPalette inherits Rectangle {
         {label: "Settings", id: "settings", kind: "route"},
         {label: "Trash", id: "trash", kind: "route"},
         {label: "New Instance", id: "", kind: "new"},
+        {label: "Check for updates", id: "refresh", kind: "panel"},
         {label: "Toggle Left Rail", id: "", kind: "rail"}
     ];
     property<int> route-count: Nav.header-tabs.length;
@@ -51,6 +52,7 @@ export component CommandPalette inherits Rectangle {
     function run(item: JumpAction) {
         root.close();
         if item.kind == "route" { Nav.go(item.id); }
+        else if item.kind == "panel" { Nav.open-panel(item.id); }
         else if item.kind == "instance" { Nav.open-instance(item.id, "overview"); }
         else if item.kind == "new" { NewInstanceState.show(0, ""); }
         else if item.kind == "rail" { root.toggle-rail(); }
@@ -120,6 +122,22 @@ export component CommandPalette inherits Rectangle {
                     border-radius: 5px * root.ui-scale; background: self.selected || row-area.has-hover ? Tokens.accent.with-alpha(0.16) : #00000000;
                     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     changed activation => { if root.shown && self.selected { root.run(self.item); } }
+                    Rectangle {
+                        x: 10px * root.ui-scale; y: (parent.height - self.height) / 2;
+                        width: 36px * root.ui-scale; height: self.width; border-radius: self.width / 2;
+                        background: Tokens.accent.with-alpha(0.11);
+                        property<string> target: parent.item.id;
+                        property<bool> instance: parent.item.kind == "instance";
+                        Image {
+                            width: 18px * root.ui-scale; height: self.width;
+                            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                            source: parent.target == "home" ? @image-url("../icons/house.svg")
+                                : parent.target == "discover" ? @image-url("../icons/compass.svg")
+                                : parent.target == "instances" || parent.instance ? @image-url("../icons/box.svg")
+                                : @image-url("../icons/arrow-right.svg");
+                            colorize: Tokens.accent;
+                        }
+                    }
                     Text {
                         x: 58px * root.ui-scale; y: 8px * root.ui-scale; width: parent.width - 160px * root.ui-scale; height: 23px * root.ui-scale;
                         text: parent.item.label; color: Tokens.ink; font-size: 16px * root.ui-scale; font-weight: 600; vertical-alignment: center; overflow: elide;
@@ -139,7 +157,7 @@ export component CommandPalette inherits Rectangle {
             }
         }
         Text {
-            visible: list.height == 0px; y: 90px * root.ui-scale; width: parent.width; height: 32px * root.ui-scale;
+            visible: list.height == 0px; y: 310px * root.ui-scale; width: parent.width; height: 32px * root.ui-scale;
             text: "No matching actions"; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center; font-size: 14px * root.ui-scale;
         }
         Text {

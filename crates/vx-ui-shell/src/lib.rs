@@ -281,7 +281,18 @@ pub fn run(
     // The saved spot, restored once the window exists (the monitors are checked then).
     let saved_position = placement.position;
     // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
+    let fixed = std::env::var("VORTEXMC_UI_TOUR_WALLPAPER")
+        .ok()
+        .filter(|id| {
+            matches!(
+                id.as_str(),
+                "lakeside" | "aurora" | "windmill-dusk" | "tropical-cove"
+            )
+        });
     let tour_fixed = tour_enabled;
+    // A fixed tour decodes its own scenery. A second, asynchronous startup decode
+    // could otherwise replace it partway through a long review.
+    let review_wallpaper = tour_enabled && fixed.is_some();
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -303,6 +314,7 @@ pub fn run(
         // The software renderer uses nearest-neighbour scaling, so keep decoded pixels at the canvas size.
         let canvas = decode_target(size.width, size.height);
         match wallpaper_target.get() {
+            _ if review_wallpaper => {}
             None => {
                 // First decode: no debounce, the window needs its wallpaper right away.
                 wallpaper_target.set(Some(canvas));
@@ -506,14 +518,6 @@ pub fn run(
             .filter(|ms| *ms > 0)
             .unwrap_or(1800);
         let tour_weak = ui.as_weak();
-        let fixed = std::env::var("VORTEXMC_UI_TOUR_WALLPAPER")
-            .ok()
-            .filter(|id| {
-                matches!(
-                    id.as_str(),
-                    "lakeside" | "aurora" | "windmill-dusk" | "tropical-cove"
-                )
-            });
         let mut fixed_accent = None;
         let step = std::cell::Cell::new(0usize);
         // A header panel's data loads after it opens, so its snapshot waits for the next tick (after ~tour_ms,
@@ -671,7 +675,7 @@ pub fn run(
                 if let Some(offsets) = &motion_offsets {
                     schedule(tour_weak.clone(), &dir, &shot_name(name), offsets);
                 } else if is_panel
-                    || (fixed.is_some() && tour_review::waiting(&window, name))
+                    || (fixed.is_some() && (index == 0 || tour_review::waiting(&window, name)))
                     || state.is_empty()
                     || state == "38-settings-wallpapers"
                     || !variant.is_empty()

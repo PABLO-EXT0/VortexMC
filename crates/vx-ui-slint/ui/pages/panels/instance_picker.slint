@@ -22,8 +22,8 @@ export component InstancePicker inherits PanelFrame {
         let q = root.query.to-lowercase();
         return q == "" || name.to-lowercase().replace-all(q, "") != name.to-lowercase();
     }
-    changed query => { results.content-y = 0px; }
-    changed selected => { if root.pending-id == "" { root.pending-id = root.selected; } }
+    changed query => { results.content-y = 0px; root.pending-id = ""; }
+    changed selected => { if root.pending-id == "" && root.query == "" { root.pending-id = root.selected; } }
 
     Text {
         x: 40px; y: 30px; height: 18px; width: root.width - 80px;
@@ -56,6 +56,8 @@ export component InstancePicker inherits PanelFrame {
             x: 36px; width: parent.width - 48px; height: parent.height;
             text <=> root.query; color: Tokens.ink; font-size: 14px; single-line: true;
             vertical-alignment: center;
+            accepted => { if root.pending-id != "" { root.chosen(root.pending-id); } }
+            key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
         }
     }
 
@@ -131,7 +133,7 @@ export component InstancePicker inherits PanelFrame {
     }
     keys := FocusScope {
         focus-on-click: false;
-        init => { keys.focus(); }
+        init => { query-input.focus(); }
         key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
     }
 }

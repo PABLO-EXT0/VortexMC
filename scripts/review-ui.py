@@ -95,7 +95,7 @@ def capture(args, wallpaper):
             dest.mkdir(parents=True, exist_ok=True)
             started = time.monotonic()
             remaining = set(chosen)
-            peak = 0
+            peak = anon_peak = file_peak = 0
             with subprocess.Popen([args.binary.resolve()], env=env, cwd=tmp) as app:
                 try:
                     while True:
@@ -104,6 +104,10 @@ def capture(args, wallpaper):
                             for line in Path(f"/proc/{app.pid}/status").read_text().splitlines():
                                 if line.startswith("VmHWM:"):
                                     peak = max(peak, int(line.split()[1]))
+                                elif line.startswith("RssAnon:"):
+                                    anon_peak = max(anon_peak, int(line.split()[1]))
+                                elif line.startswith("RssFile:"):
+                                    file_peak = max(file_peak, int(line.split()[1]))
                         except (ProcessLookupError, FileNotFoundError):
                             pass
                         for name in sorted(remaining):
@@ -130,7 +134,9 @@ def capture(args, wallpaper):
                     if app.poll() is None:
                         app.kill()
                 print(f"{wallpaper} captured {len(chosen) - len(remaining)}/{len(chosen)}"
-                      f", launcher peak RSS {peak / 1024:.1f} MiB", flush=True)
+                      f", launcher peak RSS {peak / 1024:.1f} MiB"
+                      f", sampled anonymous high {anon_peak / 1024:.1f} MiB"
+                      f", sampled file-backed high {file_peak / 1024:.1f} MiB", flush=True)
                 if app.returncode or remaining:
                     raise RuntimeError(f"Launcher exit {app.returncode}, missing {sorted(remaining)}")
         finally:

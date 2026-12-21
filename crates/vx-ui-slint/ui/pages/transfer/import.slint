@@ -13,30 +13,51 @@ import { TransferFrame } from "frame.slint";
 export component ImportDialog inherits Rectangle {
     // The card's size (TransferFrame: min(card size, window - 40px)). Inside TransferFrame, `parent` is the whole window.
     property<length> cw: min(620px, root.width - 40px);
-    property<length> chh: min(700px, root.height - 40px);
+    property<length> chh: min(680px, root.height - 40px);
     TransferFrame {
         width: parent.width; height: parent.height;
         title: "Import an instance";
         card-width: 620px;
-        card-height: 700px;
+        card-height: 680px;
         close => { TransferState.close(); }
 
         // --- step "sources" (also the default before a step is set) ---
         if TransferState.step == "sources" || TransferState.step == "": Rectangle {
             x: 0px; y: 0px; width: root.cw; height: root.chh;
             Text {
-                x: 24px; y: 64px; width: parent.width - 48px; height: 24px;
-                text: "Bring an instance over from another launcher, a zip file or a modpack file.";
-                color: ControlStyle.muted; font-size: 15px; overflow: elide;
+                x: 40px; y: 64px; width: parent.width - 80px; height: 24px;
+                text: "Choose a folder, ZIP archive or modpack file.";
+                color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; overflow: elide;
+            }
+            HorizontalLayout {
+                x: (parent.width - 474px) / 2; y: 108px; width: 474px; height: 40px; spacing: 12px;
+                Button {
+                    width: 150px; label: "Folder"; kind: "secondary";
+                    disabled: TransferState.busy; clicked => { TransferState.add-folder(); }
+                }
+                Button {
+                    width: 150px; label: "ZIP archive"; kind: "secondary";
+                    disabled: TransferState.busy; clicked => { TransferState.pick-zip(); }
+                }
+                Button {
+                    width: 150px; label: "Modpack"; kind: "secondary";
+                    disabled: TransferState.busy; clicked => { TransferState.pick-modpack(); }
+                }
+            }
+            Rectangle { x: 40px; y: 168px; width: parent.width - 80px; height: 1px; background: ControlStyle.edge; }
+            Text {
+                x: 40px; y: 184px; width: parent.width - 80px; height: 20px;
+                text: "F O U N D  O N  T H I S  C O M P U T E R";
+                color: ControlStyle.muted; font-size: 11px; font-weight: 700;
             }
             Text {
-                x: 24px; y: 96px; width: parent.width - 48px; height: 24px;
-                visible: TransferState.sources-loading || TransferState.sources.length == 0;
-                text: TransferState.sources-loading ? "Looking for other launchers…" : "No other launchers found. Add a folder, or pick a zip or a modpack.";
-                color: ControlStyle.text; font-size: 15px; overflow: elide;
+                x: 40px; y: 214px; width: parent.width - 80px; height: 24px;
+                visible: TransferState.sources.length == 0;
+                text: TransferState.sources-loading ? "Looking for other launchers…" : "No other launchers found on this computer.";
+                color: ControlStyle.text; font-size: 14px; overflow: elide;
             }
-            ScrollArea {
-                x: 24px; y: 128px; width: parent.width - 48px; height: parent.height - 236px;
+            if TransferState.sources.length > 0: ScrollArea {
+                x: 40px; y: 214px; width: parent.width - 80px; height: parent.height - 320px;
                 content-height: sources-list.preferred-height;
                 sources-list := VerticalLayout {
                     width: parent.width;
@@ -72,29 +93,9 @@ export component ImportDialog inherits Rectangle {
                     }
                 }
             }
-            HorizontalLayout {
-                x: 24px; y: parent.height - 68px; width: parent.width - 48px; height: 44px;
-                spacing: 10px;
-                Button {
-                    label: "Add folder…"; kind: "secondary"; width: 150px;
-                    disabled: TransferState.busy;
-                    clicked => { TransferState.add-folder(); }
-                }
-                Button {
-                    label: "Import a zip…"; kind: "secondary"; width: 160px;
-                    disabled: TransferState.busy;
-                    clicked => { TransferState.pick-zip(); }
-                }
-                Button {
-                    label: "Import a modpack…"; kind: "secondary"; width: 190px;
-                    disabled: TransferState.busy;
-                    clicked => { TransferState.pick-modpack(); }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                Button {
-                    label: "Close"; kind: "secondary"; width: 120px;
-                    clicked => { TransferState.close(); }
-                }
+            Button {
+                x: parent.width - 164px; y: parent.height - 68px; width: 120px;
+                label: "Close"; kind: "secondary"; clicked => { TransferState.close(); }
             }
         }
 

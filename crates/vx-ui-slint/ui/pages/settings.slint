@@ -39,7 +39,7 @@ export component SettingsPage inherits Rectangle {
             : name == "Security & privacy" || name == "Audit log" ? 8 : name == "Updates" ? 9 : 10
     }
     pure function section-content-height(sec: string, sub: string) -> length {
-        sec == "Appearance" ? (sub == "Wallpapers" ? 720px : sub == "Presets" ? 540px : 640px)
+        sec == "Appearance" ? (sub == "Wallpapers" ? 570px : sub == "Presets" ? 490px : 540px)
             : sec == "Interface" ? 540px : sec == "Tab order & visibility" ? 560px
             : sec == "Home & startup" ? 540px : sec == "Motion" ? 540px : sec == "Launcher" ? 560px
             : sec == "Java" ? 540px : sec == "Downloads" ? 540px : sec == "Storage" ? 760px
@@ -128,7 +128,7 @@ export component SettingsPage inherits Rectangle {
                 }
             }
         }
-        FrostPanel { visible: SettingsState.section != "Appearance" || SettingsState.subsection != "Theme"; x: root.col-x; y: 365px; width: root.panel-w; height: min(590px, max(0px, root.height - 389px)); border-radius: 18px; tint-alpha: 0.96; }
+        FrostPanel { visible: SettingsState.section != "Appearance" || SettingsState.subsection == "Presets"; x: root.col-x; y: 365px; width: root.panel-w; height: min(590px, max(0px, root.height - 389px)); border-radius: 18px; tint-alpha: 0.96; }
 
         section-scroll := ScrollView {
             x: root.col-x; y: 365px; width: root.panel-w; height: min(590px, max(0px, parent.height - 389px));

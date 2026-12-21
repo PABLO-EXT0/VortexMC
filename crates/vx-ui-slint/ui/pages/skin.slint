@@ -14,6 +14,7 @@ export component SkinPage inherits Rectangle {
     // "" = dressing room; otherwise the sub-tab whose grid is showing.
     // Enter on the Dressing Room; the remaining browser views are one click away in the tab strip.
     in-out property<string> section: "";
+    in-out property<bool> browse-all: false;
 
     property<float> fit-scale: 1;
     width: 100%;
@@ -44,16 +45,23 @@ export component SkinPage inherits Rectangle {
         font-size: 38px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
     }
     SkinSegment {
-        x: (root.width - 470px) / 2; y: 76px; width: min(470px, root.width - 270px); height: 40px;
+        x: (root.width - min(470px, max(220px, root.width - 572px))) / 2; y: 76px;
+        width: min(470px, max(220px, root.width - 572px)); height: 40px;
         items: ["Dressing room", "My skins", "Skin catalog", "Capes"];
         selected: root.active-tab;
         picked(i) => {
             root.section = i == 0 ? "" : i == 1 ? "My skins" : i == 2 ? "Catalog" : "Capes";
+            root.browse-all = false;
             SkinState.change-section(i == 3 ? "Capes" : i == 1 ? "My skins" : "Catalog");
         }
     }
     SkinButton {
-        x: min(root.width - 150px, (root.width + 470px) / 2 + 14px); y: 76px;
+        x: root.width - 286px; y: 76px; width: 130px; height: 40px;
+        label: root.browse-all ? "Orbit view" : "Browse all"; kind: "secondary";
+        clicked => { root.browse-all = !root.browse-all; }
+    }
+    SkinButton {
+        x: root.width - 148px; y: 76px;
         width: 136px; height: 40px; label: "Import PNG"; kind: "primary";
         enabled: SkinState.account-ready && !SkinState.busy;
         clicked => { SkinState.choose-png(); }
@@ -71,6 +79,7 @@ export component SkinPage inherits Rectangle {
 
         // Left Floating Figure Stage (~36%, 380-420px): open light-chrome portrait stage, unclipped 3D figure.
         SkinPreview {
+            visible: !root.browse-all;
             x: root.preview-x;
             y: root.pad-y;
             width: root.preview-w;
@@ -101,10 +110,10 @@ export component SkinPage inherits Rectangle {
 
         // Right Spacious Lookbook (~64%): cohesive smoked-glass FrostPanel.
         FrostPanel {
-            visible: root.section != "";
+            visible: root.browse-all;
             x: 0px;
-            y: root.stacked ? root.pad-y + root.preview-h + root.gap : root.pad-y;
-            width: root.side-w;
+            y: root.pad-y;
+            width: root.col-w;
             height: root.stage-h;
             tint-alpha: Tokens.frost-alpha-strong;
             border-radius: 18px;
@@ -122,7 +131,7 @@ export component SkinPage inherits Rectangle {
             }
 
             SkinRail {
-                visible: root.section == "";
+                visible: root.browse-all && root.section == "";
                 x: 0px;
                 y: 1px;
                 width: parent.width;
@@ -140,7 +149,7 @@ export component SkinPage inherits Rectangle {
             }
 
             SkinBrowser {
-                visible: root.section != "";
+                visible: root.browse-all && root.section != "";
                 x: 0px;
                 y: 1px;
                 width: parent.width;
@@ -170,7 +179,7 @@ export component SkinPage inherits Rectangle {
         }
 
         SkinOrbit {
-            visible: root.section == "";
+            visible: !root.browse-all;
             x: 0px; y: root.pad-y; width: root.col-w; height: root.stage-h;
             names: SkinState.card-names;
             images: SkinState.card-images;
@@ -179,10 +188,8 @@ export component SkinPage inherits Rectangle {
             use-saved: SkinState.card-names.length == 0 && SkinState.recent-names.length > 0;
             busy: SkinState.busy;
             account-ready: SkinState.account-ready;
-            has-more: SkinState.has-more;
             apply-catalog(index) => { SkinState.apply-card(index); }
             apply-recent(index) => { SkinState.apply-recent(index); }
-            load-more => { SkinState.load-more(); }
         }
     }
 }
