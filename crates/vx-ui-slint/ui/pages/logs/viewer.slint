@@ -116,7 +116,7 @@ export component LogViewerSheet inherits Rectangle {
                 x: parent.width - 64px; y: 24px; width: 36px; height: 36px; border-radius: 8px;
                 background: close-area.pressed ? #FFFFFF24 : close-area.has-hover ? #FFFFFF14 : #00000000;
                 Image {
-                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 16px; height: 16px;source: @image-url("../../icons/x.svg"); colorize: Tokens.ink;
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: @image-url("../../icons/x.svg"); colorize: Tokens.ink;
                 }
                 close-area := TouchArea { mouse-cursor: pointer; clicked => { LogViewerState.close(); } }
             }

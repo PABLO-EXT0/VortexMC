@@ -159,7 +159,7 @@ export component SpotlightStrip inherits FrostPanel {
         background: Tokens.accent.with-alpha(0.18);
         border-width: 1px; border-color: Tokens.accent.with-alpha(0.36);
         Image {
-            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px;source: root.is-hosted ? Icons.server : Icons.globe;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px; source: root.is-hosted ? Icons.server : Icons.globe;
             colorize: Tokens.accent.brighter(0.22);
         }
         Rectangle {

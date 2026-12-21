@@ -59,7 +59,7 @@ export component InstancesToolbar inherits Rectangle {
         border-width: search-input.has-focus ? 2px : 1px;
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Image {
-            x: 12px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;source: Icons.search; colorize: search-input.has-focus ? Tokens.accent : Tokens.muted;
+            x: 12px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search; colorize: search-input.has-focus ? Tokens.accent : Tokens.muted;
         }
         if root.query == "" : Text {
             x: 36px; y: 0px; width: max(0px, parent.width - 46px); height: parent.height;
