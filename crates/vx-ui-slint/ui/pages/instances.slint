@@ -255,7 +255,7 @@ export component InstancesPage inherits Rectangle {
     if root.instances.length == 0 && !root.has-hero: FrostPanel {
         x: root.col-x; y: root.stage-y; width: root.col-w; height: root.stage-h;
         tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: 20px;
-        if root.loading: Skeleton { x: 20px; y: 20px; width: parent.width - 40px; height: parent.height - 40px; radius: 16px; }
+        if root.loading: Skeleton { x: 20px; y: 20px; width: parent.width - 40px; height: parent.height - 40px; radius: 16px; running: Nav.route == "instances"; }
         if !root.loading: EmptyState {
             running: Nav.route == "instances";
             x: 20px; y: max(0px, (parent.height - 190px) / 2); width: parent.width - 40px; height: 190px;

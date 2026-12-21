@@ -1,6 +1,7 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { Skeleton } from "../controls/indicators.slint";
+import { Nav } from "../host/nav.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { AccountRow } from "accounts/account_row.slint";
 import { IdentityCard, AddIdentityCard } from "accounts/identity_card.slint";
@@ -233,7 +234,7 @@ export component AccountsPage inherits Rectangle {
             content-width: self.width;
             content-height: self.height;
 
-            if root.loading && root.accounts.length == 0: Skeleton { x: (parent.width - root.card-w) / 2; y: 12px; width: root.card-w; height: root.card-slot-h - 24px; radius: 22px; }
+            if root.loading && root.accounts.length == 0: Skeleton { x: (parent.width - root.card-w) / 2; y: 12px; width: root.card-w; height: root.card-slot-h - 24px; radius: 22px; running: Nav.route == "accounts"; }
             if root.accounts.length > 0 && root.selected < root.accounts.length: ProfileSpotlight {
                 x: (parent.width - root.card-w) / 2; y: 0px; width: root.card-w; height: root.card-slot-h;
                 account: root.accounts[root.selected]; has-account: true; loading: root.loading;
