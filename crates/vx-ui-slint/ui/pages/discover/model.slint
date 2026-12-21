@@ -6,6 +6,8 @@ export struct DiscoverResult {
     category: string,
     updated: string,
     icon: image,
+    // The icon's own main colour, darkened so white text reads on it. Transparent until the icon is decoded.
+    tint: color,
     installed: bool,
     compatible: bool,
     can-install: bool,
@@ -16,4 +18,6 @@ export struct DiscoverResult {
     summary: string,
     // "8.2M downloads" (empty when the source reports none).
     downloads: string,
+    // "8.2M": the short count on the blocks and in the detail panel.
+    count: string,
 }

@@ -1,0 +1,210 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Ghost } from "../../controls/kit.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
+import { DiscoverResult } from "model.slint";
+
+// One project as an ore block, filled with its icon's own colour. Its size comes from its place on the wall:
+// kind 2 is a tall block, 1 a medium one, 0 a small one.
+export component DiscoverTile inherits Rectangle {
+    in property <DiscoverResult> item;
+    in property <int> kind: 1;
+    in property <bool> selected: false;
+    // How far down the newest wave this block is: the wave rises one block after another.
+    in property <int> stagger: 0;
+    callback clicked();
+    property <bool> entered: false;
+    property <color> fill: root.item.tint.alpha > 0 ? root.item.tint : Tokens.lift;
+    init => { root.entered = true; }
+    background: transparent;
+
+    // Rises and fades in with the wave.
+    rise := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+        y: root.entered ? 0px : 14px;
+        opacity: root.entered ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.slow; delay: ControlStyle.stagger * min(root.stagger, 10); easing: ControlStyle.ease; }
+
+        // Lifts 3px and gets lighter under the pointer.
+        block := Rectangle {
+            width: parent.width;
+            height: parent.height;
+            y: area.has-hover ? -3px : 0px;
+            border-radius: 8px;
+            background: area.has-hover ? root.fill.mix(#FFFFFFFF, 0.86) : root.fill;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            if root.kind == 2: Image {
+                x: parent.width * 0.08;
+                y: parent.height * 0.075;
+                width: parent.width * 0.39;
+                height: self.width;
+                source: root.item.icon;
+                image-fit: contain;
+            }
+            if root.kind == 2: VerticalLayout {
+                x: 26px;
+                width: parent.width - 52px;
+                height: 78px;
+                y: parent.height - 24px - self.height;
+                alignment: end;
+                Text { text: root.item.title; color: #FFFFFFFF; font-size: 36px; font-weight: 850; overflow: elide; }
+                Text { text: root.item.downloads; color: #FFFFFFE6; font-size: 17px; font-weight: 600; overflow: elide; }
+            }
+
+            if root.kind == 1: HorizontalLayout {
+                x: 14px;
+                width: parent.width - 28px;
+                height: parent.height;
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: center;
+                    Image { width: 78px; height: 78px; source: root.item.icon; image-fit: contain; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: root.item.title; color: #FFFFFFFF; font-size: 20px; font-weight: 800; overflow: elide; }
+                    Text { text: root.item.count; color: #FFFFFFE6; font-size: 17px; font-weight: 600; overflow: elide; }
+                }
+            }
+
+            if root.kind == 0: VerticalLayout {
+                x: 8px;
+                width: parent.width - 16px;
+                height: parent.height;
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: center;
+                    Image { width: 66px; height: 66px; source: root.item.icon; image-fit: contain; }
+                }
+                Text { text: root.item.title; color: #FFFFFFFF; font-size: 18px; font-weight: 800; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
+                Text { text: root.item.count; color: #FFFFFFE6; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
+            }
+
+            // A white disc with a check when the project is already installed in this instance.
+            if root.item.installed: Rectangle {
+                x: parent.width - 41px;
+                y: 16px;
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: #FFFFFFFF;
+                Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.check; colorize: #17301FFF; }
+            }
+
+            if root.selected: Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 8px;
+                border-width: 4px;
+                border-color: Tokens.ink;
+                background: transparent;
+            }
+        }
+    }
+
+    area := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The wall of blocks. A block is 11 places over four rows: two tall blocks, seven medium ones and two small ones.
+// The pattern repeats below, so the wall grows as more results come in and scrolls to them.
+export component DiscoverWall inherits Rectangle {
+    in property <[DiscoverResult]> results: [];
+    in property <int> selected-index: 0;
+    in property <int> wave-start: 0;
+    in property <bool> more: false;
+    callback selected-request(int);
+    callback reached-end();
+    background: transparent;
+
+    property <length> gap: 12px;
+    property <length> cell-w: (root.width - 2 * root.gap) / 3;
+    property <length> cell-h: max(120px, (root.height - 3 * root.gap) / 4);
+    property <length> pitch: root.cell-h + root.gap;
+    property <int> blocks: ceil(root.results.length / 11.0);
+
+    // For each of the 11 places of a block: column, first row, rows tall, half (0 whole, 1 left half, 2 right half)
+    // and the kind of block.
+    property <[int]> cols: [0, 1, 2, 2, 0, 1, 2, 0, 1, 2, 2];
+    property <[int]> first-row: [0, 0, 0, 1, 2, 2, 2, 3, 3, 3, 3];
+    property <[int]> tall: [2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+    property <[int]> halves: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2];
+    property <[int]> kinds: [2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0];
+
+    pure function tile-x(i: int) -> length {
+        return root.cols[mod(i, 11)] * (root.cell-w + root.gap)
+            + (root.halves[mod(i, 11)] == 2 ? (root.cell-w - root.gap) / 2 + root.gap : 0px);
+    }
+    pure function tile-y(i: int) -> length {
+        return (floor(i / 11) * 4 + root.first-row[mod(i, 11)]) * root.pitch;
+    }
+    pure function tile-w(i: int) -> length {
+        return root.halves[mod(i, 11)] == 0 ? root.cell-w : (root.cell-w - root.gap) / 2;
+    }
+    pure function tile-h(i: int) -> length {
+        return root.tall[mod(i, 11)] * root.cell-h + (root.tall[mod(i, 11)] - 1) * root.gap;
+    }
+
+    scroll := BouncyScroll {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        content-height: max(root.height, root.blocks * 4 * root.pitch - root.gap);
+        changed content-y => {
+            if root.more && -self.content-y + self.height >= self.content-height - 160px { root.reached-end(); }
+        }
+
+        for item[i] in root.results: DiscoverTile {
+            x: root.tile-x(i);
+            y: root.tile-y(i);
+            width: root.tile-w(i);
+            height: root.tile-h(i);
+            item: item;
+            kind: root.kinds[mod(i, 11)];
+            selected: i == root.selected-index;
+            stagger: max(0, i - root.wave-start);
+            clicked => { root.selected-request(i); }
+        }
+    }
+}
+
+// The loading wall: 14 ghost blocks on four columns, shaped like the first page of results.
+export component DiscoverGhostWall inherits Rectangle {
+    background: transparent;
+    property <length> gap: 12px;
+    property <length> cell-w: (root.width - 3 * root.gap) / 4;
+    property <length> unit: 175px;
+    property <length> cx1: root.cell-w + root.gap;
+    property <length> cx2: 2 * (root.cell-w + root.gap);
+    property <length> cx3: 3 * (root.cell-w + root.gap);
+    property <length> ry1: root.unit + root.gap;
+    property <length> ry2: 2 * (root.unit + root.gap);
+    property <length> ry3: 3 * (root.unit + root.gap);
+    Ghost { x: 0px; y: 0px; width: root.cell-w; height: 2 * root.unit + root.gap; phase: 0.00; }
+    Ghost { x: root.cx1; y: 0px; width: root.cell-w; height: 2 * root.unit + root.gap; phase: 0.15; }
+    Ghost { x: root.cx2; y: 0px; width: root.cell-w; height: root.unit; phase: 0.30; }
+    Ghost { x: root.cx2; y: root.ry1; width: root.cell-w; height: root.unit; phase: 0.45; }
+    Ghost { x: root.cx3; y: 0px; width: root.cell-w; height: root.unit; phase: 0.60; }
+    Ghost { x: root.cx3; y: root.ry1; width: root.cell-w; height: root.unit; phase: 0.75; }
+    Ghost { x: 0px; y: root.ry2; width: root.cell-w; height: root.unit; phase: 0.20; }
+    Ghost { x: root.cx1; y: root.ry2; width: root.cell-w; height: root.unit; phase: 0.35; }
+    Ghost { x: root.cx2; y: root.ry2; width: root.cell-w; height: root.unit; phase: 0.50; }
+    Ghost { x: root.cx3; y: root.ry2; width: root.cell-w; height: root.unit; phase: 0.65; }
+    Ghost { x: 0px; y: root.ry3; width: root.cell-w; height: root.unit; phase: 0.80; }
+    Ghost { x: root.cx1; y: root.ry3; width: root.cell-w; height: root.unit; phase: 0.10; }
+    Ghost { x: root.cx2; y: root.ry3; width: root.cell-w; height: root.unit; phase: 0.25; }
+    Ghost { x: root.cx3; y: root.ry3; width: root.cell-w; height: root.unit; phase: 0.40; }
+}

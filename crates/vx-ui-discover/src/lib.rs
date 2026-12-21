@@ -9,7 +9,9 @@ pub mod filters;
 pub mod fixtures;
 pub mod install_confirm;
 pub mod model;
+mod project_page;
 pub mod review;
+mod tint;
 pub mod view_model;
 
 pub use bridge::*;

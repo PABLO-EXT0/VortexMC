@@ -4,6 +4,7 @@
 use crate::cascade::{
     cascade_horizon, kind_label, loader_label, settle_instance, show_categories, source_label,
 };
+use crate::tint;
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
     model::format_downloads, more_pages, results_summary, review, sort_from_label,
@@ -119,6 +120,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         .on_filter_changed(move |menu, value| {
             let Some(ui) = w.upgrade() else { return };
             let menu = menu.as_str();
+            if menu == "installed" {
+                push(&ui);
+                return;
+            }
             if !matches!(
                 menu,
                 "content"
@@ -195,6 +200,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
                 }
             });
             push(&ui);
+        });
+
+    let w = ui.as_weak();
+    ui.global::<DiscoverState>()
+        .on_project_page_request(move |id| {
+            let Some(ui) = w.upgrade() else { return };
+            crate::project_page::open(&ui, id.as_str());
         });
 
     let (b, w) = (bridge.clone(), ui.as_weak());
@@ -369,6 +381,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
 /// Mirrors the view-model state onto the page. Called on the UI thread only.
 pub(crate) fn push(ui: &AppWindow) {
     // The page shows the filter values the view model holds, so the labels follow the cascade and the instance.
+    let installed_only = ui.global::<DiscoverState>().get_installed_only();
     let (content, loader, source) = with(|c| {
         (
             kind_label(&c.vm.filters.kind),
@@ -389,7 +402,11 @@ pub(crate) fn push(ui: &AppWindow) {
             }
         }
         let modpack = c.vm.filters.kind == "modpack";
-        let visible = c.vm.visible_results();
+        let visible: Vec<ResultItem> =
+            c.vm.visible_results()
+                .into_iter()
+                .filter(|item| !installed_only || item.installed)
+                .collect();
         let rows: Vec<DiscoverResult> = visible
             .iter()
             .map(|item| {
@@ -714,15 +731,13 @@ fn row(
     // Only http(s) picture URLs are fetched and cached. Any other icon string is never opened as a
     // file, so a remote value cannot make the UI thread read a network or arbitrary local path.
     // A URL is blank until its background fetch lands.
-    let icon = if is_url(&item.icon) {
-        pictures
-            .get(&item.icon)
-            .cloned()
-            .flatten()
-            .and_then(Picture::into_image)
+    let picture = if is_url(&item.icon) {
+        pictures.get(&item.icon).and_then(Option::as_ref)
     } else {
         None
     };
+    let tint = picture.and_then(tint::block_tint);
+    let icon = picture.cloned().and_then(Picture::into_image);
     DiscoverResult {
         id: item.id.as_str().into(),
         title: item.title.as_str().into(),
@@ -731,6 +746,7 @@ fn row(
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
         icon: icon.unwrap_or_default(),
+        tint: tint.unwrap_or_default(),
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,
@@ -739,6 +755,11 @@ fn row(
         summary: item.summary.as_str().into(),
         downloads: if item.downloads > 0 {
             format!("{} downloads", format_downloads(item.downloads)).into()
+        } else {
+            Default::default()
+        },
+        count: if item.downloads > 0 {
+            format_downloads(item.downloads).into()
         } else {
             Default::default()
         },

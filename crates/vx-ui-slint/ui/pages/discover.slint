@@ -1,16 +1,17 @@
 import { ControlStyle } from "../controls/style.slint";
 import { Tokens } from "../tokens.slint";
-import { DiscoverStyle as Style } from "discover/style.slint";
-import { DiscoverSearchBar } from "discover/search_bar.slint";
-import { DiscoverFilterRail } from "discover/filter_rail.slint";
-import { DiscoverResultsPanel } from "discover/results_panel.slint";
-import { DiscoverFilterMenu } from "discover/filter_menu.slint";
-import { ReviewDialog } from "discover/review_dialog.slint";
+import { Icons } from "../icons/icons.slint";
+import { Chip, Scene } from "../controls/kit.slint";
+import { MenuLook } from "../controls/menus.slint";
 import { DiscoverResult } from "discover/model.slint";
 import { DiscoverState } from "discover/state.slint";
-import { DiscoverSelectedDetail } from "discover/selected_detail.slint";
-import { Icons } from "../icons/icons.slint";
+import { DiscoverFilterMenu } from "discover/filter_menu.slint";
+import { ReviewDialog } from "discover/review_dialog.slint";
+import { DiscoverSearch } from "discover/search.slint";
+import { DiscoverWall, DiscoverGhostWall } from "discover/tiles.slint";
+import { DiscoverDetail } from "discover/detail.slint";
 
+// Discover: a wall of ore blocks, one per project, with the selected project on a panel at the right.
 export component DiscoverPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in-out property <[DiscoverResult]> results <=> DiscoverState.results;
@@ -38,28 +39,34 @@ export component DiscoverPage inherits Rectangle {
     in-out property <[string]> categories <=> DiscoverState.categories;
     in-out property <[string]> pack-versions <=> DiscoverState.pack-versions;
     in-out property <string> pack-version-value <=> DiscoverState.pack-version-value;
-    // Local view of already loaded search results.
-    in-out property<bool> installed-only: false;
-    // Console B keeps its filter rail visible while the result table and project detail stay in view.
-    property <bool> rail-open: true;
-    property<int> selected-index: 1;
-    // Where the modpack picker opens: under the Version button that was pressed, in this page's coordinates.
+    // Only the installed projects, filtered by Rust.
+    in-out property<bool> installed-only <=> DiscoverState.installed-only;
+    property<int> selected-index: 0;
+    // Where the modpack picker opens: under the build that was pressed, in this page's coordinates.
     property <length> pack-menu-x: 0px;
     property <length> pack-menu-y: 0px;
-    // Where the open filter menu hangs, in this page's coordinates: under the chip or pill that was pressed.
+    // Where the open menu hangs, in this page's coordinates: under the chip that was pressed.
     property <length> menu-x: 0px;
     property <length> menu-y: 0px;
-    // Console canvas spans the workspace and holds a permanent rail, results table and detail pane.
-    property <length> col-w: max(0px, root.width - 48px);
-    property <length> col-x: (root.width - root.col-w) / 2;
-    property <length> rail-offset: 296px;
-    property <length> detail-w: min(400px, max(0px, root.col-w - 828px));
-    property <length> results-x: root.col-x + root.rail-offset + 16px;
-    property <length> results-w: max(0px, root.col-w - root.rail-offset - 16px - (root.results.length > 0 && root.detail-w >= 300px ? root.detail-w + 16px : 0px));
-    // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
-    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "instance" ? root.col-x + root.col-w - 335px : root.col-x + 14px);
-    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "instance" ? 64px : 140px);
     background: transparent;
+
+    // The mockup's canvas: content from x 38, ending at 1536 where the rock wall begins. The detail panel is at
+    // the right, the wall fills what is left, and the chooser sits above the Install action.
+    property <length> content-right: min(1536px, root.width - 38px);
+    property <length> panel-w: min(374px, (root.content-right - 38px) * 0.34);
+    property <length> panel-x: root.content-right - root.panel-w;
+    property <length> grid-w: root.content-right - 38px - 30px - root.panel-w;
+    property <length> grid-right: root.content-right - root.panel-w - 30px;
+    property <length> grid-h: max(160px, root.height - 361px);
+    property <length> chooser-top: root.height - 309px;
+    property <bool> filters-active: root.installed-only || root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
+    property <bool> loading-wall: root.result-state == "loading" && root.results.length == 0;
+    property <bool> scene-error: root.result-state == "error";
+    property <bool> scene-horizon: root.result-state == "no-horizon";
+    property <bool> chrome: !root.loading-wall && !root.scene-error && !root.scene-horizon;
+    property <bool> has-items: root.results.length > 0;
+    property <int> pick: min(root.selected-index, root.results.length - 1);
+    property <bool> install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
 
     changed results => {
         if root.results.length == 0 { root.selected-index = 0; }
@@ -67,117 +74,200 @@ export component DiscoverPage inherits Rectangle {
     }
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    Text { x: root.col-x; y: 38px; width: 280px; height: 16px; text: "BROWSE CONTENT"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
-    Text { x: root.col-x; y: 56px; width: 280px; height: 44px; text: "Discover"; color: Tokens.ink; font-family: "Nunito"; font-size: 32px; font-weight: 700; vertical-alignment: center; }
-    // Search remains a single efficient row; the title occupies the left side, with instance selection on the right.
-    DiscoverSearchBar {
-        x: root.col-x + 300px; y: 56px; width: max(0px, root.col-w - 300px); height: 56px;
-        search-text: root.search-text;
-        instance-name: root.instance-name;
-        rail-open: root.rail-open;
-        fixed-rail: true;
-        instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
-        instance-menu-open: root.open-menu == "instance";
-        searching: DiscoverState.result-state == "loading";
-        toggle-rail => { root.rail-open = true; root.open-menu = ""; }
-        search-edited(value) => { root.search-text = value; }
+
+    // Loading the first page: the ghost wall alone, as the page is not ready yet.
+    if root.loading-wall: DiscoverGhostWall {
+        x: 38px; y: 84px; width: root.content-right - 38px; height: 736px;
+    }
+
+    // Error and no Horizon instance: a scene over the page.
+    if root.scene-error: Scene {
+        x: 0px; y: 0px; width: root.width; height: root.height; size: 250px;
+        isle: "ore";
+        title: root.error-source-title();
+        detail: "Check your internet connection. Everything you already installed still works, and you can play.";
+        Chip {
+            text: "Try again"; icon: Icons.refresh-cw; accent: true; height: 58px; size: 20px;
+            clicked => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+        }
+        if root.source-value != "CurseForge": Chip {
+            text: "Try CurseForge"; height: 58px; size: 20px;
+            clicked => { root.select-option("source", "CurseForge"); }
+        }
+    }
+    if root.scene-horizon: Scene {
+        x: 0px; y: 0px; width: root.width; height: root.height; size: 250px;
+        isle: "fresh";
+        title: "No Horizon instance";
+        detail: "Create a Horizon instance to browse and install native mods.";
+        Chip {
+            text: "Create Horizon instance"; icon: Icons.plus; accent: true; height: 58px; size: 20px;
+            clicked => { DiscoverState.create-horizon-request(); }
+        }
+    }
+
+    if root.chrome: DiscoverSearch {
+        x: 38px; y: 86px; width: root.grid-w - 130px; height: 60px;
+        text: root.search-text;
+        placeholder: root.content-value == "Mods" ? "Search mods" : "Search " + root.content-value.to-lowercase();
+        edited(value) => { root.search-text = value; }
         search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
-        instance-open(x, y) => {
+    }
+    if root.chrome: Chip {
+        x: root.grid-right - self.width; y: 84px; height: 62px; size: 20px;
+        text: root.content-value; chevron: true; on: true;
+        clicked => {
+            root.menu-x = self.absolute-position.x - root.absolute-position.x;
+            root.menu-y = self.absolute-position.y + self.height - root.absolute-position.y;
+            root.open-menu = root.open-menu == "content" ? "" : "content";
+        }
+    }
+
+    // The filter chips: each one a menu, then the two toggles, then clear when something is set.
+    if root.chrome: Rectangle {
+        x: 38px; y: 159px; width: root.grid-w; height: 37px; clip: true; background: transparent;
+        HorizontalLayout {
+        width: parent.width; height: parent.height; spacing: 9px; alignment: start;
+        sort-chip := Chip {
+            height: 37px; size: 16px; text: root.sort-value; chevron: true;
+            clicked => { root.filter-menu("sort", self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+        category-chip := Chip {
+            height: 37px; size: 16px; text: root.category-value; chevron: true;
+            clicked => { root.filter-menu("category", self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+        source-chip := Chip {
+            height: 37px; size: 16px; text: root.source-value; chevron: true;
+            clicked => { root.filter-menu("source", self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+        loader-chip := Chip {
+            height: 37px; size: 16px; text: root.loader-value; chevron: true;
+            clicked => { root.filter-menu("loader", self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+        minecraft-chip := Chip {
+            height: 37px; size: 16px; text: root.minecraft-value; chevron: true;
+            clicked => { root.filter-menu("minecraft", self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+        Chip {
+            height: 37px; size: 16px; text: "Installed"; quiet: true; on: root.installed-only;
+            clicked => {
+                root.installed-only = !root.installed-only;
+                DiscoverState.filter-changed("installed", root.installed-only ? "true" : "false");
+            }
+        }
+        Chip {
+            height: 37px; size: 16px; text: "Incompatible"; quiet: true; on: root.show-incompatible;
+            clicked => {
+                root.show-incompatible = !root.show-incompatible;
+                DiscoverState.filter-changed("show-incompatible", root.show-incompatible ? "true" : "false");
+                root.result-state = "loading";
+                DiscoverState.search-request(root.search-text);
+            }
+        }
+        if root.filters-active: Chip {
+            height: 37px; size: 16px; text: "Clear filters"; icon: Icons.x;
+            clicked => { root.clear-filters(); }
+        }
+    }
+    }
+
+    // The wall of blocks, or what is there instead when nothing matches.
+    if root.chrome && root.has-items: DiscoverWall {
+        x: 38px; y: 229px; width: root.grid-w; height: root.grid-h;
+        results: root.results;
+        selected-index: root.pick;
+        wave-start: DiscoverState.wave-start;
+        more: root.loading-more == false && DiscoverState.has-more && !root.installed-only;
+        selected-request(index) => { root.selected-index = index; }
+        reached-end => { DiscoverState.load-more-request(); }
+    }
+    if root.chrome && !root.has-items && root.result-state != "loading": Scene {
+        x: 38px; y: 229px; width: root.grid-w; height: root.grid-h; size: 250px;
+        isle: "ore";
+        title: root.installed-only ? "Nothing installed here" : "No ore here";
+        detail: root.installed-only ? "None of these projects are installed in this instance yet." : "Nothing matches your search and filters.";
+        if root.filters-active: Chip {
+            text: "Clear filters"; accent: true; height: 47px;
+            clicked => { root.clear-filters(); }
+        }
+        if !root.show-incompatible && !root.installed-only: Chip {
+            text: "Show incompatible mods"; height: 47px;
+            clicked => { root.show-incompatible = true; DiscoverState.filter-changed("show-incompatible", "true"); root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
+        }
+    }
+
+    // The footer: the hint, the count and Dig for more.
+    if root.chrome && root.has-items: Text {
+        x: 38px; y: root.height - 114px; width: 340px; height: 40px;
+        text: "Bigger blocks are more popular";
+        color: Tokens.muted; font-size: 16px; vertical-alignment: center;
+    }
+    if root.chrome && root.has-items: Text {
+        x: root.grid-right - 366px; y: root.height - 114px; width: 200px; height: 40px;
+        text: DiscoverState.results-summary;
+        color: Tokens.muted; font-size: 16px; horizontal-alignment: right; vertical-alignment: center;
+    }
+    if root.chrome && root.has-items && DiscoverState.has-more: Chip {
+        x: root.grid-right - self.width; y: root.height - 114px; height: 40px; size: 17px;
+        text: root.loading-more ? "Loading…" : "Dig for more";
+        enabled: !root.loading-more;
+        clicked => { DiscoverState.load-more-request(); }
+    }
+
+    // The selected project and its panel.
+    if root.chrome && root.has-items: Rectangle {
+        x: root.panel-x; y: 84px; width: root.panel-w; height: max(0px, root.height - 156px);
+        border-radius: 30px;
+        background: Tokens.glass;
+    }
+    if root.chrome && root.has-items: DiscoverDetail {
+        x: root.panel-x; y: 84px; width: root.panel-w; height: max(0px, root.height - 156px);
+        item: root.results[root.pick];
+        source-name: root.source-value;
+        minecraft: root.minecraft-value;
+        instance-id: root.instance-id;
+        instance-name: root.instance-name;
+        install-enabled: root.install-enabled;
+        installing: root.installing-id == root.results[root.pick].id;
+        failed: root.install-error-id == root.results[root.pick].id;
+        instance-opened(x, y) => {
             root.menu-x = x - root.absolute-position.x;
             root.menu-y = y - root.absolute-position.y;
             root.open-menu = root.open-menu == "instance" ? "" : "instance";
         }
-    }
-    // Permanent filter rail keeps content, source, loader, version and compatibility controls visible.
-    DiscoverFilterRail {
-        x: root.col-x; y: 182px; height: min(630px, max(0px, parent.height - 190px));
-        rail-open: root.rail-open;
-        content-value: root.content-value;
-        loader-value: root.loader-value;
-        minecraft-value: root.minecraft-value;
-        category-value: root.category-value;
-        source-value: root.source-value;
-        sort-value: root.sort-value;
-        open-menu: root.open-menu;
-        installed-only: root.installed-only;
-        show-incompatible: root.show-incompatible;
-        collapse-rail => { root.rail-open = true; root.open-menu = ""; }
-        content-pick(option) => { root.select-option("content", option); }
-        filter-open(menu, x, y) => {
-            root.menu-x = x - root.absolute-position.x;
-            root.menu-y = y - root.absolute-position.y;
-            root.open-menu = root.open-menu == menu ? "" : menu;
-        }
-        toggle-installed => { root.installed-only = !root.installed-only; }
-        toggle-incompatible(value) => {
-            root.show-incompatible = value;
-            DiscoverState.filter-changed("show-incompatible", value ? "true" : "false");
-            root.result-state = "loading";
-            DiscoverState.search-request(root.search-text);
-        }
-        clear-filters => { root.clear-filters(); }
-    }
-    // Dense table with an always visible selected project detail panel.
-    DiscoverResultsPanel {
-        x: root.results-x;
-        y: 182px;
-        width: root.results-w;
-        height: min(740px, max(0px, parent.height - 190px));
-        animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
-        dense: true; content-title: root.content-value; selected-index: root.selected-index;
-        has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
-        error-source: DiscoverState.error-source; sort-value: root.sort-value;
-        filters-active: root.installed-only || root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
-        install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
-        show-incompatible: root.show-incompatible; installing-id: root.installing-id;
-        install-error-id: root.install-error-id; install-error-message: root.install-error-message;
-        install-request(id) => { DiscoverState.install-request(id); }
-        selected-request(index) => { root.selected-index = index; }
-        sort-open(x, y) => {
-            root.menu-x = x - root.absolute-position.x;
-            root.menu-y = y - root.absolute-position.y;
-            root.open-menu = "sort";
-        }
-        version-request(id, x, y) => {
+        version-opened(x, y) => {
             root.pack-menu-x = x - root.absolute-position.x;
             root.pack-menu-y = y - root.absolute-position.y;
-            DiscoverState.version-request(id);
+            DiscoverState.version-request(root.results[root.pick].id);
         }
-        load-more-request => { DiscoverState.load-more-request(); }
-        retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
-        clear-filters-request => { root.clear-filters(); }
-        create-horizon-request => { DiscoverState.create-horizon-request(); }
-    }
-    if root.results.length > 0 && root.result-state == "ready" && root.detail-w >= 300px: DiscoverSelectedDetail {
-        x: root.results-x + root.results-w + 16px; y: 182px; width: root.detail-w; height: min(700px, max(0px, parent.height - 190px));
-        item: root.results[min(root.selected-index, root.results.length - 1)];
-        source-name: root.source-value; loader: root.loader-value; minecraft: root.minecraft-value;
-        install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
-        installing: root.installing-id == root.results[min(root.selected-index, root.results.length - 1)].id;
-        show-incompatible: root.show-incompatible;
         install-request(id) => { DiscoverState.install-request(id); }
+        project-page-request(id) => { DiscoverState.project-page-request(id); }
+    }
+
+    if root.install-error-id != "": Rectangle {
+        x: 38px; y: max(0px, root.height - 58px); width: min(720px, root.grid-w); height: 38px; border-radius: 19px;
+        background: Tokens.lift2;
+        Text { x: 18px; width: parent.width - 60px; height: parent.height; text: root.install-error-message; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        Image { x: parent.width - 30px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
+        // Dismiss. The next install clears the error on the Rust side too.
+        TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }
 
     if root.open-menu != "": TouchArea {
         x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.open-menu = ""; }
     }
     if root.open-menu != "": DiscoverFilterMenu {
-        anchor-x: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-x, root.width - 272px)) : max(0px, min(root.menu-x-at, root.width - root.menu-w));
-        anchor-y: root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-y + 4px, root.height - 396px)) : max(0px, min(root.menu-y-at + 4px, root.height - 396px));
+        anchor-x: max(0px, min(root.menu-x-at, root.width - root.menu-w));
+        anchor-y: root.open-menu == "instance" ? max(0px, root.menu-y-at - root.menu-h - 8px)
+            : root.open-menu == "pack-version" ? max(0px, min(root.pack-menu-y + 4px, root.height - root.menu-h - 4px))
+            : max(0px, min(root.menu-y-at + 4px, root.height - root.menu-h - 4px));
         menu-width: root.menu-w;
         panel-max-height: 392px;
         menu-kind: root.open-menu;
         options: root.menu-options;
+        footer: root.menu-footer;
         value: root.selected-value;
         chose(option) => { root.select-option(root.open-menu, option); }
-    }
-    if root.install-error-id != "": Rectangle {
-        x: root.col-x; y: max(0px, root.height - 58px); width: min(720px, root.col-w); height: 38px; border-radius: 8px; background: Tokens.surface; border-width: 1px; border-color: Tokens.error;
-        Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        Image { x: parent.width - 32px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
-        // Dismiss. The next install clears the error on the Rust side too.
-        TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }
     // The modpack review dialog: last, so it sits over everything and takes the clicks.
     if DiscoverState.review-open: ReviewDialog {
@@ -195,7 +285,12 @@ export component DiscoverPage inherits Rectangle {
     changed open-menu => { if root.open-menu != "" { esc.focus(); } else { root.menu-x = 0px; root.menu-y = 0px; } }
     esc := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == Key.Escape && root.open-menu != "" { root.open-menu = ""; accept } else { reject } } }
 
+    // Menus open under their chip; the instance chooser opens above its box, so the default places are for the
+    // screenshot tour, which opens them without a press.
+    property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "instance" ? root.panel-x + 24px : 38px);
+    property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "instance" ? root.chooser-top : 140px);
     property <length> menu-w: root.open-menu == "pack-version" ? 260px : root.open-menu == "content" ? 223px : root.open-menu == "loader" ? 176px : root.open-menu == "minecraft" ? 168px : root.open-menu == "category" ? 259px : root.open-menu == "source" ? 200px : root.open-menu == "sort" ? 237px : 335px;
+    property <length> menu-h: min(392px, (root.menu-options.length + (root.menu-footer == "" ? 0 : 1)) * MenuLook.item-height + 12px);
     property <[string]> menu-options: root.open-menu == "pack-version" ? root.pack-versions
         : root.open-menu == "content" ? ["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]
         : root.open-menu == "loader" ? ["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]
@@ -203,10 +298,21 @@ export component DiscoverPage inherits Rectangle {
         : root.open-menu == "category" ? root.categories
         : root.open-menu == "source" ? (root.loader-value == "Horizon" ? ["Horizon"] : ["CurseForge", "Modrinth"])
         : root.open-menu == "sort" ? ["Relevance", "Downloads", "Recently updated", "Newest"]
-        : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance", "Create Horizon instance"])
-        : (root.content-value == "Shaders" || root.content-value == "Resource packs") ? (DiscoverState.all-instances.length > 0 ? DiscoverState.all-instances : ["No instances available", "Create instance"])
-        : (root.instances.length > 0 ? root.instances : ["No instances available", "Create instance"]);
+        : root.loader-value == "Horizon" ? (root.horizon-instances.length > 0 ? root.horizon-instances : ["No Horizon instance"])
+        : (root.content-value == "Shaders" || root.content-value == "Resource packs") ? (DiscoverState.all-instances.length > 0 ? DiscoverState.all-instances : ["No instances available"])
+        : (root.instances.length > 0 ? root.instances : ["No instances available"]);
+    // The chooser's last row creates an instance, a Horizon one when the loader is Horizon.
+    property <string> menu-footer: root.open-menu != "instance" ? "" : root.loader-value == "Horizon" ? "Create Horizon instance" : "Create instance";
     property <string> selected-value: root.open-menu == "pack-version" ? root.pack-version-value : root.open-menu == "content" ? root.content-value : root.open-menu == "loader" ? root.loader-value : root.open-menu == "minecraft" ? root.minecraft-value : root.open-menu == "category" ? root.category-value : root.open-menu == "source" ? root.source-value : root.open-menu == "sort" ? root.sort-value : root.instance-name;
+
+    pure function error-source-title() -> string {
+        return DiscoverState.error-source == "" ? "The source is out of reach" : DiscoverState.error-source + " is out of reach";
+    }
+    function filter-menu(menu: string, x: length, y: length) {
+        root.menu-x = x - root.absolute-position.x;
+        root.menu-y = y - root.absolute-position.y;
+        root.open-menu = root.open-menu == menu ? "" : menu;
+    }
     function clear-filters() {
         root.search-text = "";
         root.installed-only = false;
@@ -214,6 +320,7 @@ export component DiscoverPage inherits Rectangle {
         root.category-value = "All categories";
         root.sort-value = "Relevance";
         root.show-incompatible = false;
+        DiscoverState.filter-changed("installed", "false");
         DiscoverState.filter-changed("category", "All categories");
         DiscoverState.filter-changed("sort", "Relevance");
         DiscoverState.filter-changed("show-incompatible", "false");

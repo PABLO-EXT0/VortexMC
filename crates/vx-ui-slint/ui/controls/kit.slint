@@ -124,15 +124,16 @@ export component Scene inherits Rectangle {
     in property<string> title;
     in property<string> detail;
     in property<length> size: 340px;
-    property<length> tall: art.height + 24px + 66px + words.preferred-height + 24px + 60px;
+    property<length> tall: art.height + 24px + 66px + 60px + 24px + 60px;
     property<length> top: max(0px, (root.height - root.tall) / 2);
     Floating {
         x: (parent.width - self.width) / 2; y: root.top + self.lift; width: root.size; height: art.height; still: ControlStyle.reduced-motion;
         art := Isle { key: root.isle; size: root.size; }
     }
     SkyText { y: root.top + art.height + 24px; width: parent.width; height: 62px; text: root.title; size: 46px; weight: 900; align: center; }
-    words := SkyText { x: (parent.width - self.width) / 2; y: root.top + art.height + 92px; width: min(parent.width, 700px); text: root.detail; size: 20px; align: center; wrap: word-wrap; }
-    HorizontalLayout { y: root.top + art.height + 92px + words.preferred-height + 24px; height: 54px; alignment: center; spacing: 12px; @children }
+    // Two lines at most: the height is set, as a wrapped text reports no height of its own here.
+    words := SkyText { x: (parent.width - self.width) / 2; y: root.top + art.height + 92px; width: min(parent.width, 700px); height: 60px; text: root.detail; size: 20px; align: center; wrap: word-wrap; }
+    HorizontalLayout { y: root.top + art.height + 92px + 60px + 24px; height: 54px; alignment: center; spacing: 12px; @children }
 }
 
 // Something is loading: a soft plate that breathes. Give it the shape of what will be there.

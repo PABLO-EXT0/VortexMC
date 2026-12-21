@@ -14,6 +14,8 @@ export global DiscoverState {
     in-out property <string> sort-value: "Relevance";
     in-out property <string> open-menu: "";
     in-out property <bool> show-incompatible: false;
+    // Only the installed projects of the results. Rust filters the list by it.
+    in-out property <bool> installed-only: false;
     in-out property <string> result-state: "loading";
     // Display name of the source that could not be reached ("CurseForge"). Only read in the error state.
     in-out property <string> error-source: "";
@@ -49,6 +51,7 @@ export global DiscoverState {
     callback version-request(string);
     callback pack-version-chosen(string);
     callback load-more-request;
+    callback project-page-request(string);
     callback create-horizon-request;
     callback create-instance-request;
     // The modpack review dialog (review_dialog.slint): shown after an install needs the person's confirmation.

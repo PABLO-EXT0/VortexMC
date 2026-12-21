@@ -5,6 +5,8 @@ import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverFilterMenu inherits Rectangle {
     in property <[string]> options: [];
+    // A last row set apart from the options (the chooser's create action). Empty for none.
+    in property <string> footer: "";
     in property <string> value: "";
     in property <string> menu-kind: "";
     in property <length> anchor-x: 0px;
@@ -17,7 +19,7 @@ export component DiscoverFilterMenu inherits Rectangle {
     x: root.anchor-x;
     y: root.anchor-y - (root.entered ? 0px : 6px);
     width: root.menu-width;
-    height: min(root.panel-max-height, root.options.length * MenuLook.item-height + 12px);
+    height: min(root.panel-max-height, (root.options.length + (root.footer == "" ? 0 : 1)) * MenuLook.item-height + 12px);
     opacity: root.entered ? 1 : 0;
     animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
@@ -32,7 +34,7 @@ export component DiscoverFilterMenu inherits Rectangle {
     Flickable {
         x: 0px; y: 1px; width: root.width; height: root.height - 2px;
         content-width: self.width;
-        content-height: root.options.length * MenuLook.item-height + 10px;
+        content-height: (root.options.length + (root.footer == "" ? 0 : 1)) * MenuLook.item-height + 10px;
         interactive: self.content-height > self.height;
         for option[i] in root.options: Rectangle {
             x: 6px; y: 5px + i * MenuLook.item-height;
@@ -57,6 +59,20 @@ export component DiscoverFilterMenu inherits Rectangle {
                 source: Icons.check; colorize: Tokens.accent; opacity: parent.chosen ? 1 : 0;
             }
             row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(option); } }
+        }
+        if root.footer != "": Rectangle {
+            x: 6px; y: 5px + root.options.length * MenuLook.item-height + 4px;
+            width: root.width - 12px; height: MenuLook.item-height;
+            border-radius: 8px;
+            background: footer-row.pressed ? Tokens.surface-3 : (footer-row.has-hover ? Tokens.surface-2 : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Image { x: 12px; y: (parent.height - self.height) / 2; width: 14px; height: 14px; source: Icons.plus; colorize: Tokens.accent; }
+            Text {
+                x: 34px; width: parent.width - 46px; height: parent.height;
+                text: root.footer; color: Tokens.accent;
+                font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            }
+            footer-row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(root.footer); } }
         }
     }
 }

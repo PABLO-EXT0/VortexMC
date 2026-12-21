@@ -6834,6 +6834,7 @@ dependencies = [
  "serde",
  "serde_json",
  "slint",
+ "vx-core",
  "vx-ui-bridge",
  "vx-ui-core",
  "vx-ui-skin",

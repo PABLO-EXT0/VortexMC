@@ -1,0 +1,223 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip, Deed } from "../../controls/kit.slint";
+import { Isle } from "../../world/isle.slint";
+import { Icons } from "../../icons/icons.slint";
+import { DiscoverResult } from "model.slint";
+
+// The selected project: what it is, where it installs, which build, and the one big action.
+export component DiscoverDetail inherits Rectangle {
+    in property <DiscoverResult> item;
+    in property <string> source-name: "Modrinth";
+    in property <string> minecraft: "1.21.1";
+    in property <string> instance-id: "";
+    in property <string> instance-name: "";
+    in property <bool> install-enabled: false;
+    in property <bool> installing: false;
+    // The last install of this project failed: the action reads Try again.
+    in property <bool> failed: false;
+    callback instance-opened(length, length);
+    callback version-opened(length, length);
+    callback install-request(string);
+    callback project-page-request(string);
+
+    property <bool> pack: root.item.modpack;
+    property <string> version-text: root.pack ? root.item.pack-version : "Newest for " + root.minecraft;
+    property <string> action: root.item.installed ? "Installed"
+        : root.installing ? "Installing"
+        : !root.item.can-install ? "Incompatible"
+        : root.failed ? "Try again"
+        : "Install";
+    property <bool> calm: root.item.installed || root.installing || !root.item.can-install;
+    background: transparent;
+
+    // The icon on its own tint, so a project without a picture still has its colour.
+    Rectangle {
+        x: 24px;
+        y: 24px;
+        width: 141px;
+        height: 141px;
+        border-radius: 24px;
+        clip: true;
+        background: root.item.tint.alpha > 0 ? root.item.tint : Tokens.lift;
+        if root.item.icon.width > 0: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.item.icon;
+            image-fit: contain;
+        }
+        if root.item.icon.width == 0: Image {
+            x: (parent.width - 64px) / 2;
+            y: (parent.height - 64px) / 2;
+            width: 64px;
+            height: 64px;
+            source: Icons.box;
+            colorize: Tokens.muted;
+        }
+    }
+    Text {
+        x: 24px;
+        y: 173px;
+        width: parent.width - 48px;
+        height: 40px;
+        text: root.item.title;
+        color: Tokens.ink;
+        font-size: 30px;
+        font-weight: 800;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 24px;
+        y: 224px;
+        width: parent.width - 48px;
+        height: 24px;
+        text: "by " + (root.item.author == "" ? "unknown author" : root.item.author) + ", on " + root.source-name;
+        color: Tokens.muted;
+        font-size: 16px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 24px;
+        y: 262px;
+        width: parent.width - 48px;
+        height: 84px;
+        text: root.item.summary == "" ? "No description from the source." : root.item.summary;
+        color: Tokens.ink;
+        font-size: 18px;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    Text {
+        x: 24px;
+        y: 359px;
+        width: parent.width - 48px;
+        height: 28px;
+        text: "Downloads";
+        color: Tokens.muted;
+        font-size: 18px;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 24px;
+        y: 359px;
+        width: parent.width - 48px;
+        height: 28px;
+        text: root.item.count == "" ? "None reported" : root.item.count;
+        color: Tokens.ink;
+        font-size: 18px;
+        font-weight: 700;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 24px;
+        y: 402px;
+        width: parent.width - 48px;
+        height: 28px;
+        text: "Category";
+        color: Tokens.muted;
+        font-size: 18px;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 24px;
+        y: 402px;
+        width: parent.width - 48px;
+        height: 28px;
+        text: root.item.category == "" ? "Any" : root.item.category;
+        color: Tokens.ink;
+        font-size: 18px;
+        font-weight: 700;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Chip {
+        x: 24px;
+        y: 452px;
+        height: 48px;
+        text: "Project page";
+        icon: Icons.external-link;
+        size: 18px;
+        clicked => { root.project-page-request(root.item.id); }
+    }
+
+    // The one instance chooser: the island of the instance the project installs into.
+    chooser := Rectangle {
+        x: 24px;
+        y: 687px;
+        width: parent.width - 48px;
+        height: 62px;
+        border-radius: 16px;
+        background: chooser-area.has-hover ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Isle { x: 8px; y: 8px; key: "@" + root.instance-id; size: 46px; }
+        Text {
+            x: 68px;
+            y: 9px;
+            width: parent.width - 100px;
+            height: 18px;
+            text: "Installing to";
+            color: Tokens.muted;
+            font-size: 15px;
+            vertical-alignment: center;
+        }
+        Text {
+            x: 68px;
+            y: 29px;
+            width: parent.width - 100px;
+            height: 24px;
+            text: root.instance-name == "" ? "No instance" : root.instance-name;
+            color: Tokens.ink;
+            font-size: 19px;
+            font-weight: 800;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Image { x: parent.width - 32px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.muted; }
+        chooser-area := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.instance-opened(self.absolute-position.x, self.absolute-position.y); }
+        }
+    }
+
+    // The build. A modpack picks among its builds; other projects take the newest for the Minecraft version.
+    Rectangle {
+        x: 24px;
+        y: 765px;
+        width: parent.width - 48px;
+        height: 48px;
+        border-radius: 16px;
+        background: version-area.has-hover && root.pack ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Text {
+            x: 18px;
+            width: parent.width - 52px;
+            height: parent.height;
+            text: root.version-text;
+            color: Tokens.ink;
+            font-size: 18px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.pack: Image { x: parent.width - 30px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.muted; }
+        version-area := TouchArea {
+            enabled: root.pack;
+            mouse-cursor: pointer;
+            clicked => { root.version-opened(self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+    }
+
+    Deed {
+        x: 24px;
+        y: 829px;
+        width: parent.width - 48px;
+        text: root.action;
+        calm: root.calm;
+        enabled: root.calm || root.install-enabled || root.failed;
+        clicked => { root.install-request(root.item.id); }
+    }
+}
