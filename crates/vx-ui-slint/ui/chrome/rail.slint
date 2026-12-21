@@ -18,7 +18,7 @@ component RailItem inherits Rectangle {
     background: area.has-hover ? #FFFFFF12 : #FFFFFF00;
     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     property<length> nudge: area.has-hover ? 3px * root.ui-scale : 0px;
-    animate nudge { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
     Image {
         visible: !root.dot;
         x: (root.collapsed ? (parent.width - self.width)/2 : 13px * root.ui-scale) + root.nudge;
@@ -48,6 +48,7 @@ component RailItem inherits Rectangle {
 export component LeftRail inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<bool> collapsed;
+    in property<bool> floating: false;
     callback toggle();
     background: #00000000;
     clip: true;
@@ -61,6 +62,9 @@ export component LeftRail inherits Rectangle {
     }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-radius: root.floating ? 26px * root.ui-scale : 0px;
+        border-width: root.floating ? 1px : 0px;
+        border-color: Tokens.border-strong;
         background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.50, 0.90));
     }
     property<string> active-route: Nav.route == "instance" ? "instances" : Nav.route;
@@ -114,6 +118,27 @@ export component LeftRail inherits Rectangle {
         ui-scale: root.ui-scale; collapsed: root.collapsed; dot: true; label: instance.name;
         active: instance.id == root.active-instance;
         activated => { if Nav.route == "home" { HomeState.select-instance(instance.id); } else { Nav.open-instance(instance.id, "overview"); } }
+    }
+    // In the collapsed rail, keep the four pinned instance covers visible as compact launch destinations.
+    for instance[i] in HomeState.instances: Rectangle {
+        property<bool> selected: instance.id == root.active-instance;
+        visible: root.collapsed && i < 4 && self.y + self.height < root.height - 160px * root.ui-scale;
+        x: (parent.width - 36px * root.ui-scale) / 2;
+        y: root.instances-top + (18px + i * 44px) * root.ui-scale;
+        width: 36px * root.ui-scale; height: self.width; border-radius: 12px * root.ui-scale;
+        background: Tokens.surface-2; border-width: self.selected ? 2px : 1px;
+        border-color: self.selected ? Tokens.accent : Tokens.border; clip: true;
+        Image { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; source: instance.has-cover ? instance.cover : instance.icon; image-fit: ImageFit.cover; }
+        TouchArea {
+            mouse-cursor: pointer; accessible-role: button; accessible-label: instance.name;
+            clicked => { if Nav.route == "home" { HomeState.select-instance(instance.id); } else { Nav.open-instance(instance.id, "overview"); } }
+        }
+    }
+    // Trash remains a one-step navigation destination at the bottom of the rail.
+    RailItem {
+        x: 8px * root.ui-scale; y: root.height - 144px * root.ui-scale; width: root.row-width;
+        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/trash.svg"); label: "Trash"; active: Nav.route == "trash";
+        activated => { Nav.go("trash"); }
     }
     RailItem {
         x: 8px * root.ui-scale; y: root.height - 96px * root.ui-scale; width: root.row-width;

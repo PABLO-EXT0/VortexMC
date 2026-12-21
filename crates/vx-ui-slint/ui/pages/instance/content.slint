@@ -97,11 +97,13 @@ export component ContentPanel inherits Rectangle {
     property<length> band-shift: root.is-horizon ? (root.width < 1150px ? -52px : 0px) : 96px;
     property<bool> mods: root.selected-content == "mods";
     property<bool> conflict-shown: root.conflict-text != "" && root.mods;
+    property<bool> horizon-controls-open: false;
     property<bool> compact: root.width < 850px;
+    property<int> card-cols: root.width >= 900px ? 3 : root.width >= 570px ? 2 : 1;
     property<length> header-extra: root.width < 740px ? 44px : 0px;
     property<length> filter-extra: root.compact ? 42px : 0px;
-    property<length> toolbar-y: 216px - root.band-shift + root.header-extra;
-    property<length> grid-top: 262px - root.band-shift + root.header-extra + root.filter-extra + (root.conflict-shown ? 118px : 0px);
+    property<length> toolbar-y: (root.mods ? 106px : 60px) - root.band-shift + root.header-extra + (root.conflict-shown ? 80px : 0px);
+    property<length> grid-top: (root.mods ? 148px : 92px) - root.band-shift + root.header-extra + root.filter-extra + (root.conflict-shown ? 92px : 0px);
     property<int> filter: 0;
     property<string> sort: "Installed order";
     property<bool> sort-open: false;
@@ -131,6 +133,14 @@ export component ContentPanel inherits Rectangle {
             : root.sort == "Enabled first" ? (root.enabled(i) ? 0 : 1)
             : (root.enabled(i) ? 1 : 0);
     }
+    pure function item-in-group(i: int, group: int) -> bool {
+        return i < root.item-names.length && root.matches-filter(i) && root.sort-group(i) == group;
+    }
+    pure function row-has-items(start: int, group: int) -> bool {
+        return root.item-in-group(start, group)
+            || (root.card-cols > 1 && root.item-in-group(start + 1, group))
+            || (root.card-cols > 2 && root.item-in-group(start + 2, group));
+    }
     function close-overlays() { root.menu-index = -1; root.warning-index = -1; }
     changed item-names => { root.close-overlays(); grid.content-y = 0px; }
     changed item-enabled => { root.close-overlays(); }
@@ -147,33 +157,35 @@ export component ContentPanel inherits Rectangle {
     // Sub-tabs 18 px apart, each sized to its text. One underline springs under the selected one.
     property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
     property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
-    sub-mods := SlidingTab { x: 22px; y: 8px; height: 34px; label: "Mods"; text-size: 16px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
-    sub-packs := SlidingTab { x: sub-mods.x + sub-mods.width + 18px; y: 8px; height: 34px; label: "Resource packs"; text-size: 16px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
-    sub-shaders := SlidingTab { x: sub-packs.x + sub-packs.width + 18px; y: 8px; height: 34px; label: "Shaders"; text-size: 16px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
+    sub-mods := SlidingTab { visible: false; x: 22px; y: 8px; height: 34px; label: "Mods"; text-size: 16px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
+    sub-packs := SlidingTab { visible: false; x: sub-mods.x + sub-mods.width + 18px; y: 8px; height: 34px; label: "Resource packs"; text-size: 16px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
+    sub-shaders := SlidingTab { visible: false; x: sub-packs.x + sub-packs.width + 18px; y: 8px; height: 34px; label: "Shaders"; text-size: 16px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
     Rectangle {
-        x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.violet;
+        visible: false; x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.violet;
         animate x { duration: ControlStyle.slow; easing: ControlStyle.spring; }
     }
-    InstanceActionButton { x: root.width - (root.is-nightly && root.mods ? 172px : 372px); y: 5px + root.header-extra; width: 150px; height: 40px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-    InstanceActionButton { x: root.width - 214px; y: 5px + root.header-extra; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add resource packs"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
+    InstanceActionButton { x: root.width - (root.is-nightly && root.mods ? 172px : 372px); y: 5px + root.header-extra; width: 150px; height: 40px; label: root.mods ? "Export pack" : "Open folder"; disabled: root.mods && (root.list-state != "ready" || root.operation-state != ""); clicked => { if root.mods { root.export-content(); } else { root.open-folder(); } } }
+    InstanceActionButton { x: root.width - 214px; y: 5px + root.header-extra; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add content"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
+    if root.is-horizon: InstanceActionButton { x: 22px; y: 5px + root.header-extra; width: 148px; height: 40px; label: root.horizon-controls-open ? "Hide build controls" : "Build controls"; clicked => { root.horizon-controls-open = !root.horizon-controls-open; } }
 
     // The rule under the sub-tabs. With the Horizon band it sits above the band's controls (HorizonBar, below).
-    Rectangle { x: 22px; y: 52px + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: root.is-horizon; }
+    Rectangle { x: 22px; y: 52px + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: false; }
 
-    Rectangle { x: 22px; y: 158px - root.band-shift + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; }
-    Text { x: 22px; y: 168px - root.band-shift + root.header-extra; height: 40px; text: "Installed"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: 168px - root.band-shift + root.header-extra; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-    InstanceActionButton { x: root.width - 174px; y: 168px - root.band-shift + root.header-extra; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
+    Rectangle { x: 22px; y: 48px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: false; }
+    Text { x: 22px; y: root.mods && root.conflict-shown ? 140px : 64px; height: 40px; text: root.selected-content == "mods" ? "Installed mods" : root.selected-content == "shaders" ? "Installed shaders" : "Installed packs"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+    InstanceActionButton { x: root.width - 372px; y: root.mods && root.conflict-shown ? 140px : 64px; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } visible: root.mods; }
+    InstanceActionButton { x: root.width - 174px; y: root.mods && root.conflict-shown ? 140px : 64px; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } visible: root.mods; }
 
     // Search uses the existing host callback. State and sort changes are local and never change the file IDs.
     SearchField {
-        x: 22px; y: root.toolbar-y;
-        width: root.compact ? max(100px, root.width - 306px) : max(100px, root.width - 658px); height: 34px;
+        x: root.mods ? 22px : root.width - 640px; y: root.toolbar-y;
+        width: root.mods ? (root.compact ? max(100px, root.width - 306px) : max(100px, root.width - 658px)) : max(220px, root.width - 1030px); height: 34px;
         placeholder: "Filter installed content"; text <=> root.item-query; edited(t) => { root.search-items(t); }
     }
     HorizontalLayout {
         x: root.compact ? 22px : root.width - 624px; y: root.toolbar-y + root.filter-extra;
         width: root.mods ? 352px : 254px; height: 34px; spacing: 6px; alignment: start;
+        visible: root.mods;
         for label[i] in (root.mods ? ["All", "Enabled", "Disabled", "Conflicts"] : ["All", "Enabled", "Disabled"]): FilterChip {
             width: i == 0 ? 56px : 92px;
             label: label; selected: root.filter == i;
@@ -181,23 +193,23 @@ export component ContentPanel inherits Rectangle {
         }
     }
     InstanceActionButton {
-        x: root.width - 88px; y: root.toolbar-y; width: 66px; height: 34px;
+        x: root.width - 88px; y: root.toolbar-y; width: 66px; height: 34px; visible: root.mods;
         label: "Clear";
         clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); }
     }
     Text {
-        y: 168px - root.band-shift + root.header-extra;
+        y: root.mods && root.conflict-shown ? 140px : 64px;
         width: max(0px, min(180px, root.width - 494px)); height: 40px;
         // The count sits next to Installed, away from the top-right action buttons.
         x: 116px;
         text: root.shown-count + " shown";
         color: InstanceStyle.secondary-text; font-size: 13px; vertical-alignment: center;
-        visible: root.list-state == "ready";
+        visible: false;
     }
 
     // Actual finding titles, clashing peers and reasons come from the host. Diagnostics contains the guided remediation.
     Rectangle {
-        x: 22px; y: 258px - root.band-shift + root.header-extra + root.filter-extra; width: root.width - 44px; height: 110px; border-radius: 12px;
+        x: 22px; y: 0px; width: root.width - 44px; height: 84px; border-radius: 12px;
         visible: root.conflict-shown;
         background: Tokens.error.mix(Tokens.surface, 0.08);
         border-width: 1px; border-color: Tokens.error.with-alpha(0.45);
@@ -232,7 +244,7 @@ export component ContentPanel inherits Rectangle {
             }
         }
         Text {
-            x: 52px; y: 85px; width: parent.width - 264px; height: 18px;
+            x: 52px; y: 67px; width: parent.width - 264px; height: 14px;
             text: "Disable one of the clashing mods below, or open Diagnostics for guided fixes.";
             color: InstanceStyle.secondary-text; font-size: 12.5px; overflow: elide; vertical-alignment: center;
         }
@@ -249,41 +261,50 @@ export component ContentPanel inherits Rectangle {
         content-width: self.width; content-height: max(self.height, items.preferred-height + 4px);
         changed content-y => { root.close-overlays(); }
         items := VerticalLayout {
-            x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 0px;
+            x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 8px;
             for group in [0, 1]: VerticalLayout {
-                spacing: 0px;
+                spacing: 8px;
                 for name[i] in root.item-names: entry := Rectangle {
-                    property<bool> included: root.matches-filter(i) && root.sort-group(i) == group;
-                    height: self.included ? 94px : 0px;
-                    visible: self.included;
-                    if entry.included: tile := ModTile {
-                        x: 0px; y: 2px; width: parent.width; height: 86px;
-                        index: i; name: name;
-                        detail: i < root.item-details.length ? root.item-details[i] : "";
-                        on: root.enabled(i);
-                        menu-open: root.menu-index == i;
-                        has-thumbnail: i < root.item-thumbnails.length && root.item-thumbnails[i].width > 0;
-                        thumbnail: i < root.item-thumbnails.length ? root.item-thumbnails[i] : root.no-image;
-                        warning: i < root.item-warnings.length ? root.item-warnings[i] : "";
-                        warning-tone: i < root.item-warning-tones.length ? root.item-warning-tones[i] : "amber";
-                        warning-peers: i < root.item-warning-peers.length ? root.item-warning-peers[i] : "";
-                        warning-reason: i < root.item-warning-reasons.length ? root.item-warning-reasons[i] : "";
-                        toggled(value) => { if i < root.item-files.length { root.toggle-item(root.item-files[i], value); } }
-                        info-clicked => { if i < root.item-files.length { root.show-information(root.item-files[i]); } }
-                        open-diagnostics => { root.open-diagnostics(); }
-                        menu-clicked => {
-                            root.menu-x = tile.absolute-position.x - root.absolute-position.x + tile.width - 196px;
-                            root.menu-y = tile.absolute-position.y - root.absolute-position.y + tile.height + 4px;
-                            root.menu-index = root.menu-index == i ? -1 : i;
-                        }
-                        warning-hover(on) => {
-                            if on {
-                                root.warning-y = tile.absolute-position.y - root.absolute-position.y + 32px;
-                                root.warning-text = (i < root.item-warnings.length ? root.item-warnings[i] : "")
-                                    + (i < root.item-warning-peers.length && root.item-warning-peers[i] != "" ? " — Clashes with " + root.item-warning-peers[i] : "")
-                                    + (i < root.item-warning-reasons.length && root.item-warning-reasons[i] != "" ? ": " + root.item-warning-reasons[i] : "");
-                                root.warning-index = i;
-                            } else if root.warning-index == i { root.warning-index = -1; }
+                    property<bool> row-start: mod(i, root.card-cols) == 0;
+                    property<bool> row-shown: root.row-has-items(i, group);
+                    height: self.row-start && self.row-shown ? 88px : 0px;
+                    visible: self.row-start && self.row-shown;
+                    if entry.row-start && entry.row-shown: HorizontalLayout {
+                        width: parent.width; height: 86px; spacing: 10px;
+                        for col in [0, 1, 2]: Rectangle {
+                            property<int> item-index: i + col;
+                            property<bool> included: col < root.card-cols && root.item-in-group(self.item-index, group);
+                            width: (parent.width - (root.card-cols - 1) * 10px) / root.card-cols; height: parent.height;
+                            visible: self.included;
+                            if self.included: tile := ModTile {
+                                x: 0px; y: 0px; width: parent.width; height: parent.height; compact-card: true;
+                                index: parent.item-index; name: root.item-names[parent.item-index];
+                                detail: parent.item-index < root.item-details.length ? root.item-details[parent.item-index] : "";
+                                on: root.enabled(parent.item-index); menu-open: root.menu-index == parent.item-index;
+                                has-thumbnail: parent.item-index < root.item-thumbnails.length && root.item-thumbnails[parent.item-index].width > 0;
+                                thumbnail: parent.item-index < root.item-thumbnails.length ? root.item-thumbnails[parent.item-index] : root.no-image;
+                                warning: parent.item-index < root.item-warnings.length ? root.item-warnings[parent.item-index] : "";
+                                warning-tone: parent.item-index < root.item-warning-tones.length ? root.item-warning-tones[parent.item-index] : "amber";
+                                warning-peers: parent.item-index < root.item-warning-peers.length ? root.item-warning-peers[parent.item-index] : "";
+                                warning-reason: parent.item-index < root.item-warning-reasons.length ? root.item-warning-reasons[parent.item-index] : "";
+                                toggled(value) => { if parent.item-index < root.item-files.length { root.toggle-item(root.item-files[parent.item-index], value); } }
+                                info-clicked => { if parent.item-index < root.item-files.length { root.show-information(root.item-files[parent.item-index]); } }
+                                open-diagnostics => { root.open-diagnostics(); }
+                                menu-clicked => {
+                                    root.menu-x = tile.absolute-position.x - root.absolute-position.x + tile.width - 196px;
+                                    root.menu-y = tile.absolute-position.y - root.absolute-position.y + tile.height + 4px;
+                                    root.menu-index = root.menu-index == parent.item-index ? -1 : parent.item-index;
+                                }
+                                warning-hover(on) => {
+                                    if on {
+                                        root.warning-y = tile.absolute-position.y - root.absolute-position.y + 32px;
+                                        root.warning-text = (parent.item-index < root.item-warnings.length ? root.item-warnings[parent.item-index] : "")
+                                            + (parent.item-index < root.item-warning-peers.length && root.item-warning-peers[parent.item-index] != "" ? " — Clashes with " + root.item-warning-peers[parent.item-index] : "")
+                                            + (parent.item-index < root.item-warning-reasons.length && root.item-warning-reasons[parent.item-index] != "" ? ": " + root.item-warning-reasons[parent.item-index] : "");
+                                        root.warning-index = parent.item-index;
+                                    } else if root.warning-index == parent.item-index { root.warning-index = -1; }
+                                }
+                            }
                         }
                     }
                 }
@@ -360,7 +381,8 @@ export component ContentPanel inherits Rectangle {
     // Horizon controls last in the tree: the popups of an open menu draw over the divider, the Installed row and the
     // grid below it. Rows and buttons only take clicks where they are drawn (HorizonBar is transparent).
     HorizonBar {
-        x: 0px; y: root.header-extra; width: parent.width; height: parent.height - root.header-extra;
+        visible: root.is-horizon && root.horizon-controls-open;
+        x: 0px; y: 48px + root.header-extra; width: parent.width; height: parent.height - self.y;
         is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
         operation-state: root.operation-state;
         status-text: root.horizon-status-text; status-error: root.horizon-status-error;

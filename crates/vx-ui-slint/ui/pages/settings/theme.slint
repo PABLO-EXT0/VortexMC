@@ -1,63 +1,75 @@
 import { ControlStyle } from "../../controls/style.slint";
-import { Rule, SettingRow, RangeControl } from "controls.slint";
+import { RangeControl, ActionControl, Rule } from "controls.slint";
 import { AccentColorControl } from "color-picker.slint";
 import { SettingsState } from "state.slint";
 import { SettingsStyle } from "style.slint";
 import { Tokens, Type } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Button } from "../../controls/buttons.slint";
+import { FrostPanel } from "../../widgets/frost.slint";
 
-// Banner 176 px tall, then rows at the 56 px pitch.
 export component ThemePanel inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     in-out property<bool> confirm-reset: false;
-    x: 24px; y: 128px; width: SettingsStyle.content-width; height: 700px; background: transparent;
-    Rectangle {
-        x: 0px; y: 0px; width: SettingsStyle.content-width; height: 176px; background: Tokens.surface-2; border-width: 0px; border-radius: 14px; clip: true;
-        Image { x: 0px; y: 0px; source: SettingsState.theme-preview; width: SettingsStyle.content-width; height: 176px; image-fit: ImageFit.cover; }
-        Rectangle { x: 21px; y: 25px; width: min(331px, parent.width - 42px); height: 127px; background: #101216D9; border-color: Tokens.hairline; border-width: 1px; border-radius: 10px;
-            // Name comes from the signed-in account; with none, a plain greeting.
-            Text { x: 21px; y: 18px; width: parent.width - 42px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFFFF; font-family: "Inter"; font-size: 24px; font-weight: 600; overflow: elide; }
-            Rectangle { x: 21px; y: 65px; width: 142px; height: 44px; background: Tokens.accent; border-radius: 8px;
-                Image { x: 22px; y: 14px; width: 16px; height: 16px; source: Icons.play-filled; colorize: #FFFFFFFF; }
-                Text { x: 52px; y: 0px; width: 88px; height: 44px; text: "Launch"; color: #FFFFFFFF; font-family: "Inter"; font-size: 18px; font-weight: 700; vertical-alignment: center; }
+    property<length> gap: 20px;
+    property<length> card-w: (root.width - root.gap) / 2;
+    x: 24px; y: 128px; width: SettingsStyle.content-width; height: 500px; background: transparent;
+
+    // Scenic preview and rotation shortcuts on the left, exactly one image source per existing wallpaper.
+    FrostPanel { x: 0px; y: 0px; width: root.card-w; height: 460px; border-radius: 16px; tint-alpha: 0.96;
+        Image { x: 0px; y: 0px; width: parent.width; height: 316px; source: SettingsState.theme-preview; image-fit: ImageFit.cover; }
+        Rectangle { x: 0px; y: 208px; width: parent.width; height: 108px; background: @linear-gradient(180deg, #080C1300 0%, #080C13ED 100%); }
+        Rectangle { x: 24px; y: 211px; width: 210px; height: 86px; background: #080C13D9; border-width: 1px; border-color: Tokens.border; border-radius: 10px;
+            Text { x: 16px; y: 10px; width: parent.width - 32px; height: 30px; text: SettingsState.account-name == "" ? "Welcome" : "Hello, " + SettingsState.account-name; color: #FFFFFFFF; font-size: 21px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+            Text { x: 16px; y: 40px; width: parent.width - 32px; height: 18px; text: "Fabric · 1.21.4"; color: #E3E8F1FF; font-size: 12px; vertical-alignment: center; }
+            Image { x: 16px; y: 62px; width: 14px; height: 14px; source: Icons.play-filled; colorize: Tokens.accent; }
+            Text { x: 37px; y: 59px; width: 82px; height: 20px; text: "Launch"; color: Tokens.accent; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+        }
+        Text { x: 20px; y: 330px; width: parent.width - 40px; height: 20px; text: "WALLPAPER PREVIEW"; color: Tokens.muted; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; vertical-alignment: center; }
+        HorizontalLayout { x: 20px; y: 358px; width: parent.width - 40px; height: 78px; spacing: 8px; alignment: start;
+            for id[i] in SettingsState.wallpaper-ids: Rectangle {
+                property<bool> active: id == SettingsState.wallpaper-selected;
+                horizontal-stretch: 1; height: parent.height; border-radius: 9px; clip: true;
+                background: Tokens.surface-2; border-width: active ? 2px : 1px; border-color: active ? Tokens.accent : Tokens.border;
+                Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: SettingsState.wallpaper-images[i]; image-fit: ImageFit.cover; }
+                Text { x: 6px; y: parent.height - 22px; width: parent.width - 12px; height: 18px; text: SettingsState.wallpaper-names[i]; color: #FFFFFFFF; font-size: 10px; font-weight: 600; overflow: elide; vertical-alignment: center; }
+                TouchArea { mouse-cursor: pointer; clicked => { root.changed("appearance.wallpaper", id); } }
             }
         }
     }
-    SettingRow { y: 188px; height: SettingsStyle.row-pitch; label: "Theme preset"; kind: "select"; value <=> SettingsState.theme; options: SettingsState.theme-options; changed(key, value) => { root.changed("appearance.theme", value); } }
-    Rectangle { y: 188px + SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
-        Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Accent color"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
-        AccentColorControl { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; disabled: false;
-            changed(value) => { SettingsState.accent-text = value; root.changed("appearance.accent", value); }
-        }
-        Rule { y: parent.height - 1px; }
+
+    // Theme controls use a separate frosted card and a single aligned value column.
+    FrostPanel { x: root.card-w + root.gap; y: 0px; width: root.card-w; height: 460px; border-radius: 16px; tint-alpha: 0.96;
+        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 30px; text: "Theme"; color: Tokens.ink; font-family: Type.ui-family; font-size: 22px; font-weight: 700; vertical-alignment: center; }
+        Rule { x: 24px; y: 58px; width: parent.width - 48px; }
+        Text { x: 24px; y: 68px; width: parent.width - 252px; height: 48px; text: "Theme preset"; color: Tokens.ink; font-size: 15px; vertical-alignment: center; }
+        ActionControl { x: parent.width - 214px; y: 74px; width: 190px; height: 36px; label: "Theme preset"; value <=> SettingsState.theme; options: SettingsState.theme-options; dropdown: true; changed(value) => { root.changed("appearance.theme", value); } }
+        Rule { x: 24px; y: 124px; width: parent.width - 48px; }
+        Text { x: 24px; y: 130px; width: parent.width - 252px; height: 48px; text: "Accent color"; color: Tokens.ink; font-size: 15px; vertical-alignment: center; }
+        AccentColorControl { x: parent.width - 214px; y: 136px; width: 190px; current: Tokens.accent; changed(value) => { SettingsState.accent-text = value; root.changed("appearance.accent", value); } }
+        Rule { x: 24px; y: 186px; width: parent.width - 48px; }
+        Text { x: 24px; y: 192px; width: parent.width - 252px; height: 48px; text: "Glass intensity"; color: Tokens.ink; font-size: 15px; vertical-alignment: center; }
+        RangeControl { x: parent.width - 214px; y: 198px; width: 150px; height: 36px; value <=> SettingsState.glass; accent: Tokens.accent; committed(value) => { root.changed("appearance.glass", "" + value); } }
+        Text { x: parent.width - 58px; y: 192px; width: 34px; height: 48px; text: "" + SettingsState.glass + "%"; color: Tokens.muted; font-size: 12px; horizontal-alignment: right; vertical-alignment: center; }
+        Rule { x: 24px; y: 248px; width: parent.width - 48px; }
+        Text { x: 24px; y: 254px; width: parent.width - 252px; height: 48px; text: "Backdrop blur"; color: Tokens.ink; font-size: 15px; vertical-alignment: center; }
+        ActionControl { x: parent.width - 214px; y: 260px; width: 190px; height: 36px; label: "Backdrop blur"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; dropdown: true; changed(value) => { root.changed("appearance.blur", value); } }
+        Rule { x: 24px; y: 310px; width: parent.width - 48px; }
+        Text { x: 24px; y: 316px; width: parent.width - 252px; height: 48px; text: "Restore appearance"; color: Tokens.ink; font-size: 15px; vertical-alignment: center; }
+        Button { x: parent.width - 214px; y: 322px; width: 190px; height: 36px; label: "Reset"; kind: "secondary"; clicked => { root.confirm-reset = true; } }
     }
-    SettingRow { y: 188px + 2 * SettingsStyle.row-pitch; label: "Glass intensity"; kind: "range"; amount <=> SettingsState.glass; changed(key, value) => { root.changed("appearance.glass", value); } }
-    SettingRow { y: 188px + 3 * SettingsStyle.row-pitch; label: "Backdrop blur"; kind: "select"; value <=> SettingsState.blur; options: ["Off", "Low", "Medium", "High"]; changed(key, value) => { root.changed("appearance.blur", value); } }
-    // Restore row: the label on the left, and the shared secondary Button always shown on the right, in the same
-    // column and at the same width and height as the dropdowns above. Label and button share one vertical centre line.
-    Rectangle { y: 188px + 4 * SettingsStyle.row-pitch; width: SettingsStyle.content-width; height: SettingsStyle.row-pitch;
-        Text { x: 0px; y: 0px; width: SettingsStyle.control-left - 24px; height: parent.height; text: "Restore appearance"; horizontal-alignment: left; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.row-label-weight; vertical-alignment: center; }
-        restore-button := Button { x: SettingsStyle.control-left; y: (parent.height - SettingsStyle.control-height) / 2; width: SettingsStyle.control-width; height: SettingsStyle.control-height; label: "Reset"; kind: "secondary";
-            clicked => { root.confirm-reset = true; }
-        }
-    }
-    // Modal confirm for the reset: the scrim cancels on click, Escape cancels, Reset is the only way to run it.
-    if root.confirm-reset : Rectangle {
-        width: parent.width; height: parent.height; background: #00000078;
+
+    // Confirm reset without losing the current preview or leaving Appearance.
+    if root.confirm-reset: Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000078;
         reset-scrim := TouchArea { clicked => { root.confirm-reset = false; } }
-        reset-keys := FocusScope {
-            focus-on-click: false;
-            init => { reset-keys.focus(); }
-            key-pressed(e) => { if e.text == Key.Escape { root.confirm-reset = false; return accept; } reject }
-        }
-        Rectangle { x: (parent.width - 440px) / 2; y: (parent.height - 180px) / 2; width: 440px; height: 180px; border-radius: 16px; background: Tokens.panel; border-color: Tokens.hairline; border-width: 1px;
+        reset-keys := FocusScope { focus-on-click: false; init => { reset-keys.focus(); } key-pressed(e) => { if e.text == Key.Escape { root.confirm-reset = false; return accept; } reject } }
+        Rectangle { x: (parent.width - 440px) / 2; y: (parent.height - 180px) / 2; width: 440px; height: 180px; border-radius: 16px; background: Tokens.popover; border-color: Tokens.border-strong; border-width: 1px;
             TouchArea { }
             Text { x: 26px; y: 26px; width: 388px; height: 64px; wrap: word-wrap; text: "Reset accent, blur, glass and theme to defaults?"; color: Tokens.ink; font-size: 21px; font-weight: 600; }
             Text { x: 26px; y: 96px; width: 388px; height: 24px; text: "Your current choices are replaced."; color: Tokens.muted; font-size: 16px; }
-            Rectangle { x: 200px; y: 128px; width: 96px; height: SettingsStyle.control-height; border-radius: 8px; background: reset-cancel.pressed ? Tokens.surface-3 : (reset-cancel.has-hover ? Tokens.surface-3 : Tokens.surface-2);  Text { width: parent.width; height: parent.height; text: "Cancel"; color: Tokens.ink; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } reset-cancel := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; } } }
-            Rectangle { x: 306px; y: 128px; width: 108px; height: SettingsStyle.control-height; border-radius: 8px; background: reset-go.pressed ? #6C332CFF : (reset-go.has-hover ? #8A463DFF : #7d3d35FF);  Text { width: parent.width; height: parent.height; text: "Reset"; color: #ffffffFF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } reset-go := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-reset = false; root.action("reset_appearance", ""); } } }
+            Button { x: 200px; y: 128px; width: 96px; height: 36px; label: "Cancel"; kind: "secondary"; clicked => { root.confirm-reset = false; } }
+            Button { x: 306px; y: 128px; width: 108px; height: 36px; label: "Reset"; kind: "primary"; clicked => { root.confirm-reset = false; root.action("reset_appearance", ""); } }
         }
     }
 }

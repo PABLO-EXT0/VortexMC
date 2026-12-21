@@ -87,9 +87,20 @@ pub fn apply_list(ui: &AppWindow, m: &InstanceViewModel, tab: &str, pictures: &P
 /// marked the mods, so their badges appear without a bridge call.
 pub fn refresh(ui: &AppWindow) {
     let tab = ui.global::<InstanceState>().get_content_tab().to_string();
-    if let Some(cached) = cache::get(&open_instance_id(ui)) {
+    let id = open_instance_id(ui);
+    cache::with(&id, |cached| {
+        ui.global::<InstanceState>()
+            .set_cover(cached.pictures.image(&cached.model.cover));
         apply_list(ui, &cached.model, &tab, &cached.pictures);
-    }
+        if let Some(item) = kept_detail(ui, &cached.model) {
+            apply_detail(
+                ui,
+                item,
+                &cached.model.base_build,
+                cached.pictures.image(&item.icon_path),
+            );
+        }
+    });
 }
 
 /// Fills the mod information panel from one row of the open instance.
@@ -111,9 +122,10 @@ fn navigate(ui: &AppWindow, tab: &str) {
     s.set_content_tab(tab.into());
     s.set_detail_mode("list".into());
     s.set_item_scroll_offset(0);
-    if let Some(cached) = cache::get(&open_instance_id(ui)) {
-        apply_list(ui, &cached.model, tab, &cached.pictures);
-    }
+    let id = open_instance_id(ui);
+    cache::with(&id, |cached| {
+        apply_list(ui, &cached.model, tab, &cached.pictures)
+    });
 }
 
 fn scroll(ui: &AppWindow, offset: i32) {

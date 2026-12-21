@@ -363,7 +363,7 @@ pub fn fill_tour(ui: &AppWindow) {
         "Installed Sodium".into(),
         "Signed in".into(),
         "Changed Java path".into(),
-        "Imported Cherry Grove".into(),
+        "Imported Meadowcraft".into(),
     ]));
     s.set_audit_times(strings(vec![
         "12 min ago".into(),

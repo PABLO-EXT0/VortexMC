@@ -24,15 +24,15 @@ export component VersionPickerPanel inherits Rectangle {
     callback pick(string);
 
     property<int> offset: 0;
-    property<int> page-size: max(1, min(5, floor((min(640px, root.height - 24px) - 190px) / 76px)));
+    property<int> page-size: max(1, min(4, floor((min(532px, root.height - 254px) - 190px) / 76px)));
     property<int> first: max(0, min(root.offset, root.names.length - root.page-size));
-    background: ControlStyle.scrim;
+    background: transparent;
     scrim := TouchArea { }
 
     modal := FrostPanel {
-        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: min(760px, parent.width - 24px); height: min(640px, parent.height - 24px);
+        x: (parent.width - self.width) / 2; y: 230px; width: min(928px, parent.width - 24px); height: min(532px, parent.height - 254px);
         tint: Tokens.surface; tint-alpha: Tokens.frost-alpha-strong; border-radius: 14px;
-        Text { x: 24px; y: 22px; width: parent.width - 88px; height: 30px; text: root.title; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 700; overflow: elide; }
+        Text { x: 24px; y: 22px; width: parent.width - 88px; height: 30px; text: "Available builds"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 700; overflow: elide; }
         Text { x: 24px; y: 54px; width: parent.width - 88px; height: 22px; text: root.subtitle; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
         Rectangle {
             x: parent.width - 52px; y: 18px; width: 36px; height: 36px; border-radius: 8px;
@@ -79,7 +79,7 @@ export component VersionPickerPanel inherits Rectangle {
         }
 
         if root.names.length > root.page-size: Rectangle {
-            x: 24px; y: 144px + root.page-size * 76px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
+            x: 24px; y: parent.height - 42px; width: 103px; height: 28px; background: InstanceStyle.control; border-radius: 8px;
             Text { width: 103px; height: 28px; text: "↑   ↓"; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
             TouchArea { x: 0px; y: 0px; width: 50px; height: 28px; enabled: root.first > 0; clicked => { root.offset = root.first - 1; } }
             TouchArea { x: 53px; y: 0px; width: 50px; height: 28px; enabled: root.first + root.page-size < root.names.length; clicked => { root.offset = root.first + 1; } }

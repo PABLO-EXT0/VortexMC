@@ -8,7 +8,7 @@ import { FrostPanel } from "../../widgets/frost.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
 // Smoked-glass inline instance selector dropdown backed directly by [JoinInstance].
-component InstanceSelector inherits Rectangle {
+export component InstanceSelector inherits Rectangle {
     in property<[JoinInstance]> instances;
     in-out property<int> index: 0;
     in-out property<bool> open: false;

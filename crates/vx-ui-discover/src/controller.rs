@@ -317,7 +317,7 @@ pub fn tour(ui: &AppWindow, name: &str) -> bool {
     s.set_instances(strings(
         [
             "Northstar",
-            "Cherry Grove",
+            "Meadowcraft",
             "Better Adventures",
             "Sky Factory",
             "Winterhold",

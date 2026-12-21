@@ -51,6 +51,7 @@ export component ModTile inherits Rectangle {
     in property<string> warning-tone: "amber";
     in property<string> warning-peers: "";
     in property<string> warning-reason: "";
+    in property<bool> compact-card: false;
     callback toggled(bool);
     callback info-clicked();
     callback menu-clicked();
@@ -61,7 +62,7 @@ export component ModTile inherits Rectangle {
     property<color> accent-color: root.is-red ? Tokens.error : Tokens.warn;
     property<string> badge-text: root.warning-peers != "" ? "Clashes with " + root.warning-peers : root.warning;
     property<string> reason-text: root.warning-reason != "" ? root.warning-reason : root.warning;
-    property<length> right-reserve: root.has-warning ? (root.on ? 304px : 222px) : 114px;
+    property<length> right-reserve: root.has-warning && !root.compact-card ? (root.on ? 304px : 222px) : 114px;
     property<bool> badge-hover: badge-area.has-hover || (root.has-warning && inline-badge-area.has-hover);
     changed badge-hover => { root.warning-hover(root.badge-hover); }
     background: transparent;
@@ -149,7 +150,7 @@ export component ModTile inherits Rectangle {
             }
             Rectangle {
                 x: parent.width - 292px; y: (parent.height - 28px) / 2; width: 74px; height: 28px; border-radius: 7px;
-                visible: root.has-warning && root.on;
+                visible: root.has-warning && root.on && !root.compact-card;
                 background: disable-area.pressed ? Tokens.error.with-alpha(0.25) : disable-area.has-hover ? Tokens.error.with-alpha(0.14) : Tokens.error.with-alpha(0.10);
                 border-width: 1px; border-color: disable-area.has-hover ? Tokens.error : Tokens.error.with-alpha(0.40);
                 Text {
@@ -164,7 +165,7 @@ export component ModTile inherits Rectangle {
             }
             Rectangle {
                 x: parent.width - 210px; y: (parent.height - 28px) / 2; width: 94px; height: 28px; border-radius: 7px;
-                visible: root.has-warning;
+                visible: root.has-warning && !root.compact-card;
                 background: diag-area.pressed ? Tokens.well : diag-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
                 border-width: 1px; border-color: diag-area.has-hover ? Tokens.border-strong : Tokens.border;
                 Text {

@@ -28,7 +28,7 @@ export component FrostPanel inherits Rectangle {
     in property<bool> light: true;
     // 0 at rest, Tokens.frost-hover-lift while hovered; animated so the glass brightens smoothly.
     property<float> lift: root.hovered ? Tokens.frost-hover-lift : 0;
-    animate lift { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+
     border-radius: Tokens.radius-panel;
     clip: true;
     background: transparent;
@@ -48,6 +48,7 @@ export component FrostPanel inherits Rectangle {
         // Slint's color.mix(other, f) keeps `f` of self.
         background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFF12, 1 - root.lift * 0.5)
             .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.50, 0.90));
+        animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
     @children
     // (d) Crisp, uniform 1 px Smoked Obsidian border.

@@ -3,10 +3,12 @@ import { Tokens } from "../../tokens.slint";
 import { DiscoverStyle as Style } from "style.slint";
 import { DiscoverResult } from "model.slint";
 import { DiscoverResultCard } from "result_card.slint";
+import { DiscoverTableRow } from "table_row.slint";
 import { DiscoverButton } from "filter_panel.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
+import { Icons } from "../../icons/icons.slint";
 
-// Responsive result grid with paging, loading, empty and error states.
+// Dense Console table and responsive card-grid modes share paging, loading, empty and error states.
 export component DiscoverResultsPanel inherits Rectangle {
     in property <[DiscoverResult]> results: [];
     in property<bool> installed-only: false;
@@ -24,7 +26,12 @@ export component DiscoverResultsPanel inherits Rectangle {
     in property <string> install-error-id: "";
     in property <string> install-error-message: "Install failed. Try again.";
     in property <string> sort-value: "Relevance";
+    in property<bool> dense: false;
+    in property<string> content-title: "Mods";
+    in property<int> selected-index: 0;
     callback install-request(string);
+    callback selected-request(int);
+    callback sort-open(length, length);
     callback version-request(string, length, length);
     callback load-more-request;
     callback retry-request;
@@ -36,11 +43,11 @@ export component DiscoverResultsPanel inherits Rectangle {
     // Layout in the scroll coordinates.
     property <length> bento-top: 0px;
     property <length> results-head: 0px;
-    property <length> grid-top: 36px;
+    property <length> grid-top: root.dense ? 60px : 36px;
     // Spacious 2-column rich mod card grid with 12px gutter.
-    property <int> columns: root.width >= 660px ? 2 : 1;
+    property <int> columns: root.dense ? 1 : (root.width >= 660px ? 2 : 1);
     property <length> card-w: (root.width - (root.columns - 1) * 12px) / root.columns;
-    property <length> card-pitch: 128px;
+    property <length> card-pitch: root.dense ? 64px : 128px;
 
     // Loading: a centred spinner and a line of text.
     if root.result-state == "loading": Rectangle {
@@ -89,7 +96,9 @@ export component DiscoverResultsPanel inherits Rectangle {
         }
     }
     if root.result-state == "ready" && root.results.length > 0: Rectangle {
-        width: parent.width; height: parent.height; background: transparent;
+        width: parent.width; height: parent.height; background: root.dense ? #080C14E8 : transparent;
+        border-radius: root.dense ? 14px : 0px; border-width: root.dense ? 1px : 0px;
+        border-color: root.dense ? Tokens.border : transparent; clip: root.dense;
         // The footer (Showing N of M, Load more) follows the last row inside the scroll content, so it scrolls with the cards.
         // A short page that leaves room under the cards asks for the next page once (no scroll to reach it).
         property <bool> room-for-more: !root.installed-only && root.has-more && !root.loading-more && grid.content-height <= grid.height;
@@ -104,14 +113,22 @@ export component DiscoverResultsPanel inherits Rectangle {
 
             // Subtle status line: heading and Showing X of Y count
             Text {
-                x: 4px; y: root.results-head; width: max(0px, parent.width - 260px); height: 28px;
-                text: root.installed-only ? "Installed in loaded results" : "All results";
+                x: 4px; y: root.results-head; width: root.dense ? max(0px, parent.width - 380px) : max(0px, parent.width - 260px); height: 28px;
+                text: root.dense ? root.content-title : (root.installed-only ? "Installed in loaded results" : "All results");
                 color: Style.text; font-family: "Inter"; font-size: 16px; font-weight: 700; vertical-alignment: center;
             }
             Text {
-                x: max(0px, parent.width - 252px); y: root.results-head; width: 248px; height: 28px;
-                text: root.installed-only ? grid.visible-count + " installed" : root.results-summary;
+                visible: !root.dense || parent.width >= 700px;
+                x: root.dense ? max(0px, parent.width - 360px) : max(0px, parent.width - 252px); y: root.results-head; width: root.dense ? 166px : 248px; height: 28px;
+                text: root.dense ? root.results-summary : (root.installed-only ? grid.visible-count + " installed" : root.results-summary);
                 color: Style.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
+            }
+            if root.dense: Rectangle {
+                x: parent.width - 178px; y: 0px; width: 174px; height: 30px; border-radius: 8px;
+                background: sort-hit.has-hover ? Tokens.surface-3 : Tokens.surface-2; border-color: Tokens.border; border-width: 1px;
+                Image { x: 10px; y: 7px; width: 16px; height: 16px; source: Icons.arrow-down-wide-narrow; colorize: Tokens.muted; }
+                Text { x: 34px; width: parent.width - 50px; height: parent.height; text: root.sort-value; color: Tokens.ink; font-size: 13px; vertical-alignment: center; overflow: elide; }
+                sort-hit := TouchArea { mouse-cursor: pointer; clicked => { root.sort-open(self.absolute-position.x, self.absolute-position.y + self.height); } }
             }
 
             rank-layout := VerticalLayout {
@@ -120,7 +137,15 @@ export component DiscoverResultsPanel inherits Rectangle {
                 for item[i] in root.results: Rectangle {
                     height: !root.installed-only || item.installed ? 1px : 0px;
                     property<float> ordinal: self.y / 1px;
-                    if !root.installed-only || item.installed: DiscoverResultCard {
+                    if root.dense && (!root.installed-only || item.installed): DiscoverTableRow {
+                        x: 0px; y: floor(parent.ordinal / root.columns) * root.card-pitch - parent.y;
+                        width: grid.width; item: item; index: i; selected: i == root.selected-index;
+                        install-enabled: root.install-enabled; installing: root.installing-id == item.id; show-incompatible: root.show-incompatible;
+                        chosen(index) => { root.selected-request(index); }
+                        install-request(id) => { root.install-request(id); }
+                        version-request(id, x, y) => { root.version-request(id, x, y); }
+                    }
+                    if !root.dense && (!root.installed-only || item.installed): DiscoverResultCard {
                         x: mod(parent.ordinal, root.columns) * (root.card-w + 12px);
                         y: floor(parent.ordinal / root.columns) * root.card-pitch - parent.y;
                         card-w: root.card-w; item: item; index: i; result-count: root.results.length;

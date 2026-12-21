@@ -15,10 +15,10 @@ export component ProfileSpotlight inherits Rectangle {
 
     property<bool> is-ms: root.has-account && root.account.provider == "Microsoft";
     property<bool> is-offline: root.has-account && root.account.provider == "Offline";
-    property<length> avatar-size: min(124px, max(92px, root.height - 216px));
+    property<length> avatar-size: min(360px, max(220px, root.height - 320px));
 
     border-radius: 16px;
-    background: #06090F94;
+    background: #06090FD9;
     border-width: 1px;
     border-color: (root.has-account && root.account.active)
         ? Tokens.accent.with-alpha(0.36)
@@ -224,8 +224,17 @@ export component ProfileSpotlight inherits Rectangle {
             if root.is-ms: ProfileButton {
                 width: parent.width;
                 height: 32px;
-                label: "Sign out";
+                label: "Change skin";
+                primary: true;
                 label-weight: 600;
+                clicked => { root.change-skin(root.account.id); }
+            }
+
+            if root.is-ms: ProfileButton {
+                width: parent.width;
+                height: 28px;
+                label: "Sign out";
+                label-weight: 500;
                 clicked => { root.sign-out(root.account.id); }
             }
 

@@ -165,8 +165,7 @@ export component ScrollArea inherits Rectangle {
     property<bool> drag-active: false;
     property<length> last-y: 0px;
     // What is drawn. Follows scroll-y, gliding for wheel steps and snapping while dragging the rail.
-    property<length> shown-y: root.scroll-y;
-    animate shown-y { duration: root.drag-active ? 0ms : ControlStyle.fast; easing: ease-out; }
+
     // Any move wakes the thumb; it stays up for 800 ms after the last one.
     changed scroll-y => { bar-timer.restart(); }
     bar-timer := Timer {
@@ -184,7 +183,8 @@ export component ScrollArea inherits Rectangle {
         }
     }
     Rectangle {
-        x: 0px; y: -root.shown-y;
+        x: 0px; y: -root.scroll-y;
+        animate y { duration: root.drag-active ? 0ms : ControlStyle.fast; easing: ease-out; }
         width: parent.width - 12px;
         height: max(parent.height, root.content-height);
         @children

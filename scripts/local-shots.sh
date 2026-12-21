@@ -27,7 +27,7 @@ out=$1
 
 # Every Linux mockup (01..54), in mockup order. 08 (close button hover) is not a tour state: the tour
 # has no hover control, so it is left out and listed as skipped in docs/ui-handoff notes.
-ALL_STATES="Home@01-home-bookshelf,Home@02-home-cherry-dusk,Home@03-home-aurora,Home@04-home-choose-instance,\
+ALL_STATES="Home@01-home-bookshelf,Home@02-home-lakeside,Home@03-home-aurora,Home@04-home-choose-instance,\
 Downloads@05-downloads,Notifications@06-notifications,Home@07-home-maximized,\
 Discover@09-discover,Discover@10-discover-content,Discover@11-discover-loader,Discover@12-discover-minecraft,\
 Discover@13-discover-category,Discover@14-discover-source,Discover@15-discover-sort-by,Discover@16-discover-horizon,Discover@55-discover-modpack-review,Discover@end-of-results,\

@@ -43,24 +43,33 @@ export component NotificationsPanel inherits PanelFrame {
             : tone == "danger" ? PanelStyle.danger
             : Tokens.cyan;
     }
-    width: 494px;
-    height: 372px;
+    width: 620px;
+    height: 584px;
 
     Text {
-        x: PanelStyle.pad;
-        y: 26px;
-        height: 30px;
-        width: 208px;
+        x: 40px;
+        y: 70px;
+        height: 38px;
+        width: parent.width - 80px;
         text: "Notifications";
         color: PanelStyle.text;
-        font-size: 22px;
+        font-size: 30px;
         font-weight: 700;
+        horizontal-alignment: center;
         vertical-alignment: center;
+    }
+    Text {
+        x: 40px; y: 34px; width: parent.width - 80px; height: 18px;
+        text: "A C T I V I T Y"; color: root.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center;
+    }
+    Text {
+        x: 40px; y: 120px; width: parent.width - 80px; height: 24px;
+        text: "Recent launcher activity."; color: PanelStyle.muted; font-size: 15px; horizontal-alignment: center;
     }
     mark-link := PanelLink {
         // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
-        x: parent.width - 26px - self.width;
-        y: 26px;
+        x: parent.width - 30px - self.width;
+        y: root.notice == "" ? parent.height - 82px : parent.height - 54px;
         label: "Mark all read";
         accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;
@@ -69,7 +78,7 @@ export component NotificationsPanel inherits PanelFrame {
     // Sits left of "Mark all read", same style. Dimmed when no notification is read yet.
     PanelLink {
         x: mark-link.x - 8px - self.width;
-        y: 26px;
+        y: root.notice == "" ? parent.height - 82px : parent.height - 54px;
         label: "Clear read";
         accent: root.accent;
         disabled: !root.ready || root.rows.length - root.unread-count <= 0 || root.clearing;
@@ -89,7 +98,7 @@ export component NotificationsPanel inherits PanelFrame {
     }
     Rectangle {
         x: 30px;
-        y: 74px;
+        y: 166px;
         width: parent.width - 60px;
         height: 1px;
         background: PanelStyle.divider;
@@ -97,9 +106,9 @@ export component NotificationsPanel inherits PanelFrame {
 
     if root.ready && root.rows.length > 0: Flickable {
         x: 0;
-        y: 78px;
+        y: 204px;
         width: root.width;
-        height: root.height - 78px - (root.notice == "" ? 0px : 48px);
+        height: root.height - 314px - (root.notice == "" ? 0px : 48px);
         content-width: root.width;
         content-height: root.rows.length * 96px;
         for item[i] in root.rows: Rectangle {
@@ -227,11 +236,16 @@ export component NotificationsPanel inherits PanelFrame {
             }
         }
     }
+    Text {
+        x: 30px; y: 180px; width: root.width - 60px; height: 18px;
+        text: "T O D A Y"; color: PanelStyle.muted; font-size: 11px; font-weight: 700;
+    }
+    Rectangle { x: 30px; y: root.height - 100px; width: root.width - 60px; height: 1px; background: PanelStyle.divider; }
     PanelState {
         x: 0;
-        y: 78px;
+        y: 204px;
         width: root.width;
-        height: root.height - 78px - (root.notice == "" ? 0px : 48px);
+        height: root.height - 314px - (root.notice == "" ? 0px : 48px);
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
         empty-text: "You're all caught up";
         error-text: root.error-message;
@@ -239,7 +253,7 @@ export component NotificationsPanel inherits PanelFrame {
     }
     if root.notice != "": Rectangle {
         x: 30px;
-        y: root.height - 48px;
+        y: root.height - 96px;
         width: root.width - 60px;
         height: 36px;
         border-radius: 8px;

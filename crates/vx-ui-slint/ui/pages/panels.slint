@@ -50,23 +50,25 @@ export component PanelsPage inherits Rectangle {
     callback retry-panel(string);
 
     property<bool> ready: !root.loading && root.error-message == "";
-    property<length> card-x: root.active-panel == "instances" ? 113px
-        : (root.active-panel == "downloads" ? 990px
-        : (root.active-panel == "notifications" ? 1050px
+    property<length> card-x: root.active-panel == "instances" ? 705px
+        : (root.active-panel == "downloads" ? 515px
+        : (root.active-panel == "notifications" ? 705px
         : (root.active-panel == "account" ? 1405px
         : (root.active-panel == "settings" ? 1176px : 1223px))));
-    property<length> card-y: root.active-panel == "instances" ? 463px : 96px;
-    property<length> card-w: root.active-panel == "instances" ? 481px
-        : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 494px
+    property<length> card-y: root.active-panel == "instances" ? 234px : 125px;
+    property<length> card-w: root.active-panel == "instances" ? 620px
+        : (root.active-panel == "downloads" ? 1000px
+        : (root.active-panel == "notifications" ? 620px
         : (root.active-panel == "account" ? 280px
-        : (root.active-panel == "settings" ? 294px : 320px)));
-    property<length> card-h: root.active-panel == "instances" ? 298px
-        : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 372px
-        : (root.active-panel == "settings" ? 300px : 180px));
+        : (root.active-panel == "settings" ? 294px : 320px))));
+    property<length> card-h: root.active-panel == "instances" ? 632px
+        : (root.active-panel == "downloads" ? 830px
+        : (root.active-panel == "notifications" ? 584px
+        : (root.active-panel == "settings" ? 300px : 180px)));
 
     // Popover sizes (the Pop wrappers below set them; each panel fills its Pop body).
-    property<length> downloads-h: (root.ready && root.live-downloads.length + root.stopped-groups.length == 0) ? 170px : 372px;
-    property<length> account-h: 56px + root.accounts.length * 52px + 60px;
+    property<length> downloads-h: (root.ready && root.live-downloads.length + root.stopped-groups.length == 0) ? 260px : 830px;
+    property<length> account-h: 40px + root.accounts.length * 42px + 44px;
 
     // The popover on screen. It trails active-panel so a closing popover can fade out (closing) before it is removed.
     in-out property<string> drawn-panel: "";
@@ -111,7 +113,7 @@ export component PanelsPage inherits Rectangle {
     // Each popover opens with Pop from its header anchor (top-right; the instance picker from its top-left
     // chip) and fades out in ControlStyle.fast on close. Panels fill their Pop body, so their content scales with it.
     if root.drawn-panel == "instances" && root.ready: Pop {
-        x: 113px; y: 463px; width: 481px; height: 298px;
+        x: 705px; y: 234px; width: 620px; height: 632px;
         origin-x: 0px; origin-y: 0px;
         opacity: root.closing ? 0 : 1;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -121,11 +123,12 @@ export component PanelsPage inherits Rectangle {
             rows: root.instances;
             selected: root.selected-instance;
             accent: root.accent;
-            chosen(id) => { root.select-instance(id); }
+            chosen(id) => { root.select-instance(id); root.dismiss-panel(); }
+            close => { root.dismiss-panel(); }
         }
     }
     if root.drawn-panel == "downloads": Pop {
-        x: 990px; y: 96px; width: 494px; height: root.downloads-h;
+        x: 515px; y: 125px; width: 1000px; height: root.downloads-h;
         origin-x: self.width; origin-y: 0px;
         opacity: root.closing ? 0 : 1;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -148,7 +151,7 @@ export component PanelsPage inherits Rectangle {
         }
     }
     if root.drawn-panel == "notifications": Pop {
-        x: 1050px; y: 96px; width: 494px; height: 372px;
+        x: 705px; y: 258px; width: 620px; height: 584px;
         origin-x: self.width; origin-y: 0px;
         opacity: root.closing ? 0 : 1;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -196,7 +199,7 @@ export component PanelsPage inherits Rectangle {
         }
     }
     if root.drawn-panel == "refresh" && root.ready: Pop {
-        x: 1223px; y: 96px; width: 320px; height: 130px;
+        x: 800px; y: 420px; width: 320px; height: 180px;
         origin-x: self.width; origin-y: 0px;
         opacity: root.closing ? 0 : 1;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }

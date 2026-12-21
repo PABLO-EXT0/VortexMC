@@ -39,11 +39,10 @@ export component HomePage inherits Rectangle {
 
     background: transparent;
 
-    HomeBackground { x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px; wallpaper: root.wallpaper; }
-    // AppWindow supplies the compatibility inset within the clipped workspace. Restore its exact content bounds.
+    HomeBackground { x: 0px; y: 0px; width: parent.width; height: parent.height; wallpaper: root.wallpaper; }
     rail := RecentRail {
         picker-open: root.picker-open;
-        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         recent: root.recent;
         rail-serial: root.rail-serial;
         can-page: root.can-page;
@@ -70,14 +69,14 @@ export component HomePage inherits Rectangle {
     }
     // Greeting shares the workspace canvas with the launch hero.
     HomeHero {
-        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         account-name: root.account-name;
         account-type: root.account-type;
         player: root.player;
         launch-top: rail.bar-top;
     }
     if root.picker-open: InstancePicker {
-        x: -87px; y: -60px; width: parent.width + 174px; height: parent.height + 60px;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         bar-top: rail.bar-top; anchor-right: rail.edge + rail.picker-anchor;
         instances: root.instances;
         selected-id: root.selected-id;

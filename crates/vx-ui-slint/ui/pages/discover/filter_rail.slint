@@ -104,7 +104,7 @@ component RailToggleRow inherits Rectangle {
     }
 }
 
-// Collapsible left Filter Rail (228px expanded / 0px collapsed) for Discover Design C.
+// Permanent left Filter Rail (280px) for the dense Discover Console layout.
 export component DiscoverFilterRail inherits Rectangle {
     in property <bool> rail-open: true;
     in property <string> content-value: "Mods";
@@ -124,7 +124,7 @@ export component DiscoverFilterRail inherits Rectangle {
     callback toggle-incompatible(bool);
     callback clear-filters();
 
-    property <length> rail-w: 228px;
+    property <length> rail-w: 280px;
     property <bool> is-extra-content: root.content-value == "Data packs" || root.content-value == "Worlds" || root.content-value == "Horizon mods";
 
     width: root.rail-open ? root.rail-w : 0px;
@@ -136,34 +136,21 @@ export component DiscoverFilterRail inherits Rectangle {
     FrostPanel {
         x: 0px; y: 0px; width: root.rail-w; height: root.height;
         tint: Tokens.frost-tint;
-        tint-alpha: Tokens.frost-alpha-strong;
+        tint-alpha: 0.96;
         border-radius: Tokens.radius-panel;
 
-        // Rail header: Filters + collapse button
+        // Permanent rail header with an explicit clear action.
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: 42px;
             background: transparent;
             Text {
-                x: 16px; y: 0px; width: parent.width - 54px; height: parent.height;
+                x: 16px; y: 0px; width: parent.width - 98px; height: parent.height;
                 text: "Filters"; color: Tokens.ink;
                 font-family: "Inter"; font-size: 14px; font-weight: 700;
                 vertical-alignment: center;
             }
-            Rectangle {
-                x: parent.width - 36px; y: 9px; width: 24px; height: 24px;
-                border-radius: 6px;
-                background: close-area.has-hover ? Tokens.surface-3 : #00000000;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                Image {
-                    x: 5px; y: 5px; width: 14px; height: 14px;
-                    source: Icons.x;
-                    colorize: close-area.has-hover ? Tokens.ink : Style.muted;
-                }
-                close-area := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.collapse-rail(); }
-                }
-            }
+            Text { x: parent.width - 62px; y: 0px; width: 48px; height: parent.height; text: "Reset"; color: reset-area.has-hover ? Tokens.accent : Tokens.muted; font-size: 12px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+            reset-area := TouchArea { x: parent.width - 68px; y: 0px; width: 58px; height: parent.height; mouse-cursor: pointer; clicked => { root.clear-filters(); } }
             Rectangle {
                 x: 14px; y: parent.height - 1px; width: parent.width - 28px; height: 1px;
                 background: Tokens.border;

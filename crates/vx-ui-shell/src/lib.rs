@@ -19,6 +19,7 @@ mod single_instance;
 mod taskbar_progress;
 mod toasts;
 mod tour_capture;
+mod tour_review;
 mod tour_settings;
 mod tour_theme;
 mod wallpaper;
@@ -505,10 +506,20 @@ pub fn run(
             .filter(|ms| *ms > 0)
             .unwrap_or(1800);
         let tour_weak = ui.as_weak();
+        let fixed = std::env::var("VORTEXMC_UI_TOUR_WALLPAPER")
+            .ok()
+            .filter(|id| {
+                matches!(
+                    id.as_str(),
+                    "lakeside" | "aurora" | "windmill-dusk" | "tropical-cove"
+                )
+            });
+        let mut fixed_accent = None;
         let step = std::cell::Cell::new(0usize);
         // A header panel's data loads after it opens, so its snapshot waits for the next tick (after ~tour_ms,
         // well past the load) and is always taken before the next route change.
         let mut pending: Option<String> = None;
+        let mut pending_since = Instant::now();
         // The theme the last shot showed (None: the default), and the accent to restore after a theme.
         let mut theme_applied = false;
         // Captured before any state runs: mockup 38 changes the accent, so a lazy capture would read aurora.
@@ -521,28 +532,38 @@ pub fn run(
                     return;
                 };
                 if let Some(shot) = pending.take() {
+                    if fixed.is_some()
+                        && tour_review::waiting(&window, &shot)
+                        && pending_since.elapsed().as_secs() < 90
+                    {
+                        pending = Some(shot);
+                        return;
+                    }
                     let state = shot.split_once('@').map_or("", |(_, state)| state);
-                    tour_settings::apply_wallpapers_state(&window, state);
-                    // Mockup 38 changes the accent and match-accent: the next state must reset them like a theme.
-                    if state == "38-settings-wallpapers" {
+                    if let (Some(id), Some(color)) = (fixed.as_deref(), fixed_accent) {
+                        tour_review::match_wallpaper(&window, id, color);
+                    } else if state == "38-settings-wallpapers" {
+                        tour_settings::apply_wallpapers_state(&window, state);
                         theme_applied = true;
                     }
                     save_tour_shot(&window, &dir, &shot);
                 }
                 let index = step.get();
                 if index >= routes.len() {
-                    let _ = window.window().hide();
+                    let _ = slint::quit_event_loop();
                     return;
                 }
                 step.set(index + 1);
                 let name = &routes[index];
-                let (target, state) = name.split_once('@').unwrap_or((name.as_str(), ""));
+                let (entry, variant) = name.split_once('+').unwrap_or((name.as_str(), ""));
+                let (target, state) = entry.split_once('@').unwrap_or((entry, ""));
+                tour_review::clear(&window);
                 // Each shot starts clean: the instance picker (04) and any header panel close before the next state.
                 window.global::<HomeState>().set_picker_open(false);
                 window.global::<Nav>().set_active_panel("".into());
                 // Themes (02, 03) apply their wallpaper and accent; the state after them restores the default.
-                let theme_state = matches!(state, "02-home-aurora" | "03-home-aurora");
-                if theme_state || theme_applied {
+                let theme_state = matches!(state, "02-home-lakeside" | "03-home-aurora");
+                if fixed.is_none() && (theme_state || theme_applied) {
                     set_tour_theme(&window, state, default_accent);
                     theme_applied = theme_state;
                 }
@@ -559,8 +580,18 @@ pub fn run(
                     .next()
                     .and_then(|n| n.parse::<u32>().ok())
                     .is_some();
-                let wallpaper = tour_wallpaper(state);
-                if mockup_state && tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize {
+                let wallpaper = match fixed.as_deref() {
+                    Some("windmill-dusk") => DEFAULT_WALLPAPER,
+                    Some("lakeside") => tour_wallpaper("02-home-lakeside"),
+                    Some("aurora") => tour_wallpaper("03-home-aurora"),
+                    Some("tropical-cove") => {
+                        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp")
+                    }
+                    _ => tour_wallpaper(state),
+                };
+                if (mockup_state || fixed.is_some())
+                    && tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize
+                {
                     tour_wallpaper_ptr.set(wallpaper.as_ptr() as usize);
                     *tour_bundle.lock().unwrap_or_else(|e| e.into_inner()) = wallpaper;
                     tour_generation.fetch_add(1, Ordering::SeqCst);
@@ -577,6 +608,10 @@ pub fn run(
                     );
                     if let (Some(sharp), Some(blurred)) = (sharp, blurred) {
                         let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);
+                        if fixed.is_some() {
+                            let (ar, ag, ab) = accent::readable_accent((r, g, b));
+                            fixed_accent = Some(slint::Color::from_rgb_u8(ar, ag, ab));
+                        }
                         window.set_wallpaper(to_image(sharp));
                         window.set_blurred_wallpaper(to_image(blurred));
                         window.set_wallpaper_ready(true);
@@ -620,16 +655,28 @@ pub fn run(
                         _ => {}
                     }
                 }
+                if !variant.is_empty() {
+                    tour_review::apply(&window, variant);
+                }
                 // Pages that load an account (or find none) reset the header chip; the tour account stays signed in.
                 let chrome = window.global::<Chrome>();
                 chrome.set_signed_in(true);
                 chrome.set_account_name("Pablo".into());
+                if let (Some(id), Some(color)) = (fixed.as_deref(), fixed_accent) {
+                    tour_review::match_wallpaper(&window, id, color);
+                }
                 // Panels and live entries (no state) load their data after the route change, so their snapshot
                 // waits for the next tick; it is still taken before the next route change.
                 // Mockup 38 also waits: its Settings list loads after the route change.
                 if let Some(offsets) = &motion_offsets {
                     schedule(tour_weak.clone(), &dir, &shot_name(name), offsets);
-                } else if is_panel || state.is_empty() || state == "38-settings-wallpapers" {
+                } else if is_panel
+                    || (fixed.is_some() && tour_review::waiting(&window, name))
+                    || state.is_empty()
+                    || state == "38-settings-wallpapers"
+                    || !variant.is_empty()
+                {
+                    pending_since = Instant::now();
                     pending = Some(name.clone());
                 } else {
                     save_tour_shot(&window, &dir, name);

@@ -11,6 +11,7 @@ export component InstancesToolbar inherits Rectangle {
     in-out property<bool> sort-open: false;
     in property<bool> loading: false;
     in property<int> count: 0;
+    in property<bool> show-title: true;
     callback search-changed(string);
     callback sort-changed(string);
     callback view-changed(bool);
@@ -21,7 +22,7 @@ export component InstancesToolbar inherits Rectangle {
     property<length> import-w: 88px;
     property<length> new-w: 148px;
     property<length> right-w: root.import-w + 8px + root.new-w;
-    property<length> title-w: 128px;
+    property<length> title-w: root.show-title ? 128px : 0px;
     property<length> count-x: root.title-w + 2px;
     property<length> count-w: count-lbl.preferred-width + 18px;
     property<length> search-x: root.count-x + root.count-w + 14px;
@@ -30,6 +31,7 @@ export component InstancesToolbar inherits Rectangle {
     // Title
     Text {
         x: 0px; y: 0px; width: root.title-w; height: 38px;
+        visible: root.show-title;
         text: "Instances"; color: Tokens.ink;
         font-family: "Inter"; font-size: 26px; font-weight: 700;
         letter-spacing: -0.35px; vertical-alignment: center;

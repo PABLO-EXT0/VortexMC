@@ -1,6 +1,6 @@
 import { ControlStyle } from "style.slint";
 
-// Busy mark for buttons that wait on the network: a 270 degree arc that turns once every 900 ms.
+// Busy mark for buttons that wait on the network: three dots pulse in place on the software renderer.
 // Under reduced motion it becomes a still "..." instead, so nothing moves.
 // ink is the stroke (or the dots); size is the box edge.
 export component BusySpinner inherits Rectangle {
@@ -10,15 +10,14 @@ export component BusySpinner inherits Rectangle {
     height: root.size;
     background: transparent;
 
-    if !ControlStyle.reduced-motion: Path {
-        width: root.size;
-        height: root.size;
-        // Circle of radius 5 centred in the 14 px box, stroke 2 px. The large-arc flag gives the 270 degree sweep.
-        commands: "M 7 2 A 5 5 0 1 1 12 7";
-        stroke: root.ink;
-        stroke-width: 2px;
-        fill: transparent;
-        transform-rotation: (mod(animation-tick() / 1ms, 900) / 900) * 360deg;
+    if !ControlStyle.reduced-motion: Rectangle {
+        width: root.size; height: root.size;
+        for slot in 3: Rectangle {
+            width: root.size / 5; height: self.width; border-radius: self.width / 2;
+            x: slot * root.size * 0.4; y: (parent.height - self.height) / 2;
+            background: root.ink;
+            opacity: 0.35 + 0.65 * max(0, sin(mod(animation-tick() / 1ms, 960) / 960 * 360deg - slot * 90deg));
+        }
     }
 
     if ControlStyle.reduced-motion: Text {

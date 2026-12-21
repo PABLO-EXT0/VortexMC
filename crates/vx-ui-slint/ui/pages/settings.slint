@@ -14,46 +14,63 @@ import { FrostPanel } from "../widgets/frost.slint";
 import { SettingsStyle } from "settings/style.slint";
 import { ScrollView } from "std-widgets.slint";
 
-// The one Settings page. One sidebar for every section, so switching sections never redraws it. The right panel
-// swaps only its content: the core settings come from the views below, and Launcher to Usage from SettingsMorePage.
+// Centered Orbit settings surface. The five floating dock groups keep the broad navigation
+// visible while a second compact row exposes every section within the selected group.
 export component SettingsPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in-out property<string> search: "";
-    // Last sidebar index, retained for the existing page interface.
     property<int> from-index: 0;
     background: transparent;
 
-    // Sidebar rows, top to bottom. Interface and Tab order share a row; Usage sits under Storage; Audit log under Security.
+    pure function group-index(name: string) -> int {
+        name == "Appearance" ? 0
+            : name == "Interface" || name == "Tab order & visibility" || name == "Home & startup" || name == "Motion" ? 1
+            : name == "Launcher" || name == "Java" || name == "Downloads" ? 2
+            : name == "Storage" || name == "Usage" || name == "Security & privacy" || name == "Audit log" ? 3 : 4
+    }
+    pure function group-first(group: int) -> string {
+        group == 0 ? "Appearance" : group == 1 ? "Interface" : group == 2 ? "Launcher" : group == 3 ? "Storage" : "Updates"
+    }
     pure function index-of(name: string) -> int {
         name == "Appearance" ? 0
             : name == "Interface" || name == "Tab order & visibility" ? 1
-            : name == "Home & startup" ? 2
-            : name == "Motion" ? 3
-            : name == "Launcher" ? 4
-            : name == "Java" ? 5
-            : name == "Downloads" ? 6
-            : name == "Storage" || name == "Usage" ? 7
-            : name == "Security & privacy" || name == "Audit log" ? 8
-            : name == "Updates" ? 9
-            : name == "About" ? 10
-            : 0
+            : name == "Home & startup" ? 2 : name == "Motion" ? 3 : name == "Launcher" ? 4
+            : name == "Java" ? 5 : name == "Downloads" ? 6 : name == "Storage" || name == "Usage" ? 7
+            : name == "Security & privacy" || name == "Audit log" ? 8 : name == "Updates" ? 9 : 10
     }
-    pure function row-y(row: int) -> length {
-        row == 0 ? 198px : row == 1 ? 244px : row == 2 ? 290px : row == 3 ? 336px
-            : row == 4 ? 424px : row == 5 ? 470px : row == 6 ? 516px : row == 7 ? 603px
-            : row == 8 ? 649px : row == 9 ? 737px : 783px
+    pure function section-content-height(sec: string, sub: string) -> length {
+        sec == "Appearance" ? (sub == "Wallpapers" ? 720px : sub == "Presets" ? 540px : 640px)
+            : sec == "Interface" ? 540px : sec == "Tab order & visibility" ? 560px
+            : sec == "Home & startup" ? 540px : sec == "Motion" ? 540px : sec == "Launcher" ? 560px
+            : sec == "Java" ? 540px : sec == "Downloads" ? 540px : sec == "Storage" ? 760px
+            : sec == "Security & privacy" ? 540px : sec == "Updates" ? 540px : sec == "About" ? 540px
+            : sec == "Audit log" ? 640px : sec == "Usage" ? 540px : 560px
     }
-    pure function is-more(name: string) -> bool {
+    property<length> col-x: (root.width - root.panel-w) / 2;
+    property<length> panel-w: max(0px, min(root.width - 64px, 1400px));
+    property<length> content-height: root.section-content-height(SettingsState.section, SettingsState.subsection);
+    property<length> panel-h: max(480px, min(root.height - 64px, root.content-height + 180px));
+    property<length> inner-width: max(0px, root.panel-w - 48px);
+    property<int> active-group: root.group-index(SettingsState.section);
+    property<[string]> group-sections: root.active-group == 0 ? ["Theme", "Wallpapers", "Presets"]
+        : root.active-group == 1 ? ["Interface", "Tab order & visibility", "Home & startup", "Motion"]
+        : root.active-group == 2 ? ["Launcher", "Java", "Downloads"]
+        : root.active-group == 3 ? ["Storage", "Usage", "Security & privacy", "Audit log"] : ["Updates", "About"];
+
+    function is-more(name: string) -> bool {
         name == "Launcher" || name == "Java" || name == "Downloads" || name == "Storage" || name == "Usage"
             || name == "Security & privacy" || name == "Audit log" || name == "Updates" || name == "About"
     }
-    function is-active(item: string) -> bool { root.index-of(item) == root.index-of(SettingsState.section) }
-    // Top of the sidebar entry for the current section (the indicator's target).
-    property<length> nav-y: root.row-y(root.index-of(SettingsState.section));
-
     function select(item: string) {
+        section-scroll.content-y = 0px;
         root.from-index = root.index-of(SettingsState.section);
-        SettingsState.section = item;
+        if item == "Theme" || item == "Wallpapers" || item == "Presets" {
+            SettingsState.section = "Appearance";
+            SettingsState.subsection = item;
+        } else {
+            SettingsState.section = item;
+        }
+        if root.search != "" { root.search = ""; SettingsState.search-changed(""); }
         if (root.is-more(item)) { SettingsMoreState.section-opened(item); }
     }
     function changed(key: string, value: string) { SettingsState.setting-changed(key, value); }
@@ -61,119 +78,94 @@ export component SettingsPage inherits Rectangle {
         if (key == "tab_order") { root.select("Tab order & visibility"); }
         else { SettingsState.action(key, value); }
     }
-
-    property<length> panel-w: max(0px, min(root.width - 80px, 1080px));
-    pure function section-content-height(sec: string, sub: string) -> length {
-        sec == "Appearance" ? (sub == "Wallpapers" ? 720px : sub == "Presets" ? 540px : 640px)
-            : sec == "Interface" ? 540px
-            : sec == "Tab order & visibility" ? 560px
-            : sec == "Home & startup" ? 540px
-            : sec == "Motion" ? 540px
-            : sec == "Launcher" ? 560px
-            : sec == "Java" ? 540px
-            : sec == "Downloads" ? 540px
-            : sec == "Storage" ? 760px
-            : sec == "Security & privacy" ? 540px
-            : sec == "Updates" ? 540px
-            : sec == "About" ? 540px
-            : sec == "Audit log" ? 640px
-            : sec == "Usage" ? 540px
-            : 560px
-    }
-    property<length> content-height: root.section-content-height(SettingsState.section, SettingsState.subsection);
-    property<length> panel-h: max(480px, min(root.height - 64px, root.content-height));
-    property<length> sidebar-width: min(240px, max(180px, root.panel-w * 0.23));
-    property<length> panel-width: max(410px, root.panel-w - root.sidebar-width - 1px);
-    property<[string]> categories: ["Appearance", "Interface", "Home & startup", "Motion", "Launcher", "Java", "Downloads", "Storage", "Security & privacy", "Updates", "About", "Tab order & visibility", "Usage", "Audit log"];
-    pure function matches(item: string) -> bool {
+    function matches(item: string) -> bool {
         let q = root.search.to-lowercase();
         q == "" || item.to-lowercase().replace-all(q, "") != item.to-lowercase()
     }
-    init => { SettingsStyle.content-width = root.panel-width - 48px; }
-    changed panel-width => { SettingsStyle.content-width = root.panel-width - 48px; }
+    init => { SettingsStyle.content-width = root.inner-width; }
+    changed inner-width => { SettingsStyle.content-width = root.inner-width; }
 
-    window := FrostPanel {
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        width: root.panel-w;
-        height: root.panel-h;
-        border-radius: 16px;
-        tint: Tokens.frost-tint;
-        tint-alpha: Tokens.frost-alpha-strong;
-        animate height, y, background, border-color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    window := Rectangle {
+        x: 0px; y: 0px; width: root.width; height: root.height; background: transparent;
 
-        // Sidebar column inside the centered smoked-glass window.
+        Text { x: (parent.width - 420px) / 2; y: 150px; width: 420px; height: 62px; text: "Settings"; color: Tokens.ink; font-family: "Inter"; font-size: 54px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         Rectangle {
-            x: 0px; y: 0px; width: root.sidebar-width; height: parent.height;
-            background: #00000018;
-            Text { x: 18px; y: 18px; text: "Settings"; color: Tokens.ink; font-size: 22px; font-weight: 700; }
-            Rectangle {
-                x: 12px; y: 56px; width: parent.width - 24px; height: 36px; border-radius: 8px;
-                background: Tokens.well; border-color: field.has-focus ? Tokens.accent : Tokens.border; border-width: 1px;
-                animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                Image { x: 10px; y: 9px; width: 17px; height: 17px; source: Icons.search-filled; colorize: Tokens.muted; }
-                field := TextInput {
-                    x: 33px; width: parent.width - 42px; height: parent.height;
-                    text <=> root.search; color: Tokens.ink; font-size: 13px; single-line: true; vertical-alignment: center;
-                    edited => { SettingsState.search-changed(self.text); }
+            x: root.col-x + root.panel-w - 272px; y: 154px; width: 272px; height: 42px; border-radius: 22px;
+            background: Tokens.well; border-color: field.has-focus ? Tokens.accent : Tokens.border; border-width: 1px;
+            Image { x: 12px; y: 10px; width: 17px; height: 17px; source: Icons.search-filled; colorize: Tokens.muted; }
+            field := TextInput { x: 37px; width: parent.width - 48px; height: parent.height; text <=> root.search; color: Tokens.ink; font-size: 14px; single-line: true; vertical-alignment: center; edited => { SettingsState.search-changed(self.text); } }
+            if root.search == "": Text { x: 37px; width: parent.width - 48px; height: parent.height; text: "Search settings"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
+        }
+
+        // Floating group dock; active selection and icon glow use the live wallpaper-derived accent.
+        Rectangle { x: (parent.width - min(parent.width - 48px, 790px)) / 2; y: 232px; width: min(parent.width - 48px, 790px); height: 64px; border-radius: 32px; background: Tokens.well; border-color: Tokens.border-strong; border-width: 1px;
+            HorizontalLayout { x: 5px; y: 5px; width: parent.width - 10px; height: parent.height - 10px; spacing: 4px; alignment: center;
+                for g in ["Appearance", "Interface", "Game", "Data", "Application"]: group := Rectangle {
+                    property<int> group-id: g == "Appearance" ? 0 : g == "Interface" ? 1 : g == "Game" ? 2 : g == "Data" ? 3 : 4;
+                    property<bool> selected: root.active-group == self.group-id;
+                    preferred-width: 148px; horizontal-stretch: 1; height: parent.height - 2px; border-radius: 28px;
+                    background: self.selected ? Tokens.accent.with-alpha(0.20) : (group-touch.has-hover ? Tokens.hover : transparent);
+                    border-color: self.selected ? Tokens.accent.with-alpha(0.48) : transparent; border-width: 1px;
+                    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    Image { x: 13px; y: (parent.height - 20px) / 2; width: 20px; height: 20px; source: group.group-id == 0 ? Icons.palette-filled : group.group-id == 1 ? Icons.dashboard-filled : group.group-id == 2 ? Icons.gamepad-2 : group.group-id == 3 ? Icons.storage-filled : Icons.box; colorize: group.selected ? Tokens.accent : Tokens.muted; }
+                    Text { x: 40px; width: parent.width - 48px; height: parent.height; text: g; color: group.selected ? Tokens.accent : Tokens.ink; font-size: 15px; font-weight: group.selected ? 600 : 500; vertical-alignment: center; overflow: elide; }
+                    group-touch := TouchArea { mouse-cursor: pointer; clicked => { root.select(root.group-first(group.group-id)); } }
                 }
-                if root.search == "": Text { x: 33px; width: parent.width - 42px; height: parent.height; text: "Search settings"; color: Tokens.muted; font-size: 13px; vertical-alignment: center; }
-            }
-            ScrollView {
-                x: 8px; y: 102px; width: parent.width - 16px; height: parent.height - 114px;
-                content-height: list.height;
-                list := VerticalLayout {
-                    width: parent.width; height: self.preferred-height; alignment: start;
-                    spacing: 0px;
-                    for item[index] in root.categories: nav-row := Rectangle {
-                        property<bool> show-row: root.matches(item) && (index < 11 || root.search != "");
-                        property<string> heading: index == 0 ? "PERSONALIZATION" : index == 4 ? "GAME" : index == 7 ? "DATA" : index == 9 ? "APPLICATION" : "";
-                        property<bool> show-heading: root.search == "" && self.heading != "";
-                        visible: self.show-row; min-height: self.show-row ? (self.show-heading ? 54px : 33px) : 0px; max-height: self.min-height;
-                        if nav-row.show-heading: Text { x: 9px; y: 4px; height: 16px; text: nav-row.heading; color: Tokens.muted; font-size: 10px; font-weight: 600; }
-                        SettingsNav { x: 2px; y: nav-row.show-heading ? 21px : 0px; width: parent.width - 4px; height: 32px; own-highlight: true; label: item; active: root.is-active(item); clicked => { root.select(item); } }
-                    }
-                    // Keep the host's keyword search results available alongside direct category matches.
-                    for item in SettingsState.filtered-sections: Rectangle {
-                        property<bool> show-row: root.search != "" && !SettingsState.no-search-results && !root.matches(item);
-                        visible: self.show-row; min-height: self.show-row ? 33px : 0px; max-height: self.min-height;
-                        SettingsNav { x: 2px; width: parent.width - 4px; height: 32px; own-highlight: true; label: item; active: root.is-active(item); clicked => { root.select(item); } }
-                    }
-                }
-                if root.search != "" && list.height == 0px: Text { x: 8px; width: parent.width - 16px; height: 40px; text: "No settings found"; color: Tokens.muted; font-size: 13px; }
             }
         }
 
-        // Hairline divider between sidebar and content.
-        Rectangle { x: root.sidebar-width; y: 0px; width: 1px; height: parent.height; background: Tokens.hairline; }
-
-        // Right content area inside the centered window.
-        Rectangle {
-            x: root.sidebar-width + 1px; y: 0px; width: root.panel-width; height: parent.height;
-            background: transparent;
-            ScrollView {
-                width: parent.width; height: parent.height; content-width: root.panel-width;
-                content-height: max(self.height, root.content-height);
-                for sec in [SettingsState.section]: Rectangle {
-                    width: root.panel-width; height: max(window.height, root.content-height);
-                    if sec == "Appearance": AppearanceView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-                    if sec == "Interface": InterfaceView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-                    if sec == "Tab order & visibility": TabOrderView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } back => { root.select("Interface"); } }
-                    if sec == "Home & startup": StartupView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-                    if sec == "Motion": MotionView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-                    if root.is-more(sec): SettingsMorePage { width: parent.width; height: parent.height; section: sec; section-selected(name) => { root.select(name); } }
+        // Context row remains concise and makes nested pages directly reachable without search.
+        Rectangle { x: (parent.width - min(parent.width - 48px, 850px)) / 2; y: 309px; width: min(parent.width - 48px, 850px); height: 42px; background: transparent;
+            HorizontalLayout { width: parent.width; height: parent.height; alignment: center; spacing: 7px;
+                for item in root.group-sections: sub := Rectangle {
+                    property<bool> selected: root.active-group == 0 ? item == SettingsState.subsection : item == SettingsState.section;
+                    preferred-width: max(78px, sub-label.preferred-width + 28px); height: 34px; border-radius: 9px;
+                    background: selected ? Tokens.accent.with-alpha(0.17) : (sub-touch.has-hover ? Tokens.hover : transparent);
+                    border-color: selected ? Tokens.accent.with-alpha(0.35) : transparent; border-width: 1px;
+                    Text { x: 14px; width: parent.width - 28px; height: parent.height; text: item; color: sub.selected ? Tokens.accent : Tokens.muted; font-size: 14px; font-weight: sub.selected ? 600 : 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                    sub-label := Text { visible: false; text: item; font-size: 14px; }
+                    sub-touch := TouchArea { mouse-cursor: pointer; clicked => { root.select(item); } }
                 }
             }
-            if SettingsState.save-error != "": Rectangle {
-                x: 24px; y: parent.height - 56px; width: parent.width - 48px; height: 40px; background: Tokens.surface-2; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: Tokens.radius-control;
-                Text { x: 14px; width: parent.width - 60px; height: parent.height; text: SettingsState.save-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
-                close-area := TouchArea { x: parent.width - 44px; width: 44px; mouse-cursor: pointer; clicked => { SettingsState.save-error = ""; } Rectangle { width: parent.width; height: parent.height; border-radius: Tokens.radius-control; background: close-area.pressed ? ControlStyle.pressed : (close-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } } Image { x: 14px; y: 12px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; } }
+        }
+        FrostPanel { visible: SettingsState.section != "Appearance" || SettingsState.subsection != "Theme"; x: root.col-x; y: 365px; width: root.panel-w; height: min(590px, max(0px, root.height - 389px)); border-radius: 18px; tint-alpha: 0.96; }
+
+        section-scroll := ScrollView {
+            x: root.col-x; y: 365px; width: root.panel-w; height: min(590px, max(0px, parent.height - 389px));
+            content-width: root.panel-w; content-height: max(self.height, root.content-height - 20px);
+            for sec in [SettingsState.section]: Rectangle {
+                width: root.panel-w; height: max(parent.height, root.content-height - 20px);
+                if sec == "Appearance": AppearanceView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+                if sec == "Interface": InterfaceView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+                if sec == "Tab order & visibility": TabOrderView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } back => { root.select("Interface"); } }
+                if sec == "Home & startup": StartupView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+                if sec == "Motion": MotionView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+                if root.is-more(sec): SettingsMorePage { width: parent.width; height: parent.height; section: sec; section-selected(name) => { root.select(name); } }
             }
-            if SettingsState.state == "loading" || SettingsState.state == "empty" || SettingsState.state == "error": Rectangle {
-                x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; background: SettingsStyle.panel; border-radius: 16px;
-                Text { x: 24px; y: parent.height / 2 - 40px; width: parent.width - 48px; text: SettingsState.state == "loading" ? "Loading settings…" : SettingsState.state == "error" ? "Could not load settings" : "No settings are available yet"; color: SettingsState.state == "error" ? Tokens.error : Tokens.ink; font-size: 21px; horizontal-alignment: center; }
-                if SettingsState.state == "error": retry-area := TouchArea { x: (parent.width - 123px) / 2; y: parent.height / 2; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: 123px; height: 44px; text: "Try again"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.75) : Tokens.accent); font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
+        }
+
+        // Search results stay close to the search field and preserve the host-provided keyword index.
+        if root.search != "": Rectangle {
+            x: root.col-x + root.panel-w - 272px; y: 200px; width: 272px;
+            height: min(350px, max(52px, 12px + SettingsState.filtered-sections.length * 38px));
+            border-radius: 12px; background: Tokens.popover; border-color: Tokens.border-strong; border-width: 1px;
+            ScrollView { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; content-height: max(self.height, results.height);
+                results := VerticalLayout { width: parent.width; height: self.preferred-height; spacing: 2px;
+                    for item in SettingsState.filtered-sections: SettingsNav { width: parent.width; height: 34px; label: item; active: item == SettingsState.section; own-highlight: true; clicked => { root.select(item); } }
+                    if SettingsState.filtered-sections.length == 0: Text { x: 10px; width: parent.width - 20px; height: 38px; text: "No settings found"; color: Tokens.muted; font-size: 13px; vertical-alignment: center; }
+                }
             }
+        }
+
+        if SettingsState.save-error != "": Rectangle {
+            x: root.col-x; y: parent.height - 56px; width: root.panel-w; height: 40px; background: Tokens.surface-2; border-color: Tokens.error.with-alpha(0.38); border-width: 1px; border-radius: Tokens.radius-control;
+            Text { x: 14px; width: parent.width - 60px; height: parent.height; text: SettingsState.save-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
+            close-area := TouchArea { x: parent.width - 44px; width: 44px; mouse-cursor: pointer; clicked => { SettingsState.save-error = ""; } Rectangle { width: parent.width; height: parent.height; border-radius: Tokens.radius-control; background: close-area.pressed ? ControlStyle.pressed : (close-area.has-hover ? ControlStyle.hover : transparent); animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; } } Image { x: 14px; y: 12px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; } }
+        }
+        if SettingsState.state == "loading" || SettingsState.state == "empty" || SettingsState.state == "error": Rectangle {
+            x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; background: Tokens.surface.with-alpha(0.96); border-radius: 12px;
+            Text { x: 24px; y: parent.height / 2 - 40px; width: parent.width - 48px; text: SettingsState.state == "loading" ? "Loading settings…" : SettingsState.state == "error" ? "Could not load settings" : "No settings are available yet"; color: SettingsState.state == "error" ? Tokens.error : Tokens.ink; font-size: 21px; horizontal-alignment: center; }
+            if SettingsState.state == "error": retry-area := TouchArea { x: (parent.width - 123px) / 2; y: parent.height / 2; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: 123px; height: 44px; text: "Try again"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.75) : Tokens.accent); font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } }
         }
     }
 }

@@ -33,19 +33,32 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// Decodes the cover and every row icon of `vm`, for all three content tabs. Safe on a worker.
-    pub fn decode(vm: &InstanceViewModel) -> Self {
+    /// Collects unique picture paths from a view model without reading or decoding them.
+    pub fn sources(vm: &InstanceViewModel) -> Vec<String> {
         let rows = vm
             .mods
             .iter()
             .chain(&vm.resource_packs)
             .chain(&vm.shaders)
             .map(|item: &ContentItem| item.icon_path.as_str());
-        let mut pixels = HashMap::new();
+        let mut seen = HashMap::new();
         for source in std::iter::once(vm.cover.as_str()).chain(rows) {
-            if pixels.contains_key(source) {
-                continue;
+            if !source.is_empty() {
+                seen.entry(source.to_owned()).or_insert(());
             }
+        }
+        seen.into_keys().collect()
+    }
+
+    /// Decodes the cover and every row icon of `vm`, for all three content tabs. Safe on a worker.
+    pub fn decode(vm: &InstanceViewModel) -> Self {
+        Self::decode_sources(&Self::sources(vm))
+    }
+
+    /// Decodes a compact path list gathered from a model. Safe on a worker thread.
+    pub fn decode_sources(sources: &[String]) -> Self {
+        let mut pixels = HashMap::new();
+        for source in sources {
             if let Some(decoded) = decode_source(source, THUMB_SIDE) {
                 pixels.insert(source.to_string(), decoded);
             }
@@ -103,7 +116,18 @@ pub fn bundled_image(key: &str) -> Option<slint::Image> {
             return Some(image.clone());
         }
         let (name, bytes) = BUNDLED.iter().find(|(name, _)| *name == key)?;
-        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
+        // The fixture needs a small cover, never a full-resolution wallpaper per list item.
+        let fitted = vx_ui_skin::wallpaper::load_blurred_bytes(
+            &format!("fixture:{name}"),
+            bytes,
+            (640, 360),
+            0,
+        )?;
+        let image = slint::Image::from_rgba8(Pixels::clone_from_slice(
+            &fitted.rgba,
+            fitted.width,
+            fitted.height,
+        ));
         cache.borrow_mut().insert(*name, image.clone());
         Some(image)
     })
@@ -139,5 +163,35 @@ mod tests {
         let pictures = Pictures::default();
         assert_eq!(pictures.image("").size().width, 0);
         assert_eq!(pictures.image("/nonexistent/vx-icon.png").size().width, 0);
+    }
+
+    #[test]
+    fn sources_are_unique_across_cover_and_all_content_tabs() {
+        let vm = InstanceViewModel {
+            cover: "cover.png".into(),
+            mods: vec![ContentItem {
+                icon_path: "shared.png".into(),
+                ..Default::default()
+            }],
+            resource_packs: vec![ContentItem {
+                icon_path: "shared.png".into(),
+                ..Default::default()
+            }],
+            shaders: vec![ContentItem {
+                icon_path: "shader.png".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut sources = Pictures::sources(&vm);
+        sources.sort();
+        assert_eq!(
+            sources,
+            vec![
+                "cover.png".to_owned(),
+                "shader.png".to_owned(),
+                "shared.png".to_owned()
+            ]
+        );
     }
 }

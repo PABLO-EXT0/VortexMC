@@ -1,63 +1,34 @@
 import { ServersState } from "state.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 
-// The Join tab: the address to type into Minecraft, a copy button, and the LAN addresses friends on the same network
-// can use. Copy selects the address and copies it with the text field's own copy, so it works without a clipboard API.
+// Shareable local and LAN addresses for the selected local server.
 export component JoinPanel inherits Rectangle {
     background: transparent;
-
-    Text {
-        x: 0px; y: 0px; width: parent.width; height: 30px;
-        text: "Connect to your local server"; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700;
-    }
-    Text {
-        x: 0px; y: 36px; width: parent.width; height: 44px;
-        text: "In Minecraft, open Multiplayer, choose Add Server, and paste this address. Start the server first; it must be running for anyone to join.";
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
-    }
-
+    Text { x: 0px; y: 0px; width: parent.width - 130px; height: 34px; text: "Connect to " + ServersState.detail-name; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; }
     Rectangle {
-        x: 0px; y: 100px; width: parent.width; height: 56px;
-        background: Tokens.well; border-radius: 10px; border-width: 1px; border-color: Tokens.border;
-        address := TextInput {
-            x: 16px; y: 0px; width: max(0px, parent.width - 144px); height: parent.height;
-            text: ServersState.join-address; read-only: true;
-            color: Tokens.cyan; font-family: "monospace"; font-size: 18px; font-weight: 600;
-            vertical-alignment: center;
-        }
-        Button {
-            x: parent.width - 118px; y: 8px; width: 110px; height: 40px;
-            label: "Copy"; kind: "primary"; disabled: ServersState.join-address == "";
-            clicked => {
-                address.select-all();
-                address.copy();
-                ServersState.copy-address();
-            }
-        }
+        x: parent.width - 124px; y: 0px; width: 124px; height: 28px; border-radius: 999px;
+        background: Tokens.accent.with-alpha(0.14); border-width: 1px; border-color: Tokens.accent.with-alpha(0.3);
+        Text { width: parent.width; height: parent.height; text: ServersState.detail-state-label; color: ServersState.detail-live ? Tokens.accent : Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 0px; y: 42px; width: parent.width; height: 38px; text: "In Minecraft, choose Multiplayer, then Add Server. Paste the address for the device you’re using."; color: Tokens.muted; font-family: "Inter"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
+
+    FrostPanel {
+        x: 0px; y: 94px; width: parent.width; height: 126px; tint-alpha: Tokens.frost-alpha;
+        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "THIS COMPUTER"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; }
+        address := TextInput { x: 24px; y: 45px; width: max(0px, parent.width - 174px); height: 38px; text: ServersState.join-address; read-only: true; color: Tokens.ink; font-family: "monospace"; font-size: 21px; font-weight: 600; vertical-alignment: center; }
+        Button { x: parent.width - 126px; y: 44px; width: 102px; height: 40px; label: "Copy"; kind: "primary"; disabled: ServersState.join-address == ""; clicked => { address.select-all(); address.copy(); ServersState.copy-address(); } }
     }
 
-    Text {
-        x: 0px; y: 180px; width: parent.width; height: 24px;
-        text: "Same network";
-        color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600;
-    }
-    Text {
-        x: 0px; y: 208px; width: parent.width; height: 44px;
-        text: ServersState.join-lan.length == 0
-            ? "No local network address was found. Players on this computer use the address above."
-            : "Friends on the same Wi-Fi or network can join with:";
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
-    }
-    for lan[index] in ServersState.join-lan : Rectangle {
-        x: 0px; y: 256px + index * 36px; width: min(360px, parent.width); height: 30px;
-        border-radius: 6px; background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-        Text {
-            x: 12px; width: parent.width - 24px; height: parent.height;
-            text: lan; color: Tokens.cyan; font-family: "monospace"; font-size: 15px;
-            vertical-alignment: center; overflow: elide;
+    FrostPanel {
+        x: 0px; y: 238px; width: parent.width; height: max(126px, 126px + max(0, ServersState.join-lan.length - 1) * 55px); tint-alpha: Tokens.frost-alpha;
+        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "SAME NETWORK"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; }
+        if ServersState.join-lan.length == 0 : Text { x: 24px; y: 48px; width: parent.width - 48px; height: 42px; text: "No local network address is available right now. Players on this computer can use the address above."; color: Tokens.muted; font-family: "Inter"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
+        for lan[index] in ServersState.join-lan : Rectangle {
+            x: 24px; y: 44px + index * 55px; width: parent.width - 48px; height: 40px; background: transparent;
+            lan-address := TextInput { x: 0px; y: 0px; width: max(0px, parent.width - 150px); height: parent.height; text: lan; read-only: true; color: Tokens.ink; font-family: "monospace"; font-size: 20px; vertical-alignment: center; }
+            Button { x: parent.width - 102px; y: 0px; width: 102px; height: 40px; label: "Copy"; kind: "primary"; clicked => { lan-address.select-all(); lan-address.copy(); } }
         }
     }
 }

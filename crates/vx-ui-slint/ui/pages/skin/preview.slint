@@ -11,6 +11,7 @@ import { SkinSegment } from "segment.slint";
 // rock-solid unclipped 3D figure (no bobbing), Classic / Slim pill toggle, floating pose pill bar,
 // and compact Import PNG strip.
 export component SkinPreview inherits Rectangle {
+    in property<float> figure-scale: 1;
     in property<string> player-name: "";
     in property<string> arm-model: "classic";
     in property<image> preview-image;
@@ -41,9 +42,10 @@ export component SkinPreview inherits Rectangle {
     property<length> bottom-h: root.has-custom ? 114px : 108px;
     property<length> figure-top: root.header-h + 8px;
     property<length> figure-height: max(0px, root.height - root.figure-top - root.bottom-h - 24px);
-    property<length> figure-width: min(max(0px, root.width - 72px), root.figure-height * 0.92);
+    property<length> figure-display-height: root.figure-height * clamp(root.figure-scale, 0.30, 1.0);
+    property<length> figure-width: min(max(0px, root.width - 72px), root.figure-display-height * 0.92);
     property<length> figure-x: (root.width - root.figure-width) / 2;
-    property<length> figure-y: root.figure-top + 4px;
+    property<length> figure-y: root.figure-top + (root.figure-height - root.figure-display-height) / 2;
 
     // Subtle radial Tokens.accent spotlight floating directly behind the figure (no heavy nested box).
     Rectangle {
@@ -90,7 +92,7 @@ export component SkinPreview inherits Rectangle {
         visible: root.has-preview;
         width: min(root.width - 48px, ring.w); height: 16px; border-radius: 8px;
         x: (root.width - self.width) / 2;
-        y: root.figure-top + root.figure-height - 14px;
+        y: root.figure-y + root.figure-display-height - 14px;
         background: #000000FF; opacity: ring.a;
     }
 
@@ -101,7 +103,7 @@ export component SkinPreview inherits Rectangle {
         x: root.figure-x;
         y: root.figure-y;
         width: max(0px, root.figure-width);
-        height: max(0px, root.figure-height - 6px);
+        height: max(0px, root.figure-display-height - 6px);
         image-fit: ImageFit.contain;
         source: root.preview-image;
         visible: root.has-preview;

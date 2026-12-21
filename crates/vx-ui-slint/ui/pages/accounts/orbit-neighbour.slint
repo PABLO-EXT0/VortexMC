@@ -1,0 +1,27 @@
+import { Tokens } from "../../tokens.slint";
+import { AccountRow } from "account_row.slint";
+import { ProfileButton } from "profile_button.slint";
+
+// Side identity in the Orbit account selector. The figure stays readable over bright wallpapers.
+export component OrbitNeighbour inherits Rectangle {
+    in property<AccountRow> account;
+    callback picked();
+    callback use-account();
+    background: transparent;
+    if root.account.has_figure: Image {
+        x: (parent.width - 172px) / 2; y: 0px; width: 172px; height: 300px;
+        source: root.account.figure; image-fit: ImageFit.contain; image-rendering: pixelated;
+    }
+    if !root.account.has_figure: Rectangle {
+        x: (parent.width - 120px) / 2; y: 64px; width: 120px; height: 120px;
+        border-radius: 60px; background: #101725CC; border-width: 1px; border-color: Tokens.border-strong;
+        Text { width: parent.width; height: parent.height; text: root.account.avatar_fallback; color: Tokens.ink; font-size: 40px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Rectangle { x: 30px; y: 270px; width: parent.width - 60px; height: 26px; border-radius: 13px; background: #101725CC; border-width: 1px; border-color: Tokens.border-strong;
+        Text { width: parent.width; height: parent.height; text: "♙ Available"; color: Tokens.ink; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    Text { x: 10px; y: 306px; width: parent.width - 20px; height: 36px; text: root.account.name; color: Tokens.ink; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    Text { x: 10px; y: 344px; width: parent.width - 20px; height: 24px; text: root.account.provider; color: Tokens.ink.with-alpha(0.82); font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    ProfileButton { x: (parent.width - 164px) / 2; y: 386px; width: 164px; height: 40px; label: "Use account"; clicked => { root.use-account(); } }
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: 378px; mouse-cursor: pointer; clicked => { root.picked(); } }
+}

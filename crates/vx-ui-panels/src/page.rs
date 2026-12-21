@@ -274,29 +274,37 @@ fn set_account_head(ui: &AppWindow, id: &str, avatar: slint::Image) {
     }
 }
 
+fn show_accounts(ui: &AppWindow, v: &crate::AccountsView) {
+    let s = ui.global::<PanelsState>();
+    let current = s.get_accounts();
+    let rows: Vec<PanelAccount> = v
+        .rows
+        .iter()
+        .map(|a| PanelAccount {
+            id: a.id.clone().into(),
+            label: crate::account_label(&a.name, &a.kind).into(),
+            active: a.active,
+            avatar: shown_head(&current, &a.id).unwrap_or_else(|| placeholder_head(&a.name)),
+        })
+        .collect();
+    if let Some(m) = sync_rows(current, rows) {
+        s.set_accounts(m);
+    }
+    s.set_loading(false);
+}
+
 fn load_accounts(ui: &AppWindow, c: &crate::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_accounts(ui, &crate::accounts_view(&f.accounts))
+    }) {
+        return;
+    }
     let w = ui.as_weak();
     let heads = c.clone();
     c.load_accounts(move |result| {
         on_ui(w, move |ui| match result {
             Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                let current = s.get_accounts();
-                let rows: Vec<PanelAccount> = v
-                    .rows
-                    .iter()
-                    .map(|a| PanelAccount {
-                        id: a.id.clone().into(),
-                        label: crate::account_label(&a.name, &a.kind).into(),
-                        active: a.active,
-                        avatar: shown_head(&current, &a.id)
-                            .unwrap_or_else(|| placeholder_head(&a.name)),
-                    })
-                    .collect();
-                if let Some(m) = sync_rows(current, rows) {
-                    s.set_accounts(m);
-                }
-                s.set_loading(false);
+                show_accounts(&ui, &v);
                 // Each account's own skin head arrives after the list, and lands on its row by id.
                 if vx_ui_skin::tour::enabled() {
                     return;

@@ -178,6 +178,10 @@ pub struct HomeImages {
 pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
     let mut images = HomeImages::default();
     for card in vm.recent.iter().chain(vm.instances.iter()) {
+        // The recent shelf is a subset of the library. Decode its files only once.
+        if images.covers.contains_key(&card.id) {
+            continue;
+        }
         // A card with no picture, or one that fails to decode, gets its generated bundled wallpaper, never an empty slot.
         let cover = card
             .cover
@@ -348,20 +352,7 @@ pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
     let Some(name) = cover.strip_prefix("builtin:") else {
         return Picture::decode(cover, size);
     };
-    let Some(bytes) = cover_art::bundled_bytes(name) else {
-        return Picture::decode("", size);
-    };
-    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)
-        .map(|p| {
-            slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                &p.rgba, p.width, p.height,
-            )
-        })
-        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
-    Picture {
-        source: cover.to_string(),
-        pixels,
-    }
+    cover_art::named(name, size)
 }
 
 /// Decode the backend's `data:image/png;base64,...` custom icon, fitted to `size`, as a `Picture`.

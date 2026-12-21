@@ -80,10 +80,9 @@ export component DropdownBox inherits Rectangle {
         y: (root.height - self.height) / 2;
         width: 14px;
         height: 14px;
-        source: Icons.chevron-down;
+        source: root.open ? Icons.chevron-up : Icons.chevron-down;
         colorize: MoreStyle.muted;
-        transform-rotation: root.open ? 180deg : 0deg;
-        animate transform-rotation { duration: ControlStyle.normal; easing: ease-in-out; }
+
     }
     area := TouchArea {
         width: parent.width;

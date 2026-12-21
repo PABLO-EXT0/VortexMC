@@ -193,17 +193,14 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
         s.set_error_message("No instance is open.".into());
         return;
     }
-    let had_view = match cache::get(&id) {
-        Some(cached) => {
-            show_model(ui, &cached.model, &cached.pictures);
-            true
-        }
-        None => {
-            s.set_page_status("loading".into());
-            s.set_error_message(SharedString::default());
-            false
-        }
-    };
+    let had_view = cache::with(&id, |cached| {
+        show_model(ui, &cached.model, &cached.pictures);
+    })
+    .is_some();
+    if !had_view {
+        s.set_page_status("loading".into());
+        s.set_error_message(SharedString::default());
+    }
     let load = OVERVIEW_LOAD.with(|c| {
         let n = c.get() + 1;
         c.set(n);
@@ -211,28 +208,41 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     });
     let b = bridge.clone();
     let requested = id.clone();
-    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result, pictures| {
-        if !is_current(&ui, load, &requested) {
-            return;
-        }
-        match result {
-            Ok(m) => {
-                show_model(&ui, &m, &pictures);
-                cache::store(&requested, m, pictures);
-                load_presets(&ui, &b);
-                modpack::load(&ui, &b, &requested);
-                load_health(&ui, &b, load, &requested);
+    let pictures_requested = requested.clone();
+    InstanceController::new(bridge.clone()).load_progressive(
+        ui.as_weak(),
+        id,
+        move |ui, result, pictures| {
+            if !is_current(&ui, load, &requested) {
+                return;
             }
-            Err(ViewError::Backend(message)) if had_view => {
-                ui.global::<InstanceState>().set_save_error(message.into());
+            match result {
+                Ok(m) => {
+                    show_model(&ui, &m, &pictures);
+                    cache::store(&requested, m, pictures);
+                    load_presets(&ui, &b);
+                    modpack::load(&ui, &b, &requested);
+                    load_health(&ui, &b, load, &requested);
+                }
+                Err(ViewError::Backend(message)) if had_view => {
+                    ui.global::<InstanceState>().set_save_error(message.into());
+                }
+                Err(ViewError::Backend(message)) => {
+                    let s = ui.global::<InstanceState>();
+                    s.set_page_status("failed".into());
+                    s.set_error_message(message.into());
+                }
             }
-            Err(ViewError::Backend(message)) => {
-                let s = ui.global::<InstanceState>();
-                s.set_page_status("failed".into());
-                s.set_error_message(message.into());
+        },
+        move |ui, pictures| {
+            if is_current(&ui, load, &pictures_requested)
+                && cache::set_pictures(&pictures_requested, pictures)
+            {
+                // Re-read the active tab and query after decoding. A user can switch/search while icons load.
+                content::refresh(&ui);
             }
-        }
-    });
+        },
+    );
 }
 
 /// True while `load` is the newest load and `id` is still the open instance.

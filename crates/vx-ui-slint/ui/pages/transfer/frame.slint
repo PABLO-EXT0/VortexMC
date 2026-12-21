@@ -8,8 +8,8 @@ import { Pop } from "../../widgets/motion.slint";
 // Children go inside the card; the card's top 64 px hold the title and the ×.
 export component TransferFrame inherits Rectangle {
     in property<string> title: "";
-    in property<length> card-width: 760px;
-    in property<length> card-height: 620px;
+    in property<length> card-width: 620px;
+    in property<length> card-height: 700px;
     callback close();
     property<bool> entered: false;
     init => { self.entered = true; }

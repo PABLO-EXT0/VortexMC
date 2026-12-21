@@ -4188,13 +4188,16 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/content/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": "",
+  "notes": "Native callers fetching check_health separately may defer per-mod findings. The default still includes them.",
   "signature": {
    "class": "ModsApi",
    "args": [
-    "instance_id"
+    "instance_id",
+    "include_problems"
    ],
-   "defaults": {},
+   "defaults": {
+    "include_problems": "True"
+   },
    "varargs": false
   },
   "shape": {

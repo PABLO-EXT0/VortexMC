@@ -8,6 +8,7 @@ import { DiscoverFilterMenu } from "discover/filter_menu.slint";
 import { ReviewDialog } from "discover/review_dialog.slint";
 import { DiscoverResult } from "discover/model.slint";
 import { DiscoverState } from "discover/state.slint";
+import { DiscoverSelectedDetail } from "discover/selected_detail.slint";
 import { Icons } from "../icons/icons.slint";
 
 export component DiscoverPage inherits Rectangle {
@@ -39,34 +40,46 @@ export component DiscoverPage inherits Rectangle {
     in-out property <string> pack-version-value <=> DiscoverState.pack-version-value;
     // Local view of already loaded search results.
     in-out property<bool> installed-only: false;
-    // Collapsible left filter rail state (default open).
+    // Console B keeps its filter rail visible while the result table and project detail stay in view.
     property <bool> rail-open: true;
+    property<int> selected-index: 1;
     // Where the modpack picker opens: under the Version button that was pressed, in this page's coordinates.
     property <length> pack-menu-x: 0px;
     property <length> pack-menu-y: 0px;
     // Where the open filter menu hangs, in this page's coordinates: under the chip or pill that was pressed.
     property <length> menu-x: 0px;
     property <length> menu-y: 0px;
-    // Centered frosted-glass column.
-    property <length> col-w: max(0px, min(root.width - 72px, 1280px));
+    // Console canvas spans the workspace and holds a permanent rail, results table and detail pane.
+    property <length> col-w: max(0px, root.width - 48px);
     property <length> col-x: (root.width - root.col-w) / 2;
-    property <length> rail-offset: root.rail-open ? 244px : 0px;
+    property <length> rail-offset: 296px;
+    property <length> detail-w: min(400px, max(0px, root.col-w - 828px));
+    property <length> results-x: root.col-x + root.rail-offset + 16px;
+    property <length> results-w: max(0px, root.col-w - root.rail-offset - 16px - (root.results.length > 0 && root.detail-w >= 300px ? root.detail-w + 16px : 0px));
     // Where each menu opens when no press has placed it (the screenshot tour opens them directly): under its control.
     property <length> menu-x-at: root.menu-x > 0px ? root.menu-x : (root.open-menu == "instance" ? root.col-x + root.col-w - 335px : root.col-x + 14px);
     property <length> menu-y-at: root.menu-y > 0px ? root.menu-y : (root.open-menu == "instance" ? 64px : 140px);
     background: transparent;
 
+    changed results => {
+        if root.results.length == 0 { root.selected-index = 0; }
+        else if root.selected-index >= root.results.length { root.selected-index = 0; }
+    }
+
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    // Clean single-row top search bar (56px tall).
+    Text { x: root.col-x; y: 38px; width: 280px; height: 16px; text: "BROWSE CONTENT"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
+    Text { x: root.col-x; y: 56px; width: 280px; height: 44px; text: "Discover"; color: Tokens.ink; font-family: "Inter"; font-size: 32px; font-weight: 700; vertical-alignment: center; }
+    // Search remains a single efficient row; the title occupies the left side, with instance selection on the right.
     DiscoverSearchBar {
-        x: root.col-x; y: 8px; width: root.col-w; height: 56px;
+        x: root.col-x + 300px; y: 56px; width: max(0px, root.col-w - 300px); height: 56px;
         search-text: root.search-text;
         instance-name: root.instance-name;
         rail-open: root.rail-open;
+        fixed-rail: true;
         instance-disabled: root.loader-value == "Horizon" && root.horizon-instances.length == 0;
         instance-menu-open: root.open-menu == "instance";
         searching: DiscoverState.result-state == "loading";
-        toggle-rail => { root.rail-open = !root.rail-open; root.open-menu = ""; }
+        toggle-rail => { root.rail-open = true; root.open-menu = ""; }
         search-edited(value) => { root.search-text = value; }
         search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
         instance-open(x, y) => {
@@ -75,9 +88,9 @@ export component DiscoverPage inherits Rectangle {
             root.open-menu = root.open-menu == "instance" ? "" : "instance";
         }
     }
-    // Collapsible left filter rail (228px expanded / 0px collapsed).
+    // Permanent filter rail keeps content, source, loader, version and compatibility controls visible.
     DiscoverFilterRail {
-        x: root.col-x; y: 80px; height: max(0px, parent.height - 88px);
+        x: root.col-x; y: 182px; height: min(630px, max(0px, parent.height - 190px));
         rail-open: root.rail-open;
         content-value: root.content-value;
         loader-value: root.loader-value;
@@ -88,7 +101,7 @@ export component DiscoverPage inherits Rectangle {
         open-menu: root.open-menu;
         installed-only: root.installed-only;
         show-incompatible: root.show-incompatible;
-        collapse-rail => { root.rail-open = false; root.open-menu = ""; }
+        collapse-rail => { root.rail-open = true; root.open-menu = ""; }
         content-pick(option) => { root.select-option("content", option); }
         filter-open(menu, x, y) => {
             root.menu-x = x - root.absolute-position.x;
@@ -104,14 +117,15 @@ export component DiscoverPage inherits Rectangle {
         }
         clear-filters => { root.clear-filters(); }
     }
-    // Right uncrowded 2-column results grid (16px gutter from rail).
+    // Dense table with an always visible selected project detail panel.
     DiscoverResultsPanel {
-        x: root.col-x + root.rail-offset;
-        y: 80px;
-        width: max(0px, root.col-w - root.rail-offset);
-        height: max(0px, parent.height - 80px);
+        x: root.results-x;
+        y: 182px;
+        width: root.results-w;
+        height: min(740px, max(0px, parent.height - 190px));
         animate x, width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         results: root.results; installed-only: root.installed-only; result-state: root.result-state; loading-more: root.loading-more;
+        dense: true; content-title: root.content-value; selected-index: root.selected-index;
         has-more: DiscoverState.has-more; results-summary: DiscoverState.results-summary; wave-start: DiscoverState.wave-start;
         error-source: DiscoverState.error-source; sort-value: root.sort-value;
         filters-active: root.installed-only || root.search-text != "" || root.category-value != "All categories" || root.sort-value != "Relevance" || root.show-incompatible;
@@ -119,6 +133,12 @@ export component DiscoverPage inherits Rectangle {
         show-incompatible: root.show-incompatible; installing-id: root.installing-id;
         install-error-id: root.install-error-id; install-error-message: root.install-error-message;
         install-request(id) => { DiscoverState.install-request(id); }
+        selected-request(index) => { root.selected-index = index; }
+        sort-open(x, y) => {
+            root.menu-x = x - root.absolute-position.x;
+            root.menu-y = y - root.absolute-position.y;
+            root.open-menu = "sort";
+        }
         version-request(id, x, y) => {
             root.pack-menu-x = x - root.absolute-position.x;
             root.pack-menu-y = y - root.absolute-position.y;
@@ -128,6 +148,15 @@ export component DiscoverPage inherits Rectangle {
         retry-request => { root.result-state = "loading"; DiscoverState.search-request(root.search-text); }
         clear-filters-request => { root.clear-filters(); }
         create-horizon-request => { DiscoverState.create-horizon-request(); }
+    }
+    if root.results.length > 0 && root.result-state == "ready" && root.detail-w >= 300px: DiscoverSelectedDetail {
+        x: root.results-x + root.results-w + 16px; y: 182px; width: root.detail-w; height: min(700px, max(0px, parent.height - 190px));
+        item: root.results[min(root.selected-index, root.results.length - 1)];
+        source-name: root.source-value; loader: root.loader-value; minecraft: root.minecraft-value;
+        install-enabled: root.instance-id != "" && !(root.loader-value == "Horizon" && root.horizon-instances.length == 0);
+        installing: root.installing-id == root.results[min(root.selected-index, root.results.length - 1)].id;
+        show-incompatible: root.show-incompatible;
+        install-request(id) => { DiscoverState.install-request(id); }
     }
 
     if root.open-menu != "": TouchArea {

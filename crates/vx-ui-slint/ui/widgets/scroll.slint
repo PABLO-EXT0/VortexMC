@@ -27,13 +27,12 @@ export component BouncyScroll inherits Rectangle {
     property<length> drag-origin: 0px;
     // Where the content is drawn: the logical position clamped to the range, animated for wheel steps.
     property<length> clamp-y: max(-root.max-scroll, min(0px, root.content-y));
-    property<length> shown-y: root.clamp-y;
-    animate shown-y { duration: root.dragging ? 0ms : ControlStyle.normal; easing: ControlStyle.ease; }
+
     // The resisted pull. Held still while the user is wheeling or dragging, springs back once released.
     property<length> pull: root.resisted(root.overscroll);
-    animate pull { duration: (root.wheel-active || root.dragging) ? 0ms : ControlStyle.release; easing: ControlStyle.spring; }
+
     property<length> thumb-len: max(28px, (root.height - 8px) * min(1, root.height / max(1px, root.content-height)));
-    property<length> thumb-y: root.max-scroll <= 0px ? 0px : (-root.shown-y / root.max-scroll) * (root.height - 8px - root.thumb-len);
+    property<length> thumb-y: root.max-scroll <= 0px ? 0px : (-root.clamp-y / root.max-scroll) * (root.height - 8px - root.thumb-len);
 
     function resisted(o: length) -> length {
         if ControlStyle.reduced-motion {
@@ -128,7 +127,11 @@ export component BouncyScroll inherits Rectangle {
     // The content. Its height is the visible height, as for a Flickable's children; the scroll range is content-height.
     body := Rectangle {
         x: 0px;
-        y: root.shown-y + root.pull;
+        y: root.clamp-y + root.pull;
+        animate y {
+            duration: root.dragging ? 0ms : root.wheel-active ? ControlStyle.normal : ControlStyle.release;
+            easing: ControlStyle.ease;
+        }
         width: root.content-width;
         height: root.height;
         background: transparent;
@@ -140,6 +143,7 @@ export component BouncyScroll inherits Rectangle {
     thumb := Rectangle {
         x: parent.width - self.width - 3px;
         y: 4px + root.thumb-y;
+        animate y { duration: root.dragging ? 0ms : ControlStyle.normal; easing: ControlStyle.ease; }
         width: (rail.has-hover || rail.pressed) ? 6px : 4px;
         height: root.thumb-len;
         border-radius: self.width / 2;

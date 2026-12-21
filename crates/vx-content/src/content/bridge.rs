@@ -518,7 +518,10 @@ pub fn register(reg: &mut Registry, s: &Arc<ContentServices>) {
     // --- api_mods.py ---
     add!("list_mods", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
-        let mut data = s.mods.list(&iid)?;
+        // Existing clients get the complete report. The native page already calls check_health.
+        let mut data = s
+            .mods
+            .list_with_problems(&iid, a.get(1) != &Value::Bool(false))?;
         for row in data["mods"].as_array_mut().unwrap() {
             // The cached picture on disk (extracted from the jar once, then reused), for the UI to decode directly.
             let file = row["file"].as_str().unwrap_or("").to_string();

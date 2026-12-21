@@ -68,17 +68,38 @@ export component AppWindow inherits Window {
     in-out property<string> refresh-result <=> Chrome.refresh-result;
     in-out property<bool> window-maximized: false;
     in-out property<string> screenshot-state: "";
+    // A named screenshot-tour subview is selected after the normal page data has loaded.
+    in property<string> tour-variant: "";
+    changed tour-variant => {
+        root.palette-open = root.tour-variant == "jump";
+        accounts-host.show-add-dialog = root.tour-variant == "addaccount";
+        accounts-host.show-offline-dialog = root.tour-variant == "offline";
+        servers-page.roster-adding = root.tour-variant == "addserver";
+        horizon-host.active-view = root.tour-variant == "hbuilds" ? "builds"
+            : root.tour-variant == "hinstances" ? "instances"
+            : root.tour-variant == "hserver" ? "server"
+            : root.tour-variant == "houtput" ? "output" : "setup";
+        if root.tour-variant == "skins" { skin-page.section = ""; }
+        if root.tour-variant == "catalog" { skin-page.section = "Catalog"; }
+        if root.tour-variant == "savedskins" { skin-page.section = "My skins"; }
+        if root.tour-variant == "capes" { skin-page.section = "Capes"; }
+    }
     in property<bool> linux: false;
     // ui.splash (set by the shell at start-up); the start-up splash (widgets/splash.slint) shows only when on.
     in property<bool> splash-wanted: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
     property<length> chrome-height: 48px * root.ui-scale;
     property<length> status-height: 28px * root.ui-scale;
-    property<bool> rail-collapsed: false;
-    property<length> rail-width: (root.rail-collapsed ? 64px : 220px) * root.ui-scale;
-    animate rail-width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // Each layout has a default rail. An explicit expand/collapse takes precedence across routes.
+    property<bool> vista: Nav.route == "trash" || (Nav.route == "horizon" && horizon-host.active-view == "setup")
+        || (Nav.route == "servers" && ServersState.selected-id != "" && ServersState.detail-tab == "addons");
+    property<bool> floating-rail: !root.vista && Nav.route != "discover";
+    property<bool> rail-collapsed: !root.vista;
+    property<length> rail-width: (root.floating-rail ? (root.rail-collapsed ? 110px : 240px)
+        : (root.rail-collapsed ? 78px : 220px)) * root.ui-scale;
+    // The active page draws on the first frame, even when the rail changes width.
+
     property<bool> palette-open: false;
-    property<length> slide-distance: 24px * root.ui-scale;
     in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
     // Blurred copy the glass reads. Rust sets it with `wallpaper`; Backdrop.blurred takes it at the crossfade midpoint.
     in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
@@ -185,8 +206,8 @@ export component AppWindow inherits Window {
         // Off Home a translucent veil keeps the wallpaper visible behind the pages; Home stays sharp and clear.
         Rectangle {
             x: 0px; y: 0px; width: root.width; height: root.height;
-            background: #080B12FF;
-            opacity: root.route == "home" ? 0.0 : 0.50;
+            background: @linear-gradient(180deg, #050B168A 0%, #060C176E 50%, #060B1794 100%);
+            opacity: root.route == "home" ? 0.0 : 1.0;
             animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
         }
         // The user's "Background dimming" setting.
@@ -199,28 +220,31 @@ export component AppWindow inherits Window {
             x: root.rail-width; y: root.chrome-height; width: max(0px, root.width - self.x); height: max(0px, root.height - self.y - root.status-height);
             clip: true;
             background: #00000000;
-            // Home's existing internal canvas starts at (-87, -60). Offset it until those page-local offsets are migrated.
-            HomeHost { visible: Nav.route == "home"; x: 87px + (Nav.route == "home" ? 0px : root.slide-distance); y: 60px; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-            DiscoverPage { visible: Nav.route == "discover"; x: Nav.route == "discover" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            InstancesHost { visible: Nav.route == "instances"; x: Nav.route == "instances" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            ServersPage { visible: Nav.route == "servers"; x: Nav.route == "servers" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            TrashPage { visible: Nav.route == "trash"; x: Nav.route == "trash" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            SkinPage { visible: Nav.route == "skin"; x: Nav.route == "skin" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            AccountsHost { visible: Nav.route == "accounts"; x: Nav.route == "accounts" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            HorizonHost { visible: Nav.route == "horizon"; x: Nav.route == "horizon" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
-            SettingsPage { visible: Nav.route == "settings"; x: Nav.route == "settings" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height; }
+            HomeHost { visible: Nav.route == "home"; width: parent.width; height: parent.height; ui-scale: root.ui-scale; }
+            DiscoverPage { visible: Nav.route == "discover"; width: parent.width; height: parent.height; }
+            InstancesHost { visible: Nav.route == "instances"; width: parent.width; height: parent.height; }
+            servers-page := ServersPage { visible: Nav.route == "servers"; width: parent.width; height: parent.height; }
+            TrashPage { visible: Nav.route == "trash"; width: parent.width; height: parent.height; }
+            skin-page := SkinPage { visible: Nav.route == "skin"; width: parent.width; height: parent.height; }
+            accounts-host := AccountsHost { visible: Nav.route == "accounts"; width: parent.width; height: parent.height; }
+            horizon-host := HorizonHost { visible: Nav.route == "horizon"; width: parent.width; height: parent.height; }
+            SettingsPage { visible: Nav.route == "settings"; width: parent.width; height: parent.height; }
             InstanceHost {
-                visible: Nav.route == "instance"; x: Nav.route == "instance" ? 0px : root.slide-distance; animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: 0px; width: parent.width; height: parent.height;
+                visible: Nav.route == "instance"; width: parent.width; height: parent.height;
                 selected-tab: Nav.instance-tab;
                 navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
             }
             InstanceMoreHost {
                 visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-                x: -86px + (Nav.route == "instance" ? 0px : root.slide-distance); animate x { duration: ControlStyle.page; easing: ControlStyle.ease; } y: -200px; width: parent.width + 86px; height: parent.height + 200px; instance-id: Nav.instance-id;
+                width: parent.width; height: parent.height; instance-id: Nav.instance-id;
             }
         }
         LeftRail {
-            x: 0px; y: root.chrome-height; width: root.rail-width; height: workspace.height;
+            floating: root.floating-rail;
+            x: root.floating-rail ? 22px * root.ui-scale : 0px;
+            y: root.chrome-height + (root.floating-rail ? 40px * root.ui-scale : 0px);
+            width: root.rail-width - (root.floating-rail ? 34px * root.ui-scale : 0px);
+            height: workspace.height - 2 * (self.y - root.chrome-height);
             ui-scale: root.ui-scale; collapsed: root.rail-collapsed;
             toggle => { root.rail-collapsed = !root.rail-collapsed; }
         }
@@ -246,14 +270,7 @@ export component AppWindow inherits Window {
         ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
         PanelsHost {
             visible: Nav.active-panel != "";
-            // The current panel components use fixed reference-canvas anchors. Keep the popovers within
-            // the live window while extending their input scrim over the entire shell.
-            property<length> reference-right: Nav.active-panel == "account" ? 1685px :
-                Nav.active-panel == "notifications" ? 1620px :
-                Nav.active-panel == "downloads" ? 1560px : 0px;
-            x: min(0px, root.width - 12px - self.reference-right);
-            y: Nav.active-panel == "instances" ? 0px : min(0px, root.chrome-height + 6px - 96px);
-            width: root.width - self.x; height: root.height - self.y;
+            x: 0px; y: 0px; width: root.width; height: root.height;
         }
         ToastStack { x: 0px; y: 0px; width: root.width; height: root.height; demo: root.screenshot-state == "toasts"; }
         CommandPalette {

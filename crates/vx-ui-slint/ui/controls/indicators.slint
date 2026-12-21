@@ -58,7 +58,7 @@ export component Chip inherits Rectangle {
                     x: 10px; width: parent.width - 10px; height: parent.height;
                     text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
                     font-size: 12px; vertical-alignment: center;
-                    animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+
                 }
             }
             Rectangle {
@@ -107,7 +107,7 @@ export component Badge inherits Rectangle {
                 x: 8px; width: parent.width - 16px; height: parent.height;
                 text: root.label;
                 color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
-                animate color { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+
                 font-size: 11px; font-weight: 600;
                 horizontal-alignment: center; vertical-alignment: center;
             }
@@ -156,7 +156,7 @@ export component ProgressRing inherits Rectangle {
     in property<float> value: 0.68;
     in property<length> diameter: 48px;
     property<float> fraction: min(0.999, max(0, root.value));
-    animate fraction { duration: ControlStyle.slow; easing: ease-out-quart; }
+
     property<length> radius: root.diameter / 2 - 4px;
     // Path coordinates are plain floats, so the geometry is worked out in px units.
     property<float> ring-d: root.diameter / 1px;

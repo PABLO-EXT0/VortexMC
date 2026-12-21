@@ -42,7 +42,7 @@ pub fn cover_name_for(id: &str) -> &'static str {
 
 type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
 
-/// Generated pictures keyed by (id, width, height).
+/// Generated pictures keyed by (scene, width, height). Many instances share the same four scenes.
 type CoverCache = HashMap<(String, u32, u32), Pixels>;
 
 static CACHE: Mutex<Option<CoverCache>> = Mutex::new(None);
@@ -59,19 +59,30 @@ fn decode(name: &str, size: (u32, u32)) -> Option<Pixels> {
     ))
 }
 
-/// The generated cover for an instance id, fitted to `size`. Cached per id and size, so each size decodes once.
+/// The generated cover for an instance id, fitted to `size`. Each scene is shared at a given size.
 /// Safe on a worker thread: the result is plain pixels, wrapped for Slint by `Picture::into_image`.
 pub fn picture(id: &str, size: (u32, u32)) -> Picture {
+    named(cover_name_for(id), size)
+}
+
+/// Reuse the same pixels for generated and explicitly selected built-in covers.
+/// These are small card images, separate from the single window blur buffer.
+pub(crate) fn named(name: &str, size: (u32, u32)) -> Picture {
     let (w, h) = (size.0.max(1), size.1.max(1));
-    let name = cover_name_for(id);
     let source = format!("builtin:{name}");
-    let key = (id.to_owned(), w, h);
+    let key = (name.to_owned(), w, h);
     let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let cache = guard.get_or_insert_with(HashMap::new);
     let pixels = match cache.get(&key) {
         Some(hit) => Ok(hit.clone()),
         None => match decode(name, (w, h)) {
             Some(fresh) => {
+                // Bound the number of canvas variants retained even after repeated size changes.
+                if cache.len() >= BUNDLED.len() * 4 {
+                    if let Some(old) = cache.keys().next().cloned() {
+                        cache.remove(&old);
+                    }
+                }
                 cache.insert(key, fresh.clone());
                 Ok(fresh)
             }

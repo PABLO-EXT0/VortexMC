@@ -19,6 +19,8 @@ pub(crate) fn save_tour_shot_to(window: &AppWindow, path: &Path) {
     if let Ok(pixels) = window.window().take_snapshot() {
         if let Ok(file) = std::fs::File::create(path) {
             let mut encoder = png::Encoder::new(file, pixels.width(), pixels.height());
+            // A long QA sweep should spend its time in the software renderer, not PNG deflation.
+            encoder.set_compression(png::Compression::Fastest);
             encoder.set_color(png::ColorType::Rgba);
             encoder.set_depth(png::BitDepth::Eight);
             if let Ok(mut writer) = encoder.write_header() {

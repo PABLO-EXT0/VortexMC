@@ -33,11 +33,13 @@ export global Tokens {
     out property<color> popover: surface-2.with-alpha(0.97);
     in-out property<float> glass-strength: 1.0;
     out property<color> frost-tint: #090C13FF;
-    out property<float> frost-alpha: 0.68;
-    out property<float> frost-alpha-strong: 0.78;
+    // Keep body copy readable over the pale windmill wallpaper; all panels tint the one shared
+    // Backdrop buffer, so stronger smoked glass adds no per-panel image or blur allocation.
+    out property<float> frost-alpha: 0.74;
+    out property<float> frost-alpha-strong: 0.84;
     out property<color> frost-edge: #FFFFFF28;
     out property<color> frost-highlight: #FFFFFF00;
-    out property<float> frost-wallpaper-mix: 0.14;
+    out property<float> frost-wallpaper-mix: 0.10;
     out property<color> frost-edge-top: #FFFFFF14;
     out property<color> frost-edge-bottom: border;
     out property<color> frost-inner-highlight: #FFFFFF00;

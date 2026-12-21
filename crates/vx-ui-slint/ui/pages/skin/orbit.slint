@@ -1,0 +1,106 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// Six real looks orbit the live figure on the Dressing Room. When catalogue data is still empty,
+// the same slots fall back to the saved skins already loaded for Recent looks.
+export component SkinOrbit inherits Rectangle {
+    in property<[string]> names: [];
+    in property<[image]> images: [];
+    in property<[string]> saved-names: [];
+    in property<[image]> saved-images: [];
+    in property<bool> use-saved: false;
+    in property<bool> busy: false;
+    in property<bool> account-ready: false;
+    in property<bool> has-more: false;
+    callback apply-catalog(int);
+    callback apply-recent(int);
+    callback load-more();
+    property<int> count: root.use-saved ? root.saved-names.length : root.names.length;
+    background: transparent;
+
+    // A restrained orbit line frames the figure without putting it inside another panel.
+    Rectangle {
+        x: (parent.width - min(850px, parent.width - 260px)) / 2;
+        y: 84px;
+        width: min(850px, parent.width - 260px);
+        height: min(560px, parent.height - 250px);
+        border-radius: self.height / 2;
+        background: #00000000;
+        border-width: 1px;
+        border-color: Tokens.accent.with-alpha(0.24);
+    }
+
+    for slot[i] in [0, 1, 2, 3, 4, 5]: Rectangle {
+        property<int> orbit-row: floor(i / 2);
+        property<bool> left: mod(i, 2) == 0;
+        visible: i < root.count;
+        x: self.left ? 54px : parent.width - 214px;
+        y: 94px + self.orbit-row * 194px;
+        width: 160px;
+        height: 142px;
+        background: transparent;
+
+        // The player head from catalogue texture data, or the saved PNG head if catalogue is pending.
+        Rectangle {
+            x: (parent.width - 72px) / 2;
+            y: 0px;
+            width: 72px;
+            height: 72px;
+            border-radius: 36px;
+            background: #101725E8;
+            border-width: 1px;
+            border-color: root.account-ready ? Tokens.accent.with-alpha(0.55) : Tokens.border-strong;
+            clip: true;
+            if root.use-saved && root.saved-images.length > i && root.saved-images[i].width > 0: Image {
+                x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+                source: root.saved-images[i]; image-fit: ImageFit.contain; image-rendering: pixelated;
+            }
+            if !root.use-saved && root.images.length > i && root.images[i].width > 0: Image {
+                x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+                source: root.images[i]; image-fit: ImageFit.contain; image-rendering: pixelated;
+            }
+            if (root.use-saved && (root.saved-images.length <= i || root.saved-images[i].width == 0))
+                || (!root.use-saved && (root.images.length <= i || root.images[i].width == 0)): Text {
+                width: parent.width; height: parent.height;
+                text: "✧";
+                color: Tokens.accent.brighter(0.34); font-size: 26px; font-weight: 700;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 0px; y: 80px; width: parent.width; height: 24px;
+            text: root.use-saved ? root.saved-names[i] : root.names[i];
+            color: Tokens.ink; font-size: 14px; font-weight: 650;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: 0px; y: 105px; width: parent.width; height: 18px;
+            text: root.use-saved ? "Saved look" : "Skin catalog";
+            color: Tokens.muted; font-size: 11px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        TouchArea {
+            enabled: root.account-ready && !root.busy;
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Apply " + (root.use-saved ? root.saved-names[i] : root.names[i]);
+            accessible-action-default => { if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
+            clicked => { if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
+        }
+    }
+
+    if root.count == 0: Text {
+        x: 0px; y: parent.height - 190px; width: parent.width; height: 24px;
+        text: "Loading catalogue looks…";
+        color: Tokens.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center;
+    }
+
+    if !root.use-saved && root.has-more: Rectangle {
+        x: (parent.width - 128px) / 2; y: parent.height - 182px;
+        width: 128px; height: 28px; border-radius: 14px;
+        background: load-touch.has-hover ? Tokens.accent.with-alpha(0.24) : #101725D9;
+        border-width: 1px; border-color: Tokens.accent.with-alpha(0.38);
+        Text { width: parent.width; height: parent.height; text: "Load more looks"; color: Tokens.accent.brighter(0.35); font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        load-touch := TouchArea { mouse-cursor: pointer; clicked => { root.load-more(); } }
+    }
+}

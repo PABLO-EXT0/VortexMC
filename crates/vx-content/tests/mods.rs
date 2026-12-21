@@ -393,3 +393,28 @@ fn an_upper_case_jar_can_be_turned_off_on_and_deleted() {
     m.mods.delete(&m.iid, &json!("mods/Foo.JAR")).unwrap();
     assert!(m.mods.scan(&m.iid, "fabric").unwrap().is_empty());
 }
+
+#[test]
+fn the_native_first_paint_can_defer_findings_without_changing_normal_lists() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let m = mods_fixture();
+    std::fs::create_dir_all(m.game.join("mods")).unwrap();
+    std::fs::write(m.game.join("mods/example.jar"), b"fixture").unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let observed = calls.clone();
+    *m.mods.problems.lock().unwrap() = Some(Arc::new(move |_| {
+        observed.fetch_add(1, Ordering::SeqCst);
+        Ok(std::collections::HashMap::from([(
+            "mods/example.jar".into(),
+            vec![json!({"id":"fixture","severity":"red","title":"Incompatible"})],
+        )]))
+    }));
+    let early = m.mods.list_with_problems(&m.iid, false).unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert_eq!(early["mods"][0]["file"], "example.jar");
+    assert_eq!(early["mods"][0]["problems"], json!([]));
+    let normal = m.mods.list(&m.iid).unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(normal["mods"][0]["level"], "red");
+    assert_eq!(normal["mods"][0]["path"], early["mods"][0]["path"]);
+}

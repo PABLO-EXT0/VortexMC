@@ -7,36 +7,46 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable } from "../../widgets/motion.slint";
 
-// Account menu (anchored under the profile chip). One compact row per account; active shows an accent indicator.
-// Rows rise in staggered (cap 10), take a subtle smoked-glass hover fill and ripple on press.
+// Account menu (anchored under the profile chip). Each identity has a small explicit Use action.
 export component AccountMenu inherits PanelFrame {
     in property<[PanelAccount]> accounts: [];
     in property<color> accent: Tokens.accent;
     callback chosen(string);
     callback manage();
-    width: 264px;
-    height: 46px + root.accounts.length * 46px + 50px;
+    width: 252px;
+    height: 40px + root.accounts.length * 42px + 44px;
 
     Text {
-        x: 16px;
-        y: 12px;
+        x: 14px;
+        y: 9px;
         height: 22px;
-        width: parent.width - 32px;
+        width: parent.width - 28px;
         text: "Accounts";
         color: Tokens.ink;
         font-size: 14px;
         font-weight: 700;
         vertical-alignment: center;
     }
+    if root.accounts.length == 0: Text {
+        x: 14px;
+        y: 38px;
+        width: parent.width - 28px;
+        height: 28px;
+        text: "No accounts yet";
+        color: Tokens.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
     for item[i] in root.accounts: touch := Pressable {
         property<bool> shown: false;
         init => { self.shown = true; }
         x: 10px;
-        y: 40px + i * 46px + (self.shown ? 0px : 5px);
+        y: 34px + i * 42px + (self.shown ? 0px : 5px);
         opacity: self.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
-        width: parent.width - 20px;
-        height: 42px;
+        width: parent.width - 16px;
+        height: 38px;
         scale-down: 1.0;
         clicked => { root.chosen(item.id); }
         Rectangle {
@@ -59,10 +69,10 @@ export component AccountMenu inherits PanelFrame {
         }
         // The skin head: a 28 px rounded square, so the row shows which skin the account switches to.
         Rectangle {
-            x: 10px;
-            y: (parent.height - 28px) / 2;
-            width: 28px;
-            height: 28px;
+            x: 8px;
+            y: (parent.height - 24px) / 2;
+            width: 24px;
+            height: 24px;
             border-radius: 6px;
             clip: true;
             background: Tokens.well;
@@ -76,8 +86,8 @@ export component AccountMenu inherits PanelFrame {
             }
         }
         Text {
-            x: 46px;
-            width: parent.width - 46px - 32px;
+            x: 40px;
+            width: parent.width - 40px - 66px;
             height: parent.height;
             text: item.label;
             color: item.active ? root.accent.mix(Tokens.ink, 0.55) : PanelStyle.text;
@@ -86,27 +96,48 @@ export component AccountMenu inherits PanelFrame {
             vertical-alignment: center;
             overflow: elide;
         }
-        if item.active: Image {
-            x: parent.width - 26px;
-            y: (parent.height - 15px) / 2;
-            width: 15px;
-            height: 15px;
-            source: Icons.check;
-            colorize: root.accent;
+        // A visible Use action makes switching unambiguous; the row remains clickable too.
+        Rectangle {
+            x: parent.width - 58px;
+            y: (parent.height - 26px) / 2;
+            width: 52px;
+            height: 26px;
+            border-radius: 8px;
+            background: item.active ? root.accent.with-alpha(0.18) : PanelStyle.pressed;
+            border-width: 1px;
+            border-color: item.active ? root.accent.with-alpha(0.42) : Tokens.frost-edge;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "Use";
+                color: item.active ? root.accent.mix(Tokens.ink, 0.55) : PanelStyle.text;
+                font-size: 11px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                enabled: !item.active;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Use " + item.label;
+                accessible-action-default => { root.chosen(item.id); }
+                clicked => { root.chosen(item.id); }
+            }
         }
     }
     Rectangle {
         x: 14px;
-        y: parent.height - 46px;
+        y: parent.height - 42px;
         width: parent.width - 28px;
         height: 1px;
         background: PanelStyle.divider;
     }
     PanelButton {
         x: parent.width - self.width - 12px;
-        y: parent.height - 38px;
-        width: 148px;
-        height: 28px;
+        y: parent.height - 34px;
+        width: 136px;
+        height: 26px;
         label: "Manage accounts";
         accent: root.accent;
         clicked => { root.manage(); }

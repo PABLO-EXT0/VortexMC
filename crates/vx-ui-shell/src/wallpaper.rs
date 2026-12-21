@@ -24,7 +24,7 @@ pub(crate) const DEFAULT_WALLPAPER: &[u8] =
 /// and the header panels (05-06) keep the default windmill.
 pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
     match state {
-        "02-home-lakeside" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
+        "02-home-lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
         "03-home-aurora" | "38-settings-wallpapers" => {
             include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
         }

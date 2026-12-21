@@ -11,6 +11,7 @@ export component DiscoverSearchBar inherits Rectangle {
     in property <string> search-text: "";
     in property <string> instance-name: "";
     in property <bool> rail-open: true;
+    in property <bool> fixed-rail: false;
     in property <bool> instance-disabled: false;
     in property <bool> instance-menu-open: false;
     in property <bool> searching: false;
@@ -23,7 +24,7 @@ export component DiscoverSearchBar inherits Rectangle {
     background: transparent;
 
     property <length> pad-x: 10px;
-    property <length> toggle-w: 96px;
+    property <length> toggle-w: root.fixed-rail ? 0px : 96px;
     property <length> picker-w: min(260px, max(172px, root.width * 0.22));
     property <length> search-x: root.pad-x + root.toggle-w + 10px;
     property <length> search-w: max(120px, root.width - root.pad-x - root.picker-w - 10px - root.search-x);
@@ -37,6 +38,7 @@ export component DiscoverSearchBar inherits Rectangle {
 
     // Left: collapsible Filters toggle button
     filter-btn := Rectangle {
+        visible: !root.fixed-rail;
         x: root.pad-x; y: 8px; width: root.toggle-w; height: 40px;
         border-radius: 10px;
         property <bool> engaged: root.rail-open || toggle-area.has-hover || toggle-focus.has-focus;

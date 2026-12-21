@@ -31,7 +31,7 @@ component BlockedRow inherits Rectangle {
     property<bool> has-fixes: root.finding.fixes.length > 0;
     property<bool> shown: false;
     init => { root.shown = true; }
-    height: 64px;
+    height: 112px;
     // The row's own box is transparent; body carries the look and the entrance (opacity and a 6 px rise), since
     // the layout owns the row's x and y.
     body := Rectangle {
@@ -47,7 +47,7 @@ component BlockedRow inherits Rectangle {
 
         // Warning glyph: a small tinted square with a "!".
         Rectangle {
-            x: 12px; y: (parent.height - self.height) / 2;
+            x: 12px; y: 12px;
             width: 24px; height: 24px; border-radius: 7px;
             background: root.tone.with-alpha(0.18);
             border-width: 1px; border-color: root.tone.with-alpha(0.6);
@@ -55,7 +55,7 @@ component BlockedRow inherits Rectangle {
         }
         Text {
             x: 48px; y: 10px;
-            width: root.width - 48px - (root.has-fixes ? 166px : 14px);
+            width: root.width - 62px;
             height: 20px;
             text: root.finding.title;
             color: ControlStyle.text;
@@ -65,7 +65,7 @@ component BlockedRow inherits Rectangle {
         }
         Text {
             x: 48px; y: 32px;
-            width: root.width - 48px - (root.has-fixes ? 166px : 14px);
+            width: root.width - 62px;
             height: 18px;
             text: root.finding.detail;
             color: ControlStyle.muted;
@@ -76,9 +76,9 @@ component BlockedRow inherits Rectangle {
         // Fix buttons stack on the right; only the first two are shown.
         for fix[i] in root.finding.fixes: Button {
             visible: i < 2;
-            x: root.width - 152px;
-            y: 7px + i * 30px;
-            width: 140px;
+            x: 48px;
+            y: 62px + i * 28px;
+            width: root.width - 62px;
             height: 26px;
             label: "Fix: " + fix.label;
             kind: "secondary";
@@ -104,9 +104,9 @@ export component LaunchBlockedDialog inherits DialogFrame {
     callback open-tab(string);
 
     // Height of the findings list: 68 px pitch per row (64 px row + 4 px gap), four rows at most.
-    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 68px - 4px;
+    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 116px - 4px;
     description: root.message;
-    frame-height: 212px + root.list-h;
+    frame-height: 418px + root.list-h;
 
     // Children of an inheriting component attach to the full-window frame, not the card. Wrap the body in a
     // box at the card's position so the x/y values below (card-relative) land inside the card.

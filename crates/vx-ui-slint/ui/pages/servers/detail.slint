@@ -32,10 +32,13 @@ export component ServerDetail inherits Rectangle {
         return tab == "console" ? 0 : tab == "addons" ? 1 : tab == "settings" ? 2 : 3;
     }
 
-    property<length> col-w: max(0px, min(root.width - 72px, 1240px));
-    property<bool> compact: root.col-w < 840px;
-    property<length> header-height: root.compact ? 172px : 108px;
-    property<length> actions-w: root.can-force-stop ? 352px : 232px;
+    property<bool> addons-view: ServersState.detail-tab == "addons";
+    property<length> col-w: root.addons-view ? max(0px, min(root.width - 140px, 1536px)) : max(0px, min(root.width - 72px, 1160px));
+    property<bool> compact: root.col-w < 900px;
+    property<length> header-height: root.addons-view ? 190px : ServersState.detail-tab == "join" ? 284px : 239px;
+    property<length> content-y: root.addons-view ? 282px : ServersState.detail-tab == "join" ? 365px : 323px;
+    property<length> content-h: root.addons-view ? 488px : ServersState.detail-tab == "join" ? 428px : 520px;
+    property<length> actions-w: root.can-force-stop ? 486px : 354px;
     property<color> status-tone: ServersState.detail-state-label == "Running" ? Tokens.success
         : ServersState.detail-state-label == "Crashed" ? Tokens.error
         : ServersState.detail-live ? Tokens.warn : Tokens.muted;
@@ -47,65 +50,32 @@ export component ServerDetail inherits Rectangle {
         width: root.col-w; height: root.height; background: transparent;
         animate opacity, y { duration: ControlStyle.page; easing: ControlStyle.ease; }
 
-        // Sleek aligned header card.
-        FrostPanel {
-            x: 0px; y: 12px; width: parent.width; height: root.header-height;
-            tint-alpha: Tokens.frost-alpha;
-            border-radius: Tokens.radius-panel;
-
-            back := TouchArea {
-                x: 18px; y: 12px; width: 84px; height: 24px; mouse-cursor: pointer;
-                clicked => { ServersState.back-to-list(); }
-                Image {
-                    x: 0px; y: 4px; width: 16px; height: 16px;
-                    source: Icons.chevron-left;
-                    colorize: back.has-hover ? Tokens.accent.brighter(0.22) : Tokens.muted;
-                }
-                Text {
-                    x: 20px; width: parent.width - 20px; height: parent.height;
-                    text: "Servers";
-                    color: back.has-hover ? Tokens.accent.brighter(0.22) : Tokens.muted;
-                    font-family: "Inter"; font-size: 13px; font-weight: 600; vertical-alignment: center;
-                }
+        // Open, centered Orbit server heading with actions anchored to the right.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: root.header-height;
+            background: transparent;
+            Text {
+                x: 0px; y: root.addons-view ? 52px : 52px; width: parent.width; height: 18px;
+                text: "LOCAL SERVER / " + ServersState.detail-kind.to-uppercase() + " " + ServersState.detail-version;
+                color: Tokens.accent.brighter(0.22); font-family: "Inter"; font-size: 11px; font-weight: 700;
+                horizontal-alignment: root.addons-view ? left : center; vertical-alignment: center; overflow: elide;
             }
             Text {
-                x: 108px; y: 12px; width: 130px; height: 24px;
-                text: "LOCAL HOSTING"; color: Tokens.accent.brighter(0.22);
-                font-family: "Inter"; font-size: 11px; font-weight: 700; vertical-alignment: center;
+                x: 0px; y: root.addons-view ? 92px : ServersState.detail-tab == "join" ? 138px : 92px; width: root.addons-view ? max(0px, parent.width - 520px) : parent.width; height: 60px;
+                text: ServersState.detail-name; color: Tokens.ink; font-family: "Inter"; font-size: 54px; font-weight: 700;
+                horizontal-alignment: root.addons-view ? left : center; vertical-alignment: center; overflow: elide;
             }
-
-            // Server name + inline status pill + metadata subtitle.
-            Text {
-                x: 18px; y: 40px; width: max(0px, parent.width - (root.compact ? 140px : root.actions-w + 150px)); height: 30px;
-                text: ServersState.detail-name; color: Tokens.ink;
-                font-family: "Inter"; font-size: 22px; font-weight: 700;
-                vertical-alignment: center; overflow: elide;
-            }
-            ServerBadge {
-                x: 18px; y: 74px; width: 92px;
-                label: ServersState.detail-state-label;
-                tone: root.status-tone;
-            }
-            Text {
-                x: 120px; y: 74px; width: max(0px, parent.width - (root.compact ? 140px : root.actions-w + 156px)); height: 24px;
-                text: ServersState.detail-kind + " · " + ServersState.detail-version + " · Port " + ServersState.detail-port
-                    + (ServersState.detail-players == "" ? "" : " · " + ServersState.detail-players)
-                    + (ServersState.detail-uptime == "" ? "" : " · " + ServersState.detail-uptime);
-                color: Tokens.muted; font-family: "Inter"; font-size: 13px;
-                vertical-alignment: center; overflow: elide;
-            }
-
-            // Uniform Start / Stop / Force Stop / Delete bar.
             HorizontalLayout {
-                x: root.compact ? 18px : parent.width - root.actions-w - 18px;
-                y: root.compact ? 108px : 34px;
-                width: root.actions-w; height: 36px; spacing: 8px;
+                x: root.addons-view ? max(0px, parent.width - root.actions-w) : (parent.width - root.actions-w) / 2;
+                y: root.addons-view ? 86px : ServersState.detail-tab == "join" ? 214px : 180px;
+                width: root.actions-w; height: 38px; spacing: 8px;
+                Button { width: 126px; height: 38px; label: "All servers"; kind: "secondary"; clicked => { ServersState.back-to-list(); } }
                 if root.can-force-stop : DangerButton {
-                    width: 112px; height: 36px; label: "Force stop";
+                    width: 124px; height: 38px; label: "Force stop";
                     clicked => { ServersState.kill-server(ServersState.selected-id); }
                 }
                 Button {
-                    width: 112px; height: 36px;
+                    width: 112px; height: 38px;
                     label: ServersState.detail-can-stop ? "Stop" : "Start";
                     kind: ServersState.detail-can-stop ? "secondary" : "primary";
                     disabled: !ServersState.detail-can-start && !ServersState.detail-can-stop;
@@ -116,23 +86,36 @@ export component ServerDetail inherits Rectangle {
                     }
                 }
                 DangerButton {
-                    width: 112px; height: 36px; label: "Delete"; disabled: ServersState.detail-live;
+                    width: 100px; height: 38px; label: "Delete"; disabled: ServersState.detail-live;
                     clicked => { ServersState.delete-ask(); }
                 }
             }
-            Text {
-                x: root.compact ? 18px : parent.width - 370px;
-                y: root.compact ? 148px : 74px;
-                width: root.compact ? parent.width - 36px : 352px; height: 24px;
-                text: ServersState.notice; color: Tokens.warn;
-                font-family: "Inter"; font-size: 12px; vertical-alignment: center; overflow: elide;
-                horizontal-alignment: root.compact ? left : right;
+            HorizontalLayout {
+                visible: root.addons-view;
+                x: root.addons-view ? max(0px, parent.width - 580px) : (parent.width - min(580px, parent.width)) / 2;
+                y: root.addons-view ? 198px : parent.height - 140px;
+                width: min(580px, parent.width); height: 35px; spacing: 0px;
+                for stat[index] in [
+                    ServersState.detail-state-label,
+                    ServersState.detail-players == "" ? "—" : ServersState.detail-players,
+                    ServersState.detail-uptime == "" ? "—" : ServersState.detail-uptime,
+                    ServersState.detail-port
+                ] : Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    Text { x: 0px; y: 0px; width: parent.width; height: 20px; text: stat; color: index == 0 ? root.status-tone : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                    Text { x: 0px; y: 19px; width: parent.width; height: 16px; text: index == 0 ? "Status" : index == 1 ? "Players" : index == 2 ? "Uptime" : "Port"; color: Tokens.muted; font-family: "Inter"; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; }
+                    if index > 0 : Rectangle { x: 0px; y: 3px; width: 1px; height: 28px; background: Tokens.hairline; }
+                }
+            }
+            if ServersState.notice != "" : Text {
+                x: 0px; y: root.addons-view ? 172px : 216px; width: parent.width; height: 18px; text: ServersState.notice; color: Tokens.warn;
+                font-family: "Inter"; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
             }
         }
 
         // Clean segmented tabs.
         ServerTabs {
-            x: 0px; y: root.header-height + 24px;
+            x: root.addons-view ? 0px : (parent.width - self.width) / 2; y: root.addons-view ? root.header-height + 8px : root.header-height + 8px;
             items: ServersState.addon-label == "" ? ["Console", "Settings", "Join Info"]
                 : ["Console", "Addons", "Settings", "Join Info"];
             selected: root.tab-index(ServersState.detail-tab);
@@ -141,9 +124,9 @@ export component ServerDetail inherits Rectangle {
 
         // Flexible-height content card.
         FrostPanel {
-            x: 0px; y: root.header-height + 76px; width: parent.width;
-            height: max(0px, parent.height - self.y - 16px);
-            tint-alpha: Tokens.frost-alpha;
+            x: 0px; y: root.content-y; width: parent.width;
+            height: root.content-h;
+            tint: #081321FF; tint-alpha: Tokens.frost-alpha;
             border-radius: Tokens.radius-panel;
 
             if ServersState.detail-tab == "console" : ConsolePanel {
@@ -152,9 +135,9 @@ export component ServerDetail inherits Rectangle {
             }
             if ServersState.detail-tab == "addons" : Flickable {
                 x: 16px; y: 16px; width: parent.width - 32px; height: max(0px, parent.height - 32px);
-                content-height: max(self.height, self.width < 920px ? 660px : 380px);
+                content-height: max(self.height, self.width < 920px ? 660px : 488px);
                 AddonsPanel {
-                    width: parent.width; height: max(parent.height, parent.width < 920px ? 660px : 380px);
+                    width: parent.width; height: max(parent.height, parent.width < 920px ? 660px : 488px);
                     live: ServersState.detail-live;
                 }
             }
@@ -168,8 +151,8 @@ export component ServerDetail inherits Rectangle {
             }
             if ServersState.detail-tab == "join" : Flickable {
                 x: 16px; y: 16px; width: parent.width - 32px; height: max(0px, parent.height - 32px);
-                content-height: max(self.height, 266px + ServersState.join-lan.length * 36px);
-                JoinPanel { width: parent.width; height: 266px + ServersState.join-lan.length * 36px; }
+                content-height: max(self.height, 364px + max(0, ServersState.join-lan.length - 1) * 55px);
+                JoinPanel { width: parent.width; height: 364px + max(0, ServersState.join-lan.length - 1) * 55px; }
             }
         }
     }

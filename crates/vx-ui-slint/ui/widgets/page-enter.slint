@@ -1,13 +1,4 @@
-// Page and list entrance that replays on every visit. Pages stay alive with `visible`, so Reveal's init never runs
-// again on a return; PageEnter watches the route instead. Each PageEnter names its page; when that page becomes
-// the active route it drops to opacity 0 at once (no animation), then a 16 ms timer lets the frame draw and sets
-// `shown`, so it fades in and rises over ControlStyle.page, delayed by min(index, 8) * ControlStyle.stagger.
-// Every duration, delay and distance comes from ControlStyle, so reduced-motion (and Subtle) apply here too.
-// Usage (fills the wrapper; the wrapper keeps the panel's geometry):
-//   PageEnter { page: "instances"; index: 0; x: 0; y: 197px; width: ...; height: ...;
-//       FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; ... }
-//   }
-// Grid and list items: `PageEnter { page: "instances"; index: root.slot; ... }` replays each time the page opens.
+// Keep content visible on route changes. The route itself drives a short vertical entrance.
 import { ControlStyle } from "../controls/style.slint";
 
 // The current route, set by app.slint. PageEnter compares its `page` against it.
@@ -19,36 +10,18 @@ export component PageEnter inherits Rectangle {
     in property<string> page;
     in property<int> index: 0;
     property<bool> active: PageRoute.current == root.page;
-    property<bool> shown: true;
     background: transparent;
-
-    // Gentle vertical glide on visit without ever hiding content at opacity 0.
-    changed active => {
-        if (root.active) {
-            root.shown = false;
-            replay.running = true;
-        }
-    }
-
-    replay := Timer {
-        interval: 16ms;
-        running: false;
-        triggered => {
-            root.shown = true;
-            replay.running = false;
-        }
-    }
 
     body := Rectangle {
         width: parent.width;
         height: parent.height;
         background: transparent;
-        y: root.shown ? 0px : ControlStyle.rise * 0.6;
+        y: root.active ? 0px : ControlStyle.rise * 0.6;
         opacity: 1;
         animate y {
-            duration: root.shown ? ControlStyle.page : 0ms;
+            duration: root.active ? ControlStyle.page : 0ms;
             easing: ControlStyle.ease;
-            delay: root.shown ? min(root.index, 6) * ControlStyle.stagger : 0ms;
+            delay: root.active ? min(root.index, 6) * ControlStyle.stagger : 0ms;
         }
         @children
     }

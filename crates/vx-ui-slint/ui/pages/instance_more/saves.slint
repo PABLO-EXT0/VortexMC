@@ -49,7 +49,7 @@ export component SavesPanel inherits Rectangle {
     changed section => { root.query = ""; root.backup-filter = 0; root.menu-id = ""; }
     changed query => { root.menu-id = ""; }
     changed backup-filter => { root.menu-id = ""; }
-    property<length> filter-y: root.section == "Backups" ? 92px : 66px;
+    property<length> filter-y: 64px;
     property<length> content-top: root.filter-y + 46px;
     property<length> content-w: max(0px, root.width - 60px);
     property<length> list-h: root.height - root.content-top - 12px;
@@ -83,29 +83,7 @@ export component SavesPanel inherits Rectangle {
         width: parent.width; height: parent.height;
         border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
 
-        // Segmented switcher: a surface track with one pill that slides under the selected segment.
-        Rectangle {
-            x: 24px; y: 16px; width: root.seg-w * 4 + 8px; height: 40px; border-radius: 12px;
-            background: MoreStyle.card; border-width: 1px; border-color: MoreStyle.card-edge;
-            Rectangle {
-                x: 4px + root.section-index * root.seg-w; y: 4px; width: root.seg-w; height: 32px; border-radius: 9px;
-                background: MoreStyle.selected; border-width: 1px; border-color: MoreStyle.selected-edge;
-                animate x { duration: ControlStyle.normal; easing: ease-out-quart; }
-            }
-            for name[k] in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
-                x: 4px + k * root.seg-w; y: 4px; width: root.seg-w; height: 32px; background: transparent;
-                Rectangle { width: parent.width; height: parent.height; border-radius: 9px; background: Tokens.hover;
-                    opacity: root.section != name && seg-area.has-hover ? 1 : 0;
-                    animate opacity { duration: ControlStyle.fast; easing: ease-out; } }
-                Text { width: parent.width; height: parent.height; text: name;
-                    color: root.section == name ? Tokens.violet : (seg-area.has-hover ? MoreStyle.text : MoreStyle.muted);
-                    font-size: root.seg-w < 100px ? 12px : 15px; font-weight: root.section == name ? 600 : 500;
-                    horizontal-alignment: center; vertical-alignment: center; }
-                seg-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-                    clicked => { root.section-changed(name); } }
-            }
-        }
-
+        Text { x: 24px; y: 16px; width: parent.width - 260px; height: 40px; text: root.section == "Backups" ? "World backups" : root.section; color: MoreStyle.text; font-size: 24px; font-weight: 700; vertical-alignment: center; }
         SaveButton { x: parent.width - 174px; y: 16px; button-width: 150px; button-height: 40px; label: root.header-label;
             clicked => { root.header-action(root.section); } }
 

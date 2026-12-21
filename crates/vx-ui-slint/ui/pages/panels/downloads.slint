@@ -28,24 +28,29 @@ export component DownloadsPanel inherits PanelFrame {
     property<bool> has-rows: root.live.length + root.stopped.length > 0;
     // The empty state (no rows, nothing loading or failed) shrinks the flyout to its one line.
     property<bool> compact: root.ready && !root.has-rows;
-    width: 494px;
-    height: root.compact ? 170px : 372px;
+    width: 1000px;
+    height: root.compact ? 260px : 830px;
 
     Text {
-        x: PanelStyle.pad;
-        y: 26px;
-        height: 30px;
-        width: 204px;
+        y: 48px;
+        height: 38px;
+        width: parent.width - 80px;
+        x: (parent.width - self.width) / 2;
         text: "Downloads";
         color: PanelStyle.text;
-        font-size: 22px;
+        font-size: 30px;
         font-weight: 700;
+        horizontal-alignment: center;
         vertical-alignment: center;
     }
+    Text { x: 40px; y: 20px; width: parent.width - 80px; height: 18px;
+        text: "A C T I V I T Y"; color: root.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
+    Text { x: 40px; y: 92px; width: parent.width - 80px; height: 24px;
+        text: "Transfer queue and installation progress."; color: PanelStyle.muted; font-size: 15px; horizontal-alignment: center; }
     primary := PanelLink {
         // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
         x: parent.width - 28px - self.width;
-        y: 26px;
+        y: 52px;
         label: root.live.length > 0 ? "Pause all" : "Resume all";
         label-weight: 500;
         accent: root.accent;
@@ -59,36 +64,44 @@ export component DownloadsPanel inherits PanelFrame {
     // Sits to the left of the Pause/Resume link; shown only when some files failed.
     PanelLink {
         x: primary.x - 16px - self.width;
-        y: 26px;
+        y: 52px;
         label: "Retry failed";
         accent: root.accent;
         visible: root.failed-count > 0;
         disabled: !root.ready;
         clicked => { root.retry-failed(""); }
     }
-    Rectangle {
-        x: 30px;
-        y: 74px;
-        width: parent.width - 60px;
-        height: 1px;
-        background: PanelStyle.divider;
+    for stat[i] in 3: Rectangle {
+        visible: !root.compact;
+        x: 30px + i * ((parent.width - 84px) / 3 + 12px); y: 132px;
+        width: (parent.width - 84px) / 3; height: 84px; border-radius: 12px;
+        background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
+        Text { x: 18px; y: 14px; width: parent.width - 36px; height: 20px;
+            text: i == 0 ? "Active" : i == 1 ? "Stopped" : "Failed files";
+            color: PanelStyle.muted; font-size: 14px; }
+        Text { x: 18px; y: 36px; width: parent.width - 36px; height: 34px;
+            text: i == 0 ? "" + root.live.length : i == 1 ? "" + root.stopped.length : "" + root.failed-count;
+            color: PanelStyle.text; font-size: 24px; font-weight: 700; vertical-alignment: center; }
     }
+    Rectangle { x: 30px; y: 232px; width: parent.width - 60px; height: 1px; background: PanelStyle.divider; visible: !root.compact; }
+    Text { x: 30px; y: 244px; width: parent.width - 60px; height: 18px; visible: !root.compact;
+        text: "T R A N S F E R S"; color: PanelStyle.muted; font-size: 11px; font-weight: 700; }
 
     if root.ready && root.has-rows: Flickable {
         x: 0;
-        y: 78px;
+        y: root.compact ? 78px : 270px;
         width: root.width;
-        height: root.height - 78px;
+        height: root.height - (root.compact ? 78px : 320px);
         content-width: root.width;
-        content-height: (root.live.length + root.stopped.length) * 96px;
+        content-height: (root.live.length + root.stopped.length) * 112px + (root.stopped.length > 0 ? 30px : 0px);
         for item[i] in root.live: Rectangle {
             x: 0;
             width: root.width;
-            height: 96px;
+            height: 112px;
             background: transparent;
             property<bool> shown: true;
             init => { self.shown = true; }
-            y: i * 96px + (self.shown ? 0px : 6px);
+            y: i * 112px + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
             animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
             animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
@@ -108,14 +121,14 @@ export component DownloadsPanel inherits PanelFrame {
             }
             ItemIcon {
                 x: 30px;
-                y: 19px;
+                y: 24px;
                 size: 44px;
                 name: item.title;
             }
             Text {
                 x: 90px;
-                y: 19px;
-                width: 294px;
+                y: 24px;
+                width: root.width - 90px - 80px - 80px;
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -138,8 +151,8 @@ export component DownloadsPanel inherits PanelFrame {
             }
             Text {
                 x: 90px;
-                y: 45px;
-                width: 366px;
+                y: 52px;
+                width: root.width - 124px;
                 height: 24px;
                 text: item.detail;
                 // Lighter than PanelStyle.muted, matching mockup 05's size line.
@@ -150,8 +163,8 @@ export component DownloadsPanel inherits PanelFrame {
             }
             Rectangle {
                 x: 90px;
-                y: 78px;
-                width: 366px;
+                y: 84px;
+                width: root.width - 124px;
                 height: 5px;
                 border-radius: 3px;
                 background: PanelStyle.track;
@@ -177,7 +190,7 @@ export component DownloadsPanel inherits PanelFrame {
             }
             Rectangle {
                 x: 30px;
-                y: 92px;
+                y: 108px;
                 width: root.width - 60px;
                 height: 1px;
                 visible: i < root.live.length - 1;
@@ -191,7 +204,7 @@ export component DownloadsPanel inherits PanelFrame {
             background: transparent;
             property<bool> shown: true;
             init => { self.shown = true; }
-            y: (root.live.length + j) * 96px + (self.shown ? 0px : 6px);
+            y: root.live.length * 112px + 30px + j * 112px + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
             animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(j, 10) * ControlStyle.stagger; }
             animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(j, 10) * ControlStyle.stagger; }
@@ -211,15 +224,15 @@ export component DownloadsPanel inherits PanelFrame {
             }
             PanelTile {
                 x: 30px;
-                y: 19px;
+                y: 24px;
                 name: "triangle-exclamation-point";
                 tint: PanelStyle.danger;
             }
             Text {
                 x: 90px;
-                y: 19px;
+                y: 24px;
                 // Narrower when Resume and Retry failed both sit on the row.
-                width: (item.resumable && item.failed-count > 0) ? 140px : 230px;
+                width: root.width - ((item.resumable && item.failed-count > 0) ? 300px : 180px);
                 height: 24px;
                 text: item.title;
                 color: PanelStyle.text;
@@ -230,8 +243,8 @@ export component DownloadsPanel inherits PanelFrame {
             }
             Text {
                 x: 90px;
-                y: 45px;
-                width: (item.resumable && item.failed-count > 0) ? 140px : 230px;
+                y: 52px;
+                width: root.width - ((item.resumable && item.failed-count > 0) ? 300px : 180px);
                 height: 24px;
                 // A group with failed files names them in place of the state word.
                 text: item.failed-count > 0 ? item.failed-text : item.message;
@@ -241,16 +254,16 @@ export component DownloadsPanel inherits PanelFrame {
                 overflow: elide;
             }
             if item.resumable: PanelButton {
-                x: item.failed-count > 0 ? 238px : 336px;
-                y: 30px;
+                x: item.failed-count > 0 ? root.width - 278px : root.width - 124px;
+                y: 42px;
                 width: 80px;
                 label: "Resume";
                 accent: root.accent;
                 clicked => { root.resume-group(item.group); }
             }
             if item.failed-count > 0: PanelButton {
-                x: 326px;
-                y: 30px;
+                x: root.width - 186px;
+                y: 42px;
                 width: 100px;
                 label: "Retry failed";
                 accent: root.accent;
@@ -258,14 +271,14 @@ export component DownloadsPanel inherits PanelFrame {
             }
             PanelIconButton {
                 x: root.width - 32px - 30px;
-                y: 33px;
+                y: 41px;
                 icon: Icons.x;
                 tint: PanelStyle.muted;
                 clicked => { root.dismiss-group(item.group); }
             }
             Rectangle {
                 x: 30px;
-                y: 92px;
+                y: 108px;
                 width: root.width - 60px;
                 height: 1px;
                 visible: j < root.stopped.length - 1;
@@ -275,9 +288,9 @@ export component DownloadsPanel inherits PanelFrame {
     }
     PanelState {
         x: 0;
-        y: 78px;
+        y: root.compact ? 78px : 270px;
         width: root.width;
-        height: root.height - 78px;
+        height: root.height - (root.compact ? 78px : 320px);
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.has-rows ? "ok" : "empty"));
         empty-text: "No downloads running";
         error-text: root.error-message;

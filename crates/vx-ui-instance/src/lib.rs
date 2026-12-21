@@ -59,6 +59,40 @@ impl InstanceController {
         });
     }
 
+    /// Loads the view model first, then decodes only the source paths gathered from that model.
+    /// Both event-loop messages come from the same existing bridge worker, so pictures cannot race ahead
+    /// of the model/cache installation and no second worker is spawned.
+    pub fn load_progressive<T: ComponentHandle + 'static>(
+        &self,
+        weak: Weak<T>,
+        instance_id: String,
+        done: impl FnOnce(T, Result<InstanceViewModel, ViewError>, Pictures) + Send + 'static,
+        pictures_done: impl FnOnce(T, Pictures) + Send + 'static,
+    ) {
+        let bridge = self.bridge.clone();
+        let reader = bridge.clone();
+        let timer = std::env::var_os("VORTEXMC_UI_TOUR").map(|_| std::time::Instant::now());
+        bridge.spawn("get_instance", vec![json!(instance_id)], move |instance| {
+            let result = instance
+                .map_err(|e| ViewError::Backend(e.message))
+                .and_then(|instance| fetch_main(&reader, &instance_id, &instance));
+            if let (Some(start), Ok(vm)) = (timer, &result) {
+                eprintln!(
+                    "Tour instance data ready in {:?} ({} mods)",
+                    start.elapsed(),
+                    vm.mods.len()
+                );
+            }
+            let sources = result.as_ref().map(Pictures::sources).unwrap_or_default();
+            let picture_weak = weak.clone();
+            upgrade_in_event_loop(weak, move |ui| done(ui, result, Pictures::default()));
+            if !sources.is_empty() {
+                let pictures = Pictures::decode_sources(&sources);
+                upgrade_in_event_loop(picture_weak, move |ui| pictures_done(ui, pictures));
+            }
+        });
+    }
+
     /// The health check of an instance the page already shows. Runs on the bridge pool and only ever fills
     /// the health line, so a slow or failed check never holds up the page.
     pub fn load_health<T: ComponentHandle + 'static>(
@@ -288,7 +322,9 @@ fn fetch_main(
             if horizon {
                 Ok(Value::Null)
             } else {
-                call_required(bridge, "list_mods", instance_id)
+                bridge
+                    .call("list_mods", vec![json!(instance_id), json!(false)])
+                    .map_err(|e| ViewError::Backend(e.message))
             }
         });
         let packs = scope.spawn(|| call_required(bridge, "packs_view", instance_id));

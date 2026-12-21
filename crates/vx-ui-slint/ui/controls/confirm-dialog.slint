@@ -15,11 +15,22 @@ export component ConfirmDialog inherits Rectangle {
     dialog := DialogFrame {
         width: parent.width;
         height: parent.height;
-        title: root.title;
+        title: "";
+        description: "";
         close => { root.cancelled(); }
         Text {
-            x: 22px; y: 58px; width: dialog.card-width - 44px; height: dialog.card-height - 130px;
-            text: root.message; color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
+            x: 40px; y: 28px; width: dialog.card-width - 80px; height: 18px;
+            text: "C O N F I R M A T I O N"; color: ControlStyle.accent; font-size: 11px; font-weight: 700;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: 40px; y: 54px; width: dialog.card-width - 80px; height: 38px;
+            text: root.title; color: ControlStyle.text; font-size: 28px; font-weight: 700;
+            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: 32px; y: 110px; width: dialog.card-width - 64px; height: dialog.card-height - 190px;
+            text: root.message; color: ControlStyle.muted; font-size: 15px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center;
         }
         Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
         Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: root.confirm-label; clicked => { root.confirmed(); } }

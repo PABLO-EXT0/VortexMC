@@ -49,6 +49,7 @@ export component Header inherits Rectangle {
 
     height: root.chrome-height; width: 100%; background: #00000000; clip: true;
     property<length> caption-width: root.linux ? 120px * root.ui-scale : 201px;
+    property<length> quick-width: min(420px * root.ui-scale, max(140px * root.ui-scale, 2 * (root.width - root.caption-width - 280px * root.ui-scale - 20px * root.ui-scale - root.width / 2)));
 
     Image {
         x: Backdrop.wall-x - root.absolute-position.x;
@@ -78,12 +79,12 @@ export component Header inherits Rectangle {
         Image { source: @image-url("vortex-swirl.png"); width: 23px * root.ui-scale; height: self.width; image-fit: contain; }
     }
     Text {
-        x: 50px * root.ui-scale; width: 105px * root.ui-scale; height: parent.height;
-        text: "VortexMC"; font-weight: 800; font-size: 16px * root.ui-scale; color: Tokens.ink; vertical-alignment: center;
+        x: 50px * root.ui-scale; width: 120px * root.ui-scale; height: parent.height;
+        text: "VortexMC"; font-weight: 800; font-size: 19px * root.ui-scale; color: Tokens.ink; vertical-alignment: center;
     }
     TouchArea {
         x: (root.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        width: 260px * root.ui-scale; height: 34px * root.ui-scale;
+        width: root.quick-width; height: 34px * root.ui-scale;
         mouse-cursor: pointer; accessible-role: button; accessible-label: "Quick Jump, Control K";
         accessible-action-default => { root.quick-jump(); }
         clicked => { root.quick-jump(); }
@@ -92,7 +93,7 @@ export component Header inherits Rectangle {
             animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             border-color: parent.has-hover ? Tokens.accent : #FFFFFF1A;
             Image { source: @image-url("../icons/search.svg"); colorize: Tokens.muted; x: 12px * root.ui-scale; width: 16px * root.ui-scale; height: self.width; }
-            Text { x: 36px * root.ui-scale; width: 150px * root.ui-scale; height: parent.height; text: "Quick Jump…"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide; }
+            Text { x: 36px * root.ui-scale; width: max(80px * root.ui-scale, parent.width - 110px * root.ui-scale); height: parent.height; text: "Quick Jump…"; color: Tokens.muted; font-size: 13px * root.ui-scale; vertical-alignment: center; overflow: elide; }
             Rectangle {
                 x: parent.width - self.width - 6px * root.ui-scale; width: 47px * root.ui-scale; height: 22px * root.ui-scale; border-radius: 4px;
                 background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;

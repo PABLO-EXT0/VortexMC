@@ -21,7 +21,7 @@ export component CommandPalette inherits Rectangle {
     property<string> query: "";
     property<int> selection: 0;
     property<int> activation: 0;
-    property<length> row-height: 38px * root.ui-scale;
+    property<length> row-height: 64px * root.ui-scale;
     property<[JumpAction]> extras: [
         {label: "Settings", id: "settings", kind: "route"},
         {label: "Trash", id: "trash", kind: "route"},
@@ -67,24 +67,22 @@ export component CommandPalette inherits Rectangle {
     }
     TouchArea { clicked => { root.close(); } }
     card := FrostPanel {
-        width: min(parent.width - 32px, 620px * root.ui-scale);
-        height: min(parent.height - 32px, 460px * root.ui-scale);
-        x: (parent.width - self.width)/2; y: min(105px * root.ui-scale, (parent.height - self.height)/2) + (root.shown ? 0px : 14px * root.ui-scale);
+        width: min(parent.width - 40px, 760px * root.ui-scale);
+        height: min(parent.height - 40px, 796px * root.ui-scale);
+        x: (parent.width - self.width)/2 + 55px * root.ui-scale; y: max(24px, (parent.height - self.height)/2 + 10px * root.ui-scale) + (root.shown ? 0px : 14px * root.ui-scale);
         opacity: root.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
-        border-radius: 12px * root.ui-scale;
+        border-radius: 22px * root.ui-scale;
         TouchArea { }
         Rectangle {
-            x: 14px * root.ui-scale; y: 14px * root.ui-scale; width: parent.width - 28px * root.ui-scale; height: 45px * root.ui-scale;
+            x: 40px * root.ui-scale; y: 166px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 56px * root.ui-scale;
             border-radius: 7px * root.ui-scale; background: Tokens.well; border-width: 1px; border-color: Tokens.accent;
             Image { source: @image-url("../icons/search.svg"); x: 12px * root.ui-scale; width: 18px * root.ui-scale; height: self.width; colorize: Tokens.muted; }
-            Text {
-                visible: root.query == ""; x: 41px * root.ui-scale; height: parent.height;
-                text: "Search pages, instances and actions…"; vertical-alignment: center; color: Tokens.muted; font-size: 15px * root.ui-scale;
-            }
+            Text { visible: root.query == ""; x: 41px * root.ui-scale; height: parent.height;
+                text: "Search VortexMC…"; vertical-alignment: center; color: Tokens.muted; font-size: 18px * root.ui-scale; }
             search := TextInput {
                 x: 41px * root.ui-scale; width: parent.width - self.x - 12px * root.ui-scale; height: parent.height;
-                text <=> root.query; font-size: 15px * root.ui-scale; color: Tokens.ink; single-line: true; vertical-alignment: center;
+                text <=> root.query; font-size: 18px * root.ui-scale; color: Tokens.ink; single-line: true; vertical-alignment: center;
                 key-pressed(e) => {
                     if e.text == Key.Escape || (e.modifiers.control && e.text.to-lowercase() == "k") { root.close(); return accept; }
                     if e.text == Key.UpArrow { root.move(-1); return accept; }
@@ -94,9 +92,22 @@ export component CommandPalette inherits Rectangle {
                 }
             }
         }
+        Text { x: 40px * root.ui-scale; y: 34px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 18px * root.ui-scale;
+            text: "N A V I G A T I O N"; color: Tokens.accent; font-size: 12px * root.ui-scale; font-weight: 700; horizontal-alignment: center; }
+        Text { x: 40px * root.ui-scale; y: 62px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 52px * root.ui-scale;
+            text: "Quick Jump"; color: Tokens.ink; font-size: 40px * root.ui-scale; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 40px * root.ui-scale; y: 119px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 24px * root.ui-scale;
+            text: "Search pages, instances and actions."; color: Tokens.muted; font-size: 16px * root.ui-scale; horizontal-alignment: center; }
+        Rectangle { x: parent.width - 58px * root.ui-scale; y: 24px * root.ui-scale; width: 34px * root.ui-scale; height: 34px * root.ui-scale;
+            border-radius: 17px * root.ui-scale; background: close-area.has-hover ? Tokens.surface-3 : #FFFFFF08;
+            border-width: 1px; border-color: Tokens.border; animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text { text: "×"; color: Tokens.ink; font-size: 21px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+        }
+        Rectangle { x: 40px * root.ui-scale; y: 242px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 1px; background: Tokens.border; }
         results := ScrollView {
-            x: 14px * root.ui-scale; y: 71px * root.ui-scale; width: parent.width - 28px * root.ui-scale;
-            height: parent.height - self.y - 36px * root.ui-scale;
+            x: 40px * root.ui-scale; y: 256px * root.ui-scale; width: parent.width - 80px * root.ui-scale;
+            height: parent.height - self.y - 54px * root.ui-scale;
             content-height: list.height;
             list := VerticalLayout {
                 width: results.content-width; height: self.preferred-height; spacing: 0px; alignment: start;
@@ -110,8 +121,13 @@ export component CommandPalette inherits Rectangle {
                     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     changed activation => { if root.shown && self.selected { root.run(self.item); } }
                     Text {
-                        x: 12px * root.ui-scale; width: parent.width - 110px * root.ui-scale; height: parent.height;
-                        text: parent.item.label; color: Tokens.ink; font-size: 14px * root.ui-scale; vertical-alignment: center; overflow: elide;
+                        x: 58px * root.ui-scale; y: 8px * root.ui-scale; width: parent.width - 160px * root.ui-scale; height: 23px * root.ui-scale;
+                        text: parent.item.label; color: Tokens.ink; font-size: 16px * root.ui-scale; font-weight: 600; vertical-alignment: center; overflow: elide;
+                    }
+                    Text {
+                        x: 58px * root.ui-scale; y: 32px * root.ui-scale; width: parent.width - 160px * root.ui-scale; height: 18px * root.ui-scale;
+                        text: parent.item.kind == "instance" ? "Switch to this instance" : parent.item.kind == "route" ? "Open page" : "VortexMC action";
+                        color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide;
                     }
                     Text {
                         x: parent.width - 96px * root.ui-scale; width: 84px * root.ui-scale; height: parent.height;
@@ -127,7 +143,7 @@ export component CommandPalette inherits Rectangle {
             text: "No matching actions"; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center; font-size: 14px * root.ui-scale;
         }
         Text {
-            x: 17px * root.ui-scale; y: parent.height - 29px * root.ui-scale; height: 20px * root.ui-scale;
+            x: 40px * root.ui-scale; y: parent.height - 36px * root.ui-scale; height: 20px * root.ui-scale;
             text: "↑ ↓ Navigate    Enter Open    Esc Close"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center;
         }
     }

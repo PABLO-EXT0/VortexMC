@@ -21,12 +21,15 @@ export component CloseDialog inherits Rectangle {
     callback answer(string);
     // False until created, so the scrim fades in and the card rises 14 px while fading in.
     property<bool> entered: false;
-    property<length> card-w: CloseState.games ? 600px : 560px;
+    property<length> card-w: CloseState.games ? 620px : 580px;
     property<bool> stop-primary: !CloseState.games;
     property<bool> keep-shown: !CloseState.local || CloseState.games;
-    property<string> title-text: CloseState.games && !CloseState.local && !CloseState.horizon ? "A game is still running"
-        : CloseState.games ? "Close the launcher?"
+    property<string> title-text: CloseState.games ? "Close launcher?"
         : "Stop the server too?";
+    property<string> session-title: CloseState.games ? "Minecraft game session"
+        : CloseState.local ? "Local server" : "Horizon server";
+    property<string> session-detail: CloseState.games ? "Still running"
+        : CloseState.local ? "Stops when VortexMC closes" : "Can continue after VortexMC closes";
     property<string> message-text: CloseState.games && !CloseState.local && !CloseState.horizon ? "Minecraft keeps running after the launcher closes, so you can keep playing. Stop it now instead?"
         : CloseState.games && CloseState.local ? "A game and a server this launcher hosts are running. The server stops with the launcher; the game can keep running."
         : CloseState.games ? "A game and the Horizon server are running. Both can keep running after the launcher closes."
@@ -37,6 +40,7 @@ export component CloseDialog inherits Rectangle {
         : "Stop server";
     property<length> stop-w: CloseState.games ? (CloseState.local || CloseState.horizon ? 190px : 210px)
         : CloseState.local ? 230px : 140px;
+    property<length> button-start: (root.card-w - 132px - (root.keep-shown ? 162px : 0px) - root.stop-w) / 2;
     init => { self.entered = true; }
     background: transparent;
 
@@ -49,24 +53,38 @@ export component CloseDialog inherits Rectangle {
     TouchArea { }
     FrostPanel {
         tint-alpha: Tokens.frost-alpha-strong; border-radius: 18px;
-        x: (parent.width - root.card-w) / 2; y: (parent.height - 230px) / 2 + (parent.entered ? 0px : 14px); width: root.card-w; height: 230px;
+        x: (parent.width - root.card-w) / 2 + 55px; y: (parent.height - 360px) / 2 + (parent.entered ? 0px : 14px); width: root.card-w; height: 360px;
         opacity: parent.entered ? 1 : 0;
         animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        Text { x: 32px; y: 28px; text: root.title-text; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
-        Text { x: 32px; y: 72px; width: root.card-w - 64px; height: 60px; wrap: word-wrap; font-size: 15px; color: Tokens.muted;
+        Text { x: 40px; y: 28px; width: root.card-w - 80px; height: 18px; text: "V O R T E X M C"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
+        Text { x: 40px; y: 58px; width: root.card-w - 80px; height: 42px; text: root.title-text; color: Tokens.ink; font-family: "Inter"; font-size: 29px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 32px; y: 108px; width: root.card-w - 64px; height: 72px; wrap: word-wrap; font-size: 16px; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center;
             text: root.message-text;
         }
-        ActionButton { x: 32px; y: 152px; width: 120px; height: 46px; label: "Cancel";
+        Rectangle { x: root.card-w - 58px; y: 22px; width: 34px; height: 34px; border-radius: 17px;
+            background: close-area.has-hover ? Tokens.surface-3 : #FFFFFF08; border-width: 1px; border-color: Tokens.border;
+            Text { text: "×"; color: Tokens.ink; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { mouse-cursor: pointer; clicked => { CloseState.open = false; } }
+        }
+        Rectangle {
+            x: 48px; y: 188px; width: 44px; height: 44px; border-radius: 22px;
+            background: Tokens.accent.with-alpha(0.17); border-width: 1px; border-color: Tokens.accent.with-alpha(0.42);
+            Text { text: CloseState.games ? "M" : "S"; color: Tokens.accent; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Text { x: 108px; y: 187px; width: root.card-w - 156px; height: 24px; text: root.session-title; color: Tokens.ink; font-size: 16px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 108px; y: 212px; width: root.card-w - 156px; height: 20px; text: root.session-detail; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
+        Rectangle { x: 32px; y: 246px; width: root.card-w - 64px; height: 1px; background: Tokens.border; }
+        ActionButton { x: root.button-start; y: 276px; width: 120px; height: 46px; label: "Cancel";
             clicked => { CloseState.open = false; }
         }
         if root.keep-shown: ActionButton {
-            x: root.card-w - 32px - root.stop-w - 12px - 150px; y: 152px; width: 150px; height: 46px; label: "Keep running";
+            x: root.button-start + 132px; y: 276px; width: 150px; height: 46px; label: "Keep running";
             primary: CloseState.games;
             clicked => { CloseState.open = false; root.answer("close-keep"); }
         }
         ActionButton {
-            x: root.card-w - 32px - root.stop-w; y: 152px; width: root.stop-w; height: 46px;
+            x: root.button-start + (root.keep-shown ? 294px : 132px); y: 276px; width: root.stop-w; height: 46px;
             primary: root.stop-primary;
             label: root.stop-label;
             clicked => { CloseState.open = false; root.answer("close-stop"); }

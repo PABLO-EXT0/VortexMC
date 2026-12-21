@@ -5,14 +5,17 @@ import { PanelInstance } from "types.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Pressable } from "../../widgets/motion.slint";
+import { NewInstanceState } from "../../host/new_instance.slint";
 
 export component InstancePicker inherits PanelFrame {
     in property<[PanelInstance]> rows: [];
     in property<string> selected: "";
     in property<color> accent: Tokens.accent;
     callback chosen(string);
-    width: 481px;
-    height: 298px;
+    callback close();
+    property<string> pending-id: root.selected;
+    width: 620px;
+    height: 632px;
     border-radius: 14px;
     property<string> query: "";
     pure function matches(name: string) -> bool {
@@ -20,14 +23,24 @@ export component InstancePicker inherits PanelFrame {
         return q == "" || name.to-lowercase().replace-all(q, "") != name.to-lowercase();
     }
     changed query => { results.content-y = 0px; }
+    changed selected => { if root.pending-id == "" { root.pending-id = root.selected; } }
 
     Text {
-        x: 16px; y: 11px; height: 23px; width: root.width - 32px;
-        text: "Switch instance"; color: Tokens.ink; font-size: 18px; font-weight: 700;
-        vertical-alignment: center;
+        x: 40px; y: 30px; height: 18px; width: root.width - 80px;
+        text: "L I B R A R Y"; color: root.accent; font-size: 11px; font-weight: 700;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    Text {
+        x: 40px; y: 54px; height: 42px; width: root.width - 80px;
+        text: "Select instance"; color: Tokens.ink; font-size: 30px; font-weight: 700;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    Text {
+        x: 40px; y: 102px; height: 24px; width: root.width - 80px;
+        text: "Choose an instance to work with."; color: Tokens.muted; font-size: 15px; horizontal-alignment: center;
     }
     Rectangle {
-        x: 12px; y: 40px; width: root.width - 24px; height: 36px;
+        x: 40px; y: 146px; width: root.width - 80px; height: 40px;
         border-radius: 8px; background: Tokens.well; border-width: 1px;
         border-color: query-input.has-focus ? root.accent : Tokens.border;
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -47,19 +60,19 @@ export component InstancePicker inherits PanelFrame {
     }
 
     results := Flickable {
-        x: 12px; y: 86px; width: root.width - 24px; height: root.height - 98px;
+        x: 40px; y: 198px; width: root.width - 80px; height: root.height - 310px;
         content-width: self.width; content-height: max(self.height, list.height);
         list := VerticalLayout {
             x: 0px; y: 0px; width: results.width; height: self.preferred-height; spacing: 0px; alignment: start;
             for item in root.rows: touch := Pressable {
                 property<bool> matches: root.matches(item.name);
-                visible: self.matches; min-height: self.matches ? 44px : 0px; max-height: self.min-height;
-                scale-down: 1.0; clicked => { root.chosen(item.id); }
+                visible: self.matches; min-height: self.matches ? 64px : 0px; max-height: self.min-height;
+                scale-down: 1.0; clicked => { root.pending-id = item.id; }
                 accessible-role: button; accessible-label: item.name;
                 Rectangle {
                     width: parent.width; height: parent.height - 3px; border-radius: 8px;
-                    background: touch.pressed ? Tokens.surface-3 : touch.has-hover || item.id == root.selected ? root.accent.with-alpha(0.18) : Tokens.surface-2;
-                    border-width: touch.has-focus || item.id == root.selected ? 1px : 0px;
+                    background: touch.pressed ? Tokens.surface-3 : touch.has-hover || item.id == root.pending-id ? root.accent.with-alpha(0.18) : Tokens.surface-2;
+                    border-width: touch.has-focus || item.id == root.pending-id ? 1px : 0px;
                     border-color: root.accent;
                     animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     Text {
@@ -67,9 +80,10 @@ export component InstancePicker inherits PanelFrame {
                         text: item.name; color: item.id == root.selected ? root.accent.mix(Tokens.ink, 0.55) : Tokens.ink;
                         font-size: 16px; vertical-alignment: center; overflow: elide;
                     }
-                    if item.id == root.selected: Image {
-                        x: parent.width - 30px; y: (parent.height - 18px) / 2;
-                        width: 18px; height: 18px; source: Icons.check; colorize: root.accent;
+                    if item.id == root.pending-id: Text {
+                        x: parent.width - 100px; y: 0px; width: 88px; height: parent.height;
+                        text: "Selected"; color: root.accent; font-size: 14px; font-weight: 600;
+                        horizontal-alignment: right; vertical-alignment: center;
                     }
                 }
             }
@@ -79,5 +93,45 @@ export component InstancePicker inherits PanelFrame {
             text: root.rows.length == 0 ? "No instances yet" : "No matching instances";
             color: PanelStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center;
         }
+    }
+    Rectangle { x: 40px; y: root.height - 92px; width: root.width - 80px; height: 1px; background: Tokens.border; }
+    HorizontalLayout {
+        x: 40px; y: root.height - 72px; width: root.width - 80px; height: 44px; spacing: 10px;
+        Rectangle { horizontal-stretch: 1; }
+        cancel-button := Pressable {
+            width: 88px; height: 42px; scale-down: 0.97;
+            clicked => { root.close(); }
+            Rectangle {
+                width: parent.width; height: parent.height; border-radius: 21px;
+                background: cancel-button.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                border-width: 1px; border-color: Tokens.border;
+                Text { text: "Cancel"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+        picker-button := Pressable {
+            width: 126px; height: 42px; scale-down: 0.97;
+            clicked => { NewInstanceState.show(0, ""); root.close(); }
+            Rectangle {
+                width: parent.width; height: parent.height; border-radius: 21px;
+                background: picker-button.has-hover ? Tokens.surface-3 : Tokens.surface-2;
+                border-width: 1px; border-color: Tokens.border;
+                Text { text: "New instance"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+        select-button := Pressable {
+            width: 144px; height: 42px; scale-down: 0.97; enabled: root.pending-id != "";
+            clicked => { if root.pending-id != "" { root.chosen(root.pending-id); } }
+            Rectangle {
+                width: parent.width; height: parent.height; border-radius: 21px;
+                background: root.pending-id == "" ? Tokens.surface-2 : (select-button.has-hover ? root.accent.brighter(0.08) : root.accent);
+                border-width: root.pending-id == "" ? 1px : 0px; border-color: Tokens.border;
+                Text { text: "Select instance"; color: root.pending-id == "" ? Tokens.muted : Tokens.bg; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        init => { keys.focus(); }
+        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
     }
 }

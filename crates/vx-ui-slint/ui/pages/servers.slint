@@ -1,154 +1,200 @@
 import { ServersState } from "servers/state.slint";
 import { ServerDetail } from "servers/detail.slint";
 import { CreateServerDialog } from "servers/create.slint";
-import { HostSection } from "servers/board-hosted.slint";
-import { SpotlightStrip } from "servers/board-join.slint";
-import { ServerTable } from "servers/board-table.slint";
+import { InstanceSelector } from "servers/board-join.slint";
 import { Tokens } from "../tokens.slint";
 import { EmptyState } from "../controls/indicators.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
+import { ServerAction, ServerBadge, FilterChip } from "servers/filter-chip.slint";
+import { SavedServer, ServerCard } from "servers/types.slint";
+import { TextField } from "../controls/inputs.slint";
+import { Button } from "../controls/buttons.slint";
+import { InstancesState } from "../host/instances.slint";
 
-// Design B: Spotlight + Roster with a cohesive "Host Your Own Server" section below.
+component AddSavedServerDialog inherits Rectangle {
+    in-out property<bool> open: false;
+    property<string> name-value: "";
+    property<string> address-value: "";
+    visible: root.open;
+    background: transparent;
+    if root.open : Rectangle {
+        width: parent.width; height: parent.height; background: ControlStyle.scrim;
+        TouchArea { width: parent.width; height: parent.height; clicked => { root.open = false; } }
+        FrostPanel {
+            x: (parent.width - min(620px, parent.width - 40px)) / 2; y: (parent.height - 590px) / 2; width: min(620px, parent.width - 40px); height: 590px;
+            tint: #081321FF; tint-alpha: Tokens.frost-alpha-strong; border-width: 1px; border-color: Tokens.border-strong;
+            Text { x: 36px; y: 28px; width: parent.width - 72px; height: 20px; text: "SERVERS"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
+            Text { x: 36px; y: 56px; width: parent.width - 72px; height: 42px; text: "Add server"; color: Tokens.ink; font-family: "Inter"; font-size: 28px; font-weight: 700; horizontal-alignment: center; }
+            Text { x: 36px; y: 100px; width: parent.width - 72px; height: 24px; text: "Save a multiplayer server to your list."; color: Tokens.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: center; }
+            Text { x: 38px; y: 146px; width: parent.width - 76px; height: 20px; text: "Server name"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; }
+            TextField { x: 38px; y: 170px; width: parent.width - 76px; height: 42px; placeholder: "My server"; text <=> root.name-value; }
+            Text { x: 38px; y: 230px; width: parent.width - 76px; height: 20px; text: "Server address"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; }
+            TextField { x: 38px; y: 254px; width: parent.width - 76px; height: 42px; placeholder: "play.example.net"; text <=> root.address-value; }
+            Text { x: 38px; y: 302px; width: parent.width - 76px; height: 20px; text: "Include a port if the server uses a custom port."; color: Tokens.muted; font-family: "Inter"; font-size: 11px; }
+            Text { x: 38px; y: 344px; width: parent.width - 76px; height: 20px; text: "Instance"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; }
+            InstanceSelector { x: 38px; y: 368px; width: parent.width - 76px; height: 42px; instances: ServersState.join-instances; index <=> ServersState.join-index; }
+            Rectangle { x: 38px; y: 436px; width: parent.width - 76px; height: 1px; background: Tokens.hairline; }
+            HorizontalLayout { x: (parent.width - 190px) / 2; y: 458px; width: 190px; height: 42px; spacing: 10px;
+                Button { width: 84px; height: 42px; label: "Cancel"; kind: "secondary"; clicked => { root.open = false; } }
+                Button { width: 96px; height: 42px; label: "Save server"; kind: "primary"; disabled: root.name-value == "" || root.address-value == ""; clicked => { ServersState.saved-add(root.name-value, root.address-value); root.name-value = ""; root.address-value = ""; root.open = false; } }
+            }
+        }
+    }
+}
+
+// Orbit C: saved servers, a focused join card, and local hosting in three floating panels.
 export component ServersPage inherits Rectangle {
     width: 1356px;
     height: 800px;
     background: transparent;
+    in-out property<bool> roster-adding: false;
+    in-out property<string> roster-filter: "All";
+    in-out property<string> roster-query: "";
 
-    property<length> col-w: max(0px, min(root.width - 72px, 1240px));
-    property<int> total: ServersState.servers.length + ServersState.saved.length;
-    property<bool> has-saved-target: ServersState.saved-selected >= 0 && ServersState.saved-selected < ServersState.saved.length;
-    property<bool> has-hosted-target: ServersState.hosted-focus >= 0 && ServersState.hosted-focus < ServersState.servers.length;
+    property<length> col-w: max(0px, min(root.width - 56px, 1680px));
+    property<length> gap: 20px;
+    property<length> left-w: max(300px, min(510px, root.col-w * 0.30));
+    property<length> center-w: max(360px, min(634px, root.col-w * 0.40));
+    property<length> right-w: max(0px, root.col-w - root.left-w - root.center-w - root.gap * 2);
+    property<length> left-x: (root.width - root.col-w) / 2;
+    property<length> center-x: root.left-x + root.left-w + root.gap;
+    property<length> right-x: root.center-x + root.center-w + root.gap;
+    property<bool> has-saved: ServersState.saved-selected >= 0 && ServersState.saved-selected < ServersState.saved.length;
+    property<int> selected-host: ServersState.hosted-focus >= 0 && ServersState.hosted-focus < ServersState.servers.length ? ServersState.hosted-focus : ServersState.servers.length > 0 ? 0 : -1;
+    property<bool> has-hosted: root.selected-host >= 0;
     property<bool> has-instance: ServersState.join-index >= 0 && ServersState.join-index < ServersState.join-instances.length;
-
-    // Spotlight mode follows user selection ("auto" | "saved" | "hosted").
-    property<string> spotlight-mode: "auto";
-    property<bool> spotlight-hosted: root.spotlight-mode == "hosted"
-        || (root.spotlight-mode == "auto" && !root.has-saved-target && root.has-hosted-target);
-    property<bool> spotlight-has-target: root.spotlight-hosted ? root.has-hosted-target : root.has-saved-target;
-
-    // Roster filter/search/add state hoisted above conditional workspace.
-    property<string> roster-filter: "All";
-    property<string> roster-query: "";
-    property<bool> roster-adding: false;
+    pure function matches(text: string) -> bool {
+        let q = root.roster-query.to-lowercase();
+        let haystack = text.to-lowercase();
+        q == "" || haystack.replace-all(q, "") != haystack
+    }
+    pure function matches-saved(item: SavedServer) -> bool {
+        (root.roster-filter == "All" || root.roster-filter == "Saved" || root.roster-filter.to-lowercase() == item.status)
+            && root.matches(item.name + " " + item.address + " " + item.version + " " + item.motd)
+    }
+    pure function matches-hosted(item: ServerCard) -> bool {
+        (root.roster-filter == "Hosted" || (root.roster-filter == "Online" && item.live) || (root.roster-filter == "Offline" && !item.live))
+            && root.matches(item.name + " localhost:" + item.port + " " + item.kind + " " + item.version)
+    }
 
     if ServersState.selected-id == "" : Rectangle {
-        x: (root.width - self.width) / 2; y: 0px; width: root.col-w; height: root.height;
-        background: transparent;
+        width: parent.width; height: parent.height; background: transparent;
 
-        // Loading state.
-        if ServersState.servers.length == 0 && ServersState.saved.length == 0 && ServersState.page-status == "loading" : Text {
-            x: 0px; y: (root.height - 28px) / 2; width: parent.width; height: 28px;
-            text: "Loading servers…"; color: Tokens.muted;
+        if ServersState.page-status == "loading" && ServersState.servers.length == 0 && ServersState.saved.length == 0 : Text {
+            width: parent.width; height: 28px; y: (parent.height - 28px) / 2; text: "Loading servers…"; color: Tokens.muted;
             font-family: "Inter"; font-size: 16px; horizontal-alignment: center;
         }
-
-        // Error state.
         if ServersState.page-status == "error" : FrostPanel {
-            x: (parent.width - self.width) / 2; y: 72px;
-            width: min(600px, parent.width - 32px); height: 230px;
-            border-radius: Tokens.radius-panel;
-            EmptyState {
-                x: 32px; y: 30px; width: parent.width - 64px; height: 170px;
-                icon: Icons.triangle-exclamation-point;
-                title: "Could not load servers";
-                description: ServersState.error-message;
-                action-label: "Try again";
-                action => { ServersState.refresh(); }
-            }
+            x: (parent.width - self.width) / 2; y: 72px; width: min(600px, parent.width - 32px); height: 230px;
+            EmptyState { x: 32px; y: 30px; width: parent.width - 64px; height: 170px; icon: Icons.triangle-exclamation-point; title: "Could not load servers"; description: ServersState.error-message; action-label: "Try again"; action => { ServersState.refresh(); } }
         }
 
-        // Main Design B vertically stacked Spotlight + Roster + Host Your Own Server workspace.
-        if ServersState.page-status != "loading" && ServersState.page-status != "error" : Flickable {
-            x: 0px; y: 0px; width: parent.width; height: root.height;
-            content-width: parent.width;
-            content-height: max(self.height, stack.preferred-height + 28px);
+        if ServersState.page-status != "loading" && ServersState.page-status != "error" : Rectangle {
+            width: parent.width; height: parent.height; background: transparent;
+            Text { x: root.left-x; y: 112px; width: root.col-w; height: 58px; text: "Servers"; color: Tokens.ink; font-family: "Inter"; font-size: 38px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            HorizontalLayout {
+                x: (parent.width - self.width) / 2; y: 188px; width: 304px; height: 38px; spacing: 10px;
+                Button { width: 142px; height: 38px; label: "Ping again"; kind: "secondary"; clicked => { ServersState.saved-ping(); } }
+                Button { width: 152px; height: 38px; label: "+ Add server"; kind: "secondary"; clicked => { root.roster-adding = true; } }
+            }
+            if ServersState.notice != "" : Text { x: root.left-x; y: 232px; width: root.col-w; height: 20px; text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 12px; horizontal-alignment: center; overflow: elide; }
 
-            stack := VerticalLayout {
-                x: 0px; y: 12px; width: parent.width;
-                height: self.preferred-height;
-                spacing: 16px;
-
-                // 1. Top Spotlight Strip (higher z so instance selector dropdown floats over roster).
-                SpotlightStrip {
-                    z: 30;
-                    is-hosted: root.spotlight-hosted;
-                    has-target: root.spotlight-has-target;
-                    saved-target: root.has-saved-target ? ServersState.saved[ServersState.saved-selected] : {
-                        id: "", name: "", address: "", motd: "", version: "", status: "", online: "", max: "",
-                        latency-ms: 0, bars: 0, seed: 0 };
-                    hosted-target: root.has-hosted-target ? ServersState.servers[ServersState.hosted-focus] : {
-                        id: "", name: "", kind: "", version: "", port: "", state: "", state-label: "",
-                        players: "", uptime: "", ram: "", live: false, can-start: false, can-stop: false };
-                    instances: ServersState.join-instances;
-                    instance-index <=> ServersState.join-index;
-                    adding: root.roster-adding;
-                    total-count: root.total;
-                    join(address, id) => { ServersState.join-requested(address, id); }
-                    open-hosted(id) => { ServersState.open-server(id); }
-                    start-hosted(id) => { ServersState.start-server(id); }
-                    stop-hosted(id) => { ServersState.stop-server(id); }
-                    ping-all => { ServersState.saved-ping(); }
-                    toggle-add => { root.roster-adding = !root.roster-adding; }
+            // Saved servers roster.
+            FrostPanel {
+                x: root.left-x; y: 350px; width: root.left-w; height: 490px; tint: #081321FF; tint-alpha: Tokens.frost-alpha-strong;
+                Text { x: 24px; y: 20px; width: parent.width - 48px; height: 34px; text: "Saved servers"; color: Tokens.ink; font-family: "Inter"; font-size: 21px; font-weight: 700; }
+                HorizontalLayout { x: 20px; y: 56px; width: parent.width - 40px; height: 28px; spacing: 4px;
+                    for choice in ["All", "Saved", "Hosted", "Online", "Offline", "Checking"] : FilterChip { height: 26px; label: choice; selected: root.roster-filter == choice; clicked => { root.roster-filter = choice; } }
                 }
-
-                // Inline notice line when backend reports progress, saved, or failures.
-                if ServersState.notice != "" : Text {
-                    height: 20px;
-                    text: ServersState.notice; color: ControlStyle.warning;
-                    font-family: "Inter"; font-size: 13px;
-                    vertical-alignment: center; overflow: elide;
-                }
-
-                // 2. Clean Full-Width Borderless Roster Table.
-                ServerTable {
-                    z: 10;
-                    hosted: ServersState.servers;
-                    saved: ServersState.saved;
-                    filter <=> root.roster-filter;
-                    query <=> root.roster-query;
-                    adding <=> root.roster-adding;
-                    hosted-selected: root.spotlight-hosted;
-                    instance-name: root.has-instance ? ServersState.join-instances[ServersState.join-index].name : "";
-                    instance-id: root.has-instance ? ServersState.join-instances[ServersState.join-index].id : "";
-                    open-hosted(id) => { ServersState.open-server(id); }
-                    start-hosted(id) => { ServersState.start-server(id); }
-                    stop-hosted(id) => { ServersState.stop-server(id); }
-                    join(address, id) => { ServersState.join-requested(address, id); }
-                    ping-saved => { ServersState.saved-ping(); }
-                    remove-saved(id) => { ServersState.saved-remove(id); }
-                    select-hosted(i) => {
-                        ServersState.hosted-focus = i;
-                        root.spotlight-mode = "hosted";
-                    }
-                    select-saved(j) => {
-                        ServersState.saved-selected = j;
-                        root.spotlight-mode = "saved";
+                TextField { x: 20px; y: 86px; width: parent.width - 40px; height: 26px; placeholder: "Search saved servers…"; text <=> root.roster-query; }
+                if ServersState.saved.length == 0 : EmptyState { x: 20px; y: 122px; width: parent.width - 40px; height: 220px; icon: Icons.server; title: "No saved servers"; description: "Add a multiplayer address to join it from here."; action-label: "Add server"; action => { root.roster-adding = true; } }
+                Flickable {
+                    x: 20px; y: 112px; width: parent.width - 40px; height: 410px;
+                    content-width: self.width; content-height: max(self.height, rows.preferred-height);
+                    rows := VerticalLayout {
+                      width: parent.width; height: self.preferred-height; spacing: 0px;
+                      for server[i] in ServersState.saved : Rectangle {
+                        visible: root.matches-saved(server); height: root.matches-saved(server) ? 70px : 0px; background: row-touch.has-hover ? Tokens.hover : #00000000; border-radius: 9px;
+                        Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.border.with-alpha(0.55); }
+                        Rectangle { x: 4px; y: 12px; width: 42px; height: 42px; border-radius: 12px; background: Tokens.accent.with-alpha(0.15); border-width: 1px; border-color: Tokens.border; Text { width: parent.width; height: parent.height; text: "✦"; color: Tokens.accent; font-family: "Inter"; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; } }
+                        Text { x: 58px; y: 12px; width: max(0px, parent.width - 174px); height: 24px; text: server.name; color: i == ServersState.saved-selected ? Tokens.accent : Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                        Text { x: 58px; y: 38px; width: max(0px, parent.width - 174px); height: 20px; text: server.address; color: Tokens.muted; font-family: "Inter"; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                        Text { x: parent.width - 110px; y: 13px; width: 100px; height: 20px; text: server.status == "online" ? server.latency-ms + " ms" : server.status == "checking" ? "Checking" : "Offline"; color: server.status == "online" ? Tokens.success : Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+                        TouchArea { x: parent.width - 76px; y: 38px; width: 64px; height: 22px; mouse-cursor: pointer; clicked => { ServersState.saved-remove(server.id); } Text { width: parent.width; height: parent.height; text: "Remove"; color: Tokens.muted; font-family: "Inter"; font-size: 11px; horizontal-alignment: right; vertical-alignment: center; } }
+                        row-touch := TouchArea { width: parent.width - 82px; height: parent.height; mouse-cursor: pointer; clicked => { ServersState.saved-selected = i; } }
+                      }
+                      for server[j] in ServersState.servers : Rectangle {
+                        visible: root.matches-hosted(server); height: root.matches-hosted(server) ? 70px : 0px; background: host-touch.has-hover ? Tokens.hover : #00000000; border-radius: 9px;
+                        Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.border.with-alpha(0.55); }
+                        Rectangle { x: 4px; y: 12px; width: 42px; height: 42px; border-radius: 12px; background: Tokens.accent.with-alpha(0.15); border-width: 1px; border-color: Tokens.border; Text { width: parent.width; height: parent.height; text: "◈"; color: Tokens.accent; font-family: "Inter"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; } }
+                        Text { x: 58px; y: 12px; width: parent.width - 74px; height: 24px; text: server.name; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                        Text { x: 58px; y: 38px; width: parent.width - 74px; height: 20px; text: server.kind + " · localhost:" + server.port + " · " + server.state-label; color: Tokens.muted; font-family: "Inter"; font-size: 11px; vertical-alignment: center; overflow: elide; }
+                        host-touch := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { ServersState.hosted-focus = j; } }
+                      }
                     }
                 }
+                if ServersState.saved.length > 7 : Text { x: 24px; y: 506px; width: parent.width - 48px; height: 20px; text: "Scroll the list to see more saved servers"; color: Tokens.muted; font-family: "Inter"; font-size: 11px; }
+            }
 
-                // 3. Cohesive "Host Your Own Server" Section.
-                HostSection {
-                    z: 5;
-                    hosted: ServersState.servers;
-                    focus-index: ServersState.hosted-focus;
-                    snippet: ServersState.hosted-snippet;
-                    select-hosted(i) => {
-                        ServersState.hosted-focus = i;
-                        root.spotlight-mode = "hosted";
-                    }
-                    open-server(id) => { ServersState.open-server(id); }
-                    start-server(id) => { ServersState.start-server(id); }
-                    stop-server(id) => { ServersState.stop-server(id); }
+            // Large centered quick-join spotlight.
+            FrostPanel {
+                x: root.center-x; y: 300px; width: root.center-w; height: 590px;
+                tint: #081321FF; tint-alpha: Tokens.frost-alpha; border-width: 1px;
+                border-color: root.has-saved ? Tokens.accent.with-alpha(0.40) : Tokens.border;
+                for instance in InstancesState.instances : Image {
+                    visible: root.has-instance && instance.name == ServersState.join-instances[ServersState.join-index].name && instance.cover.width > 0;
+                    x: 0px; y: 0px; width: parent.width; height: 380px; source: instance.cover; image-fit: ImageFit.cover;
                 }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: Tokens.radius-panel; background: @linear-gradient(180deg, #10182630 0%, #10182666 48%, #101826D8 75%, #101826EE 100%); }
+                ServerBadge { x: 24px; y: 22px; width: 110px; label: root.has-saved ? (ServersState.saved[ServersState.saved-selected].status == "online" ? "Online" : ServersState.saved[ServersState.saved-selected].status == "checking" ? "Checking" : "Offline") : "Ready"; tone: root.has-saved ? (ServersState.saved[ServersState.saved-selected].status == "online" ? Tokens.success : Tokens.muted) : Tokens.accent; }
+                Text { x: 24px; y: 330px; width: parent.width - 48px; height: 48px; text: root.has-saved ? ServersState.saved[ServersState.saved-selected].name : "Quick join"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                Text { x: 30px; y: 382px; width: parent.width - 60px; height: 26px; text: root.has-saved ? ServersState.saved[ServersState.saved-selected].address : "Choose a saved server to see its details"; color: Tokens.muted; font-family: "Inter"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                Text { x: 30px; y: 416px; width: parent.width - 60px; height: 42px; text: root.has-saved && ServersState.saved[ServersState.saved-selected].status == "online" ? ServersState.saved[ServersState.saved-selected].online + " / " + ServersState.saved[ServersState.saved-selected].max + " players     ·     " + ServersState.saved[ServersState.saved-selected].version + "     ·     " + ServersState.saved[ServersState.saved-selected].latency-ms + " ms" : root.has-saved ? "Server status will update after ping" : "Saved servers you select appear here"; color: Tokens.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                Rectangle { x: 28px; y: 470px; width: parent.width - 56px; height: 1px; background: Tokens.hairline; }
+                Text { x: 30px; y: 484px; width: 160px; height: 22px; text: "Launch with instance"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: left; }
+                InstanceSelector { x: (parent.width - 392px) / 2; y: 512px; width: 176px; height: 48px; instances: ServersState.join-instances; index <=> ServersState.join-index; }
+                ServerAction { x: (parent.width - 392px) / 2 + 192px; y: 512px; width: 200px; height: 48px; label: "Join server"; primary: true; disabled: !root.has-saved || !root.has-instance; clicked => { if (root.has-saved && root.has-instance) { ServersState.join-requested(ServersState.saved[ServersState.saved-selected].address, ServersState.join-instances[ServersState.join-index].id); } } }
+                Text { x: 30px; y: 564px; width: parent.width - 60px; height: 24px; text: root.has-instance ? "Using " + ServersState.join-instances[ServersState.join-index].name : "Add a Minecraft instance to enable joining"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+
+            // Hosted server management and local server creation.
+            if root.right-w >= 300px : FrostPanel {
+                x: root.right-x; y: 354px; width: root.right-w; height: 226px; tint: #081321FF; tint-alpha: Tokens.frost-alpha-strong;
+                Text { x: 24px; y: 18px; width: parent.width - 48px; height: 30px; text: "Hosted here"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; }
+                if root.has-hosted : Rectangle {
+                    x: 24px; y: 54px; width: parent.width - 48px; height: 142px; background: transparent;
+                    Rectangle { x: 0px; y: 10px; width: 9px; height: 9px; border-radius: 5px; background: ServersState.servers[root.selected-host].state == "crashed" ? Tokens.error : ServersState.servers[root.selected-host].live ? Tokens.success : Tokens.muted; }
+                    Text { x: 20px; y: 0px; width: parent.width - 24px; height: 24px; text: ServersState.servers[root.selected-host].name; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 700; }
+                    Text { x: 20px; y: 27px; width: parent.width - 24px; height: 22px; text: ServersState.servers[root.selected-host].kind + " " + ServersState.servers[root.selected-host].version + " · " + (ServersState.servers[root.selected-host].live ? ServersState.servers[root.selected-host].players : "Stopped"); color: Tokens.muted; font-family: "Inter"; font-size: 11px; overflow: elide; }
+                    HorizontalLayout { x: 0px; y: 58px; width: parent.width; height: 36px; spacing: 7px;
+                        Button { width: 108px; height: 36px; label: "Manage"; kind: "secondary"; clicked => { ServersState.open-server(ServersState.servers[root.selected-host].id); } }
+                        Button { width: 110px; height: 36px; label: "Join info"; kind: "secondary"; clicked => { ServersState.open-server(ServersState.servers[root.selected-host].id); ServersState.tab-changed("join"); } }
+                        Button { width: 74px; height: 36px; label: ServersState.servers[root.selected-host].can-stop ? "Stop" : "Start"; kind: ServersState.servers[root.selected-host].can-stop ? "secondary" : "primary"; disabled: !ServersState.servers[root.selected-host].can-start && !ServersState.servers[root.selected-host].can-stop; clicked => { if ServersState.servers[root.selected-host].can-stop { ServersState.stop-server(ServersState.servers[root.selected-host].id); } else { ServersState.start-server(ServersState.servers[root.selected-host].id); } } }
+                    }
+                }
+                if !root.has-hosted : Text { x: 24px; y: 64px; width: parent.width - 48px; height: 32px; text: ServersState.servers.length == 0 ? "No local servers yet" : "Select a local server"; color: Tokens.muted; font-family: "Inter"; font-size: 13px; }
+                if ServersState.servers.length > 1 : Flickable {
+                    x: 24px; y: 178px; width: parent.width - 48px; height: 22px; content-width: choices.preferred-width; content-height: self.height;
+                    choices := HorizontalLayout { x: 0px; y: 0px; width: self.preferred-width; height: parent.height; spacing: 5px;
+                        for server[j] in ServersState.servers : FilterChip { height: 22px; label: server.name; selected: j == root.selected-host; clicked => { ServersState.hosted-focus = j; } }
+                    }
+                }
+            }
+            FrostPanel {
+                x: root.right-x; y: 598px; width: root.right-w; height: 234px; tint: #081321FF; tint-alpha: Tokens.frost-alpha-strong;
+                Text { x: 24px; y: 20px; width: parent.width - 48px; height: 30px; text: "Host your own server"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; }
+                Text { x: 24px; y: 55px; width: parent.width - 48px; height: 22px; text: "Choose server software"; color: Tokens.muted; font-family: "Inter"; font-size: 12px; }
+                HorizontalLayout { x: 24px; y: 84px; width: parent.width - 48px; height: 38px; spacing: 5px;
+                    for kind[i] in ["Vanilla", "Fabric", "Paper"] : Button { horizontal-stretch: 1; height: 38px; label: kind; kind: ServersState.create-kind-label == kind ? "primary" : "secondary"; clicked => { ServersState.create-preset = kind; ServersState.open-create(); } }
+                }
+                Button { x: 24px; y: 157px; width: parent.width - 48px; height: 42px; label: "+  Create local server"; kind: "primary"; clicked => { ServersState.create-preset = ""; ServersState.open-create(); } }
             }
         }
     }
 
-    if ServersState.selected-id != "" : ServerDetail {
-        x: 0px; y: 0px; width: parent.width; height: root.height;
-    }
-
+    if ServersState.selected-id != "" : ServerDetail { x: 0px; y: 0px; width: parent.width; height: root.height; }
     CreateServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    AddSavedServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; open <=> root.roster-adding; }
 }

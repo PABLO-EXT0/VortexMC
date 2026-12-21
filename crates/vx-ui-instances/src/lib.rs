@@ -300,51 +300,18 @@ pub fn screenshot_states() -> &'static [&'static str] {
     ]
 }
 
-/// Bundled wallpapers that stand in for screenshot covers in the screenshot fixture.
-const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
-    (
-        "lakeside",
-        include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
-    ),
-    (
-        "tropical-cove",
-        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
-    ),
-    (
-        "windmill-dusk",
-        include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
-    ),
-    (
-        "aurora",
-        include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
-    ),
-];
-
 /// Cover per fixture row, in the order of the fixture rows below.
 const FIXTURE_COVERS: [Option<&str>; 6] = [
     Some("lakeside"),
-    Some("lakeside"),
+    Some("windmill-dusk"),
     Some("tropical-cove"),
     Some("windmill-dusk"),
-    Some("aurora"),
     Some("lakeside"),
+    Some("aurora"),
 ];
 
-thread_local! {
-    static FIXTURE_IMAGE_CACHE: std::cell::RefCell<std::collections::HashMap<&'static str, slint::Image>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
 fn fixture_cover(name: &str) -> Option<slint::Image> {
-    FIXTURE_IMAGE_CACHE.with(|cache| {
-        if let Some(image) = cache.borrow().get(name) {
-            return Some(image.clone());
-        }
-        let (key, bytes) = FIXTURE_IMAGES.iter().find(|(key, _)| *key == name)?;
-        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
-        cache.borrow_mut().insert(key, image.clone());
-        Some(image)
-    })
+    vx_ui_home::decode_cover(&format!("builtin:{name}"), vx_ui_skin::cover::HOME_COVER).into_image()
 }
 
 /// Deterministic fixtures are exposed only to the screenshot harness.
@@ -367,7 +334,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
     let rows = [
         ("Northstar", "horizon", "1.21.4", 84 * 3600 + 12 * 60, 720),
         (
-            "Cherry Grove",
+            "Meadowcraft",
             "vanilla",
             "1.21.5",
             32 * 3600 + 8 * 60,

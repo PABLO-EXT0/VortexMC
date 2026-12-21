@@ -67,12 +67,12 @@ export component SettingsPanel inherits Rectangle {
     }
 
     Button {
-        x: 0px; y: 280px; width: 150px; height: 40px;
+        x: parent.width - 150px; y: 280px; width: 150px; height: 40px;
         label: "Save settings"; kind: "primary"; disabled: root.live;
         clicked => { ServersState.settings-save(); }
     }
     Text {
-        x: 166px; y: 280px; width: max(0px, parent.width - 166px); height: 40px;
+        x: 0px; y: 280px; width: max(0px, parent.width - 166px); height: 40px;
         text: ServersState.settings-message; color: Tokens.muted; font-family: "Inter"; font-size: 14px;
         vertical-alignment: center; overflow: elide;
     }

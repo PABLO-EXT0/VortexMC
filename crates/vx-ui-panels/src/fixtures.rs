@@ -76,7 +76,7 @@ pub fn screenshot_fixture(state: &str) -> Option<Fixture> {
         ]}),
         instances: json!({"instances": [
             {"id": "i1", "name": "Northstar"},
-            {"id": "i2", "name": "Cherry Grove"},
+            {"id": "i2", "name": "Meadowcraft"},
             {"id": "i3", "name": "Better Adventures"},
             {"id": "i4", "name": "Sky Factory"},
             {"id": "i5", "name": "Winterhold"},

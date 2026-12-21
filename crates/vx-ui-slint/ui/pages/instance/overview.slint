@@ -1,10 +1,12 @@
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
+import { InstanceActionButton } from "action_button.slint";
 
-// Overview tab: four stats over two panels, sized to the page width (health left, details right).
+// Overview hero, health summary, details, and activity. One image pass in the hero only.
 export component OverviewPanel inherits Rectangle {
+    in property<string> instance-name: "";
+    in property<image> cover;
     in property<string> playtime: ""; in property<string> sessions: ""; in property<string> worlds: ""; in property<string> screenshots: "";
     in property<string> minecraft-version: ""; in property<string> loader: ""; in property<string> base-build: ""; in property<string> build-profile: ""; in property<string> last-played: "";
     in property<string> health-title: ""; in property<string> health-detail: "";
@@ -12,33 +14,55 @@ export component OverviewPanel inherits Rectangle {
     in property<bool> is-horizon: true;
     in property<string> instance-type: "";
     callback navigate-tab(string);
+    callback navigate-more(string);
     background: transparent;
-    property<length> half: (root.width - 14px) * 0.47;
-    property<color> tone-color: root.health-tone == "error" ? Tokens.error : root.health-tone == "good" ? Tokens.success : Tokens.warn;
+    property<length> half: (root.width - 14px) / 2;
+    property<color> tone-color: root.health-tone == "good" ? Tokens.success : root.health-tone == "error" ? Tokens.error : Tokens.warn;
 
-    FrostPanel { x: 0px; y: 0px; width: parent.width; height: 116px; border-radius: 10px;
-        for stat[i] in [{label: "Time played", value: root.playtime}, {label: "Sessions", value: root.sessions}, {label: "Worlds", value: root.worlds}, {label: "Screenshots", value: root.screenshots}]: Rectangle {
-            x: 26px + i * ((root.width - 52px) / 4); y: 22px; width: (root.width - 52px) / 4 - 16px; height: 74px; background: transparent;
-            Text { text: stat.label; x: 0px; y: 0px; color: Tokens.muted; font-size: 15px; }
-            Text { font-family: "Inter"; text: stat.value; x: 0px; y: 24px; color: Tokens.ink; font-size: 30px; font-weight: 700; }
+    FrostPanel {
+        x: 0px; y: 0px; width: parent.width; height: 176px; border-radius: 16px;
+        if root.cover.width > 0: Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+        Rectangle { width: parent.width; height: parent.height; border-radius: 16px; background: #07101DC6; }
+        Text { x: parent.width * 0.43; y: 42px; width: parent.width * 0.52; height: 18px; text: root.loader + "  ·  " + root.minecraft-version; color: Tokens.cyan; font-size: 13px; font-weight: 700; horizontal-alignment: center; }
+        Text { x: parent.width * 0.43; y: 64px; width: parent.width * 0.52; height: 40px; text: root.instance-name; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        Text { x: parent.width * 0.43; y: 110px; width: parent.width * 0.52; height: 20px; text: "Last played " + root.last-played; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
+    }
+
+    FrostPanel {
+        x: 0px; y: 192px; width: parent.width; height: 156px; border-radius: 16px;
+        Text { x: 26px; y: 0px; width: 200px; height: parent.height; text: "Instance health"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; vertical-alignment: center; }
+        Rectangle {
+            x: 214px; y: 20px; width: parent.width - 238px; height: parent.height - 40px; border-radius: 14px;
+            background: root.tone-color.with-alpha(0.13); border-width: 1px; border-color: root.tone-color.with-alpha(0.45);
+            Image { x: 18px; y: 18px; width: 22px; height: 22px; source: root.health-tone == "good" ? Icons.circle-check : Icons.badge-exclamation-point; colorize: root.tone-color; }
+            Text { x: 52px; y: 14px; width: parent.width - 340px; height: 24px; text: root.health-title; color: root.tone-color; font-family: "Inter"; font-size: 16px; font-weight: 700; overflow: elide; vertical-alignment: center; }
+            Text { x: 52px; y: 44px; width: parent.width - 340px; height: 44px; text: root.health-detail; color: Tokens.ink; font-size: 14px; wrap: word-wrap; overflow: elide; }
+            InstanceActionButton { x: parent.width - 314px; y: 27px; width: 132px; height: 40px; label: "Open health"; clicked => { root.navigate-tab("diagnostics"); } }
+            InstanceActionButton { x: parent.width - 170px; y: 27px; width: 148px; height: 40px; label: "Installed mods"; primary: true; clicked => { root.navigate-tab("content"); } }
         }
     }
-    FrostPanel { x: 0px; y: 130px; width: root.half; height: 300px; border-radius: 10px;
-        Text { font-family: "Inter"; x: 28px; y: 28px; text: "Instance health"; color: Tokens.ink; font-size: 20px; font-weight: 600; }
-        Image { x: 28px; y: 92px; width: 22px; height: 22px; source: root.health-tone == "good" ? Icons.circle-check : Icons.badge-exclamation-point; colorize: root.tone-color; }
-        Text { font-family: "Inter"; x: 60px; y: 94px; width: parent.width - 88px; height: 20px; text: root.health-title; color: root.tone-color; font-size: 16px; font-weight: 600; overflow: elide; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 28px; y: 132px; width: parent.width - 56px; text: root.health-detail; color: Tokens.ink; font-size: 15px; wrap: word-wrap; }
-        Rectangle { x: 28px; y: parent.height - 58px; width: 160px; height: 38px; background: health-area.pressed ? Tokens.violet.darker(0.15) : (health-area.has-hover ? Tokens.violet.brighter(0.12) : Tokens.violet);  border-radius: 9px;
-            health-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.navigate-tab("diagnostics"); } }
-            Text { font-family: "Inter"; width: parent.width; height: parent.height; text: "Open health"; color: #FFFFFFFF; font-size: 15px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        }
-    }
-    FrostPanel { x: root.half + 14px; y: 130px; width: parent.width - root.half - 14px; height: 300px; border-radius: 10px;
-        Text { font-family: "Inter"; x: 28px; y: 28px; text: "Details"; color: Tokens.ink; font-size: 20px; font-weight: 600; }
+
+    FrostPanel {
+        x: 0px; y: 364px; width: root.half; height: 300px; border-radius: 16px;
+        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 28px; text: "Details"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; }
         for row[i] in (root.is-horizon ? [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Base build", value: root.base-build == "" ? "Not set" : root.base-build}, {label: "Build profile", value: root.build-profile}, {label: "Last played", value: root.last-played}] : [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Instance type", value: root.instance-type}, {label: "Last played", value: root.last-played}]): Rectangle {
-            x: 28px; y: 72px + i * 44px; width: parent.width - 56px; height: 38px; background: transparent;
-            Text { x: 0px; width: parent.width * 0.48; text: row.label; color: Tokens.muted; font-size: 16px; font-weight: 500; horizontal-alignment: left; vertical-alignment: center; }
-            Text { x: parent.width * 0.48; width: parent.width * 0.52; text: row.value; color: Tokens.ink; font-size: 16px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+            x: 24px; y: 60px + i * 38px; width: parent.width - 48px; height: 36px; background: transparent;
+            Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.divider; }
+            Text { x: 0px; width: parent.width * 0.48; text: row.label; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
+            Text { x: parent.width * 0.48; width: parent.width * 0.52; text: row.value; color: Tokens.ink; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
         }
+        InstanceActionButton { x: 24px; y: parent.height - 54px; width: 150px; height: 36px; label: "Settings"; clicked => { root.navigate-tab("settings"); } }
+    }
+    FrostPanel {
+        x: root.half + 14px; y: 364px; width: parent.width - root.half - 14px; height: 300px; border-radius: 16px;
+        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 28px; text: "Activity"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700; }
+        for row[i] in [{label: "Time played", value: root.playtime}, {label: "Sessions", value: root.sessions}, {label: "Worlds", value: root.worlds}, {label: "Screenshots", value: root.screenshots}]: Rectangle {
+            x: 24px; y: 60px + i * 38px; width: parent.width - 48px; height: 36px; background: transparent;
+            Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.divider; }
+            Text { x: 0px; width: parent.width * 0.48; text: row.label; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
+            Text { x: parent.width * 0.48; width: parent.width * 0.52; text: row.value; color: Tokens.ink; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        }
+        InstanceActionButton { x: 24px; y: parent.height - 54px; width: 108px; height: 36px; label: "Worlds"; clicked => { root.navigate-tab("saves"); root.navigate-more("Worlds"); } }
+        InstanceActionButton { x: 142px; y: parent.height - 54px; width: 138px; height: 36px; label: "Screenshots"; clicked => { root.navigate-tab("saves"); root.navigate-more("Screenshots"); } }
     }
 }

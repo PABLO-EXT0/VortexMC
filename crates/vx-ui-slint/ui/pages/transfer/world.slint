@@ -11,10 +11,10 @@ import { Icons } from "../../icons/icons.slint";
 // The Rust side (crates/vx-ui-transfer) fills TransferState; the buttons only call its callbacks.
 export component WorldDialog inherits Rectangle {
     // The card's width (TransferFrame: min(card-width, window - 40px)), for the body children.
-    property<length> cw: min(720px, root.width - 40px);
+    property<length> cw: min(620px, root.width - 40px);
     TransferFrame {
         width: parent.width; height: parent.height;
-        card-width: 720px; card-height: 660px;
+        card-width: 620px; card-height: 700px;
         title: TransferState.world-title == ""
             ? (TransferState.world-mode == "move" ? "Move world" : "Copy world")
             : (TransferState.world-mode == "move" ? "Move " : "Copy ") + "“" + TransferState.world-title + "”";
@@ -161,31 +161,31 @@ export component WorldDialog inherits Rectangle {
 
         // --- footer ---
         if TransferState.step == "pick" : Button {
-            x: root.cw - 236px; y: 590px; width: 100px;
+            x: root.cw - 236px; y: 632px; width: 100px;
             label: "Cancel"; kind: "secondary";
             disabled: TransferState.busy;
             clicked => { TransferState.close(); }
         }
         if TransferState.step == "pick" : Button {
-            x: root.cw - 124px; y: 590px; width: 100px;
+            x: root.cw - 124px; y: 632px; width: 100px;
             label: TransferState.world-mode == "move" ? "Move" : "Copy";
             kind: "primary";
             disabled: !(TransferState.can-start && !TransferState.busy && (!TransferState.needs-risk || TransferState.accept-risk));
             clicked => { TransferState.start-world(); }
         }
         if TransferState.step == "running" : Button {
-            x: root.cw - 124px; y: 590px; width: 100px;
+            x: root.cw - 124px; y: 632px; width: 100px;
             label: "Close"; kind: "secondary";
             clicked => { TransferState.close(); }
         }
         if TransferState.step == "done" && TransferState.undo-id != "" : Button {
-            x: root.cw - 236px; y: 590px; width: 100px;
+            x: root.cw - 236px; y: 632px; width: 100px;
             label: "Undo"; kind: "secondary";
             disabled: TransferState.busy;
             clicked => { TransferState.undo-world(); }
         }
         if TransferState.step == "done" : Button {
-            x: root.cw - 124px; y: 590px; width: 100px;
+            x: root.cw - 124px; y: 632px; width: 100px;
             label: "Close"; kind: "primary";
             clicked => { TransferState.close(); }
         }

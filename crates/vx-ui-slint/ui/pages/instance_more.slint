@@ -70,9 +70,9 @@ export component InstanceMorePage inherits Rectangle {
     // Errors and progress for the Saves and Diagnostics tabs. Settings draws its own error under its form.
     property<length> notice-h: root.section != "Settings" && (root.save-error != "" || root.notice != "") ? 40px : 0px;
     // The host currently offsets this overlay by (-86, -200); compensate using the actual local origin.
-    property<length> content-x: max(0px, -root.x);
-    property<length> content-y: max(0px, -root.y) + 132px;
-    property<length> content-width: max(0px, root.width - root.content-x);
+    property<length> content-x: (root.width - min(root.width, 1344px)) / 2;
+    property<length> content-y: 230px;
+    property<length> content-width: min(root.width, 1344px);
     if root.notice-h > 0px: Rectangle {
         x: root.content-x; y: root.content-y; width: root.content-width; height: 32px; border-radius: MoreStyle.control-radius; background: MoreStyle.card;
         border-width: 1px; border-color: MoreStyle.card-edge;

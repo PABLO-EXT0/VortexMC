@@ -1,4 +1,4 @@
-import { FilterChip } from "filter-chip.slint";
+import { FilterChip, ServerBadge } from "filter-chip.slint";
 import { AddonItem } from "types.slint";
 import { ServersState } from "state.slint";
 import { ControlStyle } from "../../controls/style.slint";
@@ -44,23 +44,29 @@ component AddonRowView inherits Rectangle {
     animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     Text {
-        x: 28px; y: 10px; width: max(0px, parent.width - (root.confirming ? 268px : 228px)); height: 22px;
+        x: 28px; y: 10px; width: max(0px, parent.width - (root.confirming ? 268px : 416px)); height: 22px;
         text: root.title; color: root.enabled ? Tokens.ink : Tokens.muted;
         font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 28px; y: 34px; width: max(0px, parent.width - (root.confirming ? 268px : 228px)); height: 20px;
+        x: 28px; y: 34px; width: max(0px, parent.width - (root.confirming ? 268px : 416px)); height: 20px;
         text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
     }
     Rectangle {
         x: 12px; y: 17px; width: 8px; height: 8px; border-radius: 4px;
         background: root.enabled ? Tokens.success : Tokens.muted;
     }
-    ToggleSwitch { visible: !root.confirming; x: parent.width - 188px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
+    ServerBadge { visible: !root.confirming; x: max(0px, parent.width - 376px); y: 20px; width: 92px; label: root.enabled ? "Enabled" : "Disabled"; tone: root.enabled ? Tokens.accent : Tokens.muted; }
     Button {
         visible: !root.confirming;
-        x: parent.width - 112px; y: 12px; width: 100px; height: 40px;
-        label: "Remove"; kind: "ghost"; disabled: root.locked;
+        x: max(0px, parent.width - 268px); y: 12px; width: 96px; height: 40px;
+        label: root.enabled ? "Disable" : "Enable"; kind: "secondary"; disabled: root.locked;
+        clicked => { root.toggled(!root.enabled); }
+    }
+    Button {
+        visible: !root.confirming;
+        x: max(0px, parent.width - 156px); y: 12px; width: 44px; height: 40px;
+        label: "⋯"; kind: "ghost"; disabled: root.locked;
         clicked => { root.ask-remove(); }
     }
     if root.confirming: Rectangle {
@@ -124,12 +130,13 @@ export component AddonsPanel inherits Rectangle {
     }
 
     property<bool> compact: root.width < 920px;
-    property<length> installed-width: root.compact ? root.width : (root.width - 16px) * 0.48;
+    in-out property<bool> discovery-open: false;
+    property<length> installed-width: root.width;
     property<length> installed-top: root.live ? 30px : 0px;
-    property<length> installed-bottom: root.compact ? root.height * 0.5 : root.height;
-    property<length> discovery-x: root.compact ? 0px : root.installed-width + 16px;
-    property<length> discovery-y: root.compact ? root.installed-bottom + 12px : root.installed-top;
-    property<length> discovery-width: root.width - root.discovery-x;
+    property<length> installed-bottom: root.height;
+    property<length> discovery-x: 0px;
+    property<length> discovery-y: root.installed-top + 48px;
+    property<length> discovery-width: root.width;
     in-out property<string> installed-filter: "All";
     in-out property<string> installed-query: "";
 
@@ -146,11 +153,27 @@ export component AddonsPanel inherits Rectangle {
     // Installed
     Text {
         x: 0px; y: root.installed-top; width: root.installed-width; height: 26px;
-        text: "Installed  (" + ServersState.addon-installed.length + ")";
+        text: root.discovery-open ? "Browse add-ons" : "Add-ons";
         color: Tokens.ink; font-family: "Inter"; font-size: 19px; font-weight: 700;
     }
+    TextField {
+        visible: !root.discovery-open;
+        x: max(0px, parent.width - 420px); y: root.installed-top - 2px; width: 288px; height: 36px;
+        placeholder: "Search installed add-ons"; text <=> root.installed-query;
+    }
+    Button {
+        visible: !root.discovery-open;
+        x: parent.width - 120px; y: root.installed-top - 2px; width: 120px; height: 36px;
+        label: "+ Add plugin"; kind: "primary"; clicked => { root.discovery-open = true; }
+    }
+    Button {
+        visible: root.discovery-open;
+        x: parent.width - 96px; y: root.installed-top - 2px; width: 96px; height: 36px;
+        label: "Back"; kind: "secondary"; clicked => { root.discovery-open = false; }
+    }
     Flickable {
-        x: 0px; y: root.installed-top + 30px; width: root.installed-width; height: 30px;
+        visible: !root.discovery-open;
+        x: 0px; y: root.installed-top + 42px; width: root.installed-width; height: 30px;
         content-width: max(self.width, installed-filters.preferred-width);
         installed-filters := HorizontalLayout {
             x: 0px; width: self.preferred-width; height: 30px; spacing: 6px;
@@ -161,11 +184,13 @@ export component AddonsPanel inherits Rectangle {
         }
     }
     TextField {
+        visible: false;
         x: 0px; y: root.installed-top + 66px; width: root.installed-width; height: 34px;
         placeholder: "Search installed addons"; text <=> root.installed-query;
     }
     FrostPanel {
-        x: 0px; y: root.installed-top + 106px; width: root.installed-width;
+        visible: !root.discovery-open;
+        x: 0px; y: root.installed-top + 78px; width: root.installed-width;
         height: max(0px, root.installed-bottom - self.y); border-radius: 8px;
         tint-alpha: Tokens.frost-alpha;
         Flickable {
@@ -196,17 +221,20 @@ export component AddonsPanel inherits Rectangle {
 
     // Search
     search-field := TextField {
+        visible: root.discovery-open;
         x: root.discovery-x; y: root.discovery-y; width: root.discovery-width - 116px; height: 40px;
         text <=> ServersState.addon-query; placeholder: "Search Modrinth";
         disabled: root.live;
         submitted => { ServersState.addon-search(ServersState.addon-query); }
     }
     Button {
+        visible: root.discovery-open;
         x: parent.width - 108px; y: root.discovery-y; width: 108px; height: 40px;
         label: "Search"; kind: "secondary"; disabled: root.live || ServersState.addon-query == "";
         clicked => { ServersState.addon-search(ServersState.addon-query); }
     }
     Text {
+        visible: root.discovery-open;
         x: root.discovery-x; y: root.discovery-y + 44px; width: root.discovery-width; height: 22px;
         text: ServersState.addon-busy ? "Installing…" : ServersState.addon-status == "searching" ? "Searching…"
             : ServersState.addon-status == "empty" ? "No results"
@@ -215,6 +243,7 @@ export component AddonsPanel inherits Rectangle {
         font-family: "Inter"; font-size: 15px; overflow: elide;
     }
     FrostPanel {
+        visible: root.discovery-open;
         x: root.discovery-x; y: root.discovery-y + 72px; width: root.discovery-width; height: max(0px, parent.height - self.y); border-radius: 8px;
         tint-alpha: Tokens.frost-alpha;
         Flickable {
@@ -233,6 +262,7 @@ export component AddonsPanel inherits Rectangle {
 
     // Versions of one project: pick one to install (it replaces the version already here)
     if ServersState.addon-versions-for != "" : Rectangle {
+        visible: root.discovery-open;
         x: root.discovery-x; y: root.discovery-y + 72px; width: root.discovery-width; height: max(0px, parent.height - self.y);
         background: Tokens.surface; border-radius: 8px; border-width: 1px; border-color: Tokens.border-strong;
         Text {

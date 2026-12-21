@@ -12,13 +12,13 @@ import { TransferFrame } from "frame.slint";
 // Layout: body from y 64 px to (card height - 108 px); a red error line at card height - 100 px; footer at card height - 68 px.
 export component ImportDialog inherits Rectangle {
     // The card's size (TransferFrame: min(card size, window - 40px)). Inside TransferFrame, `parent` is the whole window.
-    property<length> cw: min(780px, root.width - 40px);
-    property<length> chh: min(640px, root.height - 40px);
+    property<length> cw: min(620px, root.width - 40px);
+    property<length> chh: min(700px, root.height - 40px);
     TransferFrame {
         width: parent.width; height: parent.height;
         title: "Import an instance";
-        card-width: 780px;
-        card-height: 640px;
+        card-width: 620px;
+        card-height: 700px;
         close => { TransferState.close(); }
 
         // --- step "sources" (also the default before a step is set) ---

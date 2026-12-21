@@ -111,7 +111,7 @@ export component HoverLift inherits Rectangle {
         drop-shadow-offset-y: root.hovered ? 8px : 2px;
         drop-shadow-color: #00000066;
         animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        animate drop-shadow-blur, drop-shadow-offset-y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+
         @children
     }
 }
@@ -126,7 +126,7 @@ export component FocusRing inherits Rectangle {
     border-color: root.ring-color;
     border-width: root.active ? ControlStyle.ring : 0px;
     opacity: root.active ? 1 : 0;
-    animate border-width, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
 }
 
 // Entrance for one list item: rises from rise * 1.2 and fades in, delayed by index * stagger (max 10 items).
@@ -209,14 +209,11 @@ export component Shimmer inherits Rectangle {
     }
 }
 
-// Count-up number: eases from 0 to `value` on init over ControlStyle.slow * 2, shown with `decimals` and a suffix.
+// Present the current count immediately, including when a page is reopened.
 export component CountUp inherits Text {
     in property<float> value: 0;
     in property<string> suffix: "";
     in property<int> decimals: 0;
-    property<bool> shown: false;
-    property<float> display: root.shown ? root.value : 0;
-    init => { root.shown = true; }
-    animate display { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
-    text: "\{round(root.display * pow(10, root.decimals)) / pow(10, root.decimals)}\{root.suffix}";
+
+    text: "\{round(root.value * pow(10, root.decimals)) / pow(10, root.decimals)}\{root.suffix}";
 }

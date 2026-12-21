@@ -3,7 +3,7 @@ import { SettingsState } from "../settings/state.slint";
 
 export component HomeBackground inherits Rectangle {
     in property<image> wallpaper;
-    x: -87px; y: -60px;
+    x: 0px; y: 0px;
     clip: true;
     background: SettingsState.scenery ? #00000000 : Tokens.bg;
     // The shell already provides the cross-fading scenic backdrop. The optional local image

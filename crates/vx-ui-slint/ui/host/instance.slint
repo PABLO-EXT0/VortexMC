@@ -1,3 +1,4 @@
+import { InstanceMoreState } from "instance_more.slint";
 import { FrostPanel } from "../widgets/frost.slint";
 import { InstancePage } from "../pages/instance.slint";
 import { VersionPickerPanel } from "../pages/instance/versions.slint";
@@ -153,6 +154,8 @@ export component InstanceHost inherits InstancePage {
     instance-name: InstanceState.instance-name;
     subtitle: InstanceState.subtitle;
     content-tab: InstanceState.content-tab;
+    more-section: InstanceMoreState.section;
+    version-picker-open: InstanceState.versions-open;
     detail-mode: InstanceState.detail-mode;
     page-status: InstanceState.page-status;
     error-message: InstanceState.error-message;
@@ -212,6 +215,10 @@ export component InstanceHost inherits InstancePage {
     check-updates => { InstanceState.check-updates(); }
     select-profile(profile) => { InstanceState.select-profile(profile); }
     back => { Nav.go("instances"); }
+    navigate-more(section) => {
+        InstanceMoreState.section = section;
+        InstanceMoreState.section-changed(section);
+    }
     item-scroll-offset: InstanceState.item-scroll-offset;
     navigate-content(tab) => { InstanceState.navigate-content(tab); }
     add-content => { InstanceState.add-content(); }
@@ -264,8 +271,8 @@ export component InstanceHost inherits InstancePage {
 
     // Modpack row under the Overview panels (only for an instance installed from a modpack).
     if InstanceState.modpack-name != "" && root.selected-tab == "overview": FrostPanel {
-        x: 0px; y: 574px; width: root.width; height: 52px;
-        border-radius: 16px;
+        x: (root.width - min(root.width, 1280px)) / 2; y: 910px; width: min(root.width, 1280px); height: 52px;
+        border-radius: 14px;
         Text {
             x: 22px; y: 0px; width: 300px; height: parent.height;
             text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);

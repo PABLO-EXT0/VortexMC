@@ -4,7 +4,10 @@ import { Skeleton } from "../controls/indicators.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { AccountRow } from "accounts/account_row.slint";
 import { IdentityCard, AddIdentityCard } from "accounts/identity_card.slint";
-import { AddAccountDialog, ElybyDialog, MicrosoftDialog } from "accounts/dialogs.slint";
+import { AddAccountDialog, OfflineAccountDialog, ElybyDialog, MicrosoftDialog } from "accounts/dialogs.slint";
+import { OrbitNeighbour } from "accounts/orbit-neighbour.slint";
+import { ProfileSpotlight } from "accounts/spotlight.slint";
+import { ProfileButton } from "accounts/profile_button.slint";
 export { AccountRow } from "accounts/account_row.slint";
 
 // Accounts Design A: Floating Identity Cards directly over the live scenic wallpaper.
@@ -44,7 +47,8 @@ export component AccountsPage inherits Rectangle {
     callback confirm-remove-account(string);
     callback cancel-remove();
 
-    property<bool> show-add-dialog: false;
+    in-out property<bool> show-add-dialog: false;
+    in-out property<bool> show-offline-dialog: false;
     property<bool> ms-starting: false;
     changed show-ms-dialog => {
         root.ms-starting = false;
@@ -52,6 +56,9 @@ export component AccountsPage inherits Rectangle {
     }
     changed show-elyby-dialog => {
         if root.show-elyby-dialog { root.show-add-dialog = false; }
+    }
+    changed show-offline-dialog => {
+        if root.show-offline-dialog { root.show-add-dialog = false; }
     }
     changed message => {
         if root.message != "" { root.ms-starting = false; }
@@ -84,20 +91,17 @@ export component AccountsPage inherits Rectangle {
         return root.type-filter == "All" || root.accounts[i].provider == root.type-filter;
     }
 
-    // Geometry: centered floating column over the scenic wallpaper
-    property<length> col-w: max(0px, min(root.width - 72px, 1140px));
-    property<length> card-w: 248px;
+    // Orbit selector: a large active identity in the middle, flanked by the nearest profiles.
+    property<length> col-w: max(0px, min(root.width - 72px, 1320px));
+    property<length> card-w: 430px;
     property<length> card-gap: 16px;
-    property<length> card-slot-h: 364px;
+    property<length> card-slot-h: 680px;
     property<int> filtered-count: round(match-counter.preferred-height / 1px);
     property<bool> has-banner: root.token-warning != "" || root.message != "";
-    property<length> header-h: 60px;
+    property<length> header-h: 74px;
     property<length> banner-h: root.has-banner ? 42px : 0px;
-    property<length> row-top-gap: 24px;
-    property<length> content-h: root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 8px;
-    property<length> row-content-w: root.loading && root.accounts.length == 0
-        ? (root.card-w * 3 + root.card-gap * 2)
-        : (root.filtered-count * (root.card-w + root.card-gap) + root.card-w);
+    property<length> row-top-gap: 8px;
+    property<length> content-h: min(root.height - 28px, root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 88px);
 
     width: 100%;
     height: 100%;
@@ -121,7 +125,7 @@ export component AccountsPage inherits Rectangle {
         height: root.content-h;
         background: transparent;
 
-        // Clean minimal header: heading + subtitle left, compact filter pills right
+        // Centered title and compact account filters.
         Rectangle {
             x: 0px;
             y: 0px;
@@ -132,7 +136,7 @@ export component AccountsPage inherits Rectangle {
             VerticalLayout {
                 x: 0px;
                 y: 0px;
-                width: max(0px, parent.width - filters.preferred-width - 20px);
+                width: parent.width;
                 height: parent.height;
                 spacing: 4px;
                 alignment: center;
@@ -140,15 +144,18 @@ export component AccountsPage inherits Rectangle {
                 Text {
                     text: "Accounts";
                     color: Tokens.ink;
-                    font-size: 28px;
+                    font-size: 54px;
                     font-weight: 700;
+                    horizontal-alignment: center;
                     vertical-alignment: center;
                 }
                 Text {
-                    text: "Switch your active Minecraft identity cleanly without leaving the canvas.";
+                    visible: false;
+                    text: "Choose the identity used when you play.";
                     color: Tokens.muted;
                     font-size: 13px;
                     font-weight: 400;
+                    horizontal-alignment: center;
                     vertical-alignment: center;
                     overflow: elide;
                 }
@@ -217,62 +224,41 @@ export component AccountsPage inherits Rectangle {
             }
         }
 
-        // Floating Identity Cards Row (centered when <= fit, horizontally scrollable when > fit)
+        // Orbit selector. The selected identity is the central spotlight; adjacent accounts remain one-click choices.
         cards-scroll := Flickable {
             x: 0px;
             y: root.header-h + root.banner-h + root.row-top-gap;
             width: parent.width;
             height: root.card-slot-h + 8px;
-            content-width: max(self.width, root.row-content-w);
+            content-width: self.width;
             content-height: self.height;
 
-            // Loading skeletons while accounts hydrate
-            if root.loading && root.accounts.length == 0: HorizontalLayout {
-                x: max(0px, (cards-scroll.width - root.row-content-w) / 2);
-                y: 4px;
-                width: root.row-content-w;
-                height: 356px;
-                spacing: root.card-gap;
-                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
-                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
-                Skeleton { width: root.card-w; height: 356px; radius: 18px; }
+            if root.loading && root.accounts.length == 0: Skeleton { x: (parent.width - root.card-w) / 2; y: 12px; width: root.card-w; height: root.card-slot-h - 24px; radius: 22px; }
+            if root.accounts.length > 0 && root.selected < root.accounts.length: ProfileSpotlight {
+                x: (parent.width - root.card-w) / 2; y: 0px; width: root.card-w; height: root.card-slot-h;
+                account: root.accounts[root.selected]; has-account: true; loading: root.loading;
+                make-active(id) => { root.make-active(id); }
+                change-skin(id) => { root.change-skin(id); }
+                sign-out(id) => { root.sign-out(id); }
+                add-account => { root.open-add(); }
             }
-
-            // Populated or empty row: filtered identity cards + trailing "+ Add Account" ghost card
-            if !(root.loading && root.accounts.length == 0): HorizontalLayout {
-                x: max(0px, (cards-scroll.width - root.row-content-w) / 2);
-                y: 0px;
-                width: root.row-content-w;
-                height: root.card-slot-h;
-                spacing: 0px;
-                alignment: start;
-
-                for account[index] in root.accounts: Rectangle {
-                    width: root.matches(index) ? (root.card-w + root.card-gap) : 0px;
-                    height: root.card-slot-h;
-                    background: transparent;
-
-                    if root.matches(index): IdentityCard {
-                        x: 0px;
-                        y: 0px;
-                        width: root.card-w;
-                        height: root.card-slot-h;
-                        account: account;
-                        selected: root.selected == index;
-                        picked => { root.selected = index; }
-                        make-active(id) => { root.make-active(id); }
-                        change-skin(id) => { root.change-skin(id); }
-                        sign-out(id) => { root.sign-out(id); }
-                        remove(id) => { root.request-remove(id); }
-                    }
-                }
-
-                AddIdentityCard {
-                    width: root.card-w;
-                    height: root.card-slot-h;
-                    clicked => { root.open-add(); }
-                }
+            for account[index] in root.accounts: OrbitNeighbour {
+                property<int> distance: index - root.selected;
+                visible: abs(self.distance) == 1 && root.matches(index);
+                x: self.distance < 0 ? max(0px, (parent.width - root.card-w) / 2 - 270px) : min(parent.width - 240px, (parent.width + root.card-w) / 2 + 30px);
+                y: 82px; width: 240px; height: 440px;
+                account: account;
+                picked => { root.selected = index; }
+                use-account => { root.make-active(account.id); }
             }
+        }
+
+        HorizontalLayout {
+            x: (parent.width - 310px) / 2;
+            y: root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 10px;
+            width: 310px; height: 42px; spacing: 12px;
+            ProfileButton { horizontal-stretch: 1; height: 42px; label: "Add account"; primary: true; clicked => { root.open-add(); } }
+            ProfileButton { horizontal-stretch: 1; height: 42px; label: "Manage"; clicked => { if root.accounts.length > 0 { root.request-remove(root.accounts[root.selected].id); } } }
         }
     }
 
@@ -284,8 +270,14 @@ export component AccountsPage inherits Rectangle {
         ms-busy: root.ms-starting;
         sign-in-microsoft => { root.ms-starting = true; root.sign-in-microsoft(); }
         open-elyby => { root.show-add-dialog = false; root.show-elyby-dialog = true; }
-        submit-offline => { root.submit-offline(); }
+        open-offline => { root.show-add-dialog = false; root.show-offline-dialog = true; }
         close => { root.show-add-dialog = false; }
+    }
+
+    if root.show-offline-dialog: OfflineAccountDialog {
+        username <=> root.offline-name;
+        submit => { root.submit-offline(); root.show-offline-dialog = false; }
+        close => { root.show-offline-dialog = false; }
     }
 
     // Ely.by sign-in modal

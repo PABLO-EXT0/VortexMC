@@ -1,24 +1,24 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 
-// Shared Smoked Obsidian + Amber Dusk colours for buttons and page-local actions.
+// Shared smoked glass and wallpaper-derived accent colours for buttons and page-local actions.
 export global ButtonStyle {
     // Secondary: uniform Smoked Obsidian glass with a subtle lift on hover.
     out property<color> surface: Tokens.surface-2;
     out property<color> surface-hover: Tokens.surface-3;
     out property<color> surface-press: Tokens.well;
     // Uniform 1 px hairline, brighter on hover. Focus uses the accent ring.
-    out property<color> edge: Tokens.border;
+    out property<color> edge: Tokens.border-strong;
     out property<color> edge-hover: ControlStyle.accent.with-alpha(0.55);
     // Top inner highlight disabled (zero top white gradient/bar on buttons).
     out property<color> top-highlight: #FFFFFF00;
     out property<color> ink: Tokens.ink;
-    // Ghost: clear at rest, Amber Dusk text and tint on hover and press.
+    // Ghost: clear at rest, current wallpaper-derived accent on hover and press.
     out property<color> ghost-hover: ControlStyle.accent.with-alpha(0.12);
     out property<color> ghost-press: ControlStyle.accent.with-alpha(0.22);
     out property<color> ghost-edge: Tokens.border;
     out property<color> ghost-edge-hover: Tokens.border-strong;
-    // Primary edge: a slightly brighter shade of Amber Dusk.
+    // Primary edge: a brighter shade of the selected accent.
     out property<color> primary-edge: Tokens.cyan;
     // Disabled: quiet Smoked Obsidian fill with muted text.
     out property<color> disabled-fill: Tokens.surface;
