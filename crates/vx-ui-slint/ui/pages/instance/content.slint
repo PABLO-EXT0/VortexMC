@@ -158,7 +158,7 @@ export component ContentPanel inherits Rectangle {
     InstanceActionButton { x: root.width - 400px; y: root.title-y; width: 142px; height: 38px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } visible: root.mods; }
     InstanceActionButton { x: root.width - 246px; y: root.title-y; width: 222px; height: 38px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add content"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
 
-    Text { x: 22px; y: root.title-y; width: root.is-horizon ? 204px : 350px; height: 40px; text: root.selected-content == "mods" ? "Installed mods" : root.selected-content == "shaders" ? "Installed shaders" : "Installed packs"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+    Text { x: 22px; y: root.title-y; width: root.is-horizon ? 204px : 350px; height: 40px; text: root.selected-content == "mods" ? "Installed mods" : root.selected-content == "shaders" ? "Installed shaders" : "Installed packs"; color: InstanceStyle.primary-text; font-family: "Nunito"; font-size: 19px; font-weight: 700; vertical-alignment: center; }
 
     // Search uses the existing host callback. State and sort changes are local and never change the file IDs.
     SearchField {

@@ -63,7 +63,7 @@ export component DiscoverSearchBar inherits Rectangle {
             Text {
                 text: "Filters";
                 color: root.rail-open ? Tokens.accent : Style.text;
-                font-family: "Inter"; font-size: 13px;
+                font-family: "Nunito"; font-size: 13px;
                 font-weight: root.rail-open ? 700 : 600;
                 vertical-alignment: center;
             }
@@ -98,13 +98,13 @@ export component DiscoverSearchBar inherits Rectangle {
         if root.search-text == "": Text {
             x: 38px; y: 0px; width: max(0px, parent.width - 134px); height: parent.height;
             text: "Search mods, shaders, packs…";
-            color: Style.muted; font-family: "Inter"; font-size: 14px;
+            color: Style.muted; font-family: "Nunito"; font-size: 14px;
             vertical-alignment: center; overflow: elide;
         }
         ti := TextInput {
             x: 38px; y: 0px; width: max(0px, parent.width - 134px); height: parent.height;
             text: root.search-text; color: Style.text;
-            font-family: "Inter"; font-size: 14px;
+            font-family: "Nunito"; font-size: 14px;
             single-line: true; vertical-alignment: center;
             accepted => { root.search-request(self.text); }
             edited => { root.search-edited(self.text); }
@@ -138,13 +138,13 @@ export component DiscoverSearchBar inherits Rectangle {
         Text {
             x: 41px; y: 4px; width: max(0px, parent.width - 66px); height: 13px;
             text: "Install to";
-            color: Style.muted; font-family: "Inter"; font-size: 10.5px; font-weight: 500;
+            color: Style.muted; font-family: "Nunito"; font-size: 10.5px; font-weight: 500;
             vertical-alignment: center;
         }
         Text {
             x: 41px; y: 17px; width: max(0px, parent.width - 66px); height: 18px;
             text: root.instance-name == "" ? "Choose instance" : root.instance-name;
-            color: Style.text; font-family: "Inter"; font-size: 13px; font-weight: 600;
+            color: Style.text; font-family: "Nunito"; font-size: 13px; font-weight: 600;
             vertical-alignment: center; overflow: elide;
         }
         Image {

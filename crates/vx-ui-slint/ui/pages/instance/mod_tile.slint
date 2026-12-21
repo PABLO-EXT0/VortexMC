@@ -105,7 +105,7 @@ export component ModTile inherits Rectangle {
                 visible: root.has-warning;
                 background: root.accent-color;
                 border-width: 2px; border-color: Tokens.surface;
-                Text { width: parent.width; height: parent.height; text: "!"; color: #FFFFFFFF; font-family: "Inter"; font-size: 12px; font-weight: 800;
+                Text { width: parent.width; height: parent.height; text: "!"; color: #FFFFFFFF; font-family: "Nunito"; font-size: 12px; font-weight: 800;
                     horizontal-alignment: center; vertical-alignment: center; }
                 badge-area := TouchArea { width: parent.width; height: parent.height; enabled: root.has-warning; mouse-cursor: default; }
             }
@@ -115,7 +115,7 @@ export component ModTile inherits Rectangle {
                     x: 0px; y: 0px;
                     width: parent.width;
                     height: parent.height;
-                    font-family: "Inter"; text: root.name == "" ? "Unnamed item" : root.name; color: InstanceStyle.primary-text;
+                    font-family: "Nunito"; text: root.name == "" ? "Unnamed item" : root.name; color: InstanceStyle.primary-text;
                     font-size: 15px; font-weight: 700; overflow: elide; vertical-alignment: center;
                 }
                 Rectangle {
@@ -128,7 +128,7 @@ export component ModTile inherits Rectangle {
                     badge-text-el := Text {
                         x: 8px; y: 0px; width: parent.width - 16px; height: parent.height;
                         text: root.badge-text; color: root.is-red ? Tokens.error : Tokens.warn;
-                        font-family: "Inter"; font-size: 11.5px; font-weight: 700;
+                        font-family: "Nunito"; font-size: 11.5px; font-weight: 700;
                         vertical-alignment: center; overflow: elide;
                     }
                     inline-badge-area := TouchArea {
@@ -139,7 +139,7 @@ export component ModTile inherits Rectangle {
             }
             Text {
                 x: 66px; y: root.has-warning ? 67px : 39px; width: parent.width - 66px - root.right-reserve; height: 16px;
-                font-family: "Inter";
+                font-family: "Nunito";
                 text: root.detail;
                 color: !root.has-warning ? InstanceStyle.secondary-text : (root.is-red ? Tokens.muted : Tokens.muted);
                 font-size: 12.5px; overflow: elide; vertical-alignment: center;
@@ -155,7 +155,7 @@ export component ModTile inherits Rectangle {
                 border-width: 1px; border-color: disable-area.has-hover ? Tokens.error : Tokens.error.with-alpha(0.40);
                 Text {
                     width: parent.width; height: parent.height; text: "Disable"; color: Tokens.error;
-                    font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+                    font-family: "Nunito"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
                 }
                 disable-area := TouchArea {
                     width: parent.width; height: parent.height; enabled: root.has-warning && root.on; mouse-cursor: pointer;
@@ -170,7 +170,7 @@ export component ModTile inherits Rectangle {
                 border-width: 1px; border-color: diag-area.has-hover ? Tokens.border-strong : Tokens.border;
                 Text {
                     width: parent.width; height: parent.height; text: "Diagnostics"; color: Tokens.ink;
-                    font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+                    font-family: "Nunito"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
                 }
                 diag-area := TouchArea {
                     width: parent.width; height: parent.height; enabled: root.has-warning; mouse-cursor: pointer;

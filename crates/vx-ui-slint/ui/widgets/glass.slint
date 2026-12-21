@@ -1,44 +1,10 @@
 import { Tokens } from "../tokens.slint";
-import { Backdrop } from "frost.slint";
-import { LogoTint } from "../chrome/logo-tint.slint";
-// Frosted panel: the pre-blurred wallpaper (cropped to the panel) under a translucent tint, with a hairline border.
-// Clip the backdrop and tint to the same rounded outline.
+
+// A panel fill in any tint. See widgets/frost.slint.
 export component Glass inherits Rectangle {
     in property<image> blurred-image;
     in property<color> tint: Tokens.glass;
-    // Crop as fractions (0-1) of the blurred image, so it lines up at any blur resolution and aspect ratio.
-    // clip-width / clip-height of 0 mean the full image.
-    in property<float> clip-x: 0;
-    in property<float> clip-y: 0;
-    in property<float> clip-width: 0;
-    in property<float> clip-height: 0;
-    // Multiplies the tint alpha (1.0 = as passed). Lower it to lighten the glass.
     in property<float> tint-scale: 1.0;
-    background: transparent;
-    border-width: 0px;
     clip: true;
-    // Shared blurred wallpaper cropped to the window position, under a smoked tint.
-    Image {
-        x: Backdrop.wall-x - root.absolute-position.x;
-        y: Backdrop.wall-y - root.absolute-position.y;
-        width: Backdrop.wall-w;
-        height: Backdrop.wall-h;
-        source: Backdrop.blurred;
-        image-fit: ImageFit.cover;
-    }
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: root.border-radius;
-        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix)
-            .with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.50, 0.90));
-    }
-    @children
-    // Crisp uniform 1px hairline border over the fill.
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: transparent;
-        border-radius: root.border-radius;
-        border-width: 1px;
-        border-color: Tokens.frost-edge;
-    }
+    background: root.tint.with-alpha(clamp(root.tint.alpha / 255.0 * root.tint-scale * Tokens.glass-strength, 0.55, 1.0));
 }

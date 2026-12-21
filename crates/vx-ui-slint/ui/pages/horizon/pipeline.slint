@@ -84,7 +84,7 @@ component StepNode inherits Rectangle {
             width: 100%; height: 100%;
             text: root.is-done ? "✓" : root.num-label;
             color: (root.is-done || root.is-active || root.is-blocked) ? #0B1018FF : Tokens.muted;
-            font-family: "Inter"; font-size: root.is-done ? 13px : 11px; font-weight: 800;
+            font-family: "Nunito"; font-size: root.is-done ? 13px : 11px; font-weight: 800;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
@@ -97,7 +97,7 @@ component StepNode inherits Rectangle {
         height: 17px;
         text: root.width >= 150px ? root.num-label + " " + root.title : root.title;
         color: root.label-ink;
-        font-family: "Inter"; font-size: 12px; font-weight: 600;
+        font-family: "Nunito"; font-size: 12px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
@@ -110,7 +110,7 @@ component StepNode inherits Rectangle {
         height: 15px;
         text: root.caption;
         color: root.caption-ink;
-        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        font-family: "Nunito"; font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }
@@ -141,12 +141,12 @@ export component HorizonStepTip inherits Rectangle {
     animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     Text {
         x: 16px; y: 12px; width: root.width - 32px; height: 22px; text: root.title;
-        color: Tokens.accent; font-family: "Inter"; font-size: 14px; font-weight: 700;
+        color: Tokens.accent; font-family: "Nunito"; font-size: 14px; font-weight: 700;
         overflow: elide; vertical-alignment: center;
     }
     body-text := Text {
         x: 16px; y: 36px; width: root.width - 32px; text: root.body; wrap: word-wrap;
-        color: Tokens.ink; font-family: "Inter"; font-size: 13px;
+        color: Tokens.ink; font-family: "Nunito"; font-size: 13px;
     }
 }
 

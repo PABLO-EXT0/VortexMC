@@ -37,7 +37,7 @@ export component HorizonDrawer inherits GlassCard {
     title-t := Text {
         x: 20px; y: 0px; width: self.preferred-width; height: root.header-h;
         text: root.title; color: Tokens.ink;
-        font-family: "Inter"; font-size: 14px; font-weight: 700;
+        font-family: "Nunito"; font-size: 14px; font-weight: 700;
         vertical-alignment: center;
     }
     badge-p := HorizonPill {
@@ -55,7 +55,7 @@ export component HorizonDrawer inherits GlassCard {
         height: root.header-h;
         text: root.meta;
         color: Tokens.muted;
-        font-family: "Inter"; font-size: 12px;
+        font-family: "Nunito"; font-size: 12px;
         overflow: elide; vertical-alignment: center;
     }
 
@@ -63,7 +63,7 @@ export component HorizonDrawer inherits GlassCard {
         x: root.width - 96px; y: 0px; width: 76px; height: root.header-h;
         text: root.open ? "Hide ▾" : "Expand ▸";
         color: Tokens.accent;
-        font-family: "Inter"; font-size: 12px; font-weight: 600;
+        font-family: "Nunito"; font-size: 12px; font-weight: 600;
         horizontal-alignment: right; vertical-alignment: center;
     }
 

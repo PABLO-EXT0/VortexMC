@@ -33,7 +33,7 @@ export component InstancesToolbar inherits Rectangle {
         x: 0px; y: 0px; width: root.title-w; height: 38px;
         visible: root.show-title;
         text: "Instances"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 26px; font-weight: 700;
+        font-family: "Nunito"; font-size: 26px; font-weight: 700;
         letter-spacing: -0.35px; vertical-alignment: center;
     }
 
@@ -45,7 +45,7 @@ export component InstancesToolbar inherits Rectangle {
         count-lbl := Text {
             x: 9px; y: 0px; width: self.preferred-width; height: parent.height;
             text: root.count + " shown"; color: Tokens.muted;
-            font-family: "Inter"; font-size: 12px; font-weight: 600;
+            font-family: "Nunito"; font-size: 12px; font-weight: 600;
             vertical-alignment: center;
         }
     }
@@ -64,11 +64,11 @@ export component InstancesToolbar inherits Rectangle {
         if root.query == "" : Text {
             x: 36px; y: 0px; width: max(0px, parent.width - 46px); height: parent.height;
             text: "Search instances…"; color: Tokens.muted;
-            font-family: "Inter"; font-size: 13.5px; vertical-alignment: center; overflow: elide;
+            font-family: "Nunito"; font-size: 13.5px; vertical-alignment: center; overflow: elide;
         }
         search-input := TextInput {
             x: 36px; y: 0px; width: max(0px, parent.width - 46px); height: parent.height;
-            text <=> root.query; color: Tokens.ink; font-family: "Inter";
+            text <=> root.query; color: Tokens.ink; font-family: "Nunito";
             font-size: 13.5px; single-line: true; vertical-alignment: center;
             edited => { root.search-changed(self.text); }
         }
@@ -87,7 +87,7 @@ export component InstancesToolbar inherits Rectangle {
         }
         Text {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
-            text: "Import"; color: Tokens.ink; font-family: "Inter";
+            text: "Import"; color: Tokens.ink; font-family: "Nunito";
             font-size: 13.5px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
@@ -122,7 +122,7 @@ export component InstancesToolbar inherits Rectangle {
         Image { x: 12px; y: 10px; width: 16px; height: 16px; source: Icons.plus; colorize: Tokens.cyan-ink; }
         Text {
             x: 33px; y: 0px; width: parent.width - 43px; height: parent.height;
-            text: "New instance"; color: Tokens.cyan-ink; font-family: "Inter";
+            text: "New instance"; color: Tokens.cyan-ink; font-family: "Nunito";
             font-size: 13.5px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
         new-area := TouchArea {

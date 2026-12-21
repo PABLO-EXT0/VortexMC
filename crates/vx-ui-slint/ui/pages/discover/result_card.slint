@@ -58,7 +58,7 @@ export component DiscoverResultCard inherits Rectangle {
             title-txt := Text {
                 max-width: max(0px, root.content-w - min(140px, author-label.preferred-width + 18px));
                 text: root.item.title; color: Tokens.ink;
-                font-family: "Inter"; font-size: 16px; font-weight: 700;
+                font-family: "Nunito"; font-size: 16px; font-weight: 700;
                 vertical-alignment: center; overflow: elide;
             }
             Rectangle {
@@ -81,7 +81,7 @@ export component DiscoverResultCard inherits Rectangle {
             x: root.content-x; y: 38px;
             width: root.content-w; height: 38px;
             text: root.item.summary; color: Tokens.muted;
-            font-family: "Inter"; font-size: 13px;
+            font-family: "Nunito"; font-size: 13px;
             wrap: word-wrap; vertical-alignment: top; overflow: elide;
         }
 

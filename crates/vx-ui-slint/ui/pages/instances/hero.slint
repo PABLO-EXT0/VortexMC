@@ -84,7 +84,7 @@ export component InstancesHero inherits Rectangle {
             spacing: 10px; alignment: start;
             Text {
                 text: "LAST PLAYED"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 11.5px; font-weight: 700;
+                font-family: "Nunito"; font-size: 11.5px; font-weight: 700;
                 letter-spacing: 0.8px; vertical-alignment: center;
             }
             Rectangle {
@@ -100,13 +100,13 @@ export component InstancesHero inherits Rectangle {
                 status-lbl := Text {
                     x: 20px; y: 0px; width: self.preferred-width; height: parent.height;
                     text: root.status-text; color: root.status-color;
-                    font-family: "Inter"; font-size: 11.5px; font-weight: 600;
+                    font-family: "Nunito"; font-size: 11.5px; font-weight: 600;
                     vertical-alignment: center;
                 }
             }
             if root.last-played != "": Text {
                 text: root.last-played; color: Tokens.muted;
-                font-family: "Inter"; font-size: 12px; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 12px; vertical-alignment: center;
                 overflow: elide;
             }
         }
@@ -115,7 +115,7 @@ export component InstancesHero inherits Rectangle {
         Text {
             x: parent.text-x; y: 46px; width: parent.text-w; height: 34px;
             text: root.name; color: Tokens.ink;
-            font-family: "Inter"; font-size: 26px; font-weight: 700;
+            font-family: "Nunito"; font-size: 26px; font-weight: 700;
             letter-spacing: -0.3px; vertical-alignment: center; overflow: elide;
         }
 
@@ -128,7 +128,7 @@ export component InstancesHero inherits Rectangle {
             InstancePill { height: 24px; label: root.playtime + " played"; }
             Text {
                 text: root.worlds + " worlds  ·  " + root.screenshots + " shots";
-                color: Tokens.muted; font-family: "Inter"; font-size: 12px;
+                color: Tokens.muted; font-family: "Nunito"; font-size: 12px;
                 vertical-alignment: center; overflow: elide;
             }
         }

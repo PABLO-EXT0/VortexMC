@@ -1,63 +1,23 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { LogoTint } from "../chrome/logo-tint.slint";
-// FrostPanel: translucent smoked glass over the shared blurred wallpaper.
-// Backdrop.blurred is the wallpaper (app.slint two-way binds it); Backdrop.window-width/height is the window size it maps onto.
-export global Backdrop {
-    in-out property<image> blurred: @image-url("../../assets/wallpaper-placeholder.png");
-    in-out property<length> window-width: 1920px;
-    in-out property<length> window-height: 1080px;
-    // The wallpaper's cover box on the window: the blurred copy drawn at cover scale and centred. The sharp
-    // layers use image-fit cover on the window itself, which is the same crop (both copies share one aspect),
-    // so the glass crops below line up with them at every window size. Derived from the image, so it updates
-    // on every frame of a resize and is never animated. Parts outside the window are clipped by the window.
-    out property<float> wall-scale: max(window-width / 1px / max(1, blurred.width), window-height / 1px / max(1, blurred.height));
-    out property<length> wall-w: blurred.width * wall-scale * 1px;
-    out property<length> wall-h: blurred.height * wall-scale * 1px;
-    out property<length> wall-x: (window-width - wall-w) / 2;
-    out property<length> wall-y: (window-height - wall-h) / 2;
-}
 
+// The panel every page is built from: one flat, slightly see-through fill in the wallpaper's own dark colour. It has no
+// blur and no picture of its own, so panels can move with the world for free.
 export component FrostPanel inherits Rectangle {
-    in property<color> tint: Tokens.frost-tint;
+    in property<color> tint: Tokens.base;
     in property<float> tint-alpha: Tokens.frost-alpha;
     in property<bool> edge: true;
     in property<bool> hovered: false;
     in property<bool> grain: true;
-    // Cursor-follow light: a soft radial highlight under the pointer while it is over the panel. false opts out.
     in property<bool> light: true;
-    // 0 at rest, Tokens.frost-hover-lift while hovered; animated so the glass brightens smoothly.
-    property<float> lift: root.hovered ? Tokens.frost-hover-lift : 0;
-
     border-radius: Tokens.radius-panel;
     clip: true;
-    background: transparent;
-    // One shared pre-blurred wallpaper, cropped to this panel's window position, under a smoked tint.
-    // shortcut: the software renderer clips square, so blur shows just outside rounded corners.
-    Image {
-        x: Backdrop.wall-x - root.absolute-position.x;
-        y: Backdrop.wall-y - root.absolute-position.y;
-        width: Backdrop.wall-w;
-        height: Backdrop.wall-h;
-        source: Backdrop.blurred;
-        image-fit: ImageFit.cover;
-    }
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: root.border-radius;
-        // Slint's color.mix(other, f) keeps `f` of self.
-        background: root.tint.mix(LogoTint.tint, 1 - Tokens.frost-wallpaper-mix).mix(#FFFFFF12, 1 - root.lift * 0.5)
-            .with-alpha(clamp(root.tint-alpha * Tokens.glass-strength + root.lift, 0.50, 0.90));
-        animate background { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    }
-    @children
-    // (d) Crisp, uniform 1 px Smoked Obsidian border.
-    if root.edge: Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        background: transparent;
-        border-radius: root.border-radius;
-        border-width: 1px;
-        border-color: root.hovered ? Tokens.border-strong : Tokens.frost-edge;
-        animate border-color { duration: ControlStyle.fast; }
-    }
+    background: (root.hovered ? root.tint.mix(#FFFFFFFF, 0.93) : root.tint).with-alpha(clamp(root.tint-alpha * Tokens.glass-strength, 0.55, 1.0));
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+}
+
+// The window's size, for the sheets that cover it from inside a page.
+export global Backdrop {
+    in-out property<length> window-width: 1920px;
+    in-out property<length> window-height: 1080px;
 }

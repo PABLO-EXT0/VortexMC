@@ -50,7 +50,7 @@ component InlineBtn inherits Pressable {
             color: root.disabled ? Tokens.muted
                 : root.primary ? Tokens.cyan-ink
                 : root.danger && root.has-hover ? Tokens.error : Tokens.ink;
-            font-family: "Inter"; font-size: 11px; font-weight: 600;
+            font-family: "Nunito"; font-size: 11px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
@@ -121,13 +121,13 @@ component RosterRow inherits Rectangle {
                 Text {
                     x: 19px; y: 10px; width: max(0px, parent.width - 19px); height: 20px;
                     text: root.name; color: Tokens.ink;
-                    font-family: "Inter"; font-size: 13.5px; font-weight: 700;
+                    font-family: "Nunito"; font-size: 13.5px; font-weight: 700;
                     vertical-alignment: center; overflow: elide;
                 }
                 Text {
                     x: 19px; y: 30px; width: max(0px, parent.width - 19px); height: 17px;
                     text: root.address; color: Tokens.muted;
-                    font-family: "Inter"; font-size: 11px;
+                    font-family: "Nunito"; font-size: 11px;
                     vertical-alignment: center; overflow: elide;
                 }
             }
@@ -136,7 +136,7 @@ component RosterRow inherits Rectangle {
             Text {
                 width: 124px;
                 text: root.version == "" ? "—" : root.version;
-                color: Tokens.muted; font-family: "Inter"; font-size: 12px;
+                color: Tokens.muted; font-family: "Nunito"; font-size: 12px;
                 vertical-alignment: center; overflow: elide;
             }
 
@@ -144,7 +144,7 @@ component RosterRow inherits Rectangle {
             Text {
                 width: 72px;
                 text: root.players; color: Tokens.ink;
-                font-family: "Inter"; font-size: 12px; font-weight: 600;
+                font-family: "Nunito"; font-size: 12px; font-weight: 600;
                 vertical-alignment: center; overflow: elide;
             }
 
@@ -310,28 +310,28 @@ export component ServerTable inherits FrostPanel {
             x: 16px; y: 0px; width: max(0px, parent.width - 32px); height: parent.height; spacing: 12px;
             Text {
                 horizontal-stretch: 1; min-width: 140px; preferred-width: 240px;
-                text: "SERVER"; color: Tokens.muted; font-family: "Inter"; font-size: 10px; font-weight: 700;
+                text: "SERVER"; color: Tokens.muted; font-family: "Nunito"; font-size: 10px; font-weight: 700;
                 vertical-alignment: center;
             }
             Text {
                 width: 124px; text: "VERSION"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 10px; font-weight: 700; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700; vertical-alignment: center;
             }
             Text {
                 width: 72px; text: "PLAYERS"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 10px; font-weight: 700; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700; vertical-alignment: center;
             }
             Text {
                 width: 88px; text: "PING"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 10px; font-weight: 700; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700; vertical-alignment: center;
             }
             Text {
                 width: 90px; text: "STATUS"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 10px; font-weight: 700; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700; vertical-alignment: center;
             }
             Text {
                 width: 186px; text: "ACTION"; color: Tokens.muted;
-                font-family: "Inter"; font-size: 10px; font-weight: 700;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700;
                 vertical-alignment: center; horizontal-alignment: right;
             }
         }

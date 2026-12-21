@@ -1,0 +1,87 @@
+import { World } from "state.slint";
+import { Isle } from "isle.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Tokens } from "../tokens.slint";
+import { SettingsState } from "../pages/settings/state.slint";
+
+component Cloud inherits Isle {
+    in property<float> start;
+    in property<length> span;
+    // Slow: a full crossing takes a few minutes.
+    property<float> at: mod(root.start * (root.span / 1px) + World.clock * 7, root.span / 1px);
+    x: round((root.at * 1px - 340px) / 1phx) * 1phx;
+    dim: 0.42;
+}
+
+// The world itself, behind everything. `cam` is the screen at the top of the window, in screens from the top one.
+export component WorldView inherits Rectangle {
+    out property<float> cam: World.goal;
+    animate cam { duration: World.travel; easing: cubic-bezier(0.45, 0.05, 0.2, 1.0); }
+    property<bool> moving: abs(root.cam - World.goal) > 0.0005;
+    changed moving => { World.moving = root.moving; }
+    property<float> start: World.screen(World.from);
+    property<float> way: World.goal == root.start ? 1 : clamp((root.cam - root.start) / (World.goal - root.start), 0, 1);
+    in property<bool> quiet: false;
+    background: Tokens.field2;
+    clip: true;
+
+    // A picture painted for this window is shown pixel for pixel; after a resize the old one stretches until the new
+    // one is ready.
+    pure function screens(at: float) -> length { round((at - root.cam) * root.height / 1phx) * 1phx }
+
+    Image {
+        source: World.sky; image-rendering: pixelated;
+        x: 0px; y: root.screens(0); width: root.width; height: 3 * root.height;
+        visible: root.cam < 3;
+    }
+    Image {
+        property<float> fit: self.source.width > 0 ? root.width / (self.source.width * 1phx) : 1;
+        source: World.shore; image-rendering: pixelated;
+        x: 0px; y: root.screens(3); width: root.width; height: self.source.height * 1phx * self.fit;
+        visible: root.cam > 2 && root.cam < 3.9;
+    }
+    if !root.quiet && root.cam < 3.4: Rectangle {
+        x: 0px; y: root.screens(1); width: root.width; height: 2.6 * root.height;
+        Cloud { key: "c0"; size: 247px; start: 0.04; span: root.width + 400px; y: parent.height * 0.12; }
+        Cloud { key: "c1"; size: 353px; start: 0.38; span: root.width + 400px; y: parent.height * 0.70; }
+        Cloud { key: "c0"; size: 282px; start: 0.70; span: root.width + 400px; y: parent.height * 0.22; }
+        Cloud { key: "c1"; size: 224px; start: 0.88; span: root.width + 400px; y: parent.height * 0.58; }
+        Cloud { key: "c0"; size: 306px; start: 0.20; span: root.width + 400px; y: parent.height * 0.84; }
+    }
+    // The grass row is row 16 of 19 on the Servers screen; the ground runs from there to the bottom of Horizon.
+    Image {
+        source: World.earth; image-rendering: pixelated;
+        x: 0px; y: root.screens(3 + 16 / 19); width: root.width; height: 60 / 19 * root.height + 1phx;
+        visible: root.cam > 2.8 && root.cam < 7;
+    }
+    Image {
+        source: World.flora; image-rendering: pixelated;
+        x: 0px; y: root.screens(3 + 15 / 19); width: root.width; height: root.height / 19 + 1phx;
+        visible: root.cam > 2.7 && root.cam < 3.9;
+    }
+    Image {
+        source: World.abyss; image-rendering: pixelated;
+        x: 0px; y: root.screens(7); width: root.width; height: root.height;
+        visible: root.cam > 6;
+    }
+    // Settings > Background dimming.
+    Rectangle {
+        visible: SettingsState.dimming > 50;
+        background: Tokens.deep.with-alpha(clamp((SettingsState.dimming - 50) / 100, 0, 0.5));
+    }
+    // A new wallpaper comes out of the haze.
+    Rectangle {
+        background: Tokens.field2;
+        opacity: World.ready ? 0 : 1;
+        visible: self.opacity > 0;
+        animate opacity { duration: ControlStyle.slow * 2; easing: ease-out; }
+    }
+    // You make the trip too.
+    if root.moving && World.walk.length > 0 && !root.quiet: Image {
+        source: World.walk[mod(floor(root.way * World.travel / 80ms), World.walk.length)];
+        image-rendering: pixelated;
+        width: self.source.width * 1phx; height: self.source.height * 1phx;
+        x: root.width * 0.52; y: root.height * 0.32 + (World.goal > root.start ? root.way - 0.5 : 0.5 - root.way) * 130px;
+        opacity: clamp(min(root.way / 0.2, (1 - root.way) / 0.28), 0, 1);
+    }
+}

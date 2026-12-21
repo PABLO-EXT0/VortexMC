@@ -47,7 +47,7 @@ export component ActionButton inherits Rectangle {
         Text {
             text: root.label;
             color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #17191DFF : ButtonStyle.ink);
-            font-family: "Inter"; font-size: root.label-size; font-weight: 600;
+            font-family: "Nunito"; font-size: root.label-size; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide; width: parent.width - 12px; x: 6px;
         }
         if focus.has-focus: Rectangle { border-radius: 10px; border-width: 2px; border-color: Tokens.accent; background: transparent; }

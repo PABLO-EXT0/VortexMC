@@ -56,6 +56,8 @@ vx-ui-logs = { path = "crates/vx-ui-logs" }
 vx-ui-new_instance = { path = "crates/vx-ui-new_instance" }
 vx-ui-panels = { path = "crates/vx-ui-panels" }
 vx-ui-frame = { path = "crates/vx-ui-frame" }
+vx-ui-world = { path = "crates/vx-ui-world" }
+vx-world = { path = "crates/vx-world" }
 vx-ui-pages = { path = "crates/vx-ui-pages" }
 vx-ui-transfer = { path = "crates/vx-ui-transfer" }
 

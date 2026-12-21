@@ -287,6 +287,18 @@ impl Figure {
         self.set_hat_grow(1.35);
     }
 
+    /// Look at the figure from `yaw` and from above by `pitch` (radians).
+    pub fn set_view(&mut self, yaw: f64, pitch: f64) {
+        self.yaw = yaw;
+        self.tilt = -pitch;
+    }
+
+    /// Put the legs and arms at `phase` (radians) of a cycle: `walk` 0 is the idle sway, 1 a full stride.
+    pub fn set_stride(&mut self, walk: f64, phase: f64) {
+        self.walk = walk;
+        self.phase = phase;
+    }
+
     /// Flare both arms out from the body by `radians` (the Home hero pose); the default is 0.
     pub fn set_splay(&mut self, radians: f64) {
         self.splay = radians;

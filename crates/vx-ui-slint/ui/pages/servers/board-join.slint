@@ -42,7 +42,7 @@ export component InstanceSelector inherits Rectangle {
                 x: 12px; width: max(0px, parent.width - 36px); height: parent.height;
                 text: root.current-label;
                 color: root.valid ? Tokens.ink : Tokens.muted;
-                font-family: "Inter"; font-size: 12px; font-weight: 600;
+                font-family: "Nunito"; font-size: 12px; font-weight: 600;
                 vertical-alignment: center; overflow: elide;
             }
             Image {
@@ -91,7 +91,7 @@ export component InstanceSelector inherits Rectangle {
                             x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
                             text: inst.name;
                             color: i == root.index ? Tokens.accent.brighter(0.22) : Tokens.ink;
-                            font-family: "Inter"; font-size: 12px; font-weight: i == root.index ? 700 : 500;
+                            font-family: "Nunito"; font-size: 12px; font-weight: i == root.index ? 700 : 500;
                             vertical-alignment: center; overflow: elide;
                         }
                     }
@@ -181,7 +181,7 @@ export component SpotlightStrip inherits FrostPanel {
                 horizontal-stretch: 0;
                 text: root.is-hosted ? "HOSTED SPOTLIGHT" : "QUICK JOIN SPOTLIGHT";
                 color: Tokens.accent.brighter(0.22);
-                font-family: "Inter"; font-size: 10px; font-weight: 700;
+                font-family: "Nunito"; font-size: 10px; font-weight: 700;
                 vertical-alignment: center;
             }
             if root.has-target : ServerBadge {
@@ -196,13 +196,13 @@ export component SpotlightStrip inherits FrostPanel {
         Text {
             x: 0px; y: 17px; width: parent.width; height: 20px;
             text: root.title-text; color: Tokens.ink;
-            font-family: "Inter"; font-size: 16px; font-weight: 700;
+            font-family: "Nunito"; font-size: 16px; font-weight: 700;
             vertical-alignment: center; overflow: elide;
         }
         Text {
             x: 0px; y: 37px; width: parent.width; height: 15px;
             text: root.subtitle-text; color: Tokens.muted;
-            font-family: "Inter"; font-size: 11px;
+            font-family: "Nunito"; font-size: 11px;
             vertical-alignment: center; overflow: elide;
         }
     }

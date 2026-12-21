@@ -1,95 +1,16 @@
-// Start-up splash. A frosted veil over the wallpaper; the vortex logo grows in (60% to 100%, spring, fading in)
-// on a soft accent glow ring that expands behind it; then the "VortexMC" wordmark rises as one block with a fade.
-// Once the app is ready (the wallpaper is on screen) and 1.2 s have passed, the logo glides to the header logo
-// (x 38, y 23, 44 x 44 design px) while the veil fades out. Total about 1.5 s.
-// It has no TouchArea, so it never takes input: clicks reach the page at once, before and after ready.
-// Skipped when `wanted` is false (ui.splash off) or under reduced motion. The screenshot tour shows it only
-// frozen at its mid point (`frozen`: Home@splash-mid). Every animation is at most ControlStyle.slow (280 ms).
 import { ControlStyle } from "../controls/style.slint";
-import { Tokens } from "../tokens.slint";
-import { LogoTint } from "../chrome/logo-tint.slint";
-import { FrostPanel } from "frost.slint";
+import { World } from "../world/state.slint";
+import { HomeState } from "../host/home.slint";
+import { SkyText } from "../world/isle.slint";
 
-export component SplashOverlay inherits Rectangle {
-    in property<float> ui-scale: 1;
-    // ui.splash is on (the shell sets it; off for --no-splash, a vortexmc:// link, Lite and reduced motion).
-    in property<bool> wanted: false;
-    // The app is ready: the wallpaper is on screen.
-    in property<bool> ready: false;
-    // Screenshot tour only: draw the splash frozen at its mid point.
-    in property<bool> frozen: false;
-
-    property<bool> active: (wanted && !ControlStyle.reduced-motion) || frozen;
-    property<bool> entered: false;
-    property<bool> hold-done: false;
-    property<bool> cap-done: false;
-    property<bool> finished: false;
-    // Glide to the header logo: after the hold, once the app is ready (the cap keeps a slow start from hanging).
-    property<bool> leaving: active && !frozen && ((hold-done && ready) || cap-done);
-    // Intro progress 0 -> 1 (frozen: 0.5). Drives the logo size and fade.
-    property<float> intro: frozen ? 0.5 : (entered ? 1 : 0);
-    property<float> ring-in: frozen ? 0.5 : (entered ? 1 : 0);
-    property<float> wordmark-in: frozen ? 0.5 : (entered ? 1 : 0);
-    property<length> logo-size: 152px * root.ui-scale * (0.6 + 0.4 * root.intro);
-
-    visible: active && !finished;
-    background: transparent;
-
-    // Timers start when the splash is active. `entered` runs one tick later, so the intro animates on screen.
-    start-timer := Timer { interval: 16ms; running: root.active && !root.frozen; triggered => { root.entered = true; self.running = false; } }
-    hold-timer := Timer { interval: 1200ms; running: root.active && !root.frozen; triggered => { root.hold-done = true; self.running = false; } }
-    cap-timer := Timer { interval: 2400ms; running: root.active && !root.frozen; triggered => { root.cap-done = true; self.running = false; } }
-    done-timer := Timer { interval: 300ms; running: root.leaving; triggered => { root.finished = true; self.running = false; } }
-
-    // The veil: the blurred wallpaper under a frost tint, fading in with the intro and out on leave.
-    FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        tint-alpha: Tokens.frost-alpha-strong; edge: false; grain: true;
-        opacity: root.leaving ? 0 : ((root.entered || root.frozen) ? 1 : 0);
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-    }
-
-    // Soft accent glow ring behind the logo: it starts at the logo's size and expands 1.7x while fading out.
-    glow := Rectangle {
-        width: root.logo-size * (1 + 0.7 * root.ring-in);
-        height: self.width;
-        x: (root.width - self.width) / 2;
-        y: root.height / 2 - 20px * root.ui-scale - self.height / 2;
-        border-radius: self.width / 2;
-        background: @radial-gradient(circle, LogoTint.tint.with-alpha(0) 45%, LogoTint.tint.with-alpha(0.55) 72%, LogoTint.tint.with-alpha(0) 100%);
-        opacity: root.leaving ? 0 : (root.frozen ? 0.45 : (root.entered ? 0 : 0.9));
-        animate width, height { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 60ms; }
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: 60ms; }
-    }
-
-    // The vortex logo: grows from 60% to 100% with the spring curve, then glides to the header logo on leave.
-    logo := Image {
-        source: @image-url("../chrome/vortex-swirl.png");
-        colorize: LogoTint.tint;
-        image-fit: ImageFit.contain;
-        width: root.leaving ? 44px * root.ui-scale : root.logo-size;
-        height: self.width;
-        x: root.leaving ? 38px * root.ui-scale : (root.width - self.width) / 2;
-        y: root.leaving ? 23px * root.ui-scale : root.height / 2 - 20px * root.ui-scale - self.height / 2;
-        opacity: root.leaving ? 1 : root.intro;
-        animate width, height, opacity { duration: ControlStyle.slow; easing: ControlStyle.spring; }
-        animate x, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-    }
-
-    // The wordmark: one block, rising 18 px while it fades in after the logo. It fades out on leave.
-    wordmark := Rectangle {
-        x: 0px;
-        width: root.width;
-        height: 56px * root.ui-scale;
-        y: root.height / 2 - 20px * root.ui-scale + root.logo-size / 2 + 14px * root.ui-scale + (1 - root.wordmark-in) * 18px * root.ui-scale;
-        opacity: root.leaving ? 0 : root.wordmark-in;
-        background: transparent;
-        Text {
-            width: parent.width; height: parent.height;
-            text: "VortexMC"; color: Tokens.ink; font-family: "Inter";
-            font-size: 40px * root.ui-scale; font-weight: 700;
-            horizontal-alignment: center; vertical-alignment: center;
-        }
-        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: root.leaving ? 0ms : 140ms; }
-    }
+// The launcher's name under the island while it is built at start-up, with what is going on. It takes no input.
+export component SplashNote inherits Rectangle {
+    in property<bool> shown;
+    width: 360px; height: 72px;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Image { x: 0px; width: 64px; height: 64px; source: @image-url("../chrome/vortex-swirl.png"); colorize: #FFFFFFFF; image-fit: contain; }
+    SkyText { x: 82px; y: 2px; height: 40px; width: parent.width - 82px; text: "VortexMC"; size: 33px; weight: 900; }
+    SkyText { x: 82px; y: 42px; height: 26px; width: parent.width - 82px; size: 18px; text: HomeState.loading ? "Finding your instances" : World.building != "" ? "Building your island" : "Ready"; }
 }

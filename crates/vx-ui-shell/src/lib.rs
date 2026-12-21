@@ -6,11 +6,8 @@ use std::time::Instant;
 use tour_capture::{frames_from_env, save_tour_shot, schedule};
 use tour_theme::set_tour_theme;
 use vx_ui_core::host::{NativeHost, WindowCmd};
-use vx_ui_slint::{
-    AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
-};
+use vx_ui_slint::{AppWindow, Chrome, DiscoverState, Nav, SettingsState, Tokens, World};
 
-mod accent;
 mod blur;
 mod close;
 mod header_feed;
@@ -25,8 +22,7 @@ mod tour_theme;
 mod wallpaper;
 
 use wallpaper::{
-    current_wallpaper_path, decode_target, start_wallpaper, to_image, tour_wallpaper,
-    DEFAULT_WALLPAPER,
+    current_wallpaper_path, decode_target, start_wallpaper, tour_wallpaper, DEFAULT_WALLPAPER,
 };
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
@@ -135,7 +131,7 @@ pub fn run(
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
     ui.set_route("home".into());
     ui.set_linux(cfg!(target_os = "linux"));
-    ui.set_splash_wanted(splash);
+    ui.global::<World>().set_arrived(!splash);
     let tour_enabled = std::env::var_os("VORTEXMC_UI_TOUR").is_some();
     // Frame offsets (ms) for motion strips; None: still shots. Motion frames keep the animations running.
     let motion_offsets = if tour_enabled {
@@ -275,6 +271,7 @@ pub fn run(
         )
     });
     header_feed::attach(&bridge, ui.as_weak());
+    vx_ui_world::attach(&ui);
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
     // The outer position last saved, in logical pixels: a move is reported only when it changes.
     let last_pos = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64)>));
@@ -283,12 +280,7 @@ pub fn run(
     // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
     let fixed = std::env::var("VORTEXMC_UI_TOUR_WALLPAPER")
         .ok()
-        .filter(|id| {
-            matches!(
-                id.as_str(),
-                "lakeside" | "aurora" | "windmill-dusk" | "tropical-cove"
-            )
-        });
+        .filter(|id| wallpaper::bundled(id).is_some());
     let tour_fixed = tour_enabled;
     // A fixed tour decodes its own scenery. A second, asynchronous startup decode
     // could otherwise replace it partway through a long review.
@@ -303,6 +295,7 @@ pub fn run(
             native.is_maximized() || window.get_screenshot_state() == "07-home-maximized";
         let minimized = native.is_minimized();
         window.set_window_maximized(maximized);
+        window.global::<World>().set_awake(!minimized);
         // winit's own factor is the monitor's; Slint's factor is ours once the design canvas is applied.
         let Some(os_scale) = native.with_winit_window(|w| w.scale_factor()) else {
             return;
@@ -500,7 +493,7 @@ pub fn run(
     // header panel (`downloads`, `notifications`, `account`, `refresh`) opened over the current route.
     // Panel names are case-insensitive. Sections are in `settings_section`.
     let tour_timer = slint::Timer::default();
-    let tour_wallpaper_ptr = std::cell::Cell::new(0usize);
+    let tour_wallpaper_shown = std::cell::Cell::new("");
     if let (Ok(routes), Ok(dir)) = (
         std::env::var("VORTEXMC_UI_TOUR"),
         std::env::var("VORTEXMC_UI_TOUR_DIR"),
@@ -562,8 +555,7 @@ pub fn run(
                 let (entry, variant) = name.split_once('+').unwrap_or((name.as_str(), ""));
                 let (target, state) = entry.split_once('@').unwrap_or((entry, ""));
                 tour_review::clear(&window);
-                // Each shot starts clean: the instance picker (04) and any header panel close before the next state.
-                window.global::<HomeState>().set_picker_open(false);
+                // Each shot starts clean: any header panel closes before the next state.
                 window.global::<Nav>().set_active_panel("".into());
                 // Themes (02, 03) apply their wallpaper and accent; the state after them restores the default.
                 let theme_state = matches!(state, "02-home-lakeside" | "03-home-aurora");
@@ -584,44 +576,22 @@ pub fn run(
                     .next()
                     .and_then(|n| n.parse::<u32>().ok())
                     .is_some();
-                let wallpaper = match fixed.as_deref() {
-                    Some("windmill-dusk") => DEFAULT_WALLPAPER,
-                    Some("lakeside") => tour_wallpaper("02-home-lakeside"),
-                    Some("aurora") => tour_wallpaper("03-home-aurora"),
-                    Some("tropical-cove") => {
-                        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp")
-                    }
+                let wallpaper = match &fixed {
+                    Some(id) => wallpaper::known(id),
                     _ => tour_wallpaper(state),
                 };
-                if (mockup_state || fixed.is_some())
-                    && tour_wallpaper_ptr.get() != wallpaper.as_ptr() as usize
-                {
-                    tour_wallpaper_ptr.set(wallpaper.as_ptr() as usize);
+                if (mockup_state || fixed.is_some()) && tour_wallpaper_shown.get() != wallpaper {
+                    tour_wallpaper_shown.set(wallpaper);
                     *tour_bundle.lock().unwrap_or_else(|e| e.into_inner()) = wallpaper;
                     tour_generation.fetch_add(1, Ordering::SeqCst);
                     let size = window.window().size();
-                    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
-                    let key = format!("bundled-{:x}", wallpaper.as_ptr() as usize);
-                    let sharp =
-                        vx_ui_skin::wallpaper::load_blurred_bytes(&key, wallpaper, target, 0);
-                    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(
-                        &key,
-                        wallpaper,
-                        target,
-                        blur::radius(),
-                    );
-                    if let (Some(sharp), Some(blurred)) = (sharp, blurred) {
-                        let (r, g, b) = vx_ui_skin::wallpaper::accent(&sharp);
+                    let target = decode_target(size.width, size.height);
+                    let bytes = wallpaper::bundled(wallpaper).unwrap_or_default();
+                    if let Some(scenery) = wallpaper::paint(wallpaper, bytes, target) {
                         if fixed.is_some() {
-                            let (ar, ag, ab) = accent::readable_accent((r, g, b));
-                            fixed_accent = Some(slint::Color::from_rgb_u8(ar, ag, ab));
+                            fixed_accent = Some(vx_ui_world::color(scenery.palette.accent));
                         }
-                        window.set_wallpaper(to_image(sharp));
-                        window.set_blurred_wallpaper(to_image(blurred));
-                        window.set_wallpaper_ready(true);
-                        window
-                            .global::<LogoTint>()
-                            .set_tint(slint::Color::from_rgb_u8(r, g, b));
+                        wallpaper::show(&window, scenery);
                     }
                 }
                 let nav = window.global::<Nav>();

@@ -5,11 +5,11 @@ import { Ripple } from "../widgets/motion.slint";
 
 // Shared Smoked Obsidian + Amber Dusk palette for dropdowns and page-local popovers.
 export global MenuLook {
-    out property<color> trigger: Tokens.surface-2;
-    out property<color> trigger-hover: Tokens.surface-3;
+    out property<color> trigger: Tokens.fill;
+    out property<color> trigger-hover: Tokens.fill-2;
     // Uniform 1 px hairline at rest, Amber Dusk edge while interacting.
-    out property<color> trigger-edge: Tokens.border;
-    out property<color> trigger-edge-hover: Tokens.accent.with-alpha(0.65);
+    out property<color> trigger-edge: #FFFFFF00;
+    out property<color> trigger-edge-hover: #FFFFFF00;
     // Near-opaque: popups have no blur behind them.
     out property<color> surface: Tokens.popover;
     out property<color> edge: Tokens.border;
@@ -19,7 +19,7 @@ export global MenuLook {
     out property<color> item-pressed: Tokens.accent.with-alpha(0.22);
     out property<color> shadow: Tokens.well;
     out property<color> item-selected: Tokens.accent.with-alpha(0.14);
-    out property<length> item-height: 34px;
+    out property<length> item-height: 40px;
     // Rows shown before a list scrolls.
     out property<int> max-rows: 8;
 }
@@ -42,8 +42,8 @@ export component Dropdown inherits Rectangle {
 
     height: 36px;
     background: (root.open || root.hovered || trigger.has-hover || kbd.has-focus) ? MenuLook.trigger-hover : MenuLook.trigger;
-    border-radius: 10px;
-    border-width: 1px;
+    border-radius: root.height / 2;
+    border-width: (root.focused || kbd.has-focus) ? 2px : 0px;
     border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent
         : ((root.open || root.hovered || trigger.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
     animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -69,14 +69,14 @@ export component Dropdown inherits Rectangle {
     }
 
     Text {
-        x: 14px; width: parent.width - 44px; height: parent.height;
-        text: root.value; color: ControlStyle.text; font-size: 14px; vertical-alignment: center; overflow: elide;
+        x: 18px; width: parent.width - 50px; height: parent.height;
+        text: root.value; color: ControlStyle.text; font-size: 16px; font-weight: 700; vertical-alignment: center; overflow: elide;
     }
     // Separate chevron assets keep both orientations crisp on the software renderer.
     Image {
         x: parent.width - 28px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
         source: root.open ? Icons.chevron-up : Icons.chevron-down;
-        colorize: (root.open || root.hovered || trigger.has-hover || root.focused || kbd.has-focus) ? Tokens.accent : Tokens.accent.with-alpha(0.82);
+        colorize: (root.open || root.hovered || trigger.has-hover) ? Tokens.ink : Tokens.muted;
     }
     // Outside click: a large scrim under the popup closes the list. The page clips it to its own bounds.
     scrim := TouchArea {
@@ -107,9 +107,6 @@ export component Dropdown inherits Rectangle {
         border-width: 1px;
         border-color: MenuLook.edge;
         clip: true;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: MenuLook.shadow;
-        drop-shadow-offset-y: 8px;
         z: 5;
         opacity: root.open ? 1 : 0;
         visible: root.open || self.opacity > 0.01;
@@ -149,7 +146,7 @@ export component Dropdown inherits Rectangle {
                 Text {
                     x: 12px; width: parent.width - 40px; height: parent.height;
                     text: item; color: parent.chosen-row ? Tokens.accent : ControlStyle.text;
-                    font-size: 14px; vertical-alignment: center; overflow: elide;
+                    font-size: 16px; font-weight: 650; vertical-alignment: center; overflow: elide;
                 }
                 // The check fades in on the selected row (and out when the choice moves).
                 Image {
@@ -198,8 +195,8 @@ export component Tooltip inherits Rectangle {
     in property<string> text: "Helpful detail";
     in property<bool> shown: true;
     in property<bool> focused: false;
-    height: 28px;
-    width: 190px;
+    height: 34px;
+    width: words.preferred-width + 26px;
     opacity: root.shown ? 1 : 0;
     animate opacity { duration: root.shown ? ControlStyle.normal : ControlStyle.fast; easing: ease-out; delay: root.shown ? ControlStyle.fast : 0ms; }
     body := Rectangle {
@@ -217,10 +214,10 @@ export component Tooltip inherits Rectangle {
             drop-shadow-color: MenuLook.shadow;
             drop-shadow-offset-y: 4px;
         }
-        Text {
-            x: 8px; width: parent.width - 16px; height: parent.height;
+        words := Text {
+            x: 13px; height: parent.height;
             text: root.text; color: ControlStyle.text;
-            font-size: 11px; vertical-alignment: center;
+            font-size: 15px; font-weight: 700; vertical-alignment: center;
         }
     }
 }

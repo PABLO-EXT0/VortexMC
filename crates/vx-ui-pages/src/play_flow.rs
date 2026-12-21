@@ -281,6 +281,29 @@ pub fn play_with_server(
     );
 }
 
+/// Continue was clicked on a world's sign: launches straight into the world.
+pub fn play_world(ui: &AppWindow, bridge: &Bridge, id: &str, folder: &str, notice: Notice) {
+    with(|s| {
+        s.set(id, PlayState::Launching);
+        s.clear_crash(id);
+    });
+    refresh_all(ui);
+    let (w, done_id) = (ui.as_weak(), id.to_owned());
+    bridge.spawn(
+        "launch_instance",
+        vec![
+            json!(id),
+            json!(false),
+            json!({"kind": "world", "folder": folder}),
+        ],
+        move |result| {
+            upgrade_in_event_loop(w, move |ui| {
+                on_launch_result(&ui, done_id, None, result, notice)
+            });
+        },
+    );
+}
+
 /// Stop was clicked. A failure gives the page its notice and hands the button back to the data.
 pub fn stop(ui: &AppWindow, bridge: &Bridge, id: &str, notice: Notice) {
     with(|s| s.set(id, PlayState::Stopping));

@@ -169,13 +169,6 @@ fn hex(value: &str) -> Option<Color> {
     Some(Color::from_rgb_u8((n >> 16) as u8, (n >> 8) as u8, n as u8))
 }
 
-fn capitalize(id: &str) -> String {
-    let mut c = id.chars();
-    c.next()
-        .map(|f| f.to_uppercase().chain(c).collect())
-        .unwrap_or_default()
-}
-
 /// Everything one refresh fetches; plain JSON so it can cross to the UI thread.
 struct Fetched {
     config: Result<Value, ApiError>,
@@ -361,7 +354,9 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     s.set_sound_volume(int(&ap["sound_volume"], 45));
 
     let order = m.tab_order();
-    s.set_tab_labels(strings(order.iter().map(|id| capitalize(id))));
+    s.set_tab_labels(strings(
+        order.iter().map(|id| crate::tab_label(id).to_owned()),
+    ));
     s.set_tab_visible(ModelRc::new(VecModel::from(
         order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>(),
     )));

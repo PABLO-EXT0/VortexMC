@@ -6,10 +6,8 @@ import { ButtonStyle } from "button-style.slint";
 
 // Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
 // real pointer and keyboard input sets the same states on its own.
-// Primary is the accent fill with a light top gradient, a lighter accent 1px edge, a 1px top highlight and a glow on hover.
-// Secondary is a dark glass surface with a thin white outline and faint top highlight.
-// Ghost is clear until hovered, takes accent text and carries the same thin outline.
-// Disabled uses quiet glass with muted text and no glow.
+// All are flat pills. Primary is the accent, secondary is a step lighter than its panel, ghost is clear until hovered
+// and takes accent text. Disabled is a quiet fill with muted text.
 // busy: the label stays, a spinning arc sits to its left and clicks are ignored. Reduced motion shows "..." instead.
 // Press: the body insets by press-scale while held and springs back on release, with a ripple from the
 // click point. Enter and Space play the same press.
@@ -28,12 +26,12 @@ export component Button inherits Rectangle {
     property<bool> held: root.down || action.pressed;
     // Shared colour states used by page-local buttons as well.
     property<color> body-fill: root.disabled ? ButtonStyle.disabled-fill
-        : root.primary ? (root.held ? ControlStyle.accent.darker(0.12) : (root.lit ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
+        : root.primary ? (root.held ? Tokens.accent-deep : (root.lit ? Tokens.accent-hi : ControlStyle.accent))
         : root.ghost ? (root.held ? ButtonStyle.ghost-press : (root.lit ? ButtonStyle.ghost-hover : #00000000))
         : (root.held ? ButtonStyle.surface-press : (root.lit ? ButtonStyle.surface-hover : ButtonStyle.surface));
     // Specular hairline; primary uses a lighter accent edge.
     property<color> body-edge: root.disabled ? ButtonStyle.disabled-edge
-        : root.primary ? ControlStyle.accent.brighter(root.lit ? 0.35 : 0.25)
+        : root.primary ? #FFFFFF00
         : root.ghost ? ((root.held || root.lit) ? ButtonStyle.ghost-edge-hover : ButtonStyle.ghost-edge)
         : ((root.held || root.lit) ? ButtonStyle.edge-hover : ButtonStyle.edge);
     property<color> label-ink: root.disabled ? ButtonStyle.disabled-ink
@@ -57,13 +55,11 @@ export component Button inherits Rectangle {
             // Primary lifts on hover and settles on press; the focus ring follows.
             y: root.disabled ? 0px : root.held ? 1px : (root.primary && root.lit) ? -2px : 0px;
             animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            border-radius: ControlStyle.radius-control;
+            border-radius: self.height / 2;
             background: root.body-fill;
             border-width: 1px;
             border-color: root.body-edge;
             animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            drop-shadow-blur: root.primary ? 14px : 0px;
-            drop-shadow-color: (root.primary && root.lit && !root.disabled) ? ControlStyle.accent.with-alpha(0.32) : #00000000;
 
             // Busy spinner: left of the label. The label shifts right by the spinner's 22 px (14 px mark plus gap).
             spinner := BusySpinner {
@@ -82,7 +78,7 @@ export component Button inherits Rectangle {
                 text: root.label;
                 color: root.label-ink;
                 font-size: Type.control-label;
-                font-weight: 600;
+                font-weight: 750;
                 overflow: elide;
                 vertical-alignment: center;
             }
@@ -93,7 +89,7 @@ export component Button inherits Rectangle {
             width: parent.width;
             height: parent.height;
             active: root.focused || action.has-focus;
-            radius: ControlStyle.radius-control;
+            radius: root.height / 2;
             ring-color: root.primary ? ControlStyle.text : ControlStyle.accent;
         }
     }
@@ -161,10 +157,10 @@ export component PillTabs inherits Rectangle {
     callback selected-changed(int);
     height: 34px;
     min-width: 120px;
-    background: Tokens.surface-2;
-    border-radius: 17px;
-    border-width: 1px;
-    border-color: (root.focused || tabs-focus.has-focus) ? Tokens.accent : Tokens.border;
+    background: Tokens.well;
+    border-radius: root.height / 2;
+    border-width: (root.focused || tabs-focus.has-focus) ? 2px : 0px;
+    border-color: Tokens.accent;
     animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
@@ -173,9 +169,8 @@ export component PillTabs inherits Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 16px;
-        background: Tokens.accent.with-alpha(0.14);
-        border-width: 1px; border-color: Tokens.accent.with-alpha(0.28);
+        border-radius: self.height / 2;
+        background: Tokens.ink;
         visible: root.selected >= 0 && root.items.length > 0;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
@@ -183,14 +178,14 @@ export component PillTabs inherits Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 16px;
-        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #FFFFFF30 : #FFFFFF1C)
-            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        border-radius: self.height / 2;
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #00000018 : #FFFFFF1C)
+            : ((tab.has-hover || root.hovered-index == index) && root.selected != index ? ControlStyle.hover : #00000000);
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Ripple {
             width: parent.width;
             height: parent.height;
-            radius: 16px;
+            radius: self.height / 2;
             pressed: tab.pressed || root.pressed-index == index;
             origin-x: tab.pressed-x;
             origin-y: tab.pressed-y;
@@ -199,9 +194,9 @@ export component PillTabs inherits Rectangle {
             width: parent.width;
             height: parent.height;
             text: item;
-            color: root.selected == index ? Tokens.accent : ControlStyle.muted;
+            color: root.selected == index ? Tokens.base : tab.has-hover ? Tokens.ink : ControlStyle.muted;
             font-size: Type.segment-label;
-            font-weight: 600;
+            font-weight: 750;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -226,7 +221,7 @@ export component PillTabs inherits Rectangle {
     }
 }
 
-// Segmented control: same behaviour as PillTabs with a square, outlined track.
+// Segmented control: a quiet track with the choice marked by a light pill.
 export component Segmented inherits Rectangle {
     in property<[string]> items: ["Cards", "List"];
     in-out property<int> selected: 0;
@@ -237,10 +232,8 @@ export component Segmented inherits Rectangle {
     callback selected-changed(int);
     height: 32px;
     min-width: 120px;
-    background: Tokens.surface-2;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: Tokens.border;
+    background: Tokens.well;
+    border-radius: root.height / 2;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     // The selection highlight springs from segment to segment; the segments only draw hover and press.
@@ -248,9 +241,8 @@ export component Segmented inherits Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 8px;
-        background: Tokens.accent.with-alpha(0.14);
-        border-width: 1px; border-color: Tokens.accent.with-alpha(0.28);
+        border-radius: self.height / 2;
+        background: Tokens.ink;
         visible: root.selected >= 0 && root.items.length > 0;
         animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
@@ -258,14 +250,14 @@ export component Segmented inherits Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 8px;
-        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? Tokens.divider : #FFFFFF1C)
-            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
+        border-radius: self.height / 2;
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #00000018 : #FFFFFF1C)
+            : ((tab.has-hover || root.hovered-index == index) && root.selected != index ? ControlStyle.hover : #00000000);
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Ripple {
             width: parent.width;
             height: parent.height;
-            radius: 7px;
+            radius: self.height / 2;
             pressed: tab.pressed || root.pressed-index == index;
             origin-x: tab.pressed-x;
             origin-y: tab.pressed-y;
@@ -274,9 +266,9 @@ export component Segmented inherits Rectangle {
             width: parent.width;
             height: parent.height;
             text: item;
-            color: root.selected == index ? Tokens.accent : ControlStyle.muted;
+            color: root.selected == index ? Tokens.base : tab.has-hover ? Tokens.ink : ControlStyle.muted;
             font-size: Type.segment-label;
-            font-weight: 600;
+            font-weight: 750;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -290,7 +282,7 @@ export component Segmented inherits Rectangle {
     }
     if root.focused || segment-focus.has-focus: Rectangle {
         x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
-        border-radius: 8px; border-width: 1px; border-color: ControlStyle.accent; background: #00000000;
+        border-radius: self.height / 2; border-width: 2px; border-color: ControlStyle.accent; background: #00000000;
     }
     segment-focus := FocusScope {
         focus-on-click: false;

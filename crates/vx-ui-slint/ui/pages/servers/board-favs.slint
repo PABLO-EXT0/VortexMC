@@ -30,22 +30,22 @@ export component FavTile inherits Rectangle {
         Text {
             x: 33px; y: 11px; width: parent.width - 130px; height: 22px;
             text: root.server.status == "online" ? "Online" : root.server.status == "checking" ? "Checking…" : "Offline";
-            color: Tokens.muted; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
+            color: Tokens.muted; font-family: "Nunito"; font-size: 13px; font-weight: 600; overflow: elide;
         }
         Text {
             x: parent.width - 108px; y: 11px; width: 92px; height: 22px;
             text: root.server.status == "online" ? root.server.latency-ms + " ms" : "— ms";
             color: root.server.status == "online" ? Tokens.success : Tokens.muted;
-            font-family: "Inter"; font-size: 14px; font-weight: 700; horizontal-alignment: right;
+            font-family: "Nunito"; font-size: 14px; font-weight: 700; horizontal-alignment: right;
         }
         Text {
             x: 16px; y: 42px; width: parent.width - 32px; height: 28px;
-            text: root.server.name; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; overflow: elide;
+            text: root.server.name; color: Tokens.ink; font-family: "Nunito"; font-size: 22px; font-weight: 700; overflow: elide;
         }
         Text {
             x: 16px; y: 72px; width: parent.width - 32px; height: 20px;
             text: root.server.address;
-            color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
+            color: Tokens.muted; font-family: "Nunito"; font-size: 13px; overflow: elide;
         }
         Rectangle {
             x: 16px; y: 99px; width: parent.width - 32px; height: 1px; background: Tokens.hairline;
@@ -54,7 +54,7 @@ export component FavTile inherits Rectangle {
             x: 16px; y: 104px; width: parent.width - 32px; height: 20px;
             text: root.server.status == "online" ? root.server.online + " / " + root.server.max + " players"
                 : root.server.status == "checking" ? "Waiting for ping" : "Players unavailable";
-            color: Tokens.ink; font-family: "Inter"; font-size: 13px; font-weight: 600; overflow: elide;
+            color: Tokens.ink; font-family: "Nunito"; font-size: 13px; font-weight: 600; overflow: elide;
         }
         if root.selected : Rectangle {
             width: parent.width; height: parent.height; border-radius: root.border-radius;
@@ -75,12 +75,12 @@ export component FavEmpty inherits Rectangle {
         width: parent.width; height: parent.height; border-radius: 10px;
         Text {
             x: 24px; y: 32px; width: parent.width - 48px; height: 30px;
-            text: "No saved multiplayer servers"; color: Tokens.ink; font-family: "Inter"; font-size: 20px; font-weight: 700;
+            text: "No saved multiplayer servers"; color: Tokens.ink; font-family: "Nunito"; font-size: 20px; font-weight: 700;
         }
         Text {
             x: 24px; y: 67px; width: parent.width - 48px; height: 42px;
             text: "Add a server below to track its live player count and ping, then join with any instance.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 15px; wrap: word-wrap;
+            color: Tokens.muted; font-family: "Nunito"; font-size: 15px; wrap: word-wrap;
         }
     }
 }

@@ -47,11 +47,11 @@ component QuickStart inherits Pressable {
         Image { x: 18px; y: 18px; width: 26px; height: 26px; source: root.icon; colorize: Tokens.accent.brighter(0.22); }
         Text {
             x: 18px; y: 56px; width: parent.width - 36px; height: 24px;
-            text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 18px; font-weight: 700; overflow: elide;
+            text: root.title; color: Tokens.ink; font-family: "Nunito"; font-size: 18px; font-weight: 700; overflow: elide;
         }
         Text {
             x: 18px; y: 82px; width: parent.width - 36px; height: 20px;
-            text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+            text: root.detail; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; overflow: elide;
         }
     }
 }
@@ -71,13 +71,13 @@ export component ServersWelcome inherits Rectangle {
         Illustration { x: (parent.width - self.width) / 2; y: 26px; }
         Text {
             x: 28px; y: 206px; width: parent.width - 56px; height: 40px;
-            text: "Host your own world"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
+            text: "Host your own world"; color: Tokens.ink; font-family: "Nunito"; font-size: 30px; font-weight: 700;
             horizontal-alignment: center; overflow: elide;
         }
         Text {
             x: 60px; y: 252px; width: parent.width - 120px; height: 44px;
             text: "Run a Minecraft server on this computer for friends on your network. Servers stop when VortexMC closes.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 16px; wrap: word-wrap; horizontal-alignment: center;
+            color: Tokens.muted; font-family: "Nunito"; font-size: 16px; wrap: word-wrap; horizontal-alignment: center;
         }
 
         HorizontalLayout {

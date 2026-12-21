@@ -1,0 +1,126 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+import { PlaySpinner } from "../../controls/play_button.slint";
+import { World } from "../../world/state.slint";
+import { Isle, SkyText } from "../../world/isle.slint";
+
+// A sign planted on the island: a light plate on a post.
+export component Sign inherits Rectangle {
+    in property<image> icon;
+    in property<string> isle;
+    in property<string> title;
+    in property<string> detail;
+    in property<length> post: 50px;
+    in property<bool> alert: false;
+    callback clicked();
+    width: 48px + max(name.preferred-width, more.preferred-width) + 18px; height: 60px;
+    // It pops up when it arrives and leans in when pointed at.
+    property<bool> up: false;
+    init => { self.up = true; }
+    property<length> drop: root.up ? 0px : 14px;
+    animate drop { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+    opacity: root.up ? 1 : 0;
+    animate opacity { duration: ControlStyle.normal; }
+    Rectangle { x: 40px; y: parent.height - 2px + root.drop; width: 3.5px; height: root.post - root.drop; background: Tokens.ink; }
+    Rectangle {
+        y: root.drop - (area.has-hover ? 3px : 0px);
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        height: parent.height; border-radius: 18px; background: area.has-hover ? #FFFFFFFF : Tokens.ink;
+        if root.isle == "": Image { x: 14px; width: 25px; height: 25px; source: root.icon; colorize: root.alert ? #B35C00FF : Tokens.base; }
+        if root.isle != "": Isle { key: root.isle; size: 32px; x: 9px; y: (parent.height - self.height) / 2; }
+        name := Text { x: 48px; y: 10px; text: root.title; color: Tokens.base; font-size: 18px; font-weight: 800; }
+        more := Text { x: 48px; y: 32px; text: root.detail; color: Tokens.base.with-alpha(0.74); font-size: 15px; font-weight: 650; }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.title + ", " + root.detail;
+        accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Another instance's island in the distance. Far ones are smaller and paler.
+export component FarIsle inherits Rectangle {
+    in property<string> key;
+    in property<string> name;
+    in property<length> size;
+    in property<float> phase;
+    in property<bool> still;
+    callback clicked();
+    width: max(root.size, 130px); height: isle.height + 34px;
+    isle := Isle {
+        x: (parent.width - self.width) / 2; y: area.has-hover ? -5px : 0px;
+        animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+        key: root.key; size: root.size;
+        dim: area.has-hover ? 1 : root.size < 130px ? 0.62 : root.size < 176px ? 0.78 : 0.92;
+    }
+    SkyText { y: isle.height + 6px; width: parent.width; height: 24px; text: root.name; align: center; size: 17px; weight: 750; }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.name;
+        accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+    }
+}
+
+// The big Play button. `progress` (0 to 1, or below 0 when unknown) fills it from the left while a launch prepares.
+export component PlayPill inherits Rectangle {
+    in property<string> kind: "idle";
+    in property<string> label: "Play";
+    in property<float> progress: -1;
+    in property<length> text-size: 37px;
+    callback play();
+    callback stop();
+    property<bool> go: root.kind == "idle" || root.kind == "failed" || root.kind == "broken";
+    property<bool> live: root.kind == "running";
+    property<bool> busy: !root.go && !root.live;
+    property<color> front: root.live ? Tokens.base : Tokens.accent-ink;
+    function act() { if root.live { root.stop(); } else if root.go { root.play(); } }
+    height: 92px; border-radius: root.height / 2;
+    property<length> press: area.pressed && !root.busy ? 3px : 0px;
+    animate press { duration: ControlStyle.press; easing: ControlStyle.ease; }
+    face := Rectangle {
+        y: root.press; height: root.height; border-radius: root.border-radius; clip: true;
+        background: root.live ? (area.has-hover ? #FFFFFFFF : Tokens.ink)
+            : area.has-hover && root.go ? Tokens.accent-hi : Tokens.accent;
+        animate background { duration: ControlStyle.fast; }
+        Rectangle {
+            x: 0px; height: parent.height; background: Tokens.accent-deep;
+            width: root.busy ? parent.width * clamp(root.progress, 0, 1) : 0px;
+            animate width { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        }
+        HorizontalLayout {
+            alignment: center; spacing: root.text-size * 0.4;
+            if !root.busy: Image {
+                y: (parent.height - self.height) / 2; width: root.text-size * 0.8; height: self.width;
+                source: root.live ? Icons.square : Icons.play-filled; colorize: root.front;
+            }
+            if root.busy: VerticalLayout { alignment: center; PlaySpinner { size: root.text-size * 0.8; dot-color: root.front; } }
+            Text {
+                text: root.busy && root.progress > 0 ? round(root.progress * 100) + "%" : root.label;
+                color: root.front; font-size: root.busy || root.label.character-count > 5 ? root.text-size * 0.72 : root.text-size; font-weight: 900; vertical-alignment: center;
+            }
+        }
+    }
+    if keys.has-focus: Rectangle { x: -5px; y: -5px; width: parent.width + 10px; height: parent.height + 10px; border-radius: self.height / 2; border-width: 3px; border-color: Tokens.ink; }
+    area := TouchArea {
+        enabled: !root.busy; mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { root.act(); }
+        clicked => { root.act(); }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.act(); return accept; } reject }
+        }
+    }
+}
+
+// Blossom from the cherry tree: small squares that fall and drift.
+export component Petals inherits Rectangle {
+    in property<int> count: 8;
+    for i in root.count: Rectangle {
+        property<float> t: mod(World.clock / 9 + i * 0.37, 1);
+        x: root.width * (0.1 + mod(i * 0.29, 0.8)) - self.t * 90px + sin((self.t * 2.4 + i * 0.3) * 360deg) * 12px;
+        y: root.height * self.t;
+        width: 7px; height: 7px; background: #FFB3D1FF;
+        opacity: min(self.t * 8, (1 - self.t) * 5) * 0.9;
+    }
+}

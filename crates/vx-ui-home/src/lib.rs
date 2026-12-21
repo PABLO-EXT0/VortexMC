@@ -6,16 +6,11 @@ pub const ROUTE_TITLE: &str = "Home";
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
+use vx_ui_skin::cover::Picture;
 use vx_ui_slint::AppWindow;
 
 pub mod cover_art;
-mod rail;
-pub use rail::{
-    can_page, page_offset, rail_page, rail_reset, rail_select, set_slots, slots, SHELF_SLOTS,
-};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -40,6 +35,9 @@ pub struct InstanceViewModel {
     pub version: String,
     pub last_played: f64,
     pub played_label: String,
+    /// Total time played, empty before the first launch.
+    pub total: String,
+    pub screenshots: u64,
     pub cover: Option<String>,
     pub icon: Option<String>,
     pub icon_data: Option<String>,
@@ -143,6 +141,8 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
                 version: (*version).into(),
                 last_played: now - age,
                 played_label: relative_time(now - age, now),
+                total: "84h 12m".into(),
+                screenshots: 24,
                 cover: Some((*cover).into()),
                 icon: None,
                 icon_data: None,
@@ -166,49 +166,12 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
     }
 }
 
-/// Cover and icon pictures for the Home cards, keyed by instance id. Decoded on a worker thread.
-#[derive(Clone, Default)]
-pub struct HomeImages {
-    pub covers: HashMap<String, Picture>,
-    pub icons: HashMap<String, Picture>,
-}
-
-/// Decodes every card's cover and icon at its drawn size. Safe on a worker thread; the UI thread
-/// only wraps the result (`Picture::into_image`).
-pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
-    let mut images = HomeImages::default();
-    for card in vm.recent.iter().chain(vm.instances.iter()) {
-        // The recent shelf is a subset of the library. Decode its files only once.
-        if images.covers.contains_key(&card.id) {
-            continue;
-        }
-        // A card with no picture, or one that fails to decode, gets its generated bundled wallpaper, never an empty slot.
-        let cover = card
-            .cover
-            .as_deref()
-            .map(|cover| decode_cover(cover, HOME_COVER))
-            .filter(|p| p.pixels.is_ok())
-            .unwrap_or_else(|| cover_art::picture(&card.id, HOME_COVER));
-        images.covers.insert(card.id.clone(), cover);
-        let icon = card
-            .icon_data
-            .as_deref()
-            .map(|d| decode_icon_data(d, HOME_ICON))
-            .filter(|p| p.pixels.is_ok())
-            .or_else(|| card.icon.as_deref().map(|p| Picture::decode(p, HOME_ICON)));
-        if let Some(icon) = icon {
-            images.icons.insert(card.id.clone(), icon);
-        }
-    }
-    images
-}
-
-/// Loads real account and instance records off the UI thread, decodes their pictures on that same
-/// worker, then applies the complete model on Slint's event loop. The caller owns component properties.
+/// Loads real account and instance records off the UI thread, then applies the complete model on Slint's event loop.
+/// The caller owns component properties.
 pub fn load<T, F>(bridge: Bridge, weak: slint::Weak<T>, now: f64, apply: F)
 where
     T: ComponentHandle + 'static,
-    F: FnOnce(T, Result<HomeViewModel, ApiError>, HomeImages) + Send + 'static,
+    F: FnOnce(T, Result<HomeViewModel, ApiError>) + Send + 'static,
 {
     let account_bridge = bridge.clone();
     let config_bridge = bridge.clone();
@@ -216,43 +179,33 @@ where
         account_bridge.spawn("list_accounts", vec![], move |accounts| {
             config_bridge.spawn("get_config", vec![], move |config| {
                 let result = combine(instances, accounts, config, now);
-                let images = result.as_ref().map(decode_images).unwrap_or_default();
-                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result, images));
+                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
             });
         });
     });
 }
 
-/// Fetch and CPU-render the active account's real skin texture for the Home hero.
-/// It returns `None` for accounts without a skin or for an unavailable texture.
+/// Fetches the account's skin and draws its figure: standing on the island, and walking for a trip through the world.
+/// An account without a readable skin gets the default figure, never an empty spot.
 pub fn load_player<T, F>(
     bridge: Bridge,
     account_id: String,
-    accent: String,
     dpr: f64,
     weak: slint::Weak<T>,
     apply: F,
 ) where
     T: ComponentHandle + 'static,
-    F: FnOnce(T, Result<Option<slint::Image>, String>) + Send + 'static,
+    F: FnOnce(T, Player) + Send + 'static,
 {
     bridge.spawn("get_account_skin", vec![json!(account_id)], move |skin| {
-        // Only plain pixel bytes cross to the UI thread; slint::Image is built there.
-        // A missing or unreadable skin falls back to the default figure, never an empty slot.
-        let pixels = match skin {
-            Ok(value) => render_player(&value, &accent, dpr),
-            Err(_) => render_figure(default_texture(), false, &accent, dpr),
-        };
-        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
-            apply(ui, Ok(Some(player_image(pixels))));
-        });
+        let skin = skin.unwrap_or(Value::Null);
+        let texture = skin["data"]
+            .as_str()
+            .and_then(vx_ui_skin::decode_png_b64)
+            .unwrap_or_else(default_texture);
+        let player = Player::draw(&texture, skin["variant"].as_str() == Some("slim"), dpr);
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, player));
     });
-}
-
-/// The default figure for the Home hero when no account skin is available (signed out, offline,
-/// or no skin set). Must run on the UI thread.
-pub fn default_player(accent: &str, dpr: f64) -> slint::Image {
-    player_image(render_figure(default_texture(), false, accent, dpr))
 }
 
 /// The default figure's texture (64x64): brown hair, face, teal shirt, blue trousers, grey shoes.
@@ -301,49 +254,52 @@ pub fn default_texture() -> vx_ui_skin::Texture {
     }
 }
 
-/// RGBA bytes plus width and height of a rendered skin (Send, unlike slint::Image).
-type PlayerPixels = (Vec<u8>, u32, u32);
+type Frame = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
 
-/// Renders the account's skin; falls back to the default texture when the skin is absent or unreadable.
-fn render_player(value: &Value, accent: &str, dpr: f64) -> PlayerPixels {
-    let texture = value["data"]
-        .as_str()
-        .and_then(vx_ui_skin::decode_png_b64)
-        .unwrap_or_else(default_texture);
-    let slim = value["variant"].as_str() == Some("slim");
-    render_figure(texture, slim, accent, dpr)
+/// The player's figure as loops of small pictures. They are drawn once, so an idle Home costs next to nothing.
+pub struct Player {
+    pub idle: Vec<Frame>,
+    pub walk: Vec<Frame>,
 }
 
-fn render_figure(texture: vx_ui_skin::Texture, slim: bool, accent: &str, dpr: f64) -> PlayerPixels {
-    let mut figure = vx_ui_skin::Figure::new(
-        240.0,
-        320.0,
-        dpr.clamp(1.0, 4.0),
-        texture,
-        slim,
-        accent,
-        None,
-        vx_ui_skin::HERO_YAW,
-        vx_ui_skin::HERO_ZOOM,
-        0.0,
-    );
-    figure.set_shadow(true);
-    figure.set_hero_pose();
-    let (rgba, width, height) = figure.render(0.0);
-    (rgba.to_vec(), width as u32, height as u32)
+impl Player {
+    /// Draws both loops at `dpr` physical pixels per design pixel. Call it on a worker.
+    pub fn draw(texture: &vx_ui_skin::Texture, slim: bool, dpr: f64) -> Self {
+        let dpr = dpr.clamp(0.5, 4.0);
+        Self {
+            idle: figure_loop(texture, slim, (112.0 * dpr, 178.0 * dpr), 12, 0.0),
+            walk: figure_loop(texture, slim, (200.0 * dpr, 294.0 * dpr), 8, 1.0),
+        }
+    }
 }
 
-/// Must run on the UI thread (inside `upgrade_in_event_loop`).
-fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
-    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width, height);
-    buffer.make_mut_bytes().copy_from_slice(&rgba);
-    slint::Image::from_rgba8(buffer)
-}
-
-/// Builds a slint::Image decoded at the `size` it is drawn at, so call it only on the UI thread.
-/// Missing media stays `None`.
-pub fn image_from_path(path: &str, size: (u32, u32)) -> Option<slint::Image> {
-    vx_ui_skin::cover::cover_image(path, size)
+/// `count` pictures of one round of the idle sway (`stride` 0) or the walk (1).
+fn figure_loop(
+    texture: &vx_ui_skin::Texture,
+    slim: bool,
+    (w, h): (f64, f64),
+    count: usize,
+    stride: f64,
+) -> Vec<Frame> {
+    let copy = vx_ui_skin::Texture {
+        data: texture.data.clone(),
+        w: texture.w,
+        h: texture.h,
+        k: texture.k,
+    };
+    let mut figure =
+        vx_ui_skin::Figure::new(w, h, 1.0, copy, slim, "#ffffff", None, 0.0, 0.82, 0.0);
+    figure.set_view(0.5, 0.42);
+    figure.set_head(-0.2, 0.0);
+    figure.set_shadow(stride == 0.0);
+    (0..count)
+        .map(|i| {
+            let t = i as f64 / count as f64;
+            figure.set_stride(stride, t * std::f64::consts::TAU);
+            let (rgba, width, height) = figure.render(t * vx_ui_skin::motion::BREATH_MS);
+            Frame::clone_from_slice(rgba, width as u32, height as u32)
+        })
+        .collect()
 }
 
 /// Cover art for a Home card, decoded at `size`, as a worker-safe `Picture`. Fixtures name a bundled
@@ -353,51 +309,6 @@ pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
         return Picture::decode(cover, size);
     };
     cover_art::named(name, size)
-}
-
-/// Decode the backend's `data:image/png;base64,...` custom icon, fitted to `size`, as a `Picture`.
-pub fn decode_icon_data(data_uri: &str, size: (u32, u32)) -> Picture {
-    let pixels = data_uri
-        .split_once(',')
-        .and_then(|(_, encoded)| vx_ui_skin::decode_png_b64(encoded))
-        .and_then(|t| vx_ui_skin::cover::fit_rgba(t.data, t.w as u32, t.h as u32, size))
-        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
-    Picture {
-        source: String::new(),
-        pixels,
-    }
-}
-
-/// Launch the selected real instance through the registered backend method.
-pub fn launch(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn(
-        "launch_instance",
-        vec![json!(instance_id), json!(false), Value::Null],
-        done,
-    );
-}
-
-/// Let the player choose the picture for an instance card: the native picker opens, and the backend answers with the
-/// updated instance view, or null when cancelled.
-pub fn pick_cover(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("pick_instance_cover", vec![json!(instance_id)], done);
-}
-
-/// Go back to the instance's own card picture (its screenshot, or none).
-pub fn clear_cover(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("clear_instance_cover", vec![json!(instance_id)], done);
 }
 
 /// Persist the Home card selection in the approved launcher config key.
@@ -411,15 +322,6 @@ pub fn persist_selection(
         vec![json!({"ui": {"home": {"selected_instance": instance_id}}})],
         done,
     );
-}
-
-/// Stop the currently running instance from the Home action button.
-pub fn stop(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("stop_instance", vec![json!(instance_id)], done);
 }
 
 fn combine(
@@ -522,6 +424,8 @@ fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
         version: row["mc_version"].as_str().unwrap_or("").into(),
         last_played: played,
         played_label: relative_time(played, now),
+        total: total_time(row["playtime_s"].as_f64().unwrap_or(0.0)),
+        screenshots: row["screenshot_count"].as_u64().unwrap_or(0),
         cover: row["cover"].as_str().map(str::to_owned),
         icon: row["icon"].as_str().map(str::to_owned),
         icon_data: row["icon_data"].as_str().map(str::to_owned),
@@ -570,6 +474,16 @@ pub fn relative_time(timestamp: f64, now: f64) -> String {
             days / 7,
             if days / 7 == 1 { "" } else { "s" }
         )
+    }
+}
+
+/// `84h 12m`, `12m`, or nothing for less than a minute.
+fn total_time(seconds: f64) -> String {
+    let minutes = (seconds / 60.0) as u64;
+    match (minutes / 60, minutes % 60) {
+        (0, 0) => String::new(),
+        (0, m) => format!("{m}m"),
+        (h, m) => format!("{h}h {m}m"),
     }
 }
 

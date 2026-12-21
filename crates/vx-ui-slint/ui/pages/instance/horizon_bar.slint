@@ -33,12 +33,12 @@ component MenuRow inherits Rectangle {
     }
     Text {
         x: 12px; y: 0px; width: max(0px, parent.width - (root.detail == "" ? 44px : root.detail-width + 66px)); height: parent.height;
-        text: root.label; color: root.checked ? ControlStyle.accent : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: 500;
+        text: root.label; color: root.checked ? ControlStyle.accent : Tokens.ink; font-family: "Nunito"; font-size: 14px; font-weight: 500;
         vertical-alignment: center; overflow: elide;
     }
     Text {
         x: parent.width - root.detail-width - 44px; y: 0px; width: root.detail-width; height: parent.height; visible: root.detail != "";
-        text: root.detail; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px;
+        text: root.detail; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 13px;
         horizontal-alignment: right; vertical-alignment: center; overflow: elide;
     }
     if root.checked: Image {
@@ -121,9 +121,9 @@ export component HorizonBar inherits Rectangle {
     property<length> profile-width: 180px * root.field-scale;
     property<length> base-x: 22px + root.runtime-width + root.control-gap;
     property<length> profile-x: root.base-x + root.base-width + root.control-gap;
-    Text { x: 22px; y: 68px; width: root.runtime-width; height: 18px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon; }
-    Text { x: root.base-x; y: 68px; width: root.base-width; height: 18px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon; }
-    Text { x: root.profile-x; y: 68px; width: root.profile-width; height: 18px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon && !root.is-nightly; }
+    Text { x: 22px; y: 68px; width: root.runtime-width; height: 18px; text: "Runtime"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon; }
+    Text { x: root.base-x; y: 68px; width: root.base-width; height: 18px; text: "Base build"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon; }
+    Text { x: root.profile-x; y: 68px; width: root.profile-width; height: 18px; text: "Build profile"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; font-weight: 600; overflow: elide; visible: root.is-horizon && !root.is-nightly; }
     InstanceDropdown { x: 22px; y: 92px; width: root.runtime-width; height: 40px; value: root.is-horizon ? root.runtime-name : root.loader; open: root.menu == "runtime"; visible: root.is-horizon; clicked => { root.toggle("runtime"); } }
     InstanceDropdown { x: root.base-x; y: 92px; width: root.base-width; height: 40px; value: root.base-build == "" ? "Not set" : root.base-build; open: root.menu == "base"; visible: root.is-horizon; clicked => { root.toggle("base"); } }
     InstanceDropdown { x: root.profile-x; y: 92px; width: root.profile-width; height: 40px; value: root.build-profile; open: root.menu == "profile"; visible: root.is-horizon && !root.is-nightly; clicked => { root.toggle("profile"); } }
@@ -142,7 +142,7 @@ export component HorizonBar inherits Rectangle {
     Text {
         x: 22px; y: root.action-y + 46px; width: root.available-width; height: 16px; visible: root.is-horizon && root.status-text != "";
         text: root.status-text; color: root.status-error ? Tokens.error : InstanceStyle.secondary-text;
-        font-family: "Inter"; font-size: 13px; overflow: elide;
+        font-family: "Nunito"; font-size: 13px; overflow: elide;
     }
 
     // Runtime menu: Horizon native is the only runtime. Nothing to choose, so no backend call.
@@ -151,7 +151,7 @@ export component HorizonBar inherits Rectangle {
         MenuRow { x: 6px; y: 6px; width: parent.width - 12px; label: root.runtime-name; checked: true; active: root.menu == "runtime"; shown: root.menu == "runtime"; clicked => { root.menu = ""; } }
         Text {
             x: 12px; y: 46px; width: parent.width - 24px; height: 22px;
-            text: root.is-nightly ? "Nightly plays unmodified Horizon and updates in place." : "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 13px; overflow: elide;
+            text: root.is-nightly ? "Nightly plays unmodified Horizon and updates in place." : "Horizon instances run on Horizon native"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 13px; overflow: elide;
         }
     }
 
@@ -176,7 +176,7 @@ export component HorizonBar inherits Rectangle {
             }
             if root.base-build-names.length == 0: Text {
                 x: 12px; y: 0px; width: parent.width - 24px; height: 38px;
-                text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; vertical-alignment: center;
+                text: "No builds installed"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 14px; vertical-alignment: center;
             }
             if root.base-build-names.length == 0: MenuRow {
                 x: 6px; y: 38px; width: parent.width - 12px; label: "Open Horizon"; active: root.menu == "base"; shown: root.menu == "base"; order: 1;

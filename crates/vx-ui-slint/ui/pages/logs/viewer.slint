@@ -59,19 +59,19 @@ export component LogViewerSheet inherits Rectangle {
             // Header: title and subtitle.
             Text {
                 x: 60px; y: 22px; width: parent.width - 120px; height: 18px;
-                text: "D I A G N O S T I C S"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700;
+                text: "D I A G N O S T I C S"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700;
                 horizontal-alignment: center;
             }
             Text {
                 x: 60px; y: 46px; width: parent.width - 120px; height: 42px;
                 text: root.game ? "Game log" : "Launcher log";
-                color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700; overflow: elide; horizontal-alignment: center;
+                color: Tokens.ink; font-family: "Nunito"; font-size: 30px; font-weight: 700; overflow: elide; horizontal-alignment: center;
             }
             HorizontalLayout {
                 x: 60px; y: 91px; width: parent.width - 120px; height: 22px; spacing: 10px;
                 Text {
                     text: root.game ? LogViewerState.instance-name : "The launcher's own log, newest at the bottom";
-                    color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+                    color: Tokens.muted; font-family: "Nunito"; font-size: 14px; overflow: elide;
                     horizontal-stretch: 1; vertical-alignment: center; horizontal-alignment: center;
                 }
                 if root.game && root.state-label != "": Rectangle {
@@ -79,7 +79,7 @@ export component LogViewerSheet inherits Rectangle {
                     Text {
                         x: 0px; y: 0px; width: parent.width; height: parent.height;
                         text: root.state-label; color: root.state-color;
-                        font-family: "Inter"; font-size: 12px; font-weight: 600;
+                        font-family: "Nunito"; font-size: 12px; font-weight: 600;
                         horizontal-alignment: center; vertical-alignment: center;
                     }
                 }
@@ -98,12 +98,12 @@ export component LogViewerSheet inherits Rectangle {
                 }
                 Text {
                     x: 0px; y: 0px; width: parent.width / 2; height: parent.height; text: "Game";
-                    color: root.game ? Tokens.ink : Tokens.muted; font-family: "Inter"; font-size: 14px; font-weight: 600;
+                    color: root.game ? Tokens.ink : Tokens.muted; font-family: "Nunito"; font-size: 14px; font-weight: 600;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 Text {
                     x: parent.width / 2; y: 0px; width: parent.width / 2; height: parent.height; text: "Launcher";
-                    color: root.game ? Tokens.muted : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: 600;
+                    color: root.game ? Tokens.muted : Tokens.ink; font-family: "Nunito"; font-size: 14px; font-weight: 600;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 Rectangle {
@@ -132,7 +132,7 @@ export component LogViewerSheet inherits Rectangle {
                 x: 520px; y: 140px; width: 92px; height: 40px;
                 text: LogViewerState.filter != "" ? "\{LogViewerState.lines.length} of \{LogViewerState.total-lines} lines"
                     : "\{LogViewerState.total-lines} lines";
-                color: Tokens.muted; font-family: "Inter"; font-size: 13px; vertical-alignment: center; overflow: elide;
+                color: Tokens.muted; font-family: "Nunito"; font-size: 13px; vertical-alignment: center; overflow: elide;
             }
             HorizontalLayout {
                 x: 28px; y: 140px; width: parent.width - 56px; height: 40px; spacing: 8px; alignment: end;
@@ -171,7 +171,7 @@ export component LogViewerSheet inherits Rectangle {
                             color: line.level == "error" ? Tokens.error
                                 : line.level == "warn" ? ControlStyle.warning
                                 : line.level == "debug" ? Tokens.muted : #D9DCE3FF;
-                            font-family: "Inter"; font-size: 13px; wrap: word-wrap; horizontal-alignment: left;
+                            font-family: "Nunito"; font-size: 13px; wrap: word-wrap; horizontal-alignment: left;
                         }
                     }
                 }
@@ -180,7 +180,7 @@ export component LogViewerSheet inherits Rectangle {
                     text: LogViewerState.filter != "" ? "No lines match the filter."
                         : root.game ? "No output yet. Start the game and its log shows here."
                         : "The launcher log is empty.";
-                    color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: center;
+                    color: Tokens.muted; font-family: "Nunito"; font-size: 15px; horizontal-alignment: center;
                 }
             }
 
@@ -189,7 +189,7 @@ export component LogViewerSheet inherits Rectangle {
                 x: 28px; y: parent.height - 36px; width: parent.width - 56px; height: 18px;
                 text: LogViewerState.status;
                 color: LogViewerState.status-error ? Tokens.error : Tokens.muted;
-                font-family: "Inter"; font-size: 13px; overflow: elide;
+                font-family: "Nunito"; font-size: 13px; overflow: elide;
             }
         }
     }

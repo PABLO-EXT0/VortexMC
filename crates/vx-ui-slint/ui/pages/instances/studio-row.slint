@@ -93,7 +93,7 @@ export component InstanceStudioRow inherits Rectangle {
                 height: 20px;
                 text: root.name;
                 color: root.selected ? Tokens.ink : Tokens.ink.with-alpha(0.94);
-                font-family: "Inter"; font-size: 14px; font-weight: 700;
+                font-family: "Nunito"; font-size: 14px; font-weight: 700;
                 vertical-alignment: center; overflow: elide;
             }
 
@@ -110,7 +110,7 @@ export component InstanceStudioRow inherits Rectangle {
                 height: 18px;
                 text: root.loader + " · " + root.version;
                 color: Tokens.muted;
-                font-family: "Inter"; font-size: 12px; font-weight: 500;
+                font-family: "Nunito"; font-size: 12px; font-weight: 500;
                 vertical-alignment: center; overflow: elide;
             }
 
@@ -126,7 +126,7 @@ export component InstanceStudioRow inherits Rectangle {
                 width: 58px; height: parent.height;
                 text: root.broken ? "Issue" : root.running ? "Live" : root.busy ? "Busy" : root.playtime;
                 color: root.broken ? Tokens.error : root.running ? Tokens.success : root.busy ? Tokens.cyan : Tokens.muted;
-                font-family: "Inter"; font-size: 12px; font-weight: root.broken || root.running || root.busy ? 600 : 500;
+                font-family: "Nunito"; font-size: 12px; font-weight: root.broken || root.running || root.busy ? 600 : 500;
                 horizontal-alignment: right; vertical-alignment: center;
                 overflow: elide;
                 opacity: root.hovered ? 0 : 1;

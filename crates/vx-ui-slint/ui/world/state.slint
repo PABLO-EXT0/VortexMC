@@ -1,0 +1,54 @@
+// Where a figure stands on an island, as fractions of the picture.
+export struct Spot { x: float, y: float, ready: bool }
+
+// A slice of an island that is being built, and its place on the whole picture in physical pixels.
+export struct Band { picture: image, x: int, y: int }
+
+// The drawn world behind every page. Rust (crates/vx-ui-world) fills the pictures and answers `isle`.
+// The world is a strip of screens, top to bottom: Settings, Instances, Home, Servers, Discover, Player, Horizon,
+// Trash. `goal` is the screen to be on; the view's camera travels there and every page hangs at its own screen.
+export global World {
+    in-out property<image> sky;
+    in-out property<image> shore;
+    in-out property<image> earth;
+    in-out property<image> flora;
+    in-out property<image> map;
+    in-out property<image> abyss;
+    in-out property<bool> ready: false;
+    in-out property<string> wallpaper-name: "";
+    // The player's skin: small idle frames for the island, and larger ones walking for a trip between screens.
+    in-out property<[image]> idle: [];
+    in-out property<[image]> walk: [];
+    // Goes up when an island has been drawn; it is an argument so the bindings ask again.
+    in-out property<int> rev: 0;
+    pure callback isle(string, int, int) -> image;
+    pure callback stand(string, int, int) -> Spot;
+
+    // Building an island up on screen: at start-up, and when an instance has just been made. `building` is the key of
+    // the island; Rust answers `build` with its slices, the page plays them and calls `risen`.
+    in-out property<string> building: "";
+    in-out property<[Band]> bands: [];
+    callback build(string, int);
+    public function risen() { root.building = ""; root.bands = []; root.arrived = true; }
+    // The sidebar and the pill are on screen (they come in when the start-up island stands).
+    in-out property<bool> arrived: true;
+
+    in-out property<float> goal: 2;
+    in-out property<string> from: "";
+    in-out property<duration> travel: 0ms;
+    in-out property<bool> moving: false;
+
+    // Seconds, ticking while something may drift by itself. Rust turns `awake` off while the window is not seen.
+    in-out property<float> clock: 0;
+    in-out property<bool> awake: true;
+
+    public pure function screen(route: string) -> float {
+        route == "settings" ? 0 : route == "instances" || route == "instance" ? 1 : route == "servers" ? 3
+            : route == "discover" ? 4 : route == "skin" || route == "accounts" ? 5 : route == "horizon" ? 6
+            : route == "trash" ? 7 : 2
+    }
+    // Up and down in -1 to 1, one round every `period` seconds.
+    public pure function sway(phase: float, period: float) -> float {
+        sin((root.clock + phase) / period * 360deg)
+    }
+}

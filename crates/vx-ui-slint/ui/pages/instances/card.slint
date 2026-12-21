@@ -127,7 +127,7 @@ export component InstanceCard inherits Rectangle {
             status-lbl := Text {
                 x: 21px; y: 0px; width: self.preferred-width; height: parent.height;
                 text: root.status-text; color: root.status-color;
-                font-family: "Inter"; font-size: 12px; font-weight: 600; vertical-alignment: center;
+                font-family: "Nunito"; font-size: 12px; font-weight: 600; vertical-alignment: center;
             }
         }
 
@@ -135,7 +135,7 @@ export component InstanceCard inherits Rectangle {
         Text {
             x: 14px; y: root.cover-h + 10px; width: parent.width - 74px; height: 24px;
             text: root.name; color: Tokens.ink;
-            font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
+            font-family: "Nunito"; font-size: 17px; font-weight: 700; overflow: elide;
         }
         HorizontalLayout {
             x: 14px; y: root.cover-h + 39px; width: max(0px, parent.width - 74px); height: 22px;
@@ -146,7 +146,7 @@ export component InstanceCard inherits Rectangle {
         Text {
             x: 14px; y: root.cover-h + 68px; width: parent.width - 74px; height: 18px;
             text: root.playtime + " played"; color: Tokens.muted;
-            font-family: "Inter"; font-size: 12.5px; overflow: elide;
+            font-family: "Nunito"; font-size: 12.5px; overflow: elide;
         }
 
         // Persistent quick Play / Stop icon button.

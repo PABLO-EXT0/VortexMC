@@ -37,7 +37,7 @@ export global SettingsState {
     in-out property<string> layout: "VortexMC";
     in-out property<string> navigation: "Top tabs";
     in-out property<string> density: "Comfortable";
-    in-out property<string> font: "Inter";
+    in-out property<string> font: "Nunito";
     in-out property<int> corner-radius: 12;
     in-out property<string> title-bar: "Integrated";
     // Home and startup
@@ -56,7 +56,7 @@ export global SettingsState {
     in-out property<bool> sound-enabled: true;
     in-out property<int> sound-volume: 45;
     // Tab order (parallel models)
-    in-out property<[string]> tab-labels: ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"];
+    in-out property<[string]> tab-labels: ["Instances", "Home", "Servers", "Discover", "Player", "Horizon"];
     in-out property<[bool]> tab-visible: [true, true, true, true, true, true];
 
     callback setting-changed(string, string);

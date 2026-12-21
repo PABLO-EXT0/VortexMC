@@ -9,11 +9,11 @@ import { FrostPanel } from "../../widgets/frost.slint";
 import { ProgressBar } from "../../controls/indicators.slint";
 
 component FormLabel inherits Text {
-    font-family: "Inter"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
+    font-family: "Nunito"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
     horizontal-stretch: 1;
 }
 component FormError inherits Text {
-    font-family: "Inter"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
+    font-family: "Nunito"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
     horizontal-stretch: 1;
 }
 
@@ -64,13 +64,13 @@ export component CreateServerDialog inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: "Create local server"; color: Tokens.ink; font-family: "Inter"; font-size: 24px; font-weight: 700;
+                text: "Create local server"; color: Tokens.ink; font-family: "Nunito"; font-size: 24px; font-weight: 700;
                 height: 30px; vertical-alignment: center; horizontal-stretch: 1;
             }
 
             Text {
                 text: "Runs on this computer and stops when VortexMC closes.";
-                color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
+                color: Tokens.muted; font-family: "Nunito"; font-size: 14px; wrap: word-wrap;
                 height: 36px;
             }
 
@@ -143,7 +143,7 @@ export component CreateServerDialog inherits Rectangle {
                 Text {
                     x: 60px; y: 0px; width: parent.width - 60px; height: parent.height;
                     text: "Offline mode (players without a premium account can join)";
-                    color: Tokens.ink; font-family: "Inter"; font-size: 15px; vertical-alignment: center; overflow: elide;
+                    color: Tokens.ink; font-family: "Nunito"; font-size: 15px; vertical-alignment: center; overflow: elide;
                 }
             }
 
@@ -166,7 +166,7 @@ export component CreateServerDialog inherits Rectangle {
                             x: 0px; y: 0px; width: parent.width; height: parent.height;
                             text: "https://aka.ms/MinecraftEULA";
                             color: eula-link.has-hover ? Tokens.accent.brighter(0.22) : Tokens.cyan;
-                            font-family: "Inter"; font-size: 14px; vertical-alignment: center; overflow: elide;
+                            font-family: "Nunito"; font-size: 14px; vertical-alignment: center; overflow: elide;
                         }
                     }
                 }
@@ -179,7 +179,7 @@ export component CreateServerDialog inherits Rectangle {
                 height: 36px; horizontal-stretch: 1; background: transparent;
                 Text {
                     x: 0px; y: 0px; width: parent.width; height: 16px;
-                    text: ServersState.create-progress-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
+                    text: ServersState.create-progress-text; color: Tokens.muted; font-family: "Nunito"; font-size: 13px;
                     overflow: elide;
                 }
                 ProgressBar { x: 0px; y: 22px; width: parent.width; value: ServersState.create-progress; }

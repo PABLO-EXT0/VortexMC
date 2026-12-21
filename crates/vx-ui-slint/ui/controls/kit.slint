@@ -1,0 +1,143 @@
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "style.slint";
+import { Icons } from "../icons/icons.slint";
+import { World } from "../world/state.slint";
+import { Isle, Floating, SkyText } from "../world/isle.slint";
+
+// The pieces every Skylands page is made of. Over the world they sit on dark glass; on a panel (`quiet`) they are a
+// step lighter than it. What is chosen is a light plate with dark text.
+
+// A pill with a label: filters, page actions, small menus. `on` marks the chosen one, `accent` the main action.
+export component Chip inherits Rectangle {
+    in property<string> text;
+    in property<image> icon;
+    in property<bool> on: false;
+    in property<bool> accent: false;
+    in property<bool> quiet: false;
+    in property<bool> danger: false;
+    in property<bool> chevron: false;
+    in property<bool> enabled: true;
+    in property<length> size: 17px;
+    out property<bool> hovered: area.has-hover;
+    callback clicked();
+    property<bool> iconed: root.icon.width > 0;
+    property<length> pad: root.height * 0.4;
+    property<color> front: root.on ? Tokens.base : root.accent ? Tokens.accent-ink : root.danger ? Tokens.error : Tokens.ink;
+    height: 47px; border-radius: root.height / 2;
+    // As wide as its label, unless the page gives it a width.
+    width: root.pad * 2 + label.preferred-width + (root.iconed ? 28px : 0px) + (root.chevron ? 26px : 0px) + 1px;
+    background: root.on ? Tokens.ink
+        : root.accent ? (area.has-hover ? Tokens.accent-hi : Tokens.accent)
+        : root.quiet ? (area.pressed ? Tokens.fill : area.has-hover ? Tokens.fill-2 : Tokens.fill)
+        : area.has-hover ? Tokens.lift2 : Tokens.glass;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    opacity: root.enabled ? 1 : 0.45;
+    property<length> press: area.pressed ? 1.5px : 0px;
+    animate press { duration: ControlStyle.press; }
+    if root.iconed: Image { x: root.pad; y: (parent.height - 20px) / 2 + root.press; width: 20px; height: 20px; source: root.icon; colorize: root.front; }
+    label := Text {
+        x: root.pad + (root.iconed ? 28px : 0px); y: root.press; height: parent.height;
+        width: parent.width - self.x - root.pad - (root.chevron ? 26px : 0px) + 1px;
+        text: root.text; color: root.front; font-size: root.size; font-weight: 750; vertical-alignment: center; overflow: elide;
+        horizontal-alignment: root.iconed || root.chevron ? left : center;
+    }
+    if root.chevron: Image { x: parent.width - root.pad - 17px; y: (parent.height - 17px) / 2; width: 17px; height: 17px; source: Icons.chevron-down; colorize: root.front.with-alpha(0.7); }
+    if keys.has-focus: Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: root.accent || root.on ? Tokens.ink : Tokens.accent; }
+    area := TouchArea {
+        enabled: root.enabled; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.text; accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+        keys := FocusScope {
+            focus-on-click: false; enabled: root.enabled;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
+        }
+    }
+}
+
+// The name plate under an island: a title, a line of detail and, when something is the matter, its state.
+export component Plate inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    in property<string> state;
+    in property<color> state-color: Tokens.warn;
+    in property<bool> on: false;
+    in property<bool> hovered: false;
+    in property<length> most: 300px;
+    height: root.state == "" ? 62px : 80px; border-radius: 17px;
+    width: min(root.most, max(name.preferred-width, more.preferred-width, mark.preferred-width + 18px) + 38px);
+    background: root.on ? Tokens.ink : root.hovered ? Tokens.lift2 : Tokens.glass;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    name := Text { x: 10px; y: 8px; width: parent.width - 20px; text: root.title; color: root.on ? Tokens.base : Tokens.ink; font-size: 19px; font-weight: 800; horizontal-alignment: center; overflow: elide; }
+    more := Text { x: 10px; y: 33px; width: parent.width - 20px; text: root.detail; color: root.on ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15.5px; font-weight: 650; horizontal-alignment: center; overflow: elide; }
+    Rectangle {
+        visible: root.state != ""; y: 53px; height: 20px; width: mark.preferred-width + 17px;
+        Rectangle { x: 0px; width: 9px; height: 9px; border-radius: 4.5px; background: root.state-color; }
+        mark := Text { x: 16px; height: parent.height; text: root.state; color: root.on ? Tokens.base : root.state-color; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+    }
+}
+
+// A number with its name underneath, for bars and panels.
+export component Fact inherits VerticalLayout {
+    in property<string> value;
+    in property<string> name;
+    in property<length> size: 20px;
+    alignment: center; spacing: 1px;
+    Text { text: root.value; color: Tokens.ink; font-size: root.size; font-weight: 800; }
+    Text { text: root.name; color: Tokens.muted; font-size: root.size * 0.42 + 7px; font-weight: 600; }
+}
+
+// The big round-ended action of a page: Play, Join, Restore, Install.
+export component Deed inherits Rectangle {
+    in property<string> text;
+    in property<image> icon;
+    in property<bool> enabled: true;
+    in property<bool> calm: false;
+    in property<length> size: 26px;
+    callback clicked();
+    property<bool> iconed: root.icon.width > 0;
+    property<color> front: root.calm || !root.enabled ? Tokens.muted : Tokens.accent-ink;
+    height: 71px; border-radius: root.height / 2;
+    width: row.preferred-width + root.height;
+    background: root.calm || !root.enabled ? Tokens.fill-2 : area.has-hover ? Tokens.accent-hi : Tokens.accent;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    row := HorizontalLayout {
+        y: area.pressed ? 2px : 0px; height: parent.height; alignment: center; spacing: root.size * 0.5;
+        animate y { duration: ControlStyle.press; }
+        if root.iconed: VerticalLayout { alignment: center; Image { width: root.size * 0.95; height: self.width; source: root.icon; colorize: root.front; } }
+        Text { text: root.text; color: root.front; font-size: root.size; font-weight: 850; vertical-alignment: center; }
+    }
+    if keys.has-focus: Rectangle { border-radius: root.border-radius; border-width: 3px; border-color: Tokens.ink; }
+    area := TouchArea {
+        enabled: root.enabled && !root.calm; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.text; accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+        keys := FocusScope {
+            focus-on-click: false; enabled: root.enabled && !root.calm;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
+        }
+    }
+}
+
+// Loading, empty and error screens: an island, what happened, and what can be done about it (the children).
+export component Scene inherits Rectangle {
+    in property<string> isle: "fresh";
+    in property<string> title;
+    in property<string> detail;
+    in property<length> size: 340px;
+    property<length> tall: art.height + 24px + 66px + words.preferred-height + 24px + 60px;
+    property<length> top: max(0px, (root.height - root.tall) / 2);
+    Floating {
+        x: (parent.width - self.width) / 2; y: root.top + self.lift; width: root.size; height: art.height; still: ControlStyle.reduced-motion;
+        art := Isle { key: root.isle; size: root.size; }
+    }
+    SkyText { y: root.top + art.height + 24px; width: parent.width; height: 62px; text: root.title; size: 46px; weight: 900; align: center; }
+    words := SkyText { x: (parent.width - self.width) / 2; y: root.top + art.height + 92px; width: min(parent.width, 700px); text: root.detail; size: 20px; align: center; wrap: word-wrap; }
+    HorizontalLayout { y: root.top + art.height + 92px + words.preferred-height + 24px; height: 54px; alignment: center; spacing: 12px; @children }
+}
+
+// Something is loading: a soft plate that breathes. Give it the shape of what will be there.
+export component Ghost inherits Rectangle {
+    in property<float> phase: 0;
+    border-radius: 22px;
+    background: Tokens.ink.with-alpha(0.10 + 0.05 * World.sway(root.phase, 1.8));
+}

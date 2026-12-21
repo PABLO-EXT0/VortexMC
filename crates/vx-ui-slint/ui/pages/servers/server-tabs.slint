@@ -39,7 +39,7 @@ export component ServerTabs inherits Rectangle {
             width: parent.width; height: parent.height;
             text: item;
             color: root.selected == index ? Tokens.accent.brighter(0.22) : (area.has-hover ? Tokens.ink : Tokens.muted);
-            font-family: "Inter"; font-size: 13px; font-weight: root.selected == index ? 700 : 600;
+            font-family: "Nunito"; font-size: 13px; font-weight: root.selected == index ? 700 : 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
         area := TouchArea {

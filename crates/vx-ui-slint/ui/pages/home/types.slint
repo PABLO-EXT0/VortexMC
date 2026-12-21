@@ -4,16 +4,22 @@ export struct HomeInstance {
     loader: string,
     version: string,
     played: string,
-    cover: image,
-    // Where the card sits on the rail: 0 is the selected card, 1 to 4 the others, 5 and up off the rail.
-    slot: int,
-    icon: image,
+    // Total time played ("84h 12m"), empty before the first launch.
+    total: string,
     state: string,
     downloading: bool,
     play-kind: string,
     play-label: string,
-    has-cover: bool,
-    has-icon: bool,
-    cover-custom: bool,
-    palette: int,
+}
+
+// The signs on the selected instance's island. Empty strings hide a sign.
+export struct HomeSigns {
+    world: string,
+    world-when: string,
+    world-folder: string,
+    // "mods" when all is well, "clash" when the health check found something, "add" with no mods.
+    mods-kind: string,
+    mods-title: string,
+    mods-detail: string,
+    shots: string,
 }

@@ -158,6 +158,13 @@ pub fn load_blurred(path: &Path, target: (u32, u32), radius: u32) -> Option<Pixe
     load_blurred_bytes(&path.to_string_lossy(), &bytes, target, radius)
 }
 
+/// Drops the cached picture (several MB), once the caller has made what it needs from it.
+pub fn forget() {
+    if let Some(cache) = CACHE.get() {
+        cache.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+}
+
 /// Decode bundled or downloaded image bytes and cache the result by caller supplied stable key,
 /// target size and radius. Call from a worker thread.
 pub fn load_blurred_bytes(

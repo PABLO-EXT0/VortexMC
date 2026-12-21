@@ -1,87 +1,253 @@
-import { HomeBackground } from "home/background.slint";
-import { HomeHero } from "home/hero.slint";
-import { RecentRail } from "home/recent_rail.slint";
-import { InstancePicker } from "home/instance_picker.slint";
-import { HomeInstance } from "home/types.slint";
+import { HomeInstance, HomeSigns } from "home/types.slint";
+import { Sign, FarIsle, PlayPill, Petals } from "home/parts.slint";
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Chip, Scene } from "../controls/kit.slint";
+import { Icons } from "../icons/icons.slint";
+import { World, Spot } from "../world/state.slint";
+import { Isle, Floating, SkyText } from "../world/isle.slint";
 import { SettingsState } from "settings/state.slint";
-export { HomeInstance } from "home/types.slint";
+export { HomeInstance, HomeSigns } from "home/types.slint";
 
+// Home: the selected instance is the big island you stand on, the others float around it.
 export component HomePage inherits Rectangle {
-    in property<float> ui-scale: 1;
     in property<string> account-name: "";
-    in property<string> account-type: "";
-    in property<image> wallpaper;
-    in property<image> player;
-    in property<[HomeInstance]> recent;
     in property<[HomeInstance]> instances;
-    in property<string> selected-id: "";
-    in property<string> launch-state: "idle";
+    in property<int> selected: -1;
+    in property<HomeSigns> signs;
+    in property<float> progress: -1;
     in property<bool> loading: false;
     in property<string> error-text: "";
     in property<string> notice-text: "";
-    in property<bool> picker-open: false;
-    in property<int> rail-serial: 0;
-    in property<bool> can-page: false;
+    in property<string> friend-server: "";
+    in property<string> friend-detail: "";
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
-    callback page-recent(int);
     callback random-wallpaper();
     callback prev-wallpaper();
     callback next-wallpaper();
-    callback toggle-picker();
     callback create-instance();
     callback retry();
-    callback pick-cover(string);
-    callback reset-cover(string);
-    callback open-settings(string);
+    callback open-tab(string, string);
     callback open-folder(string);
+    callback play-world(string, string);
+    callback join-friend();
 
-    background: transparent;
+    property<int> count: root.instances.length;
+    property<HomeInstance> here: root.selected >= 0 && root.selected < root.count ? root.instances[root.selected] : { name: "" };
+    property<bool> some: root.count > 0 && root.selected >= 0;
+    property<bool> still: ControlStyle.reduced-motion || SettingsState.lite || SettingsState.motion-style == "subtle";
+    // The mockup's canvas: positions scale with the space there is.
+    property<float> wx: root.width / 1638px;
+    property<float> wy: root.height / 1080px;
 
-    HomeBackground { x: 0px; y: 0px; width: parent.width; height: parent.height; wallpaper: root.wallpaper; }
-    rail := RecentRail {
-        picker-open: root.picker-open;
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        recent: root.recent;
-        rail-serial: root.rail-serial;
-        can-page: root.can-page;
-        wallpaper: root.wallpaper;
-        selected-id: root.selected-id;
-        launch-state: root.launch-state;
-        loading: root.loading;
-        error-text: root.error-text;
-        notice-text: root.notice-text;
-        retry-clicked => { root.retry(); }
-        create => { root.create-instance(); }
-        selected(instance-id) => { root.select-instance(instance-id); }
-        launch(instance-id) => { root.launch-instance(instance-id); }
-        stop(instance-id) => { root.stop-instance(instance-id); }
-        page(delta) => { root.page-recent(delta); }
-        random-wallpaper => { root.random-wallpaper(); }
-        prev-wallpaper => { root.prev-wallpaper(); }
-        next-wallpaper => { root.next-wallpaper(); }
-        settings(instance-id) => { root.open-settings(instance-id); }
-        open-folder(instance-id) => { root.open-folder(instance-id); }
-        open-picker => { root.toggle-picker(); }
-        cover-clicked(instance-id) => { root.pick-cover(instance-id); }
-        cover-reset(instance-id) => { root.reset-cover(instance-id); }
+    function step(by: int) {
+        if root.count > 0 { root.select-instance(root.instances[mod(root.selected + by + root.count, root.count)].id); }
     }
-    // Greeting shares the workspace canvas with the launch hero.
-    HomeHero {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        account-name: root.account-name;
-        account-type: root.account-type;
-        player: root.player;
-        launch-top: rail.bar-top;
+
+    // Changing instance: the old island leaves to one side while the new one arrives from the other.
+    property<string> old-key: "";
+    property<string> shown-id: "";
+    property<int> shown-index: 0;
+    property<float> side: 1;
+    property<bool> glide: false;
+    property<float> shift: 0;
+    animate shift { duration: root.glide ? ControlStyle.slow * 1.3 : 0ms; easing: cubic-bezier(0.2, 0.8, 0.3, 1); }
+    changed here => {
+        if root.here.id != root.shown-id {
+            if root.shown-id != "" && root.visible {
+                root.old-key = "@" + root.shown-id;
+                root.side = root.selected > root.shown-index ? 1 : -1;
+                root.glide = false;
+                root.shift = 1;
+                root.glide = true;
+                root.shift = 0;
+            }
+            root.shown-id = root.here.id;
+            root.shown-index = root.selected;
+        }
     }
-    if root.picker-open: InstancePicker {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-        bar-top: rail.bar-top; anchor-right: rail.edge + rail.picker-anchor;
-        instances: root.instances;
-        selected-id: root.selected-id;
-        close => { root.toggle-picker(); }
-        choose(instance-id) => { root.select-instance(instance-id); root.toggle-picker(); }
-        create => { root.create-instance(); }
+
+    // The selected island is being built (start-up, or a new instance).
+    property<bool> rising: World.building != "";
+    property<bool> playing: World.bands.length > 0;
+    property<float> rise: root.playing ? 1 : 0;
+    animate rise { duration: root.playing ? 1100ms : 0ms; easing: linear; }
+    property<bool> settled: !root.rising && World.arrived && root.shift < 0.2;
+    changed rising => { if root.rising { World.build(World.building, isle.px); } }
+    Timer { interval: 1240ms; running: root.playing; triggered => { World.risen(); } }
+
+    // --- the islands ------------------------------------------------------------------------------------------------
+    if root.some && SettingsState.scenery && World.arrived: Rectangle {
+        for spot[k] in [
+            { x: 1308px, y: 470px, size: 253px }, { x: 1412px, y: 153px, size: 165px }, { x: 1273px, y: 108px, size: 108px },
+            { x: 1124px, y: 786px, size: 141px }, { x: 343px, y: 395px, size: 113px }, { x: 278px, y: 99px, size: 162px }, { x: 26px, y: 176px, size: 224px }
+        ]: Floating {
+            property<int> i: mod(root.selected + 1 + k, max(1, root.count));
+            visible: k < root.count - 1;
+            phase: k * 1.7; period: 8; still: root.still;
+            x: spot.x * root.wx + root.shift * root.side * (spot.size / 253px) * 90px;
+            y: spot.y * root.wy + self.lift;
+            width: far.width; height: far.height;
+            far := FarIsle {
+                key: "@" + root.instances[i].id; name: root.instances[i].name; size: spot.size; still: root.still;
+                clicked => { root.select-instance(root.instances[i].id); }
+            }
+        }
+    }
+    hub := Floating {
+        property<length> size: round(730px * min(root.wx, root.wy) / 1phx) * 1phx;
+        property<string> kind: root.here.play-kind;
+        property<bool> beaming: self.kind == "launching" || self.kind == "running" || self.kind == "downloading";
+        visible: root.some;
+        still: root.still;
+        width: self.size; height: isle.height;
+        x: (root.width - self.width) * 0.549 + root.shift * root.side * 150px;
+        y: max(60px, (root.height - self.height) * 0.41) + self.lift;
+        // The light a launch throws on the island.
+        beam := Rectangle {
+            property<float> reach: hub.beaming ? 1 : 0;
+            animate reach { duration: ControlStyle.reduced-motion ? 0ms : hub.beaming ? 1400ms : 260ms; easing: ease-in; }
+            visible: self.reach > 0;
+            x: hub.size * 0.43; width: hub.size * 0.14;
+            y: -hub.y - 20px; height: (hub.y + 20px + hub.size * 0.5) * self.reach;
+            background: @linear-gradient(90deg, Tokens.accent-hi.with-alpha(0) 0%, Tokens.accent-hi.with-alpha(0.75) 30%, Tokens.accent-hi.with-alpha(0.75) 70%, Tokens.accent-hi.with-alpha(0) 100%);
+        }
+        if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
+        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; dim: root.rising ? 0 : 1 - root.shift * 0.85; }
+        // Being built: each slice drops the last bit into place.
+        for band[i] in World.bands: Image {
+            property<float> t: clamp((root.rise * (World.bands.length + 2) - i) / 3, 0, 1);
+            source: band.picture; image-rendering: pixelated;
+            width: self.source.width * 1phx; height: self.source.height * 1phx;
+            x: band.x * 1phx; y: band.y * 1phx - round((1 - self.t) * (1 - self.t) * 46px / 1phx) * 1phx;
+            opacity: min(1, self.t * 3);
+        }
+        if SettingsState.player-model && World.idle.length > 0 && !root.rising: me := Rectangle {
+            property<Spot> spot: World.stand(isle.key, isle.px, World.rev);
+            property<image> frame: World.idle[root.still ? 0 : mod(floor(World.clock * 7), World.idle.length)];
+            visible: self.spot.ready;
+            width: self.frame.width * 1phx; height: self.frame.height * 1phx;
+            x: round((hub.width * self.spot.x - self.width / 2) / 1phx) * 1phx;
+            y: round((hub.height * self.spot.y - self.height * 0.955) / 1phx) * 1phx;
+            Image { source: me.frame; width: parent.width; height: parent.height; image-rendering: pixelated; }
+            Rectangle {
+                y: -14px; width: tag.preferred-width + 20px; height: 25px; border-radius: 6px; background: #0000008C;
+                tag := Text { text: root.account-name; color: #FFFFFFFF; font-size: 16px; font-weight: 750; }
+            }
+        }
+        if !root.still && isle.drawn && World.stand(isle.key, isle.px, World.rev).ready && root.shift < 0.01: Petals {
+            x: hub.width * 0.5; y: hub.height * 0.34; width: hub.width * 0.4; height: hub.height * 0.5; count: 0;
+        }
+        if root.settled && root.signs.world != "": Sign {
+            x: hub.width * 0.08; y: hub.height * 0.06; post: 52px;
+            isle: "block:ice"; title: root.signs.world; detail: "Continue, " + root.signs.world-when;
+            clicked => { root.play-world(root.here.id, root.signs.world-folder); }
+        }
+        if root.settled && root.signs.mods-kind != "": Sign {
+            x: hub.width * 0.71; y: hub.height * 0.01; post: 68px;
+            icon: root.signs.mods-kind == "clash" ? Icons.triangle-exclamation-point : root.signs.mods-kind == "add" ? Icons.plus : Icons.boxes;
+            alert: root.signs.mods-kind == "clash"; title: root.signs.mods-title; detail: root.signs.mods-detail;
+            clicked => { root.open-tab(root.here.id, root.signs.mods-kind == "clash" ? "diagnostics" : "content"); }
+        }
+        if root.settled && root.signs.shots != "" && root.signs.shots != "0": Sign {
+            x: hub.width * 0.77; y: hub.height * 0.45; post: 47px;
+            icon: Icons.image; title: root.signs.shots; detail: root.signs.shots == "1" ? "screenshot" : "screenshots";
+            clicked => { root.open-tab(root.here.id, "saves"); }
+        }
+    }
+
+    // --- what you are about to play ---------------------------------------------------------------------------------
+    info := Rectangle {
+        property<int> long: root.here.name.character-count;
+        property<length> fall: root.shift * 14px;
+        visible: root.some && World.arrived;
+        x: 47px; width: 540px; height: 400px; y: parent.height - self.height - 52px;
+        SkyText {
+            y: parent.height - 340px + info.fall; width: parent.width; height: 102px;
+            text: root.here.name; weight: 900; size: info.long <= 10 ? 87px : info.long <= 14 ? 66px : info.long <= 20 ? 48px : 38px; depth: 0.3;
+        }
+        SkyText {
+            y: parent.height - 234px + info.fall; x: 3px; width: parent.width; height: 28px; size: 21px;
+            text: root.here.loader + " " + root.here.version + (root.here.total != "" ? ", " + root.here.total + " played" : ", not played yet");
+        }
+        HorizontalLayout {
+            y: parent.height - 184px; height: 92px; spacing: 11px; alignment: start;
+            PlayPill {
+                width: 314px; kind: root.here.play-kind; label: root.here.play-label; progress: root.progress;
+                play => { root.launch-instance(root.here.id); }
+                stop => { root.stop-instance(root.here.id); }
+            }
+            VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.sliders-horizontal; label: "Manage this instance"; tip-above: true; clicked => { root.open-tab(root.here.id, "overview"); } } }
+            VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.folder-open; label: "Open folder"; tip-above: true; clicked => { root.open-folder(root.here.id); } } }
+        }
+        // One line at the bottom: what went wrong when something did, or a server to join.
+        if root.notice-text != "": Rectangle {
+            x: 0px; y: parent.height - 72px; width: 480px; height: 72px; border-radius: 26px; background: Tokens.glass;
+            Image { x: 20px; width: 24px; height: 24px; source: Icons.triangle-exclamation-point; colorize: Tokens.warn; }
+            Text { x: 58px; width: parent.width - 80px; height: parent.height; text: root.notice-text; color: Tokens.ink; font-size: 16px; font-weight: 650; wrap: word-wrap; vertical-alignment: center; overflow: elide; }
+        }
+        if root.notice-text == "" && root.friend-server != "": Rectangle {
+            x: 0px; y: parent.height - 76px; width: 480px; height: 76px; border-radius: 26px;
+            background: friend.has-hover ? Tokens.lift2 : Tokens.glass;
+            animate background { duration: ControlStyle.fast; }
+            Isle { key: "?" + root.friend-server; size: 72px; x: 13px; y: parent.height - self.height + 6px; }
+            Text { x: 102px; y: 14px; width: parent.width - 126px; text: "Join " + root.friend-server; color: Tokens.ink; font-size: 19.5px; font-weight: 800; overflow: elide; }
+            Text { x: 102px; y: 41px; width: parent.width - 126px; text: root.friend-detail; color: Tokens.muted; font-size: 16px; font-weight: 600; overflow: elide; }
+            friend := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: "Join " + root.friend-server; clicked => { root.join-friend(); } }
+        }
+    }
+
+    // --- nothing to show yet ----------------------------------------------------------------------------------------
+    if !root.some && !root.loading: Rectangle {
+        Scene {
+            isle: root.error-text != "" ? "lost" : "fresh"; size: 420px;
+            title: root.error-text != "" ? "Your instances did not load" : "An empty sky";
+            detail: root.error-text != "" ? root.error-text : "Every instance you make becomes an island up here.";
+            Chip {
+                height: 54px; accent: true; icon: root.error-text != "" ? Icons.refresh-cw : Icons.plus;
+                text: root.error-text != "" ? "Try again" : "Make your first island";
+                clicked => { if root.error-text != "" { root.retry(); } else { root.create-instance(); } }
+            }
+        }
+    }
+
+    // --- the wallpaper, and stepping through the islands ------------------------------------------------------------
+    day := Rectangle {
+        visible: World.arrived;
+        x: 40px; y: 24px; height: 47px; width: 420px;
+        property<bool> near: name-area.has-hover || back.hovered || dice.hovered || hover.has-hover;
+        hover := TouchArea { }
+        name := SkyText { x: 7px; width: min(self.natural + 4px, 300px); height: parent.height; size: 19px; weight: 800; text: World.wallpaper-name == "" ? "Today's wallpaper" : World.wallpaper-name; }
+        name-area := TouchArea {
+            x: 0px; width: name.width + 40px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Next wallpaper"; clicked => { root.next-wallpaper(); }
+            Image { x: parent.width - 32px + (name-area.has-hover ? 4px : 0px); width: 20px; height: 20px; source: Icons.chevron-right; colorize: #FFFFFFFF; animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; } }
+        }
+        Rectangle {
+            x: name.width + 46px; width: 100px; opacity: day.near ? 1 : 0; visible: self.opacity > 0;
+            animate opacity { duration: ControlStyle.normal; }
+            back := IconTap { x: 0px; size: 42px; mark: 20px; solid: true; icon: Icons.chevron-left; label: "Previous wallpaper"; clicked => { root.prev-wallpaper(); } }
+            dice := IconTap { x: 48px; size: 42px; mark: 20px; solid: true; icon: Icons.sparkles; label: "Surprise me"; clicked => { root.random-wallpaper(); } }
+        }
+    }
+    if root.count > 1 && World.arrived: HorizontalLayout {
+        x: parent.width - self.preferred-width - 28px; y: parent.height - 61px - 40px; height: 61px; width: self.preferred-width; spacing: 12px;
+        IconTap { size: 61px; mark: 26px; solid: true; icon: Icons.arrow-left; label: "Previous island"; tip: false; clicked => { root.step(-1); } }
+        if root.count <= 12: HorizontalLayout {
+            for item[i] in root.instances: dot := TouchArea {
+                width: 22px; mouse-cursor: pointer; accessible-role: button; accessible-label: item.name;
+                clicked => { root.select-instance(item.id); }
+                Rectangle {
+                    property<length> size: i == root.selected ? 16px : dot.has-hover ? 13px : 11px;
+                    animate size, background { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+                    width: self.size; height: self.size; border-radius: self.size / 2;
+                    background: i == root.selected ? Tokens.accent : #FFFFFF99;
+                }
+            }
+        }
+        if root.count > 12: SkyText { text: (root.selected + 1) + " of " + root.count; size: 18px; weight: 800; }
+        IconTap { size: 61px; mark: 26px; solid: true; icon: Icons.arrow-right; label: "Next island"; tip: false; clicked => { root.step(1); } }
     }
 }

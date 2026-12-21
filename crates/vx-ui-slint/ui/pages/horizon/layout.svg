@@ -18,10 +18,10 @@
     <text x="1220" y="376" font-size="21" font-weight="600">Play</text>
   </g>
   <rect x="1175" y="195" width="252" height="48" rx="10" fill="#ffb86b"/>
-  <text x="1301" y="225" text-anchor="middle" fill="#1a1208" font-family="Inter" font-weight="600" font-size="16">Check for new build</text>
+  <text x="1301" y="225" text-anchor="middle" fill="#1a1208" font-family="Nunito" font-weight="600" font-size="16">Check for new build</text>
   <g fill="#ffb86b"><circle cx="152" cy="368" r="22"/><circle cx="496" cy="368" r="22"/><circle cx="839" cy="368" r="22"/></g>
   <circle cx="1182" cy="368" r="22" fill="#55575c"/>
-  <g fill="#b5b8c0" font-family="Inter" font-size="19">
+  <g fill="#b5b8c0" font-family="Nunito" font-size="19">
     <text x="799" y="770">Builds</text><text x="799" y="818">Tools</text><text x="799" y="866">Server</text><text x="799" y="914">Horizon instances</text><text x="799" y="962">Free on disk</text>
   </g>
 </svg>

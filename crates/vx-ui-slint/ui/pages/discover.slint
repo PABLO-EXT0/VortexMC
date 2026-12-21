@@ -67,8 +67,8 @@ export component DiscoverPage inherits Rectangle {
     }
 
     TouchArea { width: root.width; height: root.height; clicked => { root.open-menu = ""; } }
-    Text { x: root.col-x; y: 38px; width: 280px; height: 16px; text: "BROWSE CONTENT"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
-    Text { x: root.col-x; y: 56px; width: 280px; height: 44px; text: "Discover"; color: Tokens.ink; font-family: "Inter"; font-size: 32px; font-weight: 700; vertical-alignment: center; }
+    Text { x: root.col-x; y: 38px; width: 280px; height: 16px; text: "BROWSE CONTENT"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
+    Text { x: root.col-x; y: 56px; width: 280px; height: 44px; text: "Discover"; color: Tokens.ink; font-family: "Nunito"; font-size: 32px; font-weight: 700; vertical-alignment: center; }
     // Search remains a single efficient row; the title occupies the left side, with instance selection on the right.
     DiscoverSearchBar {
         x: root.col-x + 300px; y: 56px; width: max(0px, root.col-w - 300px); height: 56px;

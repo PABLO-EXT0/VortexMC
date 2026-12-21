@@ -30,7 +30,7 @@ pub fn sign_in_pablo(ui: &AppWindow) {
 }
 
 /// The skin texture of the tour account, decoded once per call.
-fn skin() -> Option<crate::Texture> {
+pub fn skin() -> Option<crate::Texture> {
     crate::Texture::decode_png(PABLO_SKIN).ok()
 }
 
@@ -63,67 +63,4 @@ fn head_image(size: u32) -> Option<slint::Image> {
         };
     }
     Some(slint::Image::from_rgba8(buffer))
-}
-
-/// Tour only: the hero figure of the tour account, rendered from the bundled skin.
-pub fn hero_figure(accent: &str) -> Option<slint::Image> {
-    let texture = skin()?;
-    let mut figure = crate::Figure::new(
-        240.0,
-        320.0,
-        1.0,
-        texture,
-        false,
-        accent,
-        None,
-        crate::HERO_YAW,
-        crate::HERO_ZOOM,
-        0.0,
-    );
-    figure.set_shadow(true);
-    figure.set_hero_pose();
-    let (rgba, width, height) = figure.render(0.0);
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
-    buffer.make_mut_bytes().copy_from_slice(rgba);
-    Some(slint::Image::from_rgba8(buffer))
-}
-
-/// Tour only: the Home hero figure as a live figure. `wave` starts its one wave (Home opened); `frame` draws
-/// the next picture for `now` (ms). With reduced motion the figure stays in its pose and `wave` does nothing.
-pub struct HeroFigure {
-    figure: crate::Figure,
-}
-
-impl HeroFigure {
-    pub fn new(accent: &str, still: bool) -> Option<Self> {
-        let texture = skin()?;
-        let mut figure = crate::Figure::new(
-            240.0,
-            320.0,
-            1.0,
-            texture,
-            false,
-            accent,
-            None,
-            crate::HERO_YAW,
-            crate::HERO_ZOOM,
-            0.0,
-        );
-        figure.set_shadow(true);
-        figure.set_hero_pose();
-        figure.set_still(still);
-        Some(Self { figure })
-    }
-
-    pub fn wave(&mut self, now: f64) {
-        self.figure.do_wave(now);
-    }
-
-    pub fn frame(&mut self, now: f64) -> slint::Image {
-        self.figure.tick(now);
-        let (rgba, width, height) = self.figure.render(now);
-        let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
-        buffer.make_mut_bytes().copy_from_slice(rgba);
-        slint::Image::from_rgba8(buffer)
-    }
 }

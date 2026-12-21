@@ -57,8 +57,8 @@ export component CloseDialog inherits Rectangle {
         opacity: parent.entered ? 1 : 0;
         animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
         animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        Text { x: 40px; y: 28px; width: root.card-w - 80px; height: 18px; text: "V O R T E X M C"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
-        Text { x: 40px; y: 58px; width: root.card-w - 80px; height: 42px; text: root.title-text; color: Tokens.ink; font-family: "Inter"; font-size: 29px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 40px; y: 28px; width: root.card-w - 80px; height: 18px; text: "V O R T E X M C"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
+        Text { x: 40px; y: 58px; width: root.card-w - 80px; height: 42px; text: root.title-text; color: Tokens.ink; font-family: "Nunito"; font-size: 29px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: 32px; y: 108px; width: root.card-w - 64px; height: 72px; wrap: word-wrap; font-size: 16px; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center;
             text: root.message-text;
         }

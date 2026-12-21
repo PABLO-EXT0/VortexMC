@@ -1,6 +1,7 @@
-import { Header } from "chrome/header.slint";
-import { LeftRail } from "chrome/rail.slint";
-import { StatusBar } from "chrome/status_bar.slint";
+import { SideBar } from "chrome/side.slint";
+import { ControlPill } from "chrome/ctl.slint";
+import { World } from "world/state.slint";
+import { WorldView } from "world/view.slint";
 import { CommandPalette } from "chrome/command_palette.slint";
 import { SkinPage } from "pages/skin.slint";
 import { SettingsPage } from "pages/settings.slint";
@@ -14,7 +15,7 @@ import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
 import { MotionLab } from "widgets/motion-lab.slint";
 import { ControlsGallery } from "controls/gallery.slint";
-import { SplashOverlay } from "widgets/splash.slint";
+import { SplashNote } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ServerDialog } from "pages/instance_more/server_dialog.slint";
@@ -39,12 +40,13 @@ import { ToastStack } from "widgets/toast.slint";
 import { LogViewerState } from "pages/logs/state.slint";
 import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
+export { World, Spot, Band } from "world/state.slint";
 export { Toasts, ToastItem } from "widgets/toast.slint";
 export { LogViewerState } from "pages/logs/state.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
-export { HomeInstance } from "pages/home/types.slint";
+export { HomeInstance, HomeSigns } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
 export { InstanceRow, BrokenRow } from "pages/instances.slint";
@@ -54,13 +56,12 @@ export { TrashRow } from "pages/trash/state.slint";
 export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
 export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState, NewInstanceState }
 export { TransferState, TransferItem } from "host/transfer.slint";
-import "../assets/fonts/Inter.ttf";
-import "../assets/fonts/SpaceGrotesk.ttf";
+import "../assets/fonts/Nunito.ttf";
 import { Tokens } from "tokens.slint";
 import { Backdrop } from "widgets/frost.slint";
 import { PageRoute } from "widgets/page-enter.slint";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
+    title: Chrome.window-title; default-font-family: "Nunito"; default-font-weight: 600; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
     // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
     in property<length> resize-border: 6px;
     background: Tokens.bg;
@@ -85,21 +86,13 @@ export component AppWindow inherits Window {
         if root.tour-variant == "capes" { skin-page.section = "Capes"; }
     }
     in property<bool> linux: false;
-    // ui.splash (set by the shell at start-up); the start-up splash (widgets/splash.slint) shows only when on.
-    in property<bool> splash-wanted: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
-    property<length> chrome-height: 48px * root.ui-scale;
-    property<length> status-height: 28px * root.ui-scale;
-    // One floating icon rail on every route: 22px inset, 76px wide, content starts 110px in.
-    property<length> rail-width: 110px * root.ui-scale;
-    // The active page draws on the first frame, even when the rail changes width.
+    // The sidebar's strip on the left; pages use everything to the right of it.
+    property<length> side-width: 282px;
+    // The strip along the top that the control pill sits in, and that moves the window.
+    property<length> top-strip: 82px;
 
     property<bool> palette-open: false;
-    in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
-    // Blurred copy the glass reads. Rust sets it with `wallpaper`; Backdrop.blurred takes it at the crossfade midpoint.
-    in-out property<image> blurred-wallpaper: @image-url("../assets/wallpaper-placeholder.png");
-    // true once the real wallpaper is decoded: it fades in over the placeholder.
-    in-out property<bool> wallpaper-ready: false;
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
     in property<bool> still: false;
     // The one "may not start" dialog for every Play button. Rust fills these and wires the callbacks (play_flow.rs).
@@ -118,62 +111,34 @@ export component AppWindow inherits Window {
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
     property<bool> subtle-motion: SettingsState.motion-style == "subtle";
-    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; Backdrop.blurred = root.blurred-wallpaper; PageRoute.current = root.route; }
+    // Nothing may hold the launcher up: whatever happens, the start-up show is over after three seconds.
+    Timer { interval: 3s; running: !World.arrived; triggered => { World.risen(); } }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; PageRoute.current = root.route; World.goal = World.screen(root.route); World.from = root.route; last-route = root.route; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
     changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
     changed height => { Backdrop.window-height = root.height; }
-    // Keep every workspace mounted and draw the selected route immediately.
-    changed route => { PageRoute.current = root.route; }
-    // Wallpaper: static. No drift, no zoom, no position animation. The sharp layers are the window's size, image-fit
-    // cover, so a resize just reveals more or less of the picture; Rust decodes it large enough that it is rarely
-    // re-decoded. Rust sets wallpaper-key before the picture: a new key is a new wallpaper and fades in; the same
-    // key (a re-decode for a bigger window, or a radius change) swaps in place with no fade and no blur swap.
-    in-out property<string> wallpaper-key: "";
-    property<string> shown-key: "";
-    property<bool> blur-instant: false;
-    // Crossfade between two sharp layers. The top layer (B or A-under-B) fades over ControlStyle.slow * 2: a new image
-    // loads into the layer that is not showing, then that layer fades in on top (or the top one fades out over it).
-    property<bool> wall-b-top: false;
-    property<bool> wall-a-loaded: false;
-    property<bool> wall-b-loaded: false;
-    property<image> wall-a: @image-url("../assets/wallpaper-placeholder.png");
-    property<image> wall-b: @image-url("../assets/wallpaper-placeholder.png");
-    changed wallpaper => {
-        if (root.wallpaper-key == root.shown-key) {
-            root.blur-instant = true;
-            if (root.wall-b-top) { root.wall-b = root.wallpaper; root.wall-b-loaded = true; } else { root.wall-a = root.wallpaper; root.wall-a-loaded = true; }
-        } else {
-            root.blur-instant = false;
-            root.shown-key = root.wallpaper-key;
-            if (root.wall-b-top) { root.wall-a = root.wallpaper; root.wall-a-loaded = true; root.wall-b-top = false; }
-            else { root.wall-b = root.wallpaper; root.wall-b-loaded = true; root.wall-b-top = true; }
-            wall-release.restart();
-            wall-release.running = true;
-        }
+    // Changing page is a trip through the world: the camera travels to the new page's screen, longer for a longer way,
+    // and both pages move with it because each one hangs at its own screen.
+    property<string> last-route: "home";
+    changed route => {
+        PageRoute.current = root.route;
+        let far = abs(World.screen(root.route) - World.screen(root.last-route));
+        World.from = root.last-route;
+        World.travel = root.reduce-motion || far == 0 ? 0ms : root.subtle-motion ? 260ms : min(1200ms, 420ms + 150ms * far);
+        World.goal = World.screen(root.route);
+        root.last-route = root.route;
     }
-    wall-release := Timer {
-        interval: max(1ms, ControlStyle.slow * 2 + 32ms);
-        running: false;
-        triggered => {
-            if root.wall-b-top { root.wall-a = @image-url("../assets/wallpaper-placeholder.png"); root.wall-a-loaded = false; }
-            else { root.wall-b = @image-url("../assets/wallpaper-placeholder.png"); root.wall-b-loaded = false; }
-            self.running = false;
-        }
+    // One slow clock for everything that floats. It stops when nothing may move or nobody can see it.
+    drift := Timer {
+        interval: 60ms;
+        running: World.awake && !root.reduce-motion && !root.subtle-motion && !SettingsState.lite;
+        triggered => { World.clock += 0.06; }
     }
-    // The blurred copy switches at the midpoint of a wallpaper crossfade (ControlStyle.slow in), or at once when
-    // the picture is the same wallpaper (blur-instant).
-    blur-swap := Timer {
-        interval: max(1ms, ControlStyle.slow);
-        running: false;
-        triggered => { Backdrop.blurred = root.blurred-wallpaper; self.running = false; }
+    pure function shows(page: string) -> bool {
+        Nav.route == page || (World.moving && World.from == page && World.screen(page) != World.goal)
     }
-    changed blurred-wallpaper => {
-        if (root.blur-instant) {
-            blur-swap.running = false;
-            Backdrop.blurred = root.blurred-wallpaper;
-        } else if blur-swap.running { blur-swap.restart(); } else { blur-swap.running = true; }
-    }
+    pure function hang(page: string) -> length { round((World.screen(page) - world.cam) * root.height / 1phx) * 1phx }
     shell-keys := FocusScope {
         x: 0px; y: 0px; width: root.width; height: root.height;
         focus-on-click: false;
@@ -186,79 +151,41 @@ export component AppWindow inherits Window {
             }
             reject
         }
-        Image {
-            visible: SettingsState.scenery && root.wall-a-loaded;
-            source: root.wall-a; image-fit: cover;
-            x: 0px; y: 0px; width: root.width; height: root.height;
-        }
-        Image {
-            visible: SettingsState.scenery && root.wall-b-loaded;
-            source: root.wall-b; image-fit: cover;
-            x: 0px; y: 0px; width: root.width; height: root.height;
-            opacity: root.wall-b-top ? 1 : 0;
-            animate opacity { duration: ControlStyle.slow * 2; easing: ControlStyle.ease; }
-        }
-        // Off Home a translucent veil keeps the wallpaper visible behind the pages; Home stays sharp and clear.
-        Rectangle {
-            x: 0px; y: 0px; width: root.width; height: root.height;
-            background: @linear-gradient(180deg, #050B168A 0%, #060C176E 50%, #060B1794 100%);
-            opacity: root.route == "home" ? 0.0 : 1.0;
-            animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
-        }
-        // The user's "Background dimming" setting.
-        Rectangle {
-            visible: SettingsState.scenery && root.wallpaper-ready;
-            x: 0px; y: 0px; width: root.width; height: root.height;
-            background: #000000FF.with-alpha(clamp(SettingsState.dimming * SettingsState.dimming * SettingsState.dimming * 0.0000008, 0, 0.8));
+        world := WorldView { x: 0px; y: 0px; width: root.width; height: root.height; quiet: SettingsState.lite || root.reduce-motion; }
+        // The window moves when you drag its top edge or any empty sky up there.
+        TouchArea {
+            x: 0px; y: 0px; width: root.width; height: root.top-strip;
+            pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.drag-window(); } }
+            double-clicked => { root.window-action("maximize"); }
         }
         workspace := Rectangle {
-            x: root.rail-width; y: root.chrome-height; width: max(0px, root.width - self.x); height: max(0px, root.height - self.y - root.status-height);
-            clip: true;
+            x: root.side-width; y: 0px; width: max(0px, root.width - self.x); height: root.height;
             background: #00000000;
-            HomeHost { visible: Nav.route == "home"; width: parent.width; height: parent.height; ui-scale: root.ui-scale; }
-            DiscoverPage { visible: Nav.route == "discover"; width: parent.width; height: parent.height; }
-            InstancesHost { visible: Nav.route == "instances"; width: parent.width; height: parent.height; }
-            servers-page := ServersPage { visible: Nav.route == "servers"; width: parent.width; height: parent.height; }
-            TrashPage { visible: Nav.route == "trash"; width: parent.width; height: parent.height; }
-            skin-page := SkinPage { visible: Nav.route == "skin"; width: parent.width; height: parent.height; }
-            accounts-host := AccountsHost { visible: Nav.route == "accounts"; width: parent.width; height: parent.height; }
-            horizon-host := HorizonHost { visible: Nav.route == "horizon"; width: parent.width; height: parent.height; }
-            SettingsPage { visible: Nav.route == "settings"; width: parent.width; height: parent.height; }
+            HomeHost { visible: root.shows("home"); y: root.hang("home"); width: parent.width; height: parent.height; }
+            DiscoverPage { visible: root.shows("discover"); y: root.hang("discover"); width: parent.width; height: parent.height; }
+            InstancesHost { visible: root.shows("instances"); y: root.hang("instances"); width: parent.width; height: parent.height; }
+            servers-page := ServersPage { visible: root.shows("servers"); y: root.hang("servers"); width: parent.width; height: parent.height; }
+            TrashPage { visible: root.shows("trash"); y: root.hang("trash"); width: parent.width; height: parent.height; }
+            skin-page := SkinPage { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }
+            accounts-host := AccountsHost { visible: root.shows("accounts"); y: root.hang("accounts"); width: parent.width; height: parent.height; }
+            horizon-host := HorizonHost { visible: root.shows("horizon"); y: root.hang("horizon"); width: parent.width; height: parent.height; }
+            SettingsPage { visible: root.shows("settings"); y: root.hang("settings"); width: parent.width; height: parent.height; }
             InstanceHost {
-                visible: Nav.route == "instance"; width: parent.width; height: parent.height;
+                visible: root.shows("instance"); y: root.hang("instance"); width: parent.width; height: parent.height;
                 selected-tab: Nav.instance-tab;
                 navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
             }
             InstanceMoreHost {
-                visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-                width: parent.width; height: parent.height; instance-id: Nav.instance-id;
+                visible: root.shows("instance") && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
+                y: root.hang("instance"); width: parent.width; height: parent.height; instance-id: Nav.instance-id;
             }
         }
-        LeftRail {
-            x: 22px * root.ui-scale;
-            y: root.chrome-height + 40px * root.ui-scale;
-            width: root.rail-width - 34px * root.ui-scale;
-            height: workspace.height - 80px * root.ui-scale;
-            ui-scale: root.ui-scale;
-        }
-        StatusBar {
-            x: 0px; y: root.height - root.status-height; width: root.width; height: root.status-height;
-            ui-scale: root.ui-scale;
-        }
-        Header {
-            x: 0px; y: 0px; width: root.width;
-            route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height;
-            has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
-            navigate(name) => {
-                if name == "downloads" || name == "notifications" || name == "account" {
-                    if Nav.active-panel == name { Nav.active-panel = ""; } else { Nav.open-panel(name); }
-                } else { Nav.go(name); }
-            }
+        SideBar { x: World.arrived ? 16px : -290px; animate x { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } y: 16px; width: 266px; height: root.height - 32px; travel: World.travel; }
+        ControlPill {
+            x: root.width - self.width - 16px; y: World.arrived ? 16px : -80px; animate y { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } maximized: root.window-maximized;
+            navigate(name) => { if Nav.active-panel == name { Nav.active-panel = ""; } else { Nav.open-panel(name); } }
             quick-jump => { Nav.active-panel = ""; root.palette-open = !root.palette-open; }
-            window-action(action) => {
-                if action == "refresh" { Nav.refresh-page(); } else { root.window-action(action); }
-            }
-            drag-window => { root.drag-window(); }
+            window-action(action) => { if action == "refresh" { Nav.refresh-page(); } else { root.window-action(action); } }
         }
         ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
         PanelsHost {
@@ -323,6 +250,7 @@ export component AppWindow inherits Window {
     if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
     if root.screenshot-state == "gallery": ControlsGallery { x: 0px; y: 0px; }
-    // Start-up splash, drawn last; no input capture. Shown when splash-wanted and not reduced motion; the tour shows it at Home@splash-mid.
-    SplashOverlay { x: 0px; y: 0px; width: parent.width; height: parent.height; ui-scale: root.ui-scale; wanted: root.splash-wanted; ready: root.wallpaper-ready; frozen: root.screenshot-state == "splash-mid"; }
+    // Start-up: the world is there at once, your island is built while the launcher reads its instances, and then the
+    // sidebar and the pill come in. The tour shows it at Home@splash-mid.
+    SplashNote { y: root.height - self.height - 90px; x: (root.width - self.width) / 2; shown: !World.arrived; }
 }

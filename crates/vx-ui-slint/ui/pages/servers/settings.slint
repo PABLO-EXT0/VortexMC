@@ -5,10 +5,10 @@ import { Button } from "../../controls/buttons.slint";
 import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
 
 component SettingLabel inherits Text {
-    font-family: "Inter"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
+    font-family: "Nunito"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
 }
 component SettingError inherits Text {
-    font-family: "Inter"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
+    font-family: "Nunito"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
 }
 
 // The Settings tab. Every field is read only while the server runs: its properties are read at start.
@@ -24,7 +24,7 @@ export component SettingsPanel inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: 24px;
         text: root.live ? "Stop the server to change these settings." : "Server configuration";
         color: root.live ? Tokens.warn : Tokens.ink;
-        font-family: "Inter"; font-size: 17px; font-weight: 600; vertical-alignment: center;
+        font-family: "Nunito"; font-size: 17px; font-weight: 600; vertical-alignment: center;
     }
 
     SettingLabel { x: 0px; y: 36px; width: root.half-w; text: "Port"; }
@@ -61,7 +61,7 @@ export component SettingsPanel inherits Rectangle {
         Text {
             x: 72px; y: 0px; width: max(0px, parent.width - 88px); height: parent.height;
             text: "Offline mode (players without a premium account can join)";
-            color: root.live ? Tokens.muted : Tokens.ink; font-family: "Inter"; font-size: 14px;
+            color: root.live ? Tokens.muted : Tokens.ink; font-family: "Nunito"; font-size: 14px;
             vertical-alignment: center; overflow: elide;
         }
     }
@@ -73,7 +73,7 @@ export component SettingsPanel inherits Rectangle {
     }
     Text {
         x: 0px; y: 280px; width: max(0px, parent.width - 166px); height: 40px;
-        text: ServersState.settings-message; color: Tokens.muted; font-family: "Inter"; font-size: 14px;
+        text: ServersState.settings-message; color: Tokens.muted; font-family: "Nunito"; font-size: 14px;
         vertical-alignment: center; overflow: elide;
     }
 
@@ -83,17 +83,17 @@ export component SettingsPanel inherits Rectangle {
     }
     Text {
         x: 0px; y: 352px; width: parent.width; height: 24px;
-        text: "Minecraft EULA"; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600;
+        text: "Minecraft EULA"; color: Tokens.ink; font-family: "Nunito"; font-size: 17px; font-weight: 600;
     }
     Text {
         x: 0px; y: 380px; width: max(0px, parent.width - 190px); height: 44px;
         text: "Accepting the Minecraft EULA lets this server start. Read it first at https://aka.ms/MinecraftEULA";
-        color: Tokens.muted; font-family: "Inter"; font-size: 14px; wrap: word-wrap;
+        color: Tokens.muted; font-family: "Nunito"; font-size: 14px; wrap: word-wrap;
     }
     // Once eula.txt accepts it, the button is replaced by a status line (UI-HSS-20).
     if root.eula-accepted : Text {
         x: parent.width - 170px; y: 380px; width: 170px; height: 40px;
-        text: "EULA accepted"; color: Tokens.success; font-family: "Inter"; font-size: 14px; font-weight: 600;
+        text: "EULA accepted"; color: Tokens.success; font-family: "Nunito"; font-size: 14px; font-weight: 600;
         horizontal-alignment: right; vertical-alignment: center;
     }
     if !root.eula-accepted : Button {

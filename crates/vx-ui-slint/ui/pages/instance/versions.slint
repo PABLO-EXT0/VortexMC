@@ -32,8 +32,8 @@ export component VersionPickerPanel inherits Rectangle {
     modal := FrostPanel {
         x: (parent.width - self.width) / 2; y: 230px; width: min(928px, parent.width - 24px); height: min(532px, parent.height - 254px);
         tint: Tokens.surface; tint-alpha: Tokens.frost-alpha-strong; border-radius: 14px;
-        Text { x: 24px; y: 22px; width: parent.width - 88px; height: 30px; text: "Available builds"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 21px; font-weight: 700; overflow: elide; }
-        Text { x: 24px; y: 54px; width: parent.width - 88px; height: 22px; text: root.subtitle; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; overflow: elide; }
+        Text { x: 24px; y: 22px; width: parent.width - 88px; height: 30px; text: "Available builds"; color: InstanceStyle.primary-text; font-family: "Nunito"; font-size: 21px; font-weight: 700; overflow: elide; }
+        Text { x: 24px; y: 54px; width: parent.width - 88px; height: 22px; text: root.subtitle; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; overflow: elide; }
         Rectangle {
             x: parent.width - 52px; y: 18px; width: 36px; height: 36px; border-radius: 8px;
             background: close-area.has-hover ? ControlStyle.hover : #00000000;
@@ -42,18 +42,18 @@ export component VersionPickerPanel inherits Rectangle {
         }
         Rectangle { x: 24px; y: 88px; width: parent.width - 48px; height: 1px; background: InstanceStyle.divider; }
 
-        Text { x: 24px; y: 102px; width: max(0px, parent.width - 300px); height: 24px; text: root.note; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 15px; overflow: elide; }
+        Text { x: 24px; y: 102px; width: max(0px, parent.width - 300px); height: 24px; text: root.note; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 15px; overflow: elide; }
         Text {
             x: parent.width - 264px; y: 102px; width: 240px; height: 24px;
             text: root.show-incompatible ? "Hide incompatible builds" : "Show incompatible builds";
-            color: toggle-area.has-hover ? Tokens.violet : Tokens.violet.darker(0.1); font-family: "Inter"; font-size: 15px; font-weight: 600;
+            color: toggle-area.has-hover ? Tokens.violet : Tokens.violet.darker(0.1); font-family: "Nunito"; font-size: 15px; font-weight: 600;
             horizontal-alignment: right; vertical-alignment: center;
         }
         toggle-area := TouchArea { x: parent.width - 264px; y: 102px; width: 240px; height: 24px; mouse-cursor: pointer; accessible-role: button; clicked => { root.toggle-incompatible(); } }
 
-        if root.error != "": Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: root.error; color: Tokens.error; font-family: "Inter"; font-size: 15px; wrap: word-wrap; }
-        if root.error == "" && root.loading: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "Loading builds…"; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; }
-        if root.error == "" && !root.loading && root.names.length == 0: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "No builds to show."; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 16px; }
+        if root.error != "": Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: root.error; color: Tokens.error; font-family: "Nunito"; font-size: 15px; wrap: word-wrap; }
+        if root.error == "" && root.loading: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "Loading builds…"; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; }
+        if root.error == "" && !root.loading && root.names.length == 0: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "No builds to show."; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 16px; }
 
         // Rows start at y 136; each is 76 px. Only the five in the window are instantiated.
         for row[i] in root.names: Rectangle {
@@ -61,10 +61,10 @@ export component VersionPickerPanel inherits Rectangle {
             if i >= root.first && i < root.first + root.page-size: Rectangle {
                 x: 24px; y: 136px + (i - root.first) * 76px; width: modal.width - 48px; height: 76px; background: row-area.has-hover ? Tokens.hover : transparent; border-radius: 8px;
 
-                Text { x: 14px; y: 10px; width: max(0px, parent.width - 176px); height: 24px; text: row; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide; }
-                Text { x: 14px; y: 36px; width: max(0px, parent.width - 176px); height: 18px; color: InstanceStyle.secondary-text; font-family: "Inter"; font-size: 14px; overflow: elide;
+                Text { x: 14px; y: 10px; width: max(0px, parent.width - 176px); height: 24px; text: row; color: InstanceStyle.primary-text; font-family: "Nunito"; font-size: 17px; font-weight: 700; overflow: elide; }
+                Text { x: 14px; y: 36px; width: max(0px, parent.width - 176px); height: 18px; color: InstanceStyle.secondary-text; font-family: "Nunito"; font-size: 14px; overflow: elide;
                     text: i < root.dates.length && root.dates[i] != "" ? (i < root.channels.length && root.channels[i] != "" ? root.dates[i] + "   /   " + root.channels[i] : root.dates[i]) : (i < root.channels.length ? root.channels[i] : ""); }
-                Text { x: 14px; y: 53px; width: max(0px, parent.width - 176px); height: 16px; font-family: "Inter"; font-size: 13px; overflow: elide;
+                Text { x: 14px; y: 53px; width: max(0px, parent.width - 176px); height: 16px; font-family: "Nunito"; font-size: 13px; overflow: elide;
                     color: (i < root.reasons.length && root.reasons[i] != "") ? Tokens.error : ControlStyle.success;
                     text: (i < root.reasons.length && root.reasons[i] != "") ? root.reasons[i] : "Compatible"; }
                 InstanceActionButton {

@@ -8,7 +8,7 @@ import { DiscoverButton } from "filter_panel.slint";
 
 component RailSectionLabel inherits Text {
     color: Style.muted;
-    font-family: "Inter";
+    font-family: "Nunito";
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.8px;
@@ -45,7 +45,7 @@ component RailRadioOption inherits Rectangle {
         x: 29px; y: 0px; width: max(0px, parent.width - 37px); height: parent.height;
         text: root.label;
         color: root.active ? Tokens.ink : Style.muted;
-        font-family: "Inter"; font-size: 13px;
+        font-family: "Nunito"; font-size: 13px;
         font-weight: root.active ? 650 : 500;
         vertical-alignment: center; overflow: elide;
     }
@@ -76,7 +76,7 @@ component RailToggleRow inherits Rectangle {
         x: 6px; y: 0px; width: max(0px, parent.width - 48px); height: parent.height;
         text: root.label;
         color: root.checked ? Tokens.ink : Style.muted;
-        font-family: "Inter"; font-size: 12.5px;
+        font-family: "Nunito"; font-size: 12.5px;
         font-weight: root.checked ? 600 : 500;
         vertical-alignment: center; overflow: elide;
     }
@@ -146,7 +146,7 @@ export component DiscoverFilterRail inherits Rectangle {
             Text {
                 x: 16px; y: 0px; width: parent.width - 98px; height: parent.height;
                 text: "Filters"; color: Tokens.ink;
-                font-family: "Inter"; font-size: 14px; font-weight: 700;
+                font-family: "Nunito"; font-size: 14px; font-weight: 700;
                 vertical-alignment: center;
             }
             Text { x: parent.width - 62px; y: 0px; width: 48px; height: parent.height; text: "Reset"; color: reset-area.has-hover ? Tokens.accent : Tokens.muted; font-size: 12px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }

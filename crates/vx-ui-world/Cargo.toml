@@ -1,0 +1,12 @@
+[package]
+name = "vx-ui-world"
+description = "Shows vx-world's drawings in the window: wraps the sky, ground and islands as Slint images"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+slint = { workspace = true }
+vx-ui-core.workspace = true
+vx-ui-slint.workspace = true
+vx-world.workspace = true

@@ -115,13 +115,13 @@ export component DiscoverResultsPanel inherits Rectangle {
             Text {
                 x: 4px; y: root.results-head; width: root.dense ? max(0px, parent.width - 380px) : max(0px, parent.width - 260px); height: 28px;
                 text: root.dense ? root.content-title : (root.installed-only ? "Installed in loaded results" : "All results");
-                color: Style.text; font-family: "Inter"; font-size: 16px; font-weight: 700; vertical-alignment: center;
+                color: Style.text; font-family: "Nunito"; font-size: 16px; font-weight: 700; vertical-alignment: center;
             }
             Text {
                 visible: !root.dense || parent.width >= 700px;
                 x: root.dense ? max(0px, parent.width - 360px) : max(0px, parent.width - 252px); y: root.results-head; width: root.dense ? 166px : 248px; height: 28px;
                 text: root.dense ? root.results-summary : (root.installed-only ? grid.visible-count + " installed" : root.results-summary);
-                color: Style.muted; font-family: "Inter"; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
+                color: Style.muted; font-family: "Nunito"; font-size: 13px; horizontal-alignment: right; vertical-alignment: center;
             }
             if root.dense: Rectangle {
                 x: parent.width - 178px; y: 0px; width: 174px; height: 30px; border-radius: 8px;

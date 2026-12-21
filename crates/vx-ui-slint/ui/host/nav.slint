@@ -1,4 +1,4 @@
-// One header tab: its page id and label. The header lays the tabs out in order from their label widths.
+// One page in the sidebar: its id and label.
 export struct HeaderTab {
     id: string,
     label: string,
@@ -7,22 +7,19 @@ export struct HeaderTab {
 // Shared navigation and header state. Rust reads and sets these through `ui.global::<Nav>()` / `Chrome`.
 export global Nav {
     in-out property<string> route: "home";
-    // The visible header tabs in display order (Interface > Tab order and visibility). The default is the
-    // shipped layout; the settings controller replaces it with the saved order once the config loads.
+    // The sidebar's pages in display order (Settings > Sidebar). The default is the shipped order; the settings controller replaces it with the saved order once the config loads.
     in-out property<[HeaderTab]> header-tabs: [
-        { id: "home", label: "Home" },
-        { id: "discover", label: "Discover" },
         { id: "instances", label: "Instances" },
-        { id: "skin", label: "Skin" },
-        { id: "accounts", label: "Accounts" },
+        { id: "home", label: "Home" },
+        { id: "servers", label: "Servers" },
+        { id: "discover", label: "Discover" },
+        { id: "skin", label: "Player" },
         { id: "horizon", label: "Horizon" },
-        { id: "servers", label: "My servers" },
     ];
-    // Position of the tab the header shows as active, in the header's order (0 = first tab). The header sets it;
-    // the page transitions read it to slide each page from the side it came from.
+    // Position of the page on screen in the sidebar's order (0 = first). The sidebar sets it.
     in-out property<float> route-slot: 0;
     public pure function is-tab(id: string) -> bool {
-        id == "home" || id == "discover" || id == "instances" || id == "skin" || id == "accounts" || id == "horizon" || id == "servers"
+        id == "home" || id == "discover" || id == "instances" || id == "skin" || id == "horizon" || id == "servers"
     }
     in-out property<string> active-panel: "";
     // The instance the instance page shows, and the tab it opens on (overview, content, saves, diagnostics, settings).
@@ -34,9 +31,10 @@ export global Nav {
     // The header refresh button: Rust reloads the data of the page on screen (see vx-ui-pages).
     callback refresh-page();
     // Pages ask for another page (create instance, open settings section...).
+    // The accounts live on the Player page, whose id is still "skin".
     // Downloads and Notifications have no page of their own: they open their header panel over Home.
     public function go(name: string) {
-        root.route = (name == "downloads" || name == "notifications") ? "home" : name;
+        root.route = (name == "downloads" || name == "notifications") ? "home" : name == "accounts" ? "skin" : name;
         root.active-panel = "";
         root.route-changed(root.route);
         if (name == "downloads" || name == "notifications") {

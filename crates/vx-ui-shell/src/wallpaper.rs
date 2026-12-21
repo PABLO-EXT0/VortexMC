@@ -1,33 +1,50 @@
-//! Wallpaper images for the window: the bundled pictures, the screenshot tour's per-state picks, and the
-//! background decode that fills the sharp and blurred copies.
+//! Wallpapers for the window: the bundled pictures, the screenshot tour's per-state picks, and the background work that
+//! turns a picture into the world behind the pages and the colours of the window.
 use crate::blur;
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
+use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use vx_ui_slint::{AppWindow, LogoTint, SettingsState, Tokens};
+use vx_ui_slint::{AppWindow, LogoTint, SettingsState, Tokens, World};
+use vx_ui_world::{Rgba, Scenery};
 
-pub(crate) fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
-    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
-        &pixels.rgba,
-        pixels.width,
-        pixels.height,
-    );
-    Image::from_rgba8(buffer)
+const WINDMILL: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
+const LAKESIDE: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp");
+const AURORA: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/aurora.webp");
+const COVE: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp");
+
+const BUNDLED: [(&str, &[u8]); 4] = [
+    ("windmill-dusk", WINDMILL),
+    ("lakeside", LAKESIDE),
+    ("aurora", AURORA),
+    ("tropical-cove", COVE),
+];
+
+/// A bundled wallpaper by its id, `None` for any other name.
+pub(crate) fn bundled(id: &str) -> Option<&'static [u8]> {
+    BUNDLED
+        .iter()
+        .find(|(name, _)| *name == id)
+        .map(|(_, bytes)| *bytes)
+}
+
+/// The bundled id equal to `id`, or the default one.
+pub(crate) fn known(id: &str) -> &'static str {
+    BUNDLED
+        .iter()
+        .find(|(name, _)| *name == id)
+        .map_or(DEFAULT_WALLPAPER, |(name, _)| *name)
 }
 
 /// The wallpaper a window starts with (windmill dusk), used when no custom wallpaper is set.
-pub(crate) const DEFAULT_WALLPAPER: &[u8] =
-    include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
+pub(crate) const DEFAULT_WALLPAPER: &str = "windmill-dusk";
 
 /// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the Discover,
-/// Instances, Skin, Accounts, Horizon, Instance and Settings mockups (09-54) use the lakeside cottage. Home 01
+/// Instances, Skin, Accounts, Horizon, Instance and Settings states (09-54) use the lakeside cottage. Home 01
 /// and the header panels (05-06) keep the default windmill.
-pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
+pub(crate) fn tour_wallpaper(state: &str) -> &'static str {
     match state {
-        "02-home-lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
-        "03-home-aurora" | "38-settings-wallpapers" => {
-            include_bytes!("../../vx-home/assets/wallpapers/aurora.webp")
-        }
+        "02-home-lakeside" => "lakeside",
+        "03-home-aurora" | "38-settings-wallpapers" => "aurora",
         other => {
             // Mockup states are named `NN-...`; 09 to 54 are Discover and everything after it.
             let number: u32 = other
@@ -36,7 +53,7 @@ pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
                 .and_then(|n| n.parse().ok())
                 .unwrap_or(0);
             if (9..=54).contains(&number) {
-                include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp")
+                "lakeside"
             } else {
                 DEFAULT_WALLPAPER
             }
@@ -44,7 +61,7 @@ pub(crate) fn tour_wallpaper(state: &str) -> &'static [u8] {
     }
 }
 
-/// The size a wallpaper is decoded at for a window's exact physical pixel dimensions.
+/// The size a wallpaper is painted at for a window's exact physical pixel dimensions.
 pub(crate) fn decode_target(width: u32, height: u32) -> (u32, u32) {
     vx_ui_skin::wallpaper::capped_target(width, height)
 }
@@ -55,25 +72,47 @@ pub(crate) fn covers(decoded: (u32, u32), window: (u32, u32)) -> bool {
     decoded.0 >= window.0 && decoded.1 >= window.1
 }
 
-/// Sharp and blurred copies of one picture at `target`. `None` when the bytes do not decode.
-fn decode_pair(
-    key: &str,
-    bytes: &[u8],
-    target: (u32, u32),
-) -> Option<(vx_ui_skin::wallpaper::Pixels, vx_ui_skin::wallpaper::Pixels)> {
-    Some((
-        vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0)?,
-        vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, blur::radius())?,
+/// The world and colours for one picture at `target`. `None` when the bytes do not decode. Slow: use a worker.
+pub(crate) fn paint(key: &str, bytes: &[u8], target: (u32, u32)) -> Option<Scenery> {
+    let rgba = |p: vx_ui_skin::wallpaper::Pixels| Rgba {
+        data: p.rgba,
+        width: p.width,
+        height: p.height,
+    };
+    // The blurred sky is shown at half size, so it is made at half size.
+    let half = ((target.0 / 2).max(1), (target.1 / 2).max(1));
+    let blurred =
+        vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, half, (blur::radius() / 2).max(1))?;
+    let sharp = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0)?;
+    vx_ui_skin::wallpaper::forget();
+    Some(vx_ui_world::paint(
+        key,
+        &rgba(sharp),
+        &rgba(blurred),
+        target,
     ))
 }
 
-/// Decodes the wallpaper on a worker thread for the window's physical `target` size, then hands the
-/// sharp and blurred copies to the UI thread. `generation` must still be the latest one when the
-/// decode finishes, otherwise a newer decode has superseded it and its result is dropped.
+/// Shows a painted world. The accent follows the wallpaper unless the user picked their own in Settings.
+pub(crate) fn show(ui: &AppWindow, scenery: Scenery) {
+    let accent = vx_ui_world::color(scenery.palette.accent);
+    vx_ui_world::show(ui, scenery);
+    // Stored for the settings side, which may load after this or be switched on later.
+    let settings = ui.global::<SettingsState>();
+    settings.set_wallpaper_accent(accent);
+    settings.set_has_wallpaper_accent(true);
+    if settings.get_match_accent() {
+        ui.global::<Tokens>().set_accent(accent);
+    }
+    ui.global::<LogoTint>().set_tint(accent);
+}
+
+/// Paints the wallpaper on a worker thread for the window's physical `target` size, then hands the result to the UI
+/// thread. `generation` must still be the latest one when that finishes, otherwise a newer request has superseded it.
 pub(crate) fn start_wallpaper(
     wallpaper_weak: slint::Weak<AppWindow>,
     custom_wallpaper: Option<std::path::PathBuf>,
-    bundled_bytes: &'static [u8],
+    fallback: &'static str,
     target: (u32, u32),
     generation: u64,
     latest: Arc<AtomicU64>,
@@ -81,50 +120,37 @@ pub(crate) fn start_wallpaper(
     std::thread::Builder::new()
         .name("vx-wallpaper".into())
         .spawn(move || {
-            // Read the file whole: the bundled ids (and any upload) are read the same way as the built-in bytes.
-            // The key names the picture for the UI: a new key crossfades, the same key swaps in place.
             let custom = custom_wallpaper.and_then(|path| {
                 let bytes = std::fs::read(&path).ok()?;
-                let key = format!("file-{}", path.display());
-                let (sharp, blurred) = decode_pair(&key, &bytes, target)?;
-                Some((key, sharp, blurred))
+                paint(&path.to_string_lossy(), &bytes, target)
             });
-            // One cache entry per bundled image: the key is the image's address (the bytes are static).
-            let picked = custom.or_else(|| {
-                let key = format!("bundled-{:x}", bundled_bytes.as_ptr() as usize);
-                let (sharp, blurred) = decode_pair(&key, bundled_bytes, target)?;
-                Some((key, sharp, blurred))
-            });
-            let Some((key, sharp, blurred)) = picked else {
+            let Some(scenery) = custom.or_else(|| paint(fallback, bundled(fallback)?, target))
+            else {
                 return;
             };
-            let accent = vx_ui_skin::wallpaper::accent(&sharp);
-            // Images are built on the UI thread; only the raw pixels cross over.
             let _ = wallpaper_weak.upgrade_in_event_loop(move |ui| {
-                if latest.load(Ordering::SeqCst) != generation {
-                    return;
+                if latest.load(Ordering::SeqCst) == generation {
+                    swap(&ui, scenery);
                 }
-                ui.set_wallpaper_key(key.into());
-                ui.set_wallpaper(to_image(sharp));
-                ui.set_blurred_wallpaper(to_image(blurred));
-                ui.set_wallpaper_ready(true);
-                // Stored for the settings side, which may load after this or be switched on later.
-                let (r, g, b) = accent;
-                // The app accent and settings swatch get the readable form; the header swirl keeps the raw pick.
-                let (ar, ag, ab) = crate::accent::readable_accent(accent);
-                let color = slint::Color::from_rgb_u8(ar, ag, ab);
-                let settings = ui.global::<SettingsState>();
-                settings.set_wallpaper_accent(color);
-                settings.set_has_wallpaper_accent(true);
-                if settings.get_match_accent() {
-                    ui.global::<Tokens>().set_accent(color);
-                }
-                // The header swirl always follows the wallpaper, whatever the match-accent setting says.
-                ui.global::<LogoTint>()
-                    .set_tint(slint::Color::from_rgb_u8(r, g, b));
             });
         })
         .ok();
+}
+
+/// A new picture fades in through the haze: the old world goes under it first.
+fn swap(ui: &AppWindow, scenery: Scenery) {
+    let world = ui.global::<World>();
+    let same = world.get_wallpaper_name() == scenery.name.as_str();
+    if !world.get_ready() || same {
+        return show(ui, scenery);
+    }
+    world.set_ready(false);
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(420), move || {
+        if let Some(ui) = weak.upgrade() {
+            show(&ui, scenery);
+        }
+    });
 }
 
 /// The wallpaper file a decode starts from (a copy: the lock is not held across the decode).

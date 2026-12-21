@@ -2,52 +2,68 @@
 // Colours use 8-digit RGBA hex (alpha last).
 export global Tokens {
     in-out property<bool> light-mode: false;
-    in-out property<color> accent: #7094DBFF;
-    out property<color> bg: #080A10FF;
-    out property<color> chrome: #0B0E16FF;
-    out property<color> rail: #0D1019FF;
-    out property<color> surface: #0B0E16C8;
-    out property<color> surface-2: #121723C8;
-    out property<color> surface-3: #1A2130D4;
-    out property<color> well: #080B11C4;
-    out property<color> border: #FFFFFF20;
-    out property<color> border-strong: #FFFFFF36;
+    // The wallpaper's colours. Rust (crates/vx-ui-world) replaces these for every new wallpaper; everything else here
+    // is derived from them, so the whole window changes together.
+    in-out property<color> accent: #FFCC4DFF;
+    in-out property<color> deep: #17101CFF;
+    in-out property<color> base: #211827FF;
+    in-out property<color> lift: #2E2235FF;
+    in-out property<color> lift2: #3D2E45FF;
+    in-out property<color> field: #553553FF;
+    in-out property<color> field2: #432941FF;
+    in-out property<color> ink: #FDF6EEFF;
+    in-out property<color> muted: #C0ADBDFF;
+    // Settings > Panel opacity: 1.0 is the designed 90 %.
+    in-out property<float> glass-strength: 1.0;
+    // Panels over the world. They are plain translucent fills: nothing is blurred, so they cost nothing to move.
+    out property<color> glass: base.with-alpha(clamp(0.90 * root.glass-strength, 0.55, 1.0));
+    // Text and symbols on the accent: near black on a light accent, white on a dark one.
+    out property<bool> accent-light: accent.red * 0.299 + accent.green * 0.587 + accent.blue * 0.114 > 112;
+    out property<color> accent-ink: root.accent-light ? accent.mix(#0A0400FF, 0.14) : #FFFFFFFF;
+    out property<color> accent-hi: accent.mix(#FFFFFFFF, 0.80);
+    out property<color> accent-deep: accent.mix(#200800FF, 0.70);
+    // Fills on a panel: resting, and hovered or chosen.
+    out property<color> fill: #FFFFFF12;
+    out property<color> fill-2: #FFFFFF20;
+    out property<color> well: #00000040;
+    out property<color> bg: field2;
+    out property<color> chrome: base;
+    out property<color> rail: base;
+    out property<color> surface: glass;
+    out property<color> surface-2: lift.with-alpha(0.94);
+    out property<color> surface-3: lift2.with-alpha(0.96);
+    out property<color> border: #FFFFFF14;
+    out property<color> border-strong: #FFFFFF26;
     out property<color> violet: root.accent;
-    out property<color> violet-hi: root.accent.brighter(0.22);
+    out property<color> violet-hi: root.accent-hi;
     out property<color> violet-soft: root.accent.with-alpha(0.18);
-    out property<color> cyan: root.accent.mix(#22D3EEFF, 0.55);
-    out property<color> cyan-ink: #041318FF;
-    out property<color> cyan-soft: root.cyan.with-alpha(0.16);
+    out property<color> cyan: root.accent;
+    out property<color> cyan-ink: root.accent-ink;
+    out property<color> cyan-soft: root.accent.with-alpha(0.16);
     out property<color> horizon: root.accent;
-    out property<color> success: #34D399FF;
-    out property<color> warn: #FBBF24FF;
-    out property<color> error: #F87171FF;
-    out property<color> ink: #F4F6FCFF;
-    out property<color> muted: #9AA5B8FF;
-    out property<color> glass: #0C101894;
+    out property<color> success: #6FDC9AFF;
+    out property<color> warn: #FFC65CFF;
+    out property<color> error: #FF8F85FF;
     out property<color> hairline: border;
     out property<color> divider: border;
-    out property<color> hover: #FFFFFF0D;
-    out property<color> dropdown: surface.with-alpha(0.97);
+    out property<color> hover: #FFFFFF12;
+    out property<color> dropdown: lift2;
     out property<color> panel: surface;
-    out property<color> popover: surface-2.with-alpha(0.97);
-    in-out property<float> glass-strength: 1.0;
-    out property<color> frost-tint: #090C13FF;
-    // Keep body copy readable over the pale windmill wallpaper; all panels tint the one shared
-    // Backdrop buffer, so stronger smoked glass adds no per-panel image or blur allocation.
-    out property<float> frost-alpha: 0.74;
-    out property<float> frost-alpha-strong: 0.84;
-    out property<color> frost-edge: #FFFFFF28;
+    out property<color> popover: lift2;
+    out property<color> frost-tint: base;
+    out property<float> frost-alpha: 0.90;
+    out property<float> frost-alpha-strong: 0.94;
+    out property<color> frost-edge: #FFFFFF00;
     out property<color> frost-highlight: #FFFFFF00;
-    out property<float> frost-wallpaper-mix: 0.10;
-    out property<color> frost-edge-top: #FFFFFF14;
+    out property<float> frost-wallpaper-mix: 0;
+    out property<color> frost-edge-top: #FFFFFF00;
     out property<color> frost-edge-bottom: border;
     out property<color> frost-inner-highlight: #FFFFFF00;
     out property<float> frost-grain-alpha: 0.0;
     out property<float> frost-hover-lift: 0.06;
     out property<length> header-height: 86px;
-    out property<length> radius-panel: 16px;
-    out property<length> radius-control: 10px;
+    out property<length> radius-panel: 22px;
+    out property<length> radius-control: 20px;
     out property<length> space-1: 4px; out property<length> space-2: 8px;
     out property<length> space-3: 12px; out property<length> space-4: 16px;
     out property<length> space-6: 24px; out property<length> space-8: 32px;
@@ -56,11 +72,11 @@ export global Tokens {
     out property<length> type-heading: 22px; out property<length> type-display: 54px;
 }
 
-// Type rule. Titles, section headings and labels use the UI face in bold (Inter 700 for headings, 500 for
-// labels). Space Grotesk is the display face for the hero greeting only. Pages set these instead of naming faces.
+// Type rule. Titles, section headings and labels use the UI face in bold (Nunito 700 for headings, 500 for
+// labels).  Pages set these instead of naming faces.
 export global Type {
-    out property<string> ui-family: "Inter";
-    out property<string> display-family: "Space Grotesk";
+    out property<string> ui-family: "Nunito";
+    out property<string> display-family: "Nunito";
     out property<int> heading-weight: 700;
     out property<int> label-weight: 500;
     out property<int> strong-weight: 600;

@@ -6965,6 +6965,7 @@ dependencies = [
  "vx-ui-skin",
  "vx-ui-slint",
  "vx-ui-transfer",
+ "vx-ui-world",
 ]
 
 [[package]]
@@ -7046,6 +7047,7 @@ dependencies = [
  "vx-ui-panels",
  "vx-ui-skin",
  "vx-ui-slint",
+ "vx-ui-world",
  "windows",
 ]
 
@@ -7113,6 +7115,20 @@ dependencies = [
  "vx-ui-core",
  "vx-ui-slint",
 ]
+
+[[package]]
+name = "vx-ui-world"
+version = "1.3.3"
+dependencies = [
+ "slint",
+ "vx-ui-core",
+ "vx-ui-slint",
+ "vx-world",
+]
+
+[[package]]
+name = "vx-world"
+version = "1.3.3"
 
 [[package]]
 name = "walkdir"

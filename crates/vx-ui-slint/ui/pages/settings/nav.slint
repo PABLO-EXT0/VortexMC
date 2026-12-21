@@ -29,7 +29,7 @@ export component SettingsNav inherits Pressable {
             : root.label == "Downloads" ? Icons.download-filled : root.label == "Storage" ? Icons.storage-filled : root.label == "Security & privacy" ? Icons.shield-check-bold
             : root.label == "Updates" ? Icons.refresh-bold : Icons.info-bold;
     }
-    Text { x: 43px; y: root.pressed ? 2px : 0px; width: root.width - 48px; height: root.height; text: root.label; color: root.active ? Tokens.accent : Tokens.ink; font-family: "Inter"; font-size: 14px; font-weight: root.active ? 600 : 500; vertical-alignment: center; overflow: elide;
+    Text { x: 43px; y: root.pressed ? 2px : 0px; width: root.width - 48px; height: root.height; text: root.label; color: root.active ? Tokens.accent : Tokens.ink; font-family: "Nunito"; font-size: 14px; font-weight: root.active ? 600 : 500; vertical-alignment: center; overflow: elide;
         animate y { duration: root.pressed ? ControlStyle.press : ControlStyle.release; easing: root.pressed ? ease-out : ControlStyle.spring; }
     }
     FocusRing { x: 0px; y: 0px; width: parent.width; height: parent.height; radius: 9px; active: root.has-focus; }

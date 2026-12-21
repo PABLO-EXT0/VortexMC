@@ -1,0 +1,56 @@
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "style.slint";
+import { Tooltip } from "menus.slint";
+
+// An icon you can press: round, quiet until you point at it. `solid` puts it on its own disc, for use over the world.
+export component IconTap inherits Rectangle {
+    in property<image> icon;
+    in property<string> label;
+    in property<length> size: 47px;
+    in property<length> mark: 23px;
+    in property<bool> solid: false;
+    in property<bool> on: false;
+    in property<bool> dot: false;
+    in property<bool> danger: false;
+    in property<bool> enabled: true;
+    // Where the tip shows: below by default, above when the button sits low on the screen.
+    in property<bool> tip-above: false;
+    in property<bool> tip: true;
+    out property<bool> hovered: area.has-hover;
+    callback clicked();
+    width: root.size; height: root.size; border-radius: root.size / 2;
+    background: root.danger && area.has-hover ? #D8453AFF
+        : area.pressed ? Tokens.lift2
+        : root.solid ? (area.has-hover || root.on ? Tokens.lift2 : Tokens.glass)
+        : (area.has-hover || root.on ? Tokens.fill-2 : #FFFFFF00);
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    opacity: root.enabled ? 1 : 0.4;
+    property<length> press: area.pressed ? 2px : 0px;
+    animate press { duration: ControlStyle.press; easing: ControlStyle.ease; }
+    Image {
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: root.mark - root.press; height: self.width; source: root.icon;
+        colorize: root.danger && area.has-hover ? #FFFFFFFF : root.solid || area.has-hover || root.on ? Tokens.ink : Tokens.muted;
+        animate colorize { duration: ControlStyle.fast; }
+    }
+    if root.dot: Rectangle {
+        x: root.width / 2 + root.mark * 0.28; y: root.height / 2 - root.mark * 0.62; width: 9px; height: 9px; border-radius: 4.5px;
+        background: Tokens.accent;
+    }
+    if area.has-focus-ring: Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: Tokens.accent; }
+    if root.tip && root.label != "": Tooltip {
+        x: (parent.width - self.width) / 2; y: root.tip-above ? -self.height - 8px : parent.height + 8px;
+        text: root.label; shown: area.has-hover && !area.pressed;
+    }
+    area := TouchArea {
+        property<bool> has-focus-ring: keys.has-focus;
+        enabled: root.enabled;
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+        keys := FocusScope {
+            focus-on-click: false; enabled: root.enabled;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
+        }
+    }
+}

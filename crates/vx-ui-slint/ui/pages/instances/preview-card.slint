@@ -93,7 +93,7 @@ export component InstancePreviewCard inherits Rectangle {
                 status-lbl := Text {
                     x: 21px; y: 0px; width: self.preferred-width; height: parent.height;
                     text: root.status-text; color: root.status-color;
-                    font-family: "Inter"; font-size: 11.5px; font-weight: 700;
+                    font-family: "Nunito"; font-size: 11.5px; font-weight: 700;
                     vertical-alignment: center;
                 }
             }
@@ -115,7 +115,7 @@ export component InstancePreviewCard inherits Rectangle {
             x: parent.pad-x; y: parent.body-y;
             width: parent.inner-w; height: 34px;
             text: root.name; color: Tokens.ink;
-            font-family: "Inter"; font-size: 26px; font-weight: 700;
+            font-family: "Nunito"; font-size: 26px; font-weight: 700;
             letter-spacing: -0.35px; vertical-alignment: center; overflow: elide;
         }
 
@@ -125,7 +125,7 @@ export component InstancePreviewCard inherits Rectangle {
             width: parent.inner-w; height: 18px;
             text: root.last-played != "" ? "Last played " + root.last-played : "Ready to launch";
             color: Tokens.muted;
-            font-family: "Inter"; font-size: 12.5px; font-weight: 500;
+            font-family: "Nunito"; font-size: 12.5px; font-weight: 500;
             vertical-alignment: center; overflow: elide;
         }
 

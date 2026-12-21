@@ -40,15 +40,15 @@ export component TrashRowView inherits Rectangle {
         row-hover := TouchArea { width: parent.width; height: parent.height; }
         Text {
             x: 24px; y: 12px; width: parent.width - 286px; height: 24px;
-            text: root.entry.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
+            text: root.entry.title; color: Tokens.ink; font-family: "Nunito"; font-size: 17px; font-weight: 700; overflow: elide;
         }
         Text {
             x: 24px; y: 36px; width: parent.width - 286px; height: 18px;
-            text: root.entry.subtitle; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+            text: root.entry.subtitle; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; overflow: elide;
         }
         Text {
             x: 24px; y: 54px; width: parent.width - 286px; height: 18px;
-            text: root.entry.size-text + ", " + root.entry.left-text; color: Tokens.muted; font-family: "Inter"; font-size: 13px;
+            text: root.entry.size-text + ", " + root.entry.left-text; color: Tokens.muted; font-family: "Nunito"; font-size: 13px;
             overflow: elide;
         }
         TrashAction {

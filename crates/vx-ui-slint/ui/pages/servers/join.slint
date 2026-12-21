@@ -6,25 +6,25 @@ import { FrostPanel } from "../../widgets/frost.slint";
 // Shareable local and LAN addresses for the selected local server.
 export component JoinPanel inherits Rectangle {
     background: transparent;
-    Text { x: 0px; y: 0px; width: parent.width - 130px; height: 34px; text: "Connect to " + ServersState.detail-name; color: Tokens.ink; font-family: "Inter"; font-size: 22px; font-weight: 700; }
+    Text { x: 0px; y: 0px; width: parent.width - 130px; height: 34px; text: "Connect to " + ServersState.detail-name; color: Tokens.ink; font-family: "Nunito"; font-size: 22px; font-weight: 700; }
     Rectangle {
         x: parent.width - 124px; y: 0px; width: 124px; height: 28px; border-radius: 999px;
         background: Tokens.accent.with-alpha(0.14); border-width: 1px; border-color: Tokens.accent.with-alpha(0.3);
-        Text { width: parent.width; height: parent.height; text: ServersState.detail-state-label; color: ServersState.detail-live ? Tokens.accent : Tokens.muted; font-family: "Inter"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: ServersState.detail-state-label; color: ServersState.detail-live ? Tokens.accent : Tokens.muted; font-family: "Nunito"; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text { x: 0px; y: 42px; width: parent.width; height: 38px; text: "In Minecraft, choose Multiplayer, then Add Server. Paste the address for the device you’re using."; color: Tokens.muted; font-family: "Inter"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
+    Text { x: 0px; y: 42px; width: parent.width; height: 38px; text: "In Minecraft, choose Multiplayer, then Add Server. Paste the address for the device you’re using."; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
 
     FrostPanel {
         x: 0px; y: 94px; width: parent.width; height: 126px; tint-alpha: Tokens.frost-alpha;
-        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "THIS COMPUTER"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; }
+        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "THIS COMPUTER"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700; }
         address := TextInput { x: 24px; y: 45px; width: max(0px, parent.width - 174px); height: 38px; text: ServersState.join-address; read-only: true; color: Tokens.ink; font-family: "monospace"; font-size: 21px; font-weight: 600; vertical-alignment: center; }
         Button { x: parent.width - 126px; y: 44px; width: 102px; height: 40px; label: "Copy"; kind: "primary"; disabled: ServersState.join-address == ""; clicked => { address.select-all(); address.copy(); ServersState.copy-address(); } }
     }
 
     FrostPanel {
         x: 0px; y: 238px; width: parent.width; height: max(126px, 126px + max(0, ServersState.join-lan.length - 1) * 55px); tint-alpha: Tokens.frost-alpha;
-        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "SAME NETWORK"; color: Tokens.accent; font-family: "Inter"; font-size: 11px; font-weight: 700; }
-        if ServersState.join-lan.length == 0 : Text { x: 24px; y: 48px; width: parent.width - 48px; height: 42px; text: "No local network address is available right now. Players on this computer can use the address above."; color: Tokens.muted; font-family: "Inter"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
+        Text { x: 24px; y: 16px; width: parent.width - 48px; height: 20px; text: "SAME NETWORK"; color: Tokens.accent; font-family: "Nunito"; font-size: 11px; font-weight: 700; }
+        if ServersState.join-lan.length == 0 : Text { x: 24px; y: 48px; width: parent.width - 48px; height: 42px; text: "No local network address is available right now. Players on this computer can use the address above."; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; vertical-alignment: center; wrap: word-wrap; }
         for lan[index] in ServersState.join-lan : Rectangle {
             x: 24px; y: 44px + index * 55px; width: parent.width - 48px; height: 40px; background: transparent;
             lan-address := TextInput { x: 0px; y: 0px; width: max(0px, parent.width - 150px); height: parent.height; text: lan; read-only: true; color: Tokens.ink; font-family: "monospace"; font-size: 20px; vertical-alignment: center; }

@@ -23,7 +23,7 @@ export component FilterChip inherits Pressable {
             x: 12px; width: max(0px, parent.width - 24px); height: parent.height;
             text: root.label;
             color: root.selected ? Tokens.accent.brighter(0.22) : root.has-hover ? Tokens.ink : Tokens.muted;
-            font-family: "Inter"; font-size: 12px; font-weight: root.selected ? 700 : 600;
+            font-family: "Nunito"; font-size: 12px; font-weight: root.selected ? 700 : 600;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
@@ -40,7 +40,7 @@ export component ServerBadge inherits Rectangle {
     badge-text := Text {
         x: 9px; width: max(0px, parent.width - 18px); height: parent.height;
         text: root.label; color: root.tone;
-        font-family: "Inter"; font-size: 11px; font-weight: 600;
+        font-family: "Nunito"; font-size: 11px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
 }
@@ -69,7 +69,7 @@ export component ServerAction inherits Pressable {
             x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
             text: root.label;
             color: root.disabled ? Tokens.muted : root.primary ? Tokens.cyan-ink : Tokens.ink;
-            font-family: "Inter"; font-size: 13px; font-weight: 600;
+            font-family: "Nunito"; font-size: 13px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
     }

@@ -159,8 +159,10 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
 }
 
 fn tab_id(label: &str) -> Option<&'static str> {
-    let label = label.to_lowercase();
-    TAB_IDS.iter().copied().find(|id| *id == label)
+    TAB_IDS
+        .iter()
+        .copied()
+        .find(|id| *id == label || crate::tab_label(id) == label)
 }
 
 /// Build tab settings against the live config so one change keeps the other tabs' state.
@@ -179,7 +181,11 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
     };
     match operation {
         "move" => {
-            let mut order = strings(&config["ui"]["tabs_order"]);
+            let mut order = SettingsModel {
+                config: config.clone(),
+                ..Default::default()
+            }
+            .tab_order();
             if SettingsModel::move_tab(&mut order, id, value) {
                 nest("ui.tabs_order", json!(order))
             } else {

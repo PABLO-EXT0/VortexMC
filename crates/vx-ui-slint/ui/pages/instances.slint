@@ -100,7 +100,7 @@ export component InstancesPage inherits Rectangle {
     property<length> side-h: max(200px, root.stage-h - 100px);
     property<length> side-y: root.stage-y + (root.stage-h - root.side-h) / 2;
 
-    Text { x: root.col-x; y: 88px; width: root.col-w; height: 54px; text: "Instances"; color: Tokens.ink; font-family: "Inter"; font-size: 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: root.col-x; y: 88px; width: root.col-w; height: 54px; text: "Instances"; color: Tokens.ink; font-family: "Nunito"; font-size: 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     InstancesToolbar {
         x: root.col-x; y: root.header-y; width: root.col-w; height: 38px; show-title: false;
         query <=> root.query; sort-key <=> root.sort-key; compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
@@ -127,7 +127,7 @@ export component InstancesPage inherits Rectangle {
         x: root.col-x + root.col-w - root.sort-w; y: root.filter-y; width: root.sort-w; height: 30px;
         background: cycle.has-hover ? Tokens.surface-3 : Tokens.surface; border-width: 1px;
         border-color: cycle.has-hover || cycle-focus.has-focus ? Tokens.accent : Tokens.border; border-radius: 8px;
-        Text { width: parent.width; height: parent.height; text: root.sort-key == "name" ? "Sort: A–Z" : root.sort-key == "played" ? "Sort: Played" : "Sort: Recent"; color: Tokens.accent; font-family: "Inter"; font-size: 12.5px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: root.sort-key == "name" ? "Sort: A–Z" : root.sort-key == "played" ? "Sort: Played" : "Sort: Recent"; color: Tokens.accent; font-family: "Nunito"; font-size: 12.5px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
         cycle := TouchArea { mouse-cursor: pointer; enabled: !root.loading; clicked => { cycle-focus.focus(); root.cycle-sort(); } }
         cycle-focus := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == Key.Space) && !root.loading { root.cycle-sort(); return accept; } reject } }
     }
