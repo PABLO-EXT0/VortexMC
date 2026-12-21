@@ -12,17 +12,17 @@ component Illustration inherits Rectangle {
     Rectangle {
         x: 62px; y: 22px; width: 116px; height: 116px; border-radius: 12px;
         background: Tokens.accent.with-alpha(0.18); border-width: 1px; border-color: Tokens.accent;
-        Image { x: 29px; y: 29px; width: 58px; height: 58px; source: Icons.server; colorize: Tokens.accent.brighter(0.22); }
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 58px; height: 58px; source: Icons.server; colorize: Tokens.accent.brighter(0.22); }
     }
     Rectangle {
         x: 8px; y: 18px; width: 50px; height: 50px; border-radius: 8px;
         background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-        Image { x: 13px; y: 13px; width: 24px; height: 24px; source: Icons.box; colorize: Tokens.cyan; }
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 24px; height: 24px; source: Icons.box; colorize: Tokens.cyan; }
     }
     Rectangle {
         x: 184px; y: 100px; width: 46px; height: 46px; border-radius: 8px;
         background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-        Image { x: 11px; y: 11px; width: 24px; height: 24px; source: Icons.boxes; colorize: Tokens.muted; }
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 24px; height: 24px; source: Icons.boxes; colorize: Tokens.muted; }
     }
 }
 

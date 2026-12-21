@@ -92,7 +92,7 @@ export component SettingsPage inherits Rectangle {
         Rectangle {
             x: root.col-x + root.panel-w - 272px; y: 154px; width: 272px; height: 42px; border-radius: 22px;
             background: Tokens.well; border-color: field.has-focus ? Tokens.accent : Tokens.border; border-width: 1px;
-            Image { x: 12px; y: 10px; width: 17px; height: 17px; source: Icons.search-filled; colorize: Tokens.muted; }
+            Image { x: 12.5px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search-filled; colorize: Tokens.muted; }
             field := TextInput { x: 37px; width: parent.width - 48px; height: parent.height; text <=> root.search; color: Tokens.ink; font-size: 14px; single-line: true; vertical-alignment: center; edited => { SettingsState.search-changed(self.text); } }
             if root.search == "": Text { x: 37px; width: parent.width - 48px; height: parent.height; text: "Search settings"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
         }

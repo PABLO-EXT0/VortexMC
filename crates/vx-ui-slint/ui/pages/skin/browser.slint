@@ -88,8 +88,7 @@ export component SkinBrowser inherits Rectangle {
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
         Image {
-            x: 10px; y: 10px; width: 14px; height: 14px;
-            source: Icons.search; colorize: search.has-focus ? Tokens.accent : Tokens.muted;
+            x: 9px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;source: Icons.search; colorize: search.has-focus ? Tokens.accent : Tokens.muted;
         }
         if root.query == "": Text {
             x: 30px; width: max(0px, parent.width - 40px); height: parent.height;

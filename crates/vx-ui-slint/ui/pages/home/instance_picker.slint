@@ -75,7 +75,7 @@ export component InstancePicker inherits Rectangle {
         Rectangle {
             x: 40px; y: 146px; width: parent.width - 80px; height: 36px;
             border-radius: 8px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
-            Image { x: 11px; y: 10px; width: 16px; height: 16px; source: Icons.search; colorize: Tokens.muted; }
+            Image { x: 11px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search; colorize: Tokens.muted; }
             Text { visible: root.query == ""; x: 36px; width: parent.width - 48px; height: parent.height;
                 text: "Search instances…"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
             search := TextInput { x: 36px; width: parent.width - 48px; height: parent.height; text <=> root.query;

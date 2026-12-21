@@ -45,7 +45,7 @@ export component InstancePicker inherits PanelFrame {
         border-color: query-input.has-focus ? root.accent : Tokens.border;
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         Image {
-            x: 11px; width: 16px; height: 16px; y: 10px;
+            x: 11px; width: 16px; height: 16px; y: (parent.height - self.height) / 2;
             source: Icons.search; colorize: Tokens.muted;
         }
         Text {

@@ -153,8 +153,8 @@ export component NotificationsPanel inherits PanelFrame {
                 border-radius: 10px;
                 background: root.tone-color(item.tone).with-alpha(0.18);
                 Image {
-                    x: 11px;
-                    y: 11px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: 22px;
                     height: 22px;
                     source: root.kind-icon(item.icon);

@@ -14,7 +14,7 @@ export component SecuritySection inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: 60px;
         background: SettingsMoreStyle.card; border-color: SettingsMoreStyle.border; border-width: 1px; border-radius: SettingsMoreStyle.card-radius;
         Rectangle { x: SettingsMoreStyle.card-pad; y: 12px; width: 36px; height: 36px; border-radius: 10px; background: (root.protections-active ? SettingsMoreStyle.success : Tokens.error).with-alpha(0.13);
-            Image { x: 8px; y: 8px; width: 20px; height: 20px; source: root.protections-active ? Icons.shield-check-bold : Icons.shield; colorize: root.protections-active ? SettingsMoreStyle.success : Tokens.error; }
+            Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px; source: root.protections-active ? Icons.shield-check-bold : Icons.shield; colorize: root.protections-active ? SettingsMoreStyle.success : Tokens.error; }
         }
         Text { x: 64px; y: 0px; width: parent.width - 80px; height: parent.height; text: root.protections-active ? "All protections active" : "Review protection status"; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.header-weight; vertical-alignment: center; overflow: elide; }
     }

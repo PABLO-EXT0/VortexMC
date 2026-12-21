@@ -172,7 +172,7 @@ export component InstanceStudioRow inherits Rectangle {
             animate opacity, background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             Image {
-                x: 8px; y: 8px; width: 14px; height: 14px;
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
                 source: root.can-stop ? Icons.square : (root.can-play ? Icons.play-filled : Icons.loader-circle);
                 colorize: root.can-stop ? Tokens.ink : (root.can-play ? Tokens.cyan-ink : Tokens.muted);
             }

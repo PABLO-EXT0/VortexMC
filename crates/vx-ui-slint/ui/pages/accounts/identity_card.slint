@@ -337,8 +337,8 @@ export component AddIdentityCard inherits Rectangle {
 
         // Crisp dashed rounded-rect SVG outline
         Image {
-            x: 0px;
-            y: 0px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
             width: parent.width;
             height: parent.height;
             source: @image-url("add-card-dash.svg");
@@ -368,8 +368,8 @@ export component AddIdentityCard inherits Rectangle {
                     animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
                     Image {
-                        x: 13px;
-                        y: 13px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
                         width: 22px;
                         height: 22px;
                         source: Icons.plus;

@@ -51,7 +51,7 @@ export component TrashPage inherits Rectangle {
         Rectangle {
             x: parent.width - self.width - 10px; y: 12px; width: min(390px, parent.width * 0.56); height: 38px;
             background: Tokens.well; border-width: 1px; border-radius: 7px; border-color: input.has-focus ? Tokens.cyan : Tokens.border;
-            Image { x: 10px; y: 10px; width: 18px; height: 18px; source: Icons.search-filled; colorize: Tokens.muted; }
+            Image { x: 11px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search-filled; colorize: Tokens.muted; }
             if root.query == "": Text { x: 36px; height: parent.height; width: parent.width - 46px; text: "Search deleted entries"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
             input := TextInput { x: 36px; width: parent.width - 46px; height: parent.height; text <=> root.query; single-line: true; color: Tokens.ink; font-size: 14px; vertical-alignment: center; }
         }

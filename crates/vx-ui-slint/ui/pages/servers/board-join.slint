@@ -46,7 +46,7 @@ export component InstanceSelector inherits Rectangle {
                 vertical-alignment: center; overflow: elide;
             }
             Image {
-                x: parent.width - 24px; y: 11px; width: 14px; height: 14px;
+                x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
                 source: root.open ? Icons.chevron-up : Icons.chevron-down;
                 colorize: root.open || trigger.has-hover ? Tokens.accent.brighter(0.22) : Tokens.muted;
             }
@@ -159,8 +159,7 @@ export component SpotlightStrip inherits FrostPanel {
         background: Tokens.accent.with-alpha(0.18);
         border-width: 1px; border-color: Tokens.accent.with-alpha(0.36);
         Image {
-            x: 12px; y: 12px; width: 20px; height: 20px;
-            source: root.is-hosted ? Icons.server : Icons.globe;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px;source: root.is-hosted ? Icons.server : Icons.globe;
             colorize: Tokens.accent.brighter(0.22);
         }
         Rectangle {

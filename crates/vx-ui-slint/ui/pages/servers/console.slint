@@ -22,8 +22,7 @@ export component ConsolePanel inherits Rectangle {
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: 38px; background: Tokens.surface-2;
             Image {
-                x: 14px; y: 12px; width: 14px; height: 14px;
-                source: Icons.terminal; colorize: Tokens.accent.brighter(0.22);
+                x: 14px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;source: Icons.terminal; colorize: Tokens.accent.brighter(0.22);
             }
             Text {
                 x: 34px; width: 150px; height: parent.height;

@@ -71,7 +71,7 @@ export component WallpaperCard inherits Rectangle {
             animate opacity { duration: ControlStyle.fast; easing: ease-out; }
             x: root.width - 34px; y: 10px; width: 26px; height: 26px; border-radius: 13px;
             background: rm.pressed ? #000000E6 : (rm.has-hover ? #2A2E36E6 : #101216CC);
-            Image { x: 6px; y: 6px; width: 14px; height: 14px; source: Icons.x; colorize: #FFFFFFFF; }
+            Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 14px; height: 14px; source: Icons.x; colorize: #FFFFFFFF; }
             rm := TouchArea { mouse-cursor: pointer; clicked => { root.remove(); } }
         }
     }

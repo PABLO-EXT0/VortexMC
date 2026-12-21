@@ -26,7 +26,7 @@ export component UpdatesSection inherits Rectangle {
             CheckMark { x: 8px; y: 8px; size: 20px; weight: 2.6; tint: SettingsMoreStyle.success; }
         }
         Rectangle { x: SettingsMoreStyle.card-pad; y: 12px; width: 36px; height: 36px; border-radius: 10px; background: Tokens.error.with-alpha(0.13); visible: root.status-error;
-            Image { x: 8px; y: 8px; width: 20px; height: 20px; source: Icons.circle-x; colorize: Tokens.error; }
+            Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px; source: Icons.circle-x; colorize: Tokens.error; }
         }
         Text { x: (root.status-ok || root.status-error) ? 64px : SettingsMoreStyle.card-pad; y: 0px; width: parent.width - self.x - SettingsMoreStyle.card-pad; height: parent.height; text: root.status; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.header-weight; vertical-alignment: center; overflow: elide; }
     }

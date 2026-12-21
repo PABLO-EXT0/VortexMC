@@ -30,7 +30,7 @@ export component AuditLogSection inherits Rectangle {
     SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Events"; }
     // Search and kind share one row: a 36 px field, then the kind menu (an opaque popup) 12 px to its right.
     Rectangle { x: 0px; y: 28px; width: parent.width - SettingsStyle.control-width - 12px; height: SettingsStyle.control-height; border-radius: 8px; background: SettingsStyle.field; border-color: SettingsStyle.field-edge; border-width: 1px;
-        Image { x: 12px; y: (parent.height - SettingsStyle.search-icon) / 2; width: SettingsStyle.search-icon; height: SettingsStyle.search-icon; source: Icons.search-filled; colorize: SettingsStyle.placeholder-ink; }
+        Image { x: 13px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search-filled; colorize: SettingsStyle.placeholder-ink; }
         Text { x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text: "Search events"; color: SettingsStyle.placeholder-ink; font-size: SettingsStyle.control-font; vertical-alignment: center; visible: root.query == ""; }
         TextInput { x: 40px; y: 0px; width: parent.width - 52px; height: parent.height; text <=> root.query; color: Tokens.ink; font-size: SettingsStyle.control-font; vertical-alignment: center; edited => { root.search-changed(self.text); } }
     }

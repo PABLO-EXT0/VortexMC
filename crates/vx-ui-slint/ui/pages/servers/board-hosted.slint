@@ -160,8 +160,7 @@ export component HostSection inherits FrostPanel {
                 background: Tokens.accent.with-alpha(0.16);
                 border-width: 1px; border-color: Tokens.accent.with-alpha(0.32);
                 Image {
-                    x: 9px; y: 9px; width: 18px; height: 18px;
-                    source: Icons.server; colorize: Tokens.accent.brighter(0.22);
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 18px; height: 18px;source: Icons.server; colorize: Tokens.accent.brighter(0.22);
                 }
             }
             Text {

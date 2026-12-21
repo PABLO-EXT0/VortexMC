@@ -66,8 +66,7 @@ export component SkinRail inherits Rectangle {
             background: Tokens.accent.with-alpha(0.14);
             border-width: 1px; border-color: Tokens.accent.with-alpha(0.30);
             Image {
-                x: 12px; y: 12px; width: 24px; height: 24px;
-                source: Icons.shirt; colorize: Tokens.accent.brighter(0.25);
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 24px; height: 24px;source: Icons.shirt; colorize: Tokens.accent.brighter(0.25);
             }
         }
         Text {
@@ -174,8 +173,7 @@ export component SkinRail inherits Rectangle {
             border-width: 1px;
             border-color: Tokens.accent.with-alpha(0.34);
             Image {
-                x: 10px; y: 10px; width: 18px; height: 18px;
-                source: Icons.upload; colorize: Tokens.accent.brighter(0.28);
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 16px; height: 16px;source: Icons.upload; colorize: Tokens.accent.brighter(0.28);
             }
         }
         Text {
