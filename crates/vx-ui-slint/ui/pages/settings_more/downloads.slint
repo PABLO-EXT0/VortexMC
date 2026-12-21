@@ -1,20 +1,36 @@
-import { SettingRow, SectionHeader } from "common.slint";
-import { Type } from "../../tokens.slint";
-import { SettingsStyle } from "../settings/style.slint";
+import { SetRow as Row } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { ActionControl } from "../settings/controls.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Tokens } from "../../tokens.slint";
 
-// "ask", "auto" or "off" as stored, shown as the menu labels; the menu uses the same labels back.
+// Downloads: how many run at once, and what happens to the ones left unfinished.
 export component DownloadsSection inherits Rectangle {
-    in property<color> accent;
-    in property<string> parallel: "—";
-    in property<string> resume: "ask";
     callback setting-changed(string, string);
     callback action-requested(string);
-    // Derived so Rust updates always show.
-    private property <string> resume-label: root.resume == "auto" ? "Resume automatically" : root.resume == "off" ? "Leave paused" : "Ask me";
-    SectionHeader { x: 0px; y: 0px; width: parent.width; text: "Network"; }
-    // The help text sits under the row it explains, as its sub-label: that row is 68 px, so the next row starts at 96.
-    SettingRow { y: SettingsStyle.header-height + SettingsStyle.header-gap-below; width: parent.width; label: "Parallel downloads"; value: root.parallel; key: "downloads.max_parallel"; action: "step:downloads.max_parallel:increment"; step-down: "step:downloads.max_parallel:decrement"; hint: "Fewer parallel downloads can help on slower connections."; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: SettingsStyle.header-height + SettingsStyle.header-gap-below + SettingsStyle.row-pitch-hint; width: parent.width; label: "Interrupted downloads"; hint: "After launcher restart"; value: root.resume-label; key: "downloads.resume"; dropdown: true; options: ["Ask me", "Resume automatically", "Leave paused"]; accent: root.accent; last: true;
-        changed(key, choice) => { root.setting-changed("downloads.resume", choice == "Resume automatically" ? "auto" : (choice == "Leave paused" ? "off" : "ask")); }
+    background: transparent;
+    Row {
+        y: 0px; width: parent.width; label: "Downloads at once"; hint: "Fewer can help on a slow connection. Used after a restart.";
+        Rectangle {
+            x: parent.width - 176px - 4px; y: (parent.height - 46px) / 2; width: 176px; height: 46px; border-radius: 23px; background: Tokens.well;
+            Rectangle { x: 4px; y: 4px; width: 38px; height: 38px; border-radius: 19px; background: dec-area.pressed ? Tokens.fill-2 : (dec-area.has-hover ? Tokens.fill : transparent);
+                Image { x: 9px; y: 9px; width: 20px; height: 20px; source: Icons.minus; colorize: Tokens.ink; }
+                dec-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("step:downloads.max_parallel:decrement"); } }
+            }
+            Text { x: 46px; width: parent.width - 92px; height: parent.height; text: SettingsMoreState.downloads-parallel; color: Tokens.ink; font-size: 17px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Rectangle { x: parent.width - 42px; y: 4px; width: 38px; height: 38px; border-radius: 19px; background: inc-area.pressed ? Tokens.fill-2 : (inc-area.has-hover ? Tokens.fill : transparent);
+                Image { x: 9px; y: 9px; width: 20px; height: 20px; source: Icons.plus; colorize: Tokens.ink; }
+                inc-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("step:downloads.max_parallel:increment"); } }
+            }
+        }
+    }
+    Row {
+        y: 92px; width: parent.width; label: "Unfinished downloads"; hint: "What happens to them when you open the launcher"; last: true;
+        ActionControl {
+            x: parent.width - 240px - 4px; y: (parent.height - 46px) / 2; width: 240px; height: 46px;
+            label: "Unfinished downloads"; dropdown: true; options: ["Ask me", "Resume automatically", "Leave paused"];
+            value: SettingsMoreState.downloads-resume == "auto" ? "Resume automatically" : SettingsMoreState.downloads-resume == "off" ? "Leave paused" : "Ask me";
+            changed(choice) => { root.setting-changed("downloads.resume", choice == "Resume automatically" ? "auto" : (choice == "Leave paused" ? "off" : "ask")); }
+        }
     }
 }

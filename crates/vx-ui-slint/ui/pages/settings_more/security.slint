@@ -1,26 +1,83 @@
-import { SettingRow } from "common.slint";
+import { SetRow as Row } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { ActionControl } from "../settings/controls.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Type, Tokens } from "../../tokens.slint";
-import { SettingsStyle } from "../settings/style.slint";
-import { SettingsMoreStyle } from "style.slint";
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 
-// Protection summary followed by the available security actions.
+// Security: the protection summary, the protection checks, the activity log (opened in place), and what can be
+// cleared. Clearing asks first; the confirm is shown by the page, which owns the modal.
 export component SecuritySection inherits Rectangle {
-    in property<color> accent;
-    in property<bool> protections-active: false;
     callback action-requested(string);
-    callback section-selected(string);
-    Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: 60px;
-        background: SettingsMoreStyle.card; border-color: SettingsMoreStyle.border; border-width: 1px; border-radius: SettingsMoreStyle.card-radius;
-        Rectangle { x: SettingsMoreStyle.card-pad; y: 12px; width: 36px; height: 36px; border-radius: 10px; background: (root.protections-active ? SettingsMoreStyle.success : Tokens.error).with-alpha(0.13);
-            Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px; source: root.protections-active ? Icons.shield-check-bold : Icons.shield; colorize: root.protections-active ? SettingsMoreStyle.success : Tokens.error; }
+    callback confirm-requested(string);
+    in-out property<bool> showing-log: false;
+    background: transparent;
+
+    if !root.showing-log: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: 80px; border-radius: 26px; background: Tokens.well;
+            Rectangle { x: 20px; y: 18px; width: 44px; height: 44px; border-radius: 15px; background: (SettingsMoreState.protections-active ? Tokens.success : Tokens.error).with-alpha(0.18);
+                Image { x: 12px; y: 12px; width: 20px; height: 20px; source: SettingsMoreState.protections-active ? Icons.shield-check-bold : Icons.shield; colorize: SettingsMoreState.protections-active ? Tokens.success : Tokens.error; }
+            }
+            Text { x: 80px; y: 0px; width: parent.width - 100px; height: parent.height; text: SettingsMoreState.protections-active ? "All protections are on" : "Review protection status"; color: Tokens.ink; font-size: 19px; font-weight: 800; vertical-alignment: center; overflow: elide; }
         }
-        Text { x: 64px; y: 0px; width: parent.width - 80px; height: parent.height; text: root.protections-active ? "All protections active" : "Review protection status"; color: Tokens.ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: SettingsStyle.header-weight; vertical-alignment: center; overflow: elide; }
+        Row {
+            y: 96px; width: parent.width; label: "Protections"; hint: "Run the checks again and see the results";
+            Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "View checks"; icon: Icons.shield; quiet: true; clicked => { root.action-requested("get_security_status"); } }
+        }
+        Row {
+            y: 188px; width: parent.width; label: "Activity log"; hint: "Sign-ins, downloads and changes on this computer";
+            Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "View activity"; icon: Icons.list; quiet: true; clicked => { root.showing-log = true; } }
+        }
+        Row {
+            y: 280px; width: parent.width; label: "Saved sign-ins"; hint: "Signs out every account saved on this computer";
+            Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Forget sign-ins"; danger: true; quiet: true; clicked => { root.confirm-requested("confirm:clear_stored_tokens"); } }
+        }
+        Row {
+            y: 372px; width: parent.width; label: "Cached files"; hint: "Downloaded again when needed";
+            Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Clear caches"; danger: true; quiet: true; clicked => { root.confirm-requested("confirm:clear_caches"); } }
+        }
+        Row {
+            y: 464px; width: parent.width; label: "Report for support"; hint: "A ZIP with names and paths removed"; last: true;
+            Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Export ZIP"; icon: Icons.file-archive; quiet: true; clicked => { root.action-requested("export_diagnostics"); } }
+        }
     }
-    SettingRow { y: 76px; width: parent.width; label: "Protections"; value: "View checks"; action: "get_security_status"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 76px + 1 * SettingsStyle.row-pitch; width: parent.width; label: "Audit log"; value: "View activity"; action: "navigate:Audit log"; accent: root.accent; activated(key) => { root.section-selected("Audit log"); } }
-    SettingRow { y: 76px + 2 * SettingsStyle.row-pitch; width: parent.width; label: "Cached files"; value: "Clear caches"; action: "confirm:clear_caches"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 76px + 3 * SettingsStyle.row-pitch; width: parent.width; label: "Saved sessions"; value: "Forget sign-ins"; action: "confirm:clear_stored_tokens"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 76px + 4 * SettingsStyle.row-pitch; width: parent.width; label: "Redacted diagnostics"; value: "Export ZIP"; action: "export_diagnostics"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+
+    // The activity log, in place of the rows: a way back, a search, the kinds, the events, and clearing them.
+    if root.showing-log: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        Chip { x: 0px; y: 0px; text: "Security"; icon: Icons.chevron-left; quiet: true; clicked => { root.showing-log = false; } }
+        Rectangle {
+            x: 0px; y: 62px; width: parent.width * 0.5; height: 46px; border-radius: 23px; background: Tokens.well;
+            Image { x: 18px; y: 13px; width: 20px; height: 20px; source: Icons.search-filled; colorize: Tokens.muted; }
+            audit-search := TextInput {
+                x: 50px; width: parent.width - 66px; height: parent.height; color: Tokens.ink; font-size: 17px; font-weight: 650; single-line: true; vertical-alignment: center;
+                edited => { SettingsMoreState.audit-search(self.text); }
+            }
+        }
+        ActionControl {
+            x: parent.width - 240px; y: 62px; width: 240px; height: 46px;
+            label: "Event kind"; value <=> SettingsMoreState.audit-kind; dropdown: true; options: SettingsMoreState.audit-kinds;
+            changed(choice) => { SettingsMoreState.audit-kind-selected(choice); }
+        }
+        BouncyScroll {
+            x: 0px; y: 122px; width: parent.width; height: parent.height - 170px;
+            content-width: parent.width; content-height: max(self.height, 6px + SettingsMoreState.audit-events.length * 66px);
+            for event[index] in SettingsMoreState.audit-events: Rectangle {
+                x: 0px; y: 6px + index * 66px; width: parent.width; height: 66px; border-radius: 16px;
+                background: event-area.has-hover ? Tokens.fill : transparent;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                Text { x: 18px; y: 10px; width: parent.width - 260px; height: 26px; text: event; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide; }
+                Text { x: 18px; y: 36px; width: parent.width - 260px; height: 22px; text: SettingsMoreState.audit-times[index]; color: Tokens.muted; font-size: 15.5px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+                event-area := TouchArea { }
+            }
+        }
+        Chip {
+            x: parent.width - 180px; y: parent.height - 47px; text: "Clear log"; danger: true; quiet: true;
+            clicked => { root.confirm-requested("confirm:clear_audit_log"); }
+        }
+    }
 }

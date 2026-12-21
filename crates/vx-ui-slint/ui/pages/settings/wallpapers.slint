@@ -1,109 +1,111 @@
-import { FrostPanel } from "../../widgets/frost.slint";
-import { ControlStyle } from "../../controls/style.slint";
-import { SettingRow, EmptyState } from "controls.slint";
+import { SetRow, SetSeg } from "row.slint";
 import { SettingsState } from "state.slint";
-import { SettingsStyle } from "style.slint";
-import { WallpaperCard } from "wallpaper-card.slint";
-import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Isle, Floating } from "../../world/isle.slint";
+import { Icons } from "../../icons/icons.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
 
-export component WallpapersPanel inherits Rectangle {
+// Wallpapers: the rotation setting and the picture library. The pictures are the content here, so each wallpaper
+// is shown as its picture. The grid scrolls on its own; the two rows above it stay put.
+export component WallpapersView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     // Id of the wallpaper waiting for a remove confirmation; empty when no confirm is open.
     in-out property<string> confirm-remove: "";
     background: transparent;
-    property<length> library-w: root.width * 0.57;
-    property<length> grid-w: root.library-w - 44px;
-    property<length> controls-x: root.library-w + 42px;
-    property<length> controls-w: max(0px, root.width - root.controls-x - 22px);
-    property<int> columns: root.grid-w >= 630px ? 3 : (root.grid-w >= 400px ? 2 : 1);
-    property<length> card-gap: 12px;
-    property<length> card-height: 192px;
-    property<length> card-pitch-y: 204px;
-    property<length> card-width: max(0px, (root.grid-w - (root.columns - 1) * root.card-gap) / root.columns);
 
-    FrostPanel { x: 0px; y: 0px; width: root.library-w; height: min(root.height, 508px); border-radius: 18px; tint-alpha: Tokens.frost-alpha-strong; }
-    FrostPanel { x: root.library-w + 20px; y: 0px; width: root.width - self.x; height: 248px; border-radius: 18px; tint-alpha: Tokens.frost-alpha-strong; }
-    Text { x: root.controls-x; y: 22px; width: root.controls-w; height: 28px; text: "Background"; font-size: 21px; font-weight: 650; color: Tokens.ink; }
-    SettingRow { x: root.controls-x; y: 64px; width: root.controls-w; height: 54px; label: "Rotate wallpaper"; kind: "select"; value <=> SettingsState.wallpaper-rotate; options: ["Off", "Hourly", "Daily", "Weekly", "On launch"]; changed(key, value) => { root.changed("appearance.wallpaper_rotate", value); } }
-    SettingRow { x: root.controls-x; y: 118px; width: root.controls-w; height: 54px; label: "Match accent to wallpaper"; kind: "toggle"; checked <=> SettingsState.match-accent; changed(key, value) => { root.changed("appearance.wallpaper_match_accent", value); } }
-    SettingRow { x: root.controls-x; y: 172px; width: root.controls-w; height: 54px; label: "Background dimming"; kind: "range"; amount <=> SettingsState.dimming; show-rule: false; changed(key, value) => { root.changed("appearance.wallpaper_dimming", value); } }
+    property<length> gap: 20px;
+    property<int> columns: 4;
+    property<length> card-w: max(0px, (root.width - (root.columns - 1) * root.gap) / root.columns);
+    property<length> card-h: root.card-w * 0.56;
+    property<length> pitch-y: root.card-h + 52px;
 
-    // Rotation library header and compact right-aligned Add image button.
-    Text {
-        x: 22px; y: 23px;
-        width: max(0px, root.grid-w - 144px);
-        height: 24px;
-        text: "Rotation library";
-        color: SettingsStyle.header-ink;
-        font-family: "Nunito";
-        font-size: SettingsStyle.header-size;
-        font-weight: SettingsStyle.header-weight;
-        horizontal-alignment: left;
-        vertical-alignment: center;
-    }
-    add := Rectangle {
-        x: root.library-w - self.width - 22px;
-        y: 17px;
-        width: 132px;
-        height: 36px;
-        border-radius: 8px;
-        background: add-area.pressed || add-area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-        border-color: add-keys.has-focus ? Tokens.accent : Tokens.hairline;
-        border-width: add-keys.has-focus ? 2px : 1px;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        Image { x: 12px; y: 10px; width: 16px; height: 16px; source: Icons.plus; colorize: Tokens.ink; }
-        Text { x: 32px; width: parent.width - 42px; height: parent.height; text: "Add image"; color: Tokens.ink; font-size: SettingsStyle.control-font; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; }
-        add-keys := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == " ") { root.action("add_wallpaper", ""); return accept; } reject } }
-        add-area := TouchArea { mouse-cursor: pointer; clicked => { add-keys.focus(); root.action("add_wallpaper", ""); } }
-    }
-
-    BouncyScroll {
-        // 6 px internal top offset keeps the -4 px card hover lift from clipping.
-        x: 22px; y: 66px;
-        width: root.grid-w;
-        height: max(220px, min(420px, root.height - 82px));
-        content-width: root.grid-w;
-        content-height: max(220px, 6px + ceil(SettingsState.wallpaper-ids.length / root.columns) * root.card-pitch-y);
-        for id[i] in SettingsState.wallpaper-ids: WallpaperCard {
-            x: mod(i, root.columns) * (root.card-width + root.card-gap);
-            y: 6px + floor(i / root.columns) * root.card-pitch-y;
-            width: root.card-width;
-            height: root.card-height;
-            card-id: id;
-            title: SettingsState.wallpaper-names[i];
-            picture: SettingsState.wallpaper-images[i];
-            dot: SettingsState.wallpaper-accents[i];
-            removable: !SettingsState.wallpaper-builtin[i];
-            active: id == SettingsState.wallpaper-selected;
-            clicked => { root.changed("appearance.wallpaper", id); }
-            remove => { root.confirm-remove = id; }
+    SetRow {
+        y: 0px; width: parent.width; label: "Change wallpaper"; hint: "A new one gives the launcher new colours";
+        SetSeg {
+            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
+            items: ["Off", "Hourly", "Daily", "Weekly", "On launch"];
+            selected: SettingsState.wallpaper-rotate == "Off" ? 0 : SettingsState.wallpaper-rotate == "Hourly" ? 1
+                : SettingsState.wallpaper-rotate == "Weekly" ? 3 : SettingsState.wallpaper-rotate == "On launch" ? 4 : 2;
+            picked(index) => { root.changed("appearance.wallpaper_rotate", self.items[index]); }
         }
     }
-    if SettingsState.wallpaper-state == "loading": Text { x: 22px; y: 120px; width: root.grid-w; height: 120px; text: "Loading wallpapers…"; color: Tokens.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-    if SettingsState.wallpaper-state == "error": Rectangle { x: 22px; y: 120px; width: root.grid-w; height: 120px;
-        Text { y: 36px; width: parent.width; text: "Could not load wallpapers"; color: Tokens.error; font-size: 18px; horizontal-alignment: center; }
-        retry-area := TouchArea { x: (parent.width - 123px) / 2; y: 68px; width: 123px; height: 44px; mouse-cursor: pointer; clicked => { SettingsState.retry(); } Text { width: parent.width; height: parent.height; text: "Try again"; color: retry-area.pressed ? Tokens.accent.mix(Tokens.ink, 0.5) : (retry-area.has-hover ? Tokens.accent.mix(Tokens.ink, 0.25) : Tokens.accent); font-size: 17px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; } }
+    SetRow {
+        y: 92px; width: parent.width; label: "Your own pictures"; hint: "JPG or PNG, 1920 by 1080 or larger"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Add image"; icon: Icons.plus; quiet: true; clicked => { root.action("add_wallpaper", ""); } }
     }
-    if SettingsState.wallpaper-state == "ready" && SettingsState.wallpaper-ids.length == 0: EmptyState { x: 22px; y: 120px; width: root.grid-w; title: "No wallpapers yet"; detail: "Use Add image to put a PNG or JPEG in the rotation."; }
 
-    // Modal confirm for removing a wallpaper: the scrim cancels on click, Escape cancels, Remove is the only way to delete.
-    if root.confirm-remove != "" : Rectangle {
-        width: parent.width; height: parent.height; background: #00000078;
-        scrim := TouchArea { clicked => { root.confirm-remove = ""; } }
-        confirm-keys := FocusScope {
-            focus-on-click: false;
-            init => { confirm-keys.focus(); }
+    if SettingsState.wallpaper-state == "loading": Text { x: 0px; y: 214px; width: parent.width; height: 40px; text: "Loading wallpapers…"; color: Tokens.muted; font-size: 17px; font-weight: 650; horizontal-alignment: center; }
+    if SettingsState.wallpaper-state == "error": Rectangle {
+        x: 0px; y: 184px; width: parent.width; height: 140px;
+        Text { y: 20px; width: parent.width; height: 28px; text: "Could not load wallpapers"; color: Tokens.error; font-size: 19px; font-weight: 800; horizontal-alignment: center; }
+        Chip { x: (parent.width - self.width) / 2; y: 66px; text: "Try again"; accent: true; clicked => { SettingsState.retry(); } }
+    }
+    if SettingsState.wallpaper-state == "ready" && SettingsState.wallpaper-ids.length == 0: Rectangle {
+        x: 0px; y: 184px; width: parent.width; height: parent.height - 184px;
+        Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: art.height; still: ControlStyle.reduced-motion;
+            art := Isle { key: "fresh"; size: 240px; }
+        }
+        Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 270px; width: parent.width; height: 62px; text: "No wallpapers yet"; color: Tokens.ink; font-size: 46px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 338px; width: parent.width; height: 30px; text: "Add a JPG or PNG to put it in the rotation."; color: Tokens.muted; font-size: 20px; font-weight: 650; horizontal-alignment: center; }
+    }
+
+    if SettingsState.wallpaper-ids.length > 0: BouncyScroll {
+        x: 0px; y: 184px; width: parent.width; height: parent.height - 184px;
+        content-width: parent.width; content-height: max(self.height, 12px + ceil(SettingsState.wallpaper-ids.length / root.columns) * root.pitch-y);
+        for id[i] in SettingsState.wallpaper-ids: Rectangle {
+            x: mod(i, root.columns) * (root.card-w + root.gap);
+            y: 12px + floor(i / root.columns) * root.pitch-y;
+            width: root.card-w; height: root.pitch-y;
+            background: transparent;
+            picture := Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: root.card-h; border-radius: 22px; clip: true;
+                background: Tokens.well;
+                Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: SettingsState.wallpaper-images[i]; image-fit: ImageFit.cover; }
+                Rectangle {
+                    x: 0px; y: 0px; width: parent.width; height: parent.height; background: pick-area.has-hover ? Tokens.fill : transparent;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                }
+                pick-area := TouchArea { mouse-cursor: pointer; clicked => { root.changed("appearance.wallpaper", id); } }
+                if !SettingsState.wallpaper-builtin[i]: Rectangle {
+                    x: parent.width - 46px; y: 10px; width: 36px; height: 36px; border-radius: 18px; background: Tokens.ink;
+                    Image { x: 8px; y: 8px; width: 20px; height: 20px; source: Icons.trash; colorize: Tokens.base; }
+                    remove-area := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-remove = id; } }
+                }
+            }
+            // The chosen picture gets a ring; it sits outside the picture, which clips its own edge.
+            Rectangle {
+                x: -4px; y: -4px; width: parent.width + 8px; height: root.card-h + 8px; border-radius: 26px; border-width: 3px;
+                border-color: SettingsState.wallpaper-selected == id ? Tokens.ink : transparent; background: transparent;
+            }
+            Rectangle {
+                x: 0px; y: root.card-h + 12px; width: parent.width; height: 30px;
+                Rectangle { x: 2px; y: (parent.height - 10px) / 2; width: 10px; height: 10px; border-radius: 5px; background: SettingsState.wallpaper-accents[i]; }
+                Text {
+                    x: 22px; width: parent.width - 22px; height: parent.height; text: SettingsState.wallpaper-names[i];
+                    color: Tokens.ink; font-size: 17px; font-weight: 750; vertical-alignment: center; overflow: elide;
+                }
+            }
+        }
+    }
+
+    // Removing an imported picture asks first. Escape or the scrim cancels; Remove is the only way to delete it.
+    if root.confirm-remove != "": Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000078; border-radius: 20px;
+        remove-scrim := TouchArea { clicked => { root.confirm-remove = ""; } }
+        remove-keys := FocusScope {
+            focus-on-click: false; init => { remove-keys.focus(); }
             key-pressed(e) => { if e.text == Key.Escape { root.confirm-remove = ""; return accept; } reject }
         }
-        Rectangle { x: (parent.width - 420px) / 2; y: (parent.height - 170px) / 2; width: 420px; height: 170px; border-radius: 16px; background: Tokens.panel; border-color: Tokens.hairline; border-width: 1px;
+        Rectangle {
+            x: (parent.width - 440px) / 2; y: (parent.height - 190px) / 2; width: 440px; height: 190px; border-radius: 30px; background: Tokens.popover;
             TouchArea { }
-            Text { x: 26px; y: 28px; width: 368px; text: "Remove this wallpaper?"; color: Tokens.ink; font-size: 22px; font-weight: 600; }
-            Text { x: 26px; y: 68px; width: 368px; height: 44px; wrap: word-wrap; text: "The imported image is deleted."; color: Tokens.muted; font-size: 17px; }
-            Rectangle { x: 184px; y: 119px; width: 96px; height: SettingsStyle.control-height; border-radius: 8px; background: remove-cancel.pressed ? Tokens.surface-3 : (remove-cancel.has-hover ? Tokens.surface-3 : Tokens.surface-2); Text { width: parent.width; height: parent.height; text: "Cancel"; color: Tokens.ink; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } remove-cancel := TouchArea { mouse-cursor: pointer; clicked => { root.confirm-remove = ""; } } }
-            Rectangle { x: 290px; y: 119px; width: 104px; height: SettingsStyle.control-height; border-radius: 8px; background: remove-go.pressed ? #6C332CFF : (remove-go.has-hover ? #8A463DFF : #7D3D35FF); Text { width: parent.width; height: parent.height; text: "Remove"; color: #FFFFFFFF; font-size: SettingsStyle.control-font; horizontal-alignment: center; vertical-alignment: center; } remove-go := TouchArea { mouse-cursor: pointer; clicked => { root.action("remove_wallpaper", root.confirm-remove); root.confirm-remove = ""; } } }
+            Text { x: 30px; y: 26px; width: 380px; height: 34px; text: "Remove this wallpaper?"; color: Tokens.ink; font-size: 21px; font-weight: 800; }
+            Text { x: 30px; y: 66px; width: 380px; height: 24px; text: "The imported image is deleted."; color: Tokens.muted; font-size: 16px; font-weight: 650; }
+            Chip { x: 170px; y: 116px; text: "Cancel"; quiet: true; clicked => { root.confirm-remove = ""; } }
+            Chip { x: 290px; y: 116px; text: "Remove"; danger: true; clicked => { root.action("remove_wallpaper", root.confirm-remove); root.confirm-remove = ""; } }
         }
     }
 }

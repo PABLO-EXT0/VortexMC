@@ -16,6 +16,14 @@ pub struct Row {
     pub size_text: String,
     pub left_text: String,
     pub can_restore: bool,
+    /// The filter chip the row belongs to: instance, server, mod, pack, world or other.
+    pub kind: &'static str,
+    /// The kind as the bar names it, such as "Instance" or "Resource pack".
+    pub kind_text: String,
+    /// The island drawn for the row: `@id` or a design name for instances and servers, a block for the rest.
+    pub island: String,
+    /// Whole days until the entry is gone for good.
+    pub days: i64,
 }
 
 /// What the two lists and their summary lines hold after one load.
@@ -23,6 +31,8 @@ pub struct Row {
 pub struct Loaded {
     pub items: Vec<Row>,
     pub worlds: Vec<Row>,
+    /// How many days an entry is kept before it is gone for good.
+    pub keep_days: i64,
     pub item_summary: String,
     pub world_summary: String,
 }
@@ -126,6 +136,37 @@ fn number(v: &Value) -> f64 {
 }
 
 /// Rows of the general trash. `now` is the Unix time the "left" text counts from.
+/// Server islands, the designs a server takes when it has no island of its own.
+const SERVERS: [&str; 7] = ["s0", "s1", "s2", "s3", "s4", "h0", "h1"];
+/// Instance islands for an instance that is gone: a design picked by its id, so the same instance keeps its look.
+const DESIGNS: [&str; 6] = ["lost", "fresh", "shop", "ore", "plate", "polarnight"];
+
+/// The island of an instance that still exists is its own (`@id`); a deleted one takes a design.
+fn island_for_instance(id: &str, names: &HashMap<String, String>) -> String {
+    if names.contains_key(id) {
+        format!("@{id}")
+    } else {
+        design_for(id, &DESIGNS)
+    }
+}
+
+/// A design from `list` and a variant (`name~variant`), both chosen by the id's hash.
+fn design_for(id: &str, list: &[&str]) -> String {
+    let hash = id
+        .bytes()
+        .fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b)));
+    let name = list[hash as usize % list.len()];
+    match (hash / list.len() as u32) % 4 {
+        0 => name.to_string(),
+        variant => format!("{name}~{variant}"),
+    }
+}
+
+/// Whole days left, never negative.
+pub fn days_left(seconds: f64) -> i64 {
+    (seconds.max(0.0) / DAY) as i64
+}
+
 pub fn item_rows(list: &Value, names: &HashMap<String, String>, now: f64) -> Vec<Row> {
     list["items"]
         .as_array()
@@ -147,13 +188,31 @@ pub fn item_rows(list: &Value, names: &HashMap<String, String>, now: f64) -> Vec
                 Some(instance) => format!("{label} from {instance}"),
                 None => label.to_string(),
             };
+            let seconds = number(&m["expires_at"]) - now;
+            let id = m["id"].as_str().unwrap_or("").to_string();
+            let instance = m["instance_id"].as_str().unwrap_or(id.as_str());
+            let (chip, island) = match kind {
+                "instance" => ("instance", island_for_instance(instance, names)),
+                "server" => ("server", design_for(&id, &SERVERS)),
+                "mod" => ("mod", "block:lamp".to_string()),
+                "pack" => ("pack", "block:amethyst".to_string()),
+                _ => ("other", "block:stone".to_string()),
+            };
             Row {
-                id: m["id"].as_str().unwrap_or("").to_string(),
+                id,
                 title: title.to_string(),
                 subtitle,
                 size_text: bytes_text(m["size"].as_i64().unwrap_or(0)),
-                left_text: left_text(number(&m["expires_at"]) - now),
+                left_text: left_text(seconds),
                 can_restore: true,
+                kind: chip,
+                kind_text: if kind == "pack" {
+                    "Resource pack".to_string()
+                } else {
+                    label.to_string()
+                },
+                island,
+                days: days_left(seconds),
             }
         })
         .collect()
@@ -173,13 +232,19 @@ pub fn world_rows(list: &Value) -> Vec<Row> {
                 (true, Some(name)) => format!("World from {name}"),
                 (true, None) => "World".to_string(),
             };
+            let id = m["id"].as_str().unwrap_or("").to_string();
+            let seconds = number(&m["seconds_left"]);
             Row {
-                id: m["id"].as_str().unwrap_or("").to_string(),
+                island: "block:grass".to_string(),
+                id,
                 title: m["world_name"].as_str().unwrap_or("").to_string(),
                 subtitle,
                 size_text: bytes_text(m["size"].as_i64().unwrap_or(0)),
-                left_text: left_text(number(&m["seconds_left"])),
+                left_text: left_text(seconds),
                 can_restore: exists,
+                kind: "world",
+                kind_text: "World".to_string(),
+                days: days_left(seconds),
             }
         })
         .collect()
@@ -262,5 +327,24 @@ mod tests {
         );
         assert!(!rows[1].can_restore);
         assert_eq!(rows[1].left_text, "Deleted for good in less than an hour");
+    }
+
+    #[test]
+    fn days_left_counts_whole_days_and_never_goes_negative() {
+        assert_eq!(days_left(28.5 * DAY), 28);
+        assert_eq!(days_left(DAY), 1);
+        assert_eq!(days_left(-5.0), 0);
+    }
+
+    #[test]
+    fn a_live_instance_is_its_own_island_and_a_gone_one_takes_a_design() {
+        let names: HashMap<String, String> =
+            HashMap::from([("i1".to_string(), "Northstar".to_string())]);
+        assert_eq!(island_for_instance("i1", &names), "@i1");
+        let gone = island_for_instance("i9", &names);
+        assert!(DESIGNS
+            .iter()
+            .any(|d| gone == *d || gone.starts_with(&format!("{d}~"))));
+        assert_eq!(design_for("i9", &DESIGNS), gone);
     }
 }

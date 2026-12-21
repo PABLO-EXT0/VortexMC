@@ -1,35 +1,39 @@
-import { SettingRow, SectionHeader } from "common.slint";
-import { Tokens } from "../../tokens.slint";
-import { SettingsStyle } from "../settings/style.slint";
+import { SetRow as Row, SetSwitch } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { ActionControl } from "../settings/controls.slint";
 
-// Five switches in 56 px rows, then the Discord detail menu. "Keep running on close" (row 3) carries a hint while the
-// tray icon is off, which makes it 68 px tall, so the rows below it move down by the 12 px difference.
+// Launcher: what happens when the game starts, and when the window closes, and Discord.
 export component LauncherSection inherits Rectangle {
-    in property<color> accent;
-    in property<bool> minimize: false;
-    in property<bool> prefetch: true;
-    in property<bool> tray: false;
-    in property<bool> close-to-tray: false;
-    in property<bool> discord-rpc: false;
-    in property<string> discord-detail: "minimal";
     callback setting-changed(string, string);
-    callback action-requested(string);
-    SectionHeader { x: 0px; y: 0px; text: "Launcher behavior"; width: root.width; }
-    for label[index] in ["Minimize while playing", "Prefetch version information", "System tray icon", "Keep running on close", "Discord Rich Presence"] : SettingRow {
-        y: 28px + index * SettingsStyle.row-pitch + (index > 3 && !root.tray ? SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch : 0px);
-        width: parent.width; label: label;
-        key: ["launcher.minimize_on_launch", "launcher.prefetch", "launcher.tray", "launcher.close_to_tray", "launcher.discord_rpc"][index];
-        toggle: true; checked: [root.minimize, root.prefetch, root.tray, root.close-to-tray, root.discord-rpc][index]; accent: root.accent; last: index == 4;
-        // "Keep running on close" only works with the tray icon on (window_ctl on_closing needs both).
-        disabled: index == 3 && !root.tray;
-        hint: index == 3 && !root.tray ? "Needs the system tray icon" : "";
-        changed(key, value) => { root.setting-changed(key, value); }
+    background: transparent;
+    Row {
+        y: 0px; width: parent.width; label: "Minimize while playing"; hint: "Comes back when the game closes";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-minimize; toggled(v) => { root.setting-changed("launcher.minimize_on_launch", v ? "true" : "false"); } }
     }
-    SettingRow {
-        y: 28px + 5 * SettingsStyle.row-pitch + (root.tray ? 0px : SettingsStyle.row-pitch-hint - SettingsStyle.row-pitch); width: parent.width; label: "Show on Discord"; dropdown: true; accent: root.accent; last: true; disabled: !root.discord-rpc;
-        options: ["Just that I am playing", "Instance and version"];
-        value: root.discord-detail == "full" ? "Instance and version" : "Just that I am playing";
-        key: "launcher.discord_detail";
-        changed(key, choice) => { root.setting-changed("launcher.discord_detail", choice == "Instance and version" ? "full" : "minimal"); }
+    Row {
+        y: 92px; width: parent.width; label: "Get version lists early"; hint: "Makes new instances quicker to create";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-prefetch; toggled(v) => { root.setting-changed("launcher.prefetch", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 184px; width: parent.width; label: "System tray icon"; hint: "Quick access while the window is closed";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-tray; toggled(v) => { root.setting-changed("launcher.tray", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 276px; width: parent.width; label: "Keep running when closed"; hint: SettingsMoreState.cfg-tray ? "Closing the window leaves VortexMC in the tray" : "Needs the system tray icon";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-close-to-tray; disabled: !SettingsMoreState.cfg-tray; toggled(v) => { root.setting-changed("launcher.close_to_tray", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 368px; width: parent.width; label: "Show on Discord"; hint: "Friends can see that you are playing";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-discord-rpc; toggled(v) => { root.setting-changed("launcher.discord_rpc", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 460px; width: parent.width; label: "Discord shows"; hint: "What friends see next to your name"; last: true;
+        ActionControl {
+            x: parent.width - 240px - 4px; y: (parent.height - 46px) / 2; width: 240px; height: 46px;
+            label: "Discord shows"; disabled: !SettingsMoreState.cfg-discord-rpc; dropdown: true;
+            options: ["Just that I am playing", "Instance and version"];
+            value: SettingsMoreState.launcher-discord-detail == "full" ? "Instance and version" : "Just that I am playing";
+            changed(choice) => { root.setting-changed("launcher.discord_detail", choice == "Instance and version" ? "full" : "minimal"); }
+        }
     }
 }

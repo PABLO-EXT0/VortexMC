@@ -1,0 +1,117 @@
+import { SetRow, SetSeg, SetSwitch } from "row.slint";
+import { SettingsState } from "state.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Chevron } from "../../controls/glyphs.slint";
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Motion: how things move, and the two switches that turn most of it off.
+export component MotionView inherits Rectangle {
+    callback changed(string, string);
+    background: transparent;
+    SetRow {
+        y: 0px; width: parent.width; label: "Movement"; hint: "Lively has flights and bobbing islands. Subtle keeps only short fades.";
+        SetSeg {
+            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
+            items: ["Lively", "Subtle"]; selected: SettingsState.motion-style == "subtle" ? 1 : 0;
+            picked(index) => {
+                SettingsState.motion-style = index == 1 ? "subtle" : "lively";
+                root.changed("ui.motion_style", SettingsState.motion-style);
+            }
+        }
+    }
+    SetRow {
+        y: 92px; width: parent.width; label: "Reduce motion"; hint: "Pages change without sliding and islands stay still";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.reduced-motion; toggled(v) => { root.changed("ui.reduced_motion", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 184px; width: parent.width; label: "Reduce transparency"; hint: "Panels become solid";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.reduce-transparency; toggled(v) => { root.changed("appearance.reduce_transparency", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 276px; width: parent.width; label: "Lite mode"; hint: "For older computers. Turns off clouds, petals and live figures."; last: true;
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.lite; toggled(v) => { root.changed("ui.lite", v ? "true" : "false"); } }
+    }
+}
+
+// Home and startup: the first page, what Home shows, and the way to the player's skin.
+export component StartupView inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    background: transparent;
+    SetRow {
+        y: 0px; width: parent.width; label: "Start on"; hint: "The first page you see";
+        SetSeg {
+            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
+            items: ["Home", "Last page"]; selected: SettingsState.start-on == "Last page" ? 1 : 0;
+            picked(index) => { root.changed("launcher.start_on", self.items[index]); }
+        }
+    }
+    SetRow {
+        y: 92px; width: parent.width; label: "Build the island on start"; hint: "Plays while the launcher gets ready. It never adds waiting time.";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.splash; toggled(v) => { root.changed("ui.splash", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 184px; width: parent.width; label: "Neighbour islands"; hint: "Show your other instances around the selected one";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.scenery; toggled(v) => { root.changed("appearance.scenery", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 276px; width: parent.width; label: "Your character on Home"; hint: "Stands on the island in the skin you wear";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.player-model; toggled(v) => { root.changed("appearance.player_model", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 368px; width: parent.width; label: "Show skin and greeting on Home"; hint: "Your skin and a greeting at the top of Home";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.home-greeting; toggled(v) => { root.changed("appearance.home_greeting", v ? "true" : "false"); } }
+    }
+    SetRow {
+        y: 460px; width: parent.width; label: "Skin and cape"; hint: "Change them on the Player page"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open Player"; icon: Icons.shirt; quiet: true; clicked => { root.action("navigate", "Skin"); } }
+    }
+}
+
+// Sidebar: the title bar, and the order and visibility of the pages in the sidebar. Home can move but not hide.
+export component SidebarView inherits Rectangle {
+    callback changed(string, string);
+    callback action(string, string);
+    background: transparent;
+    SetRow {
+        y: 0px; width: parent.width; label: "Title bar"; hint: "System uses the frame of your desktop";
+        SetSeg {
+            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
+            items: ["Integrated", "System"]; selected: SettingsState.title-bar == "System" ? 1 : 0;
+            picked(index) => { root.changed("ui.title_bar", self.items[index]); }
+        }
+    }
+    SetRow {
+        y: 92px; width: parent.width; label: "Pages and instances"; hint: "Drag to reorder, and hide what you do not use"; last: true;
+    }
+    for label[index] in SettingsState.tab-labels: tab := Rectangle {
+        property<bool> first: index == 0;
+        property<bool> last: index == SettingsState.tab-labels.length - 1;
+        property<bool> locked: label == "Home";
+        x: 0px; y: 184px + index * 68px; width: parent.width; height: 68px; border-radius: 16px;
+        background: tab-hover.has-hover ? Tokens.fill : transparent;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        tab-hover := TouchArea { width: parent.width - 220px; height: parent.height; }
+        Text { x: 18px; width: parent.width - 240px; height: parent.height; text: label; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide; }
+        Rectangle {
+            x: parent.width - 196px; y: (parent.height - 40px) / 2; width: 44px; height: 40px; border-radius: 20px;
+            background: up-area.pressed && !tab.first ? Tokens.fill-2 : (up-area.has-hover && !tab.first ? Tokens.fill : transparent);
+            Chevron { x: 14px; y: 12px; size: 16px; direction: "up"; tint: tab.first ? Tokens.muted : Tokens.ink; }
+            up-area := TouchArea { enabled: !tab.first; mouse-cursor: pointer; clicked => { root.action("move_tab", label + ":up"); } }
+        }
+        Rectangle {
+            x: parent.width - 146px; y: (parent.height - 40px) / 2; width: 44px; height: 40px; border-radius: 20px;
+            background: down-area.pressed && !tab.last ? Tokens.fill-2 : (down-area.has-hover && !tab.last ? Tokens.fill : transparent);
+            Chevron { x: 14px; y: 12px; size: 16px; direction: "down"; tint: tab.last ? Tokens.muted : Tokens.ink; }
+            down-area := TouchArea { enabled: !tab.last; mouse-cursor: pointer; clicked => { root.action("move_tab", label + ":down"); } }
+        }
+        SetSwitch {
+            x: parent.width - 52px - 18px; y: (parent.height - self.height) / 2;
+            checked: SettingsState.tab-visible[index] || tab.locked; disabled: tab.locked;
+            toggled(v) => { root.changed("ui.tabs_hidden", label + (v ? ":visible" : ":hidden")); }
+        }
+    }
+}

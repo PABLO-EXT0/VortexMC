@@ -1,5 +1,5 @@
-// Shared state of the Trash page. Rust (vx-ui-trash) fills it and answers the callbacks. Rows read the current tab:
-// the list the row belongs to is `items` on the Items tab and `worlds` on the Worlds tab.
+// Shared state of the Trash page. Rust (vx-ui-trash) fills it and answers the callbacks. Rust does the filtering:
+// `items` holds the rows that pass the kind chip and the search, and `selected` is the row the bar shows.
 export struct TrashRow {
     id: string,
     title: string,
@@ -7,25 +7,37 @@ export struct TrashRow {
     size-text: string,
     left-text: string,
     can-restore: bool,
+    kind: string,           // instance | server | mod | pack | world | other
+    kind-text: string,      // "Instance", "Resource pack", ...
+    island: string,         // Isle key: @id, a design name, or block:...
+    days: int,              // whole days left
 }
 
 export global TrashState {
-    in-out property<string> tab: "items";                  // items | worlds
     in-out property<[TrashRow]> items: [];
-    in-out property<[TrashRow]> worlds: [];
+    in-out property<TrashRow> selected;
     in-out property<bool> loaded: false;                   // false until the first load has finished
-    in-out property<string> summary: "";                   // the current tab's count, size and keep time
-    in-out property<string> notice: "";                    // one line under the header: restored, deleted, failures
+    in-out property<string> summary: "";                   // the count, size and keep time of the list
+    in-out property<string> notice: "";                    // one line: restored, deleted, failures
     in-out property<bool> busy: false;                     // a restore, delete or empty is running
     in-out property<bool> confirm-open: false;
     in-out property<string> confirm-title: "";
     in-out property<string> confirm-message: "";
     in-out property<string> confirm-label: "";
+    in-out property<int> keep-days: 30;                    // days a deleted entry is kept
+    in-out property<int> count-all: 0;
+    in-out property<int> count-instances: 0;
+    in-out property<int> count-worlds: 0;
+    in-out property<int> count-mods: 0;
+    in-out property<int> count-packs: 0;
+    in-out property<int> count-servers: 0;
 
     callback restore(string);
     callback purge(string);
     callback empty();
-    callback tab-selected(string);
+    callback select(string);
+    callback filter-selected(string);
+    callback query-changed(string);
     callback confirm-accepted();
     callback confirm-cancelled();
 }

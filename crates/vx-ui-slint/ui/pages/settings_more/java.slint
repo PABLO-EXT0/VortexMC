@@ -1,34 +1,46 @@
-import { SettingRow, SectionHeader } from "common.slint";
+import { SetRow as Row } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { ActionControl } from "../settings/controls.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Icons } from "../../icons/icons.slint";
-import { Tokens, Type } from "../../tokens.slint";
-import { SettingsStyle } from "../settings/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 
-// One detected or managed runtime, on the 56 px row pitch. Rows are read-only: removing a runtime needs its own confirmation.
+// One detected or managed runtime. Read-only: removing a runtime is a separate action with its own confirm.
 component RuntimeRow inherits Rectangle {
-    in property<string> name; in property<string> subtitle; in property<color> accent;
-    height: SettingsStyle.row-pitch;
-    Rectangle { x: 0px; y: 8px; width: 40px; height: 40px; border-radius: 10px; background: Tokens.violet-soft; border-color: Tokens.violet.with-alpha(0.25); border-width: 1px;
-        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 22px; height: 22px; source: Icons.cpu; colorize: root.accent; }
+    in property<string> name;
+    in property<string> subtitle;
+    in property<bool> last: false;
+    height: 80px;
+    Rectangle { x: 4px; y: 18px; width: 44px; height: 44px; border-radius: 14px; background: Tokens.fill;
+        Image { x: 11px; y: 11px; width: 22px; height: 22px; source: Icons.cpu; colorize: Tokens.ink; }
     }
-    Text { x: 56px; y: 8px; width: parent.width - 180px; height: SettingsStyle.row-label-height; text: root.name; color: SettingsStyle.row-label-ink; font-family: Type.ui-family; font-size: SettingsStyle.row-label-size; font-weight: 600; vertical-alignment: center; overflow: elide; }
-    Text { x: 56px; y: 30px; width: parent.width - 180px; height: SettingsStyle.hint-height; text: root.subtitle; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; overflow: elide; }
-    Text { x: parent.width - 120px; y: 8px; width: 120px; height: SettingsStyle.row-label-height; horizontal-alignment: right; text: "Installed"; color: Tokens.success; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; font-weight: 600; vertical-alignment: center; }
+    Text { x: 66px; y: 14px; width: parent.width - 260px; height: 28px; text: root.name; color: Tokens.ink; font-size: 19px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+    Text { x: 66px; y: 42px; width: parent.width - 260px; height: 24px; text: root.subtitle; color: Tokens.muted; font-size: 15.5px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+    Text { x: parent.width - 180px; y: 0px; width: 180px; height: parent.height; text: "Installed"; color: Tokens.success; font-size: 16px; font-weight: 750; horizontal-alignment: right; vertical-alignment: center; }
+    Rectangle { x: 4px; y: root.height - 1px; width: root.width - 8px; height: 1px; background: Tokens.border; visible: !root.last; }
 }
 
-// The Java version menu is an ActionControl popup (opaque, above the rows below it).
+// Java: the default major version, a managed install, and the runtimes found on this computer.
 export component JavaSection inherits Rectangle {
-    in property<color> accent;
-    in-out property<string> selected-major: "21";
-    in property<[string]> names;
-    in property<[string]> subtitles;
     callback setting-changed(string, string);
     callback action-requested(string);
-    SettingRow { y: 0px; width: parent.width; label: "Java version"; value: root.selected-major; key: "java.major"; dropdown: true; options: ["21", "17", "8"]; accent: root.accent;
-        changed(key, choice) => { root.selected-major = choice; root.setting-changed("home.java_major", choice); }
+    background: transparent;
+    Row {
+        y: 0px; width: parent.width; label: "Java version"; hint: "The version the launcher uses unless an instance picks one";
+        ActionControl {
+            x: parent.width - 240px - 4px; y: (parent.height - 46px) / 2; width: 240px; height: 46px;
+            label: "Java version"; value <=> SettingsMoreState.java-major; dropdown: true; options: ["21", "17", "8"];
+            changed(choice) => { SettingsMoreState.java-major = choice; root.setting-changed("home.java_major", choice); }
+        }
     }
-    SettingRow { y: SettingsStyle.row-pitch; width: parent.width; label: "Managed runtime"; value: "Install"; key: "install_java"; action: "install_java:" + root.selected-major; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
-    // Caption 28 px below the rows above; the runtime list starts 8 px below the caption.
-    SectionHeader { x: 0px; y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above; width: parent.width; text: "Detected runtimes"; }
-    for name[index] in root.names : RuntimeRow { y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above + SettingsStyle.header-height + SettingsStyle.header-gap-below + index * SettingsStyle.row-pitch; width: parent.width; name: name; subtitle: root.subtitles[index]; accent: root.accent; }
-    Text { x: 0px; y: 2 * SettingsStyle.row-pitch + SettingsStyle.header-gap-above + SettingsStyle.header-height + SettingsStyle.header-gap-below; height: SettingsStyle.header-height; text: "No runtimes detected"; visible: root.names.length == 0; color: SettingsStyle.hint-ink; font-family: Type.ui-family; font-size: SettingsStyle.hint-size; vertical-alignment: center; }
+    Row {
+        y: 92px; width: parent.width; label: "Managed runtime"; hint: "Installs Java " + SettingsMoreState.java-major + " for VortexMC"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Install"; icon: Icons.download; quiet: true; clicked => { root.action-requested("install_java:" + SettingsMoreState.java-major); } }
+    }
+    Text { x: 4px; y: 216px; width: parent.width; height: 28px; text: "Detected runtimes"; color: Tokens.muted; font-size: 17px; font-weight: 750; vertical-alignment: center; }
+    for name[index] in SettingsMoreState.java-names: RuntimeRow {
+        y: 256px + index * 80px; width: parent.width; name: name; subtitle: SettingsMoreState.java-subs[index]; last: index == SettingsMoreState.java-names.length - 1;
+    }
+    Text { x: 4px; y: 256px; width: parent.width; height: 28px; visible: SettingsMoreState.java-names.length == 0; text: "No runtimes detected"; color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
 }

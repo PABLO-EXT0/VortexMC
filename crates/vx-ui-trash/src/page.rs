@@ -26,13 +26,18 @@ enum Pending {
         title: String,
         world: bool,
     },
-    /// Delete every entry of one tab for good.
-    Empty { world: bool },
+    /// Delete every entry in the trash for good.
+    Empty,
 }
 
 #[derive(Default)]
 struct Page {
-    world_tab: bool,
+    /// The kind chip shown: its label as Slint shows it ("Everything" shows all).
+    kind: String,
+    /// The search text, matched against the name and the detail.
+    query: String,
+    /// The entry the bar shows; the first visible one when it is not in the list.
+    selected: Option<String>,
     loaded: Loaded,
     /// Set once a load has finished, so "Loading" is not replaced by the empty text too early.
     ready: bool,
@@ -49,43 +54,100 @@ fn with<R>(f: impl FnOnce(&mut Page) -> R) -> R {
     PAGE.with(|p| f(&mut p.borrow_mut()))
 }
 
-fn row_model(rows: &[Row]) -> ModelRc<TrashRow> {
-    let views: Vec<TrashRow> = rows
+fn view(r: &Row) -> TrashRow {
+    TrashRow {
+        id: r.id.clone().into(),
+        title: r.title.clone().into(),
+        subtitle: r.subtitle.clone().into(),
+        size_text: r.size_text.clone().into(),
+        left_text: r.left_text.clone().into(),
+        can_restore: r.can_restore,
+        kind: r.kind.into(),
+        kind_text: r.kind_text.clone().into(),
+        island: r.island.clone().into(),
+        days: r.days as i32,
+    }
+}
+
+/// The kind chips, in the order Slint shows them, with the kind each one keeps.
+const CHIPS: [(&str, &str); 6] = [
+    ("Everything", ""),
+    ("Instances", "instance"),
+    ("Worlds", "world"),
+    ("Mods", "mod"),
+    ("Resource packs", "pack"),
+    ("Servers", "server"),
+];
+
+/// Whether a row passes the chip and the search text.
+fn shown(row: &Row, kind: &str, query: &str) -> bool {
+    let chip = CHIPS
         .iter()
-        .map(|r| TrashRow {
-            id: r.id.clone().into(),
-            title: r.title.clone().into(),
-            subtitle: r.subtitle.clone().into(),
-            size_text: r.size_text.clone().into(),
-            left_text: r.left_text.clone().into(),
-            can_restore: r.can_restore,
-        })
-        .collect();
-    ModelRc::new(VecModel::from(views))
+        .find(|(label, _)| *label == kind)
+        .map_or("", |(_, k)| *k);
+    let query = query.trim().to_lowercase();
+    (chip.is_empty() || row.kind == chip)
+        && (query.is_empty()
+            || format!("{} {}", row.title, row.subtitle)
+                .to_lowercase()
+                .contains(&query))
 }
 
 /// Shows both lists, the current tab's summary and the loaded flag.
 fn show(ui: &AppWindow) {
     let s = ui.global::<TrashState>();
-    let (items, worlds, summary, ready, world_tab) = with(|p| {
-        let summary = if p.world_tab {
+    let (rows, selected, summary, ready, counts, keep_days) = with(|p| {
+        let all: Vec<&Row> = p
+            .loaded
+            .items
+            .iter()
+            .chain(p.loaded.worlds.iter())
+            .collect();
+        let count = |kind: &str| {
+            all.iter()
+                .filter(|r| kind.is_empty() || r.kind == kind)
+                .count() as i32
+        };
+        let counts = CHIPS.map(|(_, kind)| count(kind));
+        let visible: Vec<&Row> = all
+            .iter()
+            .copied()
+            .filter(|r| shown(r, &p.kind, &p.query))
+            .collect();
+        let chosen = p
+            .selected
+            .as_ref()
+            .and_then(|id| visible.iter().find(|r| &r.id == id).copied())
+            .or(visible.first().copied());
+        p.selected = chosen.map(|r| r.id.clone());
+        let summary = if p.kind == "Worlds" {
             p.loaded.world_summary.clone()
         } else {
             p.loaded.item_summary.clone()
         };
+        let rows: Vec<TrashRow> = visible.iter().map(|r| view(r)).collect();
         (
-            row_model(&p.loaded.items),
-            row_model(&p.loaded.worlds),
+            rows,
+            chosen.map(view),
             summary,
             p.ready,
-            p.world_tab,
+            counts,
+            p.loaded.keep_days,
         )
     });
-    s.set_items(items);
-    s.set_worlds(worlds);
+    s.set_items(ModelRc::new(VecModel::from(rows)));
+    if let Some(row) = selected {
+        s.set_selected(row);
+    }
+    s.set_count_all(counts[0]);
+    s.set_count_instances(counts[1]);
+    s.set_count_worlds(counts[2]);
+    s.set_count_mods(counts[3]);
+    s.set_count_packs(counts[4]);
+    s.set_count_servers(counts[5]);
     s.set_summary(summary.into());
+    s.set_keep_days(keep_days as i32);
     s.set_loaded(ready);
-    s.set_tab(if world_tab { "worlds" } else { "items" }.into());
 }
 
 fn notice(ui: &AppWindow, text: impl Into<slint::SharedString>) {
@@ -111,6 +173,7 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
             (Ok(items), Ok(worlds)) => Ok(Loaded {
                 items: model::item_rows(&items, &names, now),
                 worlds: model::world_rows(&worlds),
+                keep_days: items["stats"]["keep_days"].as_i64().unwrap_or(30),
                 item_summary: model::summary(&items["stats"], "item", "items"),
                 world_summary: model::summary(&worlds["stats"], "world", "worlds"),
             }),
@@ -223,23 +286,31 @@ fn purge_row(ui: &AppWindow, bridge: &Bridge, id: String, title: String, world: 
     );
 }
 
-fn empty_tab(ui: &AppWindow, bridge: &Bridge, world: bool) {
-    let method = if world {
-        "empty_world_trash"
-    } else {
-        "empty_trash"
-    };
+/// Empties the items, then the worlds: one confirm clears the whole trash.
+fn empty_all(ui: &AppWindow, bridge: &Bridge) {
     call(
         ui,
         bridge,
-        method,
+        "empty_trash",
         vec![],
         move |ui, bridge, result| match result {
-            Ok(_) => {
-                notice(ui, "Emptied the trash.");
+            Ok(_) => call(
+                ui,
+                bridge,
+                "empty_world_trash",
+                vec![],
+                move |ui, bridge, result| {
+                    match result {
+                        Ok(_) => notice(ui, "Emptied the trash."),
+                        Err(e) => notice(ui, e.message),
+                    }
+                    reload(ui, bridge);
+                },
+            ),
+            Err(e) => {
+                notice(ui, e.message);
                 reload(ui, bridge);
             }
-            Err(e) => notice(ui, e.message),
         },
     );
 }
@@ -257,14 +328,14 @@ fn open_confirm(ui: &AppWindow, pending: Pending, title: &str, message: &str, la
 /// The row of the current tab with this id, and whether that tab is the worlds.
 fn find_row(id: &str) -> Option<(Row, bool)> {
     with(|p| {
-        let rows = if p.world_tab {
-            &p.loaded.worlds
-        } else {
-            &p.loaded.items
-        };
-        rows.iter()
+        if let Some(row) = p.loaded.worlds.iter().find(|r| r.id == id) {
+            return Some((row.clone(), true));
+        }
+        p.loaded
+            .items
+            .iter()
             .find(|r| r.id == id)
-            .map(|r| (r.clone(), p.world_tab))
+            .map(|r| (r.clone(), false))
     })
 }
 
@@ -279,7 +350,7 @@ fn accept(ui: &AppWindow, bridge: &Bridge) {
             restore_row(ui, bridge, id, title, world, mode);
         }
         Pending::Purge { id, title, world } => purge_row(ui, bridge, id, title, world),
-        Pending::Empty { world } => empty_tab(ui, bridge, world),
+        Pending::Empty => empty_all(ui, bridge),
     }
 }
 
@@ -321,25 +392,31 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let w = ui.as_weak();
     s.on_empty(move || {
         let Some(ui) = w.upgrade() else { return };
-        let world = with(|p| p.world_tab);
-        let message = if world {
-            "Every world in the trash is deleted for good. This cannot be undone."
-        } else {
-            "Every item in the trash is deleted for good. This cannot be undone."
-        };
         open_confirm(
             &ui,
-            Pending::Empty { world },
+            Pending::Empty,
             "Empty the trash?",
-            message,
+            "Every item and world in the trash is deleted for good. This cannot be undone.",
             "Empty trash",
         );
     });
     let w = ui.as_weak();
-    s.on_tab_selected(move |tab| {
+    s.on_filter_selected(move |kind| {
         let Some(ui) = w.upgrade() else { return };
-        with(|p| p.world_tab = tab == "worlds");
+        with(|p| p.kind = kind.to_string());
         notice(&ui, "");
+        show(&ui);
+    });
+    let w = ui.as_weak();
+    s.on_query_changed(move |query| {
+        let Some(ui) = w.upgrade() else { return };
+        with(|p| p.query = query.to_string());
+        show(&ui);
+    });
+    let w = ui.as_weak();
+    s.on_select(move |id| {
+        let Some(ui) = w.upgrade() else { return };
+        with(|p| p.selected = Some(id.to_string()));
         show(&ui);
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

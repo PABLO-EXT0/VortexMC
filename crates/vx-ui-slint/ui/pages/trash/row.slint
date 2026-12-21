@@ -1,67 +1,38 @@
-import { TrashRow, TrashState } from "state.slint";
+import { TrashRow } from "state.slint";
+import { Plate } from "../../controls/kit.slint";
+import { Isle, Floating } from "../../world/isle.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
-import { Tokens } from "../../tokens.slint";
 
-
-
-component TrashAction inherits Rectangle {
-    in property<string> label;
-    in property<bool> disabled: false;
-    in property<bool> danger: false;
-    callback clicked();
-    property<color> tone: root.danger ? Tokens.error : Tokens.cyan;
-    border-radius: 7px;
-    background: root.disabled ? Tokens.surface-2 : area.has-hover ? root.tone.with-alpha(0.20) : root.danger ? Tokens.surface-2 : Tokens.cyan-soft;
-    border-width: 1px;
-    border-color: keys.has-focus ? root.tone : root.tone.with-alpha(0.45);
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    Text { width: parent.width; height: parent.height; text: root.label; color: root.disabled ? Tokens.muted : root.tone; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-    area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { keys.focus(); root.clicked(); } }
-    keys := FocusScope {
-        key-pressed(event) => {
-            if !root.disabled && (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
-            reject
-        }
-    }
-}
-
-// One trashed entry: a glass row with its name, where it came from, its size and when it is deleted for good, and
-// the Restore and Delete for good buttons. Restore is off for a world whose instance is gone.
-export component TrashRowView inherits Rectangle {
+// One deleted entry: an island (an instance or server) or a block (mods, packs, worlds), with its plate under it.
+// It hangs at its place on the depth line. Restoring makes it rise and fade before the list refreshes.
+export component TrashItem inherits Rectangle {
     in property<TrashRow> entry;
-    height: 76px;
-    background: transparent;
+    in property<bool> chosen: false;
+    in property<length> plate-top: 0px;
+    in property<int> index: 0;
+    in property<bool> leaving: false;
+    in property<bool> still: false;
+    callback picked();
+    callback risen();
+    property<length> isle-size: root.entry.kind == "instance" || root.entry.kind == "server" ? 124px : 80px;
+    property<float> rise: root.leaving ? 1 : 0;
+    animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    changed rise => { if root.rise > 0.99 { root.risen(); } }
+    width: 220px;
+    height: root.isle-size + 10px + 62px;
+    x: 0px;
+    y: root.plate-top - root.isle-size - 10px - 170px * root.rise;
+    opacity: 1 - root.rise * 0.9;
 
-    FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 10px;
-        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha;
-        hovered: row-hover.has-hover;
-        row-hover := TouchArea { width: parent.width; height: parent.height; }
-        Text {
-            x: 24px; y: 12px; width: parent.width - 286px; height: 24px;
-            text: root.entry.title; color: Tokens.ink; font-family: "Nunito"; font-size: 17px; font-weight: 700; overflow: elide;
-        }
-        Text {
-            x: 24px; y: 36px; width: parent.width - 286px; height: 18px;
-            text: root.entry.subtitle; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; overflow: elide;
-        }
-        Text {
-            x: 24px; y: 54px; width: parent.width - 286px; height: 18px;
-            text: root.entry.size-text + ", " + root.entry.left-text; color: Tokens.muted; font-family: "Nunito"; font-size: 13px;
-            overflow: elide;
-        }
-        TrashAction {
-            x: parent.width - 246px; y: 20px; width: 108px; height: 36px;
-            label: "Restore";
-            disabled: !root.entry.can-restore || TrashState.busy;
-            clicked => { TrashState.restore(root.entry.id); }
-        }
-        TrashAction {
-            x: parent.width - 126px; y: 20px; width: 110px; height: 36px;
-            label: "Delete"; danger: true;
-            disabled: TrashState.busy;
-            clicked => { TrashState.purge(root.entry.id); }
-        }
+    Floating {
+        x: (parent.width - self.width) / 2; y: 0px; width: root.isle-size; height: art.height;
+        still: root.still; phase: root.index * 0.13;
+        art := Isle { key: root.entry.island; size: root.isle-size; }
     }
+    Plate {
+        x: (parent.width - self.width) / 2; y: root.isle-size + 10px;
+        title: root.entry.title; detail: root.entry.days == 1 ? "1 day left" : root.entry.days + " days left";
+        on: root.chosen; hovered: area.has-hover; most: 218px;
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.picked(); } }
 }
