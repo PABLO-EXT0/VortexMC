@@ -90,13 +90,8 @@ export component AppWindow inherits Window {
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
     property<length> chrome-height: 48px * root.ui-scale;
     property<length> status-height: 28px * root.ui-scale;
-    // Each layout has a default rail. An explicit expand/collapse takes precedence across routes.
-    property<bool> vista: Nav.route == "trash" || (Nav.route == "horizon" && horizon-host.active-view == "setup")
-        || (Nav.route == "servers" && ServersState.selected-id != "" && ServersState.detail-tab == "addons");
-    property<bool> floating-rail: !root.vista && Nav.route != "discover";
-    property<bool> rail-collapsed: !root.vista;
-    property<length> rail-width: (root.floating-rail ? (root.rail-collapsed ? 110px : 240px)
-        : (root.rail-collapsed ? 78px : 220px)) * root.ui-scale;
+    // One floating icon rail on every route: 22px inset, 76px wide, content starts 110px in.
+    property<length> rail-width: 110px * root.ui-scale;
     // The active page draws on the first frame, even when the rail changes width.
 
     property<bool> palette-open: false;
@@ -240,13 +235,11 @@ export component AppWindow inherits Window {
             }
         }
         LeftRail {
-            floating: root.floating-rail;
-            x: root.floating-rail ? 22px * root.ui-scale : 0px;
-            y: root.chrome-height + (root.floating-rail ? 40px * root.ui-scale : 0px);
-            width: root.rail-width - (root.floating-rail ? 34px * root.ui-scale : 0px);
-            height: workspace.height - 2 * (self.y - root.chrome-height);
-            ui-scale: root.ui-scale; collapsed: root.rail-collapsed;
-            toggle => { root.rail-collapsed = !root.rail-collapsed; }
+            x: 22px * root.ui-scale;
+            y: root.chrome-height + 40px * root.ui-scale;
+            width: root.rail-width - 34px * root.ui-scale;
+            height: workspace.height - 80px * root.ui-scale;
+            ui-scale: root.ui-scale;
         }
         StatusBar {
             x: 0px; y: root.height - root.status-height; width: root.width; height: root.status-height;
@@ -275,7 +268,6 @@ export component AppWindow inherits Window {
         ToastStack { x: 0px; y: 0px; width: root.width; height: root.height; demo: root.screenshot-state == "toasts"; }
         CommandPalette {
             x: 0px; y: 0px; width: root.width; height: root.height; shown <=> root.palette-open; ui-scale: root.ui-scale;
-            toggle-rail => { root.rail-collapsed = !root.rail-collapsed; }
             dismissed => { shell-keys.focus(); }
         }
     }

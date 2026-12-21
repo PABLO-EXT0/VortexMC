@@ -2,14 +2,11 @@ import { Tokens } from "../tokens.slint";
 import { Nav } from "../host/nav.slint";
 import { HomeState } from "../host/home.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { Backdrop } from "../widgets/frost.slint";
+import { Tooltip } from "../controls/menus.slint";
 
 component RailItem inherits Rectangle {
     in property<float> ui-scale: 1;
-    in property<bool> collapsed;
     in property<bool> active;
-    // Instance rows draw a status dot in place of the icon.
-    in property<bool> dot;
     in property<string> label;
     in property<image> icon;
     callback activated();
@@ -20,19 +17,13 @@ component RailItem inherits Rectangle {
     property<length> nudge: area.has-hover ? 3px * root.ui-scale : 0px;
 
     Image {
-        visible: !root.dot;
-        x: (root.collapsed ? (parent.width - self.width)/2 : 13px * root.ui-scale) + root.nudge;
-        animate x { duration: ControlStyle.page; easing: ControlStyle.ease; }
+        x: (parent.width - self.width)/2 + root.nudge;
         width: 20px * root.ui-scale; height: self.width; source: root.icon; colorize: root.active ? Tokens.accent : Tokens.muted;
     }
-    Text {
-        visible: !root.collapsed; x: 45px * root.ui-scale + root.nudge; width: parent.width - self.x - 16px * root.ui-scale; height: parent.height;
-        text: root.label; font-size: 15px * root.ui-scale; font-weight: root.active ? 700 : 500; vertical-alignment: center;
-        color: root.active ? Tokens.ink : Tokens.muted; overflow: elide;
-    }
-    Rectangle {
-        visible: root.dot; x: 19px * root.ui-scale + root.nudge; y: (parent.height - self.height) / 2;
-        background: root.active ? Tokens.accent : Tokens.muted; width: 8px * root.ui-scale; height: self.width; border-radius: self.width/2;
+    // The rail shows icons only, so the label appears on hover beside the item.
+    Tooltip {
+        x: parent.width + 14px * root.ui-scale; y: (parent.height - self.height) / 2; width: 120px * root.ui-scale;
+        text: root.label; shown: area.has-hover;
     }
     area := TouchArea {
         mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
@@ -47,25 +38,11 @@ component RailItem inherits Rectangle {
 
 export component LeftRail inherits Rectangle {
     in property<float> ui-scale: 1;
-    in property<bool> collapsed;
-    in property<bool> floating: false;
-    callback toggle();
     background: #00000000;
-    clip: true;
-    Image {
-        // Rectangular software clipping would expose the bright blur outside rounded corners.
-        visible: !root.floating;
-        x: Backdrop.wall-x - root.absolute-position.x;
-        y: Backdrop.wall-y - root.absolute-position.y;
-        width: Backdrop.wall-w;
-        height: Backdrop.wall-h;
-        source: Backdrop.blurred;
-        image-fit: ImageFit.cover;
-    }
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
-        border-radius: root.floating ? 26px * root.ui-scale : 0px;
-        border-width: root.floating ? 1px : 0px;
+        border-radius: 26px * root.ui-scale;
+        border-width: 1px;
         border-color: Tokens.border-strong;
         background: Tokens.frost-tint.with-alpha(clamp(Tokens.frost-alpha-strong * Tokens.glass-strength, 0.50, 0.90));
     }
@@ -82,11 +59,6 @@ export component LeftRail inherits Rectangle {
     }
     property<string> active-instance: Nav.route == "instance" ? Nav.instance-id : HomeState.selected-id;
     property<length> instances-top: (60px + Nav.header-tabs.length * 44px) * root.ui-scale;
-    Rectangle { visible: !root.floating; x: parent.width - 1px; width: 1px; height: parent.height; background: #FFFFFF1A; }
-    Text {
-        visible: !root.collapsed; x: 20px * root.ui-scale; y: 18px * root.ui-scale;
-        text: "WORKSPACE"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;
-    }
     // Sliding active-route pill; faded out on routes without a tab (Settings, Trash, hidden tabs).
     Rectangle {
         x: 8px * root.ui-scale; y: (42px + Nav.route-slot * 44px) * root.ui-scale;
@@ -98,7 +70,7 @@ export component LeftRail inherits Rectangle {
     }
     for tab[i] in Nav.header-tabs: RailItem {
         x: 8px * root.ui-scale; y: (42px + i * 44px) * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; label: tab.label; icon: root.route-icon(tab.id);
+        ui-scale: root.ui-scale; label: tab.label; icon: root.route-icon(tab.id);
         active: root.active-route == tab.id;
         init => { if self.active { Nav.route-slot = i; } }
         changed active => { if self.active { Nav.route-slot = i; } }
@@ -108,23 +80,10 @@ export component LeftRail inherits Rectangle {
         x: 12px * root.ui-scale; y: root.instances-top - 9px * root.ui-scale;
         width: parent.width - 24px * root.ui-scale; height: 1px; background: #FFFFFF1A;
     }
-    Text {
-        visible: !root.collapsed && HomeState.instances.length > 0 && root.height > root.instances-top + 156px * root.ui-scale;
-        x: 20px * root.ui-scale; y: root.instances-top;
-        text: "INSTANCES"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;
-    }
-    for instance[i] in HomeState.instances: RailItem {
-        x: 8px * root.ui-scale; y: root.instances-top + (22px + i * 34px) * root.ui-scale; width: root.row-width; height: 32px * root.ui-scale;
-        // Rows that would run into Settings are left out.
-        visible: !root.collapsed && i < 6 && self.y + self.height <= root.height - 102px * root.ui-scale;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; dot: true; label: instance.name;
-        active: instance.id == root.active-instance;
-        activated => { if Nav.route == "home" { HomeState.select-instance(instance.id); } else { Nav.open-instance(instance.id, "overview"); } }
-    }
-    // In the collapsed rail, keep the four pinned instance covers visible as compact launch destinations.
+    // Keep the four pinned instance covers visible as compact launch destinations.
     for instance[i] in HomeState.instances: Rectangle {
         property<bool> selected: instance.id == root.active-instance;
-        visible: root.collapsed && i < 4 && self.y + self.height < root.height - 160px * root.ui-scale;
+        visible: i < 4 && self.y + self.height < root.height - 160px * root.ui-scale;
         x: (parent.width - 36px * root.ui-scale) / 2;
         y: root.instances-top + (18px + i * 44px) * root.ui-scale;
         width: 36px * root.ui-scale; height: self.width; border-radius: 12px * root.ui-scale;
@@ -139,18 +98,12 @@ export component LeftRail inherits Rectangle {
     // Trash remains a one-step navigation destination at the bottom of the rail.
     RailItem {
         x: 8px * root.ui-scale; y: root.height - 144px * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/trash.svg"); label: "Trash"; active: Nav.route == "trash";
+        ui-scale: root.ui-scale; icon: @image-url("../icons/trash.svg"); label: "Trash"; active: Nav.route == "trash";
         activated => { Nav.go("trash"); }
     }
     RailItem {
         x: 8px * root.ui-scale; y: root.height - 96px * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; icon: @image-url("../icons/settings.svg"); label: "Settings"; active: Nav.route == "settings";
+        ui-scale: root.ui-scale; icon: @image-url("../icons/settings.svg"); label: "Settings"; active: Nav.route == "settings";
         activated => { Nav.go("settings"); }
-    }
-    RailItem {
-        x: 8px * root.ui-scale; y: root.height - 48px * root.ui-scale; width: root.row-width;
-        ui-scale: root.ui-scale; collapsed: root.collapsed; label: root.collapsed ? "Expand rail" : "Collapse rail";
-        icon: root.collapsed ? @image-url("../icons/chevron-right.svg") : @image-url("../icons/panel-left.svg");
-        activated => { root.toggle(); }
     }
 }
