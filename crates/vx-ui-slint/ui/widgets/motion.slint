@@ -196,6 +196,8 @@ export component Pop inherits Rectangle {
 // Static (no band) when reduced-motion is on.
 export component Shimmer inherits Rectangle {
     in property<length> radius: ControlStyle.radius-control;
+    // False when the placeholder is not shown: the band holds at its start and reads no animation tick.
+    in property<bool> running: true;
     background: #FFFFFF14;
     border-radius: root.radius;
     clip: true;
@@ -205,7 +207,7 @@ export component Shimmer inherits Rectangle {
         height: parent.height;
         background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%);
         visible: !ControlStyle.reduced-motion;
-        x: (mod(animation-tick() / 1ms, 1600) / 1600) * (parent.width + self.width) - self.width;
+        x: !root.running || ControlStyle.reduced-motion ? -self.width : (mod(animation-tick() / 1ms, 1600) / 1600) * (parent.width + self.width) - self.width;
     }
 }
 

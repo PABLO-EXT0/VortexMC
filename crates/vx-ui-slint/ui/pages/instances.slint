@@ -9,6 +9,7 @@ import { BouncyScroll } from "../widgets/scroll.slint";
 import { InstanceStudioRow } from "instances/studio-row.slint";
 import { Icons } from "../icons/icons.slint";
 import { PlayButton } from "../controls/play_button.slint";
+import { Nav } from "../host/nav.slint";
 import { Button } from "../controls/buttons.slint";
 
 export struct InstanceRow {
@@ -184,7 +185,7 @@ export component InstancesPage inherits Rectangle {
         if self.active: Rectangle {
             x: 0px; y: 0px; width: root.width; height: root.height;
             Button { x: root.center-x + 8px; y: root.stage-y + root.stage-h + 34px; width: 168px; height: 48px; label: "Manage"; kind: "secondary"; clicked => { root.settings-requested(item.id); } }
-            PlayButton { x: root.center-x + (root.center-w - 236px) / 2; y: root.stage-y + root.stage-h + 34px; width: 236px; height: 48px; state: item.play_kind; label: item.play_label; play => { root.launch-requested(item.id); } stop => { root.stop-requested(item.id); } }
+            PlayButton { live: Nav.route == "instances"; x: root.center-x + (root.center-w - 236px) / 2; y: root.stage-y + root.stage-h + 34px; width: 236px; height: 48px; state: item.play_kind; label: item.play_label; play => { root.launch-requested(item.id); } stop => { root.stop-requested(item.id); } }
             Button { x: root.center-x + root.center-w - 138px; y: root.stage-y + root.stage-h + 34px; width: 130px; height: 48px; label: "Open"; kind: "secondary"; clicked => { root.open-requested(item.id); } }
             // A compact ordinal indicator provides fast access to every matching instance.
             HorizontalLayout {
@@ -248,7 +249,7 @@ export component InstancesPage inherits Rectangle {
         Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 24px; background: @linear-gradient(180deg, #06091008 0%, #06091018 38%, #060910D9 100%); }
         Text { x: 24px; y: parent.height - 150px; width: parent.width - 48px; height: 50px; text: root.hero.name; color: Tokens.ink; font-size: 40px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: 24px; y: parent.height - 98px; width: parent.width - 48px; height: 24px; text: root.hero.loader + " · " + root.hero.version + "   ·   " + root.hero.playtime + " played"; color: Tokens.ink.with-alpha(0.82); font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-        PlayButton { x: (parent.width - 236px) / 2; y: parent.height - 68px; width: 236px; height: 48px; state: root.hero.play_kind; label: root.hero.play_label; play => { root.launch-requested(root.hero.id); } stop => { root.stop-requested(root.hero.id); } }
+        PlayButton { live: Nav.route == "instances"; x: (parent.width - 236px) / 2; y: parent.height - 68px; width: 236px; height: 48px; state: root.hero.play_kind; label: root.hero.play_label; play => { root.launch-requested(root.hero.id); } stop => { root.stop-requested(root.hero.id); } }
     }
 
     if root.instances.length == 0 && !root.has-hero: FrostPanel {
@@ -256,6 +257,7 @@ export component InstancesPage inherits Rectangle {
         tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: 20px;
         if root.loading: Skeleton { x: 20px; y: 20px; width: parent.width - 40px; height: parent.height - 40px; radius: 16px; }
         if !root.loading: EmptyState {
+            running: Nav.route == "instances";
             x: 20px; y: max(0px, (parent.height - 190px) / 2); width: parent.width - 40px; height: 190px;
             icon: root.error-message != "" ? Icons.triangle-exclamation-point : Icons.box;
             title: root.error-message != "" ? "Could not load instances" : "No instances yet";

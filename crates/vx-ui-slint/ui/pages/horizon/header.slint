@@ -112,6 +112,7 @@ export component HorizonHeader inherits Rectangle {
         x: max(0px, root.btn-row-x - 32px);
         y: 128px;
         ink: Tokens.accent;
+        running: root.busy || root.loading;
         opacity: (root.busy || root.loading) ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }

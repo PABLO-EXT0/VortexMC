@@ -75,7 +75,7 @@ export component TrashPage inherits Rectangle {
     }
     if TrashState.loaded && (root.count == 0 || rows.height == 0px): EmptyState {
         x: (parent.width - self.width) / 2; y: 230px; width: min(640px, root.width - 32px); height: 170px;
-        icon: Icons.trash;
+        icon: Icons.trash; running: Nav.route == "trash";
         title: root.count == 0 ? "Nothing in the trash" : "No matching entries";
         description: root.count == 0 ? "Deleted items and worlds wait here until they expire." : "Try searching for a different name or location.";
     }

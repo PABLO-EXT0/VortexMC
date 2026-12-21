@@ -4,6 +4,7 @@ import { CreateServerDialog } from "servers/create.slint";
 import { InstanceSelector } from "servers/board-join.slint";
 import { Tokens } from "../tokens.slint";
 import { EmptyState } from "../controls/indicators.slint";
+import { Nav } from "../host/nav.slint";
 import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { FrostPanel } from "../widgets/frost.slint";
@@ -88,7 +89,7 @@ export component ServersPage inherits Rectangle {
         }
         if ServersState.page-status == "error" : FrostPanel {
             x: (parent.width - self.width) / 2; y: 72px; width: min(600px, parent.width - 32px); height: 230px;
-            EmptyState { x: 32px; y: 30px; width: parent.width - 64px; height: 170px; icon: Icons.triangle-exclamation-point; title: "Could not load servers"; description: ServersState.error-message; action-label: "Try again"; action => { ServersState.refresh(); } }
+            EmptyState { running: Nav.route == "servers"; x: 32px; y: 30px; width: parent.width - 64px; height: 170px; icon: Icons.triangle-exclamation-point; title: "Could not load servers"; description: ServersState.error-message; action-label: "Try again"; action => { ServersState.refresh(); } }
         }
 
         if ServersState.page-status != "loading" && ServersState.page-status != "error" : Rectangle {
@@ -109,7 +110,7 @@ export component ServersPage inherits Rectangle {
                     for choice in ["All", "Saved", "Hosted", "Online", "Offline", "Checking"] : FilterChip { height: 26px; label: choice; selected: root.roster-filter == choice; clicked => { root.roster-filter = choice; } }
                 }
                 TextField { x: 20px; y: 86px; width: parent.width - 40px; height: 26px; placeholder: "Search saved servers…"; text <=> root.roster-query; }
-                if ServersState.saved.length == 0 : EmptyState { x: 20px; y: 122px; width: parent.width - 40px; height: 220px; icon: Icons.server; title: "No saved servers"; description: "Add a multiplayer address to join it from here."; action-label: "Add server"; action => { root.roster-adding = true; } }
+                if ServersState.saved.length == 0 : EmptyState { x: 20px; y: 122px; width: parent.width - 40px; height: 220px; icon: Icons.server; running: Nav.route == "servers"; title: "No saved servers"; description: "Add a multiplayer address to join it from here."; action-label: "Add server"; action => { root.roster-adding = true; } }
                 Flickable {
                     x: 20px; y: 112px; width: parent.width - 40px; height: 410px;
                     content-width: self.width; content-height: max(self.height, rows.preferred-height);

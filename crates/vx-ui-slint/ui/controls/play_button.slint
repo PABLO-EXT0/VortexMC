@@ -47,6 +47,8 @@ export component PlayButton inherits Rectangle {
     property<bool> can-stop: root.state == "running";
     property<bool> busy: root.state == "launching" || root.state == "stopping" || root.state == "downloading" || root.state == "busy";
     property<bool> breathing: root.state == "launching" || root.state == "installing" || root.state == "downloading";
+    // False while the button sits on a hidden page, so its idle sheen does not keep the render loop awake.
+    in property<bool> live: true;
     property<bool> launching: root.state == "launching" || root.state == "downloading";
     property<bool> morph: root.launching && !root.compact;
     property<bool> actionable: root.can-play || root.can-stop;
@@ -55,17 +57,19 @@ export component PlayButton inherits Rectangle {
     // Glyph as an icon: stop square, play triangle, or a spinner while busy (compact only).
     property<bool> glyph-shown: root.compact || root.can-stop || root.can-play;
     property<image> glyph-image: root.can-stop ? Icons.square : (root.can-play ? Icons.play-filled : Icons.loader-circle);
-    property<float> breathe: ControlStyle.reduced-motion ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
+    property<float> breathe: ControlStyle.reduced-motion || !root.breathing ? 0.5 : 0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 2400) / 2400 * 360deg);
     property<color> label-color: root.can-stop ? ControlStyle.text
         : (root.can-play || root.busy ? Tokens.cyan-ink : ControlStyle.disabled-text);
 
     // Idle sheen: the band crosses in the first 1.2 s of each 7 s cycle; above 1 it is off-screen.
-    property<bool> sheen-on: root.state == "idle" && !root.compact && !ControlStyle.reduced-motion;
-    property<float> sheen-t: mod(animation-tick() / 1ms, 7000) / 1200;
+    property<bool> sheen-on: root.live && root.state == "idle" && !root.compact && !ControlStyle.reduced-motion;
+    property<float> sheen-t: root.sheen-on ? mod(animation-tick() / 1ms, 7000) / 1200 : 2;
     // Success pulse: pulse-ms is when the last launch finished. pulse-t runs 0 to 1 over 320 ms, then rests at 1.
     property<float> pulse-ms: -100000;
     property<bool> launch-seen: false;
-    property<float> pulse-t: ControlStyle.reduced-motion ? 1 : max(0, min(1, (animation-tick() / 1ms - root.pulse-ms) / 320));
+    property<bool> pulsing: false;
+    pulse-timer := Timer { interval: 340ms; running: root.pulsing; triggered => { root.pulsing = false; } }
+    property<float> pulse-t: ControlStyle.reduced-motion || !root.pulsing ? 1 : max(0, min(1, (animation-tick() / 1ms - root.pulse-ms) / 320));
 
     changed state => {
         if (root.launching) {
@@ -73,6 +77,7 @@ export component PlayButton inherits Rectangle {
         } else if (root.state == "running" && root.launch-seen) {
             root.launch-seen = false;
             root.pulse-ms = animation-tick() / 1ms;
+            root.pulsing = true;
         } else {
             root.launch-seen = false;
         }

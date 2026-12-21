@@ -122,7 +122,7 @@ export component HorizonBuildsCard inherits Rectangle {
 
     // Loading skeletons
     for placeholder[index] in [0, 1]: Skeleton {
-        visible: root.loading; x: 16px; y: 14px + index * 68px; width: root.width - 32px; height: 60px; radius: 10px;
+        visible: root.loading; running: root.loading; x: 16px; y: 14px + index * 68px; width: root.width - 32px; height: 60px; radius: 10px;
     }
 
     // Crisp compact empty state

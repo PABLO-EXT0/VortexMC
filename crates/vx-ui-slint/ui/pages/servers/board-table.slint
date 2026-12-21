@@ -5,6 +5,7 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 import { Button } from "../../controls/buttons.slint";
 import { TextField } from "../../controls/inputs.slint";
+import { Nav } from "../../host/nav.slint";
 import { EmptyState } from "../../controls/indicators.slint";
 import { FrostPanel } from "../../widgets/frost.slint";
 import { Pressable } from "../../widgets/motion.slint";
@@ -399,7 +400,7 @@ export component ServerTable inherits FrostPanel {
     if rows.preferred-height == 0px : EmptyState {
         x: 24px; y: 90px + root.add-strip-h;
         width: max(0px, parent.width - 48px); height: 180px;
-        icon: Icons.server;
+        icon: Icons.server; running: Nav.route == "servers";
         title: root.total == 0 ? "No servers yet" : "No matching servers";
         description: root.total == 0
             ? "Add a multiplayer server address or host a local Minecraft world below."

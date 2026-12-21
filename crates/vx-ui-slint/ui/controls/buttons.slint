@@ -69,7 +69,7 @@ export component Button inherits Rectangle {
             spinner := BusySpinner {
                 x: (parent.width - label-text.width - 22px) / 2;
                 y: (parent.height - self.height) / 2;
-                ink: root.label-ink;
+                ink: root.label-ink; running: root.busy;
                 opacity: root.busy ? 1 : 0;
                 animate opacity { duration: ControlStyle.normal; easing: ease-out; }
             }
