@@ -144,8 +144,8 @@ export component IdentityCard inherits Rectangle {
             animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             Image {
-                x: 6px;
-                y: 6px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
                 width: 12px;
                 height: 12px;
                 source: Icons.x;

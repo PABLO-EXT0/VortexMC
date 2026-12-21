@@ -53,7 +53,7 @@ export component SettingsDropdown inherits Rectangle {
         color: MoreStyle.text; font-size: 15px; font-weight: 500; vertical-alignment: center; overflow: elide;
     }
     Image {
-        x: root.width - 28px; y: (root.height - 16px) / 2; width: 16px; height: 16px;
+        x: root.width - 28px; y: (root.height - self.height) / 2; width: 16px; height: 16px;
         source: Icons.chevron-down; colorize: MoreStyle.muted;
     }
     area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle(); } }

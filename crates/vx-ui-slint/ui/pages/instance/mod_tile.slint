@@ -19,7 +19,7 @@ export component ModArtwork inherits Rectangle {
     clip: true;
     background: Tokens.well;
     if root.ready: Image {
-        x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
         source: root.thumbnail;
         image-fit: ImageFit.contain;
     }
@@ -191,7 +191,7 @@ export component ModTile inherits Rectangle {
                     opacity: (menu-area.has-hover || root.menu-open) ? 1 : 0;
                     animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 }
-                Image { x: 6px; y: 6px; width: 16px; height: 16px; source: Icons.ellipsis; colorize: Tokens.muted; }
+                Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.ellipsis; colorize: Tokens.muted; }
                 menu-area := TouchArea {
                     width: parent.width; height: parent.height; mouse-cursor: pointer;
                     accessible-role: button; accessible-label: "More actions for " + (root.name == "" ? "unnamed item" : root.name);

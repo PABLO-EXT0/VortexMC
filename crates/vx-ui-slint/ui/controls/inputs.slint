@@ -214,7 +214,7 @@ export component SearchField inherits Rectangle {
         animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     }
     // Leading search glyph, 10 px in from the left edge.
-    Image { x: 10px; y: (parent.height - 16px) / 2; width: 16px; height: 16px; source: Icons.search; colorize: root.active ? Tokens.accent : ControlStyle.muted; }
+    Image { x: 10px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.search; colorize: root.active ? Tokens.accent : ControlStyle.muted; }
     Text {
         x: 34px; width: parent.width - 44px; height: parent.height;
         text: root.placeholder; color: ControlStyle.muted;

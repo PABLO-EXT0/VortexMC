@@ -105,7 +105,7 @@ export component CarouselArrow inherits Rectangle {
 
     opacity: root.available ? 1 : 0.35;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    Image { x: 14px; y: 14px; width: 20px; height: 20px; source: root.glyph; colorize: ControlStyle.text; }
+    Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 20px; height: 20px; source: root.glyph; colorize: ControlStyle.text; }
     arrow-touch := TouchArea {
         enabled: root.available;
         mouse-cursor: pointer;

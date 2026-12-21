@@ -175,7 +175,7 @@ export component DiscoverPage inherits Rectangle {
     if root.install-error-id != "": Rectangle {
         x: root.col-x; y: max(0px, root.height - 58px); width: min(720px, root.col-w); height: 38px; border-radius: 8px; background: Tokens.surface; border-width: 1px; border-color: Tokens.error;
         Text { x: 12px; width: parent.width - 56px; height: parent.height; text: root.install-error-message; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
-        Image { x: parent.width - 32px; y: parent.height / 2 - 8px; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
+        Image { x: parent.width - 32px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.x; colorize: Tokens.error; }
         // Dismiss. The next install clears the error on the Rust side too.
         TouchArea { x: parent.width - 40px; y: 0px; width: 40px; height: parent.height; mouse-cursor: pointer; clicked => { root.install-error-id = ""; } }
     }

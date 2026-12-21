@@ -126,7 +126,7 @@ export component DiscoverResultsPanel inherits Rectangle {
             if root.dense: Rectangle {
                 x: parent.width - 178px; y: 0px; width: 174px; height: 30px; border-radius: 8px;
                 background: sort-hit.has-hover ? Tokens.surface-3 : Tokens.surface-2; border-color: Tokens.border; border-width: 1px;
-                Image { x: 10px; y: 7px; width: 16px; height: 16px; source: Icons.arrow-down-wide-narrow; colorize: Tokens.muted; }
+                Image { x: 10px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.arrow-down-wide-narrow; colorize: Tokens.muted; }
                 Text { x: 34px; width: parent.width - 50px; height: parent.height; text: root.sort-value; color: Tokens.ink; font-size: 13px; vertical-alignment: center; overflow: elide; }
                 sort-hit := TouchArea { mouse-cursor: pointer; clicked => { root.sort-open(self.absolute-position.x, self.absolute-position.y + self.height); } }
             }

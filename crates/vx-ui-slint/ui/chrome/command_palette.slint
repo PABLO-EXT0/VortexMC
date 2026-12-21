@@ -12,7 +12,6 @@ struct JumpAction { label: string, id: string, kind: string }
 export component CommandPalette inherits Rectangle {
     in-out property<bool> shown: false;
     in property<float> ui-scale: 1;
-    callback toggle-rail();
     callback dismissed();
     visible: root.shown;
     background: #070911A8;
@@ -26,8 +25,7 @@ export component CommandPalette inherits Rectangle {
         {label: "Settings", id: "settings", kind: "route"},
         {label: "Trash", id: "trash", kind: "route"},
         {label: "New Instance", id: "", kind: "new"},
-        {label: "Check for updates", id: "refresh", kind: "panel"},
-        {label: "Toggle Left Rail", id: "", kind: "rail"}
+        {label: "Check for updates", id: "refresh", kind: "panel"}
     ];
     property<int> route-count: Nav.header-tabs.length;
     property<bool> use-home: HomeState.instances.length > 0;
@@ -55,7 +53,6 @@ export component CommandPalette inherits Rectangle {
         else if item.kind == "panel" { Nav.open-panel(item.id); }
         else if item.kind == "instance" { Nav.open-instance(item.id, "overview"); }
         else if item.kind == "new" { NewInstanceState.show(0, ""); }
-        else if item.kind == "rail" { root.toggle-rail(); }
     }
     changed shown => {
         if root.shown { root.query = ""; root.selection = 0; search.focus(); }
@@ -79,7 +76,7 @@ export component CommandPalette inherits Rectangle {
         Rectangle {
             x: 40px * root.ui-scale; y: 166px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 56px * root.ui-scale;
             border-radius: 7px * root.ui-scale; background: Tokens.well; border-width: 1px; border-color: Tokens.accent;
-            Image { source: @image-url("../icons/search.svg"); x: 12px * root.ui-scale; width: 18px * root.ui-scale; height: self.width; colorize: Tokens.muted; }
+            Image { source: @image-url("../icons/search.svg"); x: 13px * root.ui-scale; y: (parent.height - self.height) / 2; width: 16px * root.ui-scale; height: self.width; colorize: Tokens.muted; }
             Text { visible: root.query == ""; x: 41px * root.ui-scale; height: parent.height;
                 text: "Search VortexMC…"; vertical-alignment: center; color: Tokens.muted; font-size: 18px * root.ui-scale; }
             search := TextInput {

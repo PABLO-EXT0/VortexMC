@@ -135,7 +135,7 @@ export component InstancePage inherits Rectangle {
         border-radius: 18px; tint-alpha: Tokens.frost-alpha;
         Rectangle { x: 18px; y: 56px; width: 110px; height: 34px; border-radius: 9px;
             background: breadcrumb-area.has-hover ? Tokens.hover : transparent;
-            Image { x: 8px; y: 9px; width: 16px; height: 16px; source: Icons.arrow-left; colorize: Tokens.muted; }
+            Image { x: 8px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.arrow-left; colorize: Tokens.muted; }
             Text { x: 30px; width: parent.width - 34px; height: parent.height; text: "Instances"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
             breadcrumb-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.back(); } }
         }
