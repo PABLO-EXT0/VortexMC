@@ -1,25 +1,29 @@
-// Instance detail frame. `selected-tab` names the extension slot contract for
-// the separately owned Saves, Diagnostics and Settings tabs. Pass their view
-// component as a child; the child is rendered in the content area below.
-// Compact layout: a 120 px header, a 132 px body top, and the page fills the window (1392 px at most).
+// Instance page: the instance is its island on the left (you stand on it, Play under it), and one tall glass panel
+// on the right holds the tabs and the tab's body. Positions follow the 1920x1080 canvas: the panel starts at page
+// x 534 (or the window's width less 1104 px when it is narrower) and ends 18 px from the right edge.
 import { OverviewPanel } from "instance/overview.slint";
 import { ContentPanel } from "instance/content.slint";
 import { ModInformationPanel } from "instance/mod_information.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
-import { SectionSwap } from "../widgets/motion.slint";
-import { ItemIcon } from "../controls/item_icon.slint";
-import { InstanceActionButton } from "instance/action_button.slint";
-import { SlidingTab } from "instance/tabs.slint";
+import { Chip, Ghost } from "../controls/kit.slint";
+import { IconTap } from "../controls/icon.slint";
+import { ContextMenu } from "../controls/menus.slint";
 import { Icons } from "../icons/icons.slint";
-import { ScrollArea } from "../controls/surfaces.slint";
+import { SectionSwap } from "../widgets/motion.slint";
+import { World, Spot } from "../world/state.slint";
+import { Isle, Floating, SkyText } from "../world/isle.slint";
+import { PlayPill } from "home/parts.slint";
+import { SettingsState } from "settings/state.slint";
+import { MoreRow } from "instance_more/saves.slint";
+
+// The tabs of the panel, in order. `w` is the tab's width (its label and padding); `x0` the sum of the widths before it.
+export struct TabSlot { id: string, label: string, w: length, x0: length }
 
 export component InstancePage inherits Rectangle {
     in property<string> instance-id: "";
     in property<string> instance-name: "";
     in property<string> subtitle: "";
-    in property<image> cover;
     in property<string> selected-tab: "overview";
     in property<string> more-section: "Worlds";
     in property<bool> version-picker-open: false;
@@ -32,6 +36,7 @@ export component InstancePage inherits Rectangle {
     in property<string> sessions: "";
     in property<string> worlds: "";
     in property<string> screenshots: "";
+    in property<string> mod-total: "";
     in property<string> minecraft-version: "";
     in property<string> loader: "";
     in property<string> instance-type: "";
@@ -41,6 +46,7 @@ export component InstancePage inherits Rectangle {
     in property<string> health-title: "";
     in property<string> health-detail: "";
     in property<string> health-tone: "warning";
+    in property<string> health-finding-id: "";
     in property<string> mod-name: "";
     in property<string> mod-version: "";
     in property<string> mod-file: "";
@@ -52,6 +58,7 @@ export component InstancePage inherits Rectangle {
     in property<bool> is-horizon: true;
     in property<bool> is-nightly: false;
     in property<bool> profile-menu-open: false;
+    in property<string> account-name: "";
     in property<int> item-scroll-offset: 0;
     in property<[string]> item-names: [];
     in property<[string]> item-warnings: [];
@@ -76,10 +83,13 @@ export component InstancePage inherits Rectangle {
     in property<string> base-build-current: "";
     in property<string> horizon-status-text: "";
     in property<bool> horizon-status-error: false;
+    // Overview lists: the first worlds and the latest screenshots of this instance (Rust fills them).
+    in property<[MoreRow]> overview-worlds: [];
+    in property<[MoreRow]> overview-shots: [];
     // Play button (play_flow.rs fills these). crash-line is the plain-language reason after a crash;
     // crash-has-fix shows its "Fix it" button.
     in property<string> play-kind: "idle";
-    in property<string> play-label: "Launch";
+    in property<string> play-label: "Play";
     in property<string> crash-line: "";
     in property<bool> crash-has-fix: false;
     callback navigate-tab(string);
@@ -112,69 +122,139 @@ export component InstancePage inherits Rectangle {
     callback close-mod-information();
     callback reveal-item(string);
     callback retry-load();
+    callback play-world(string);
 
-    // The host sizes the page to the workspace.
     background: transparent;
-    property<length> body-top: 230px;
+
+    // The mockup's canvas, scaled to the window. The hero keeps its place; the panel takes the rest of the width.
+    property<float> wx: root.width / 1638px;
+    property<float> wy: root.height / 1080px;
+    property<float> sc: min(root.wx, root.wy);
+    out property<length> panel-x: max(330px, root.width - 1104px);
+    out property<length> panel-w: root.width - root.panel-x - 18px;
+    property<length> panel-y: 92px;
+    property<length> panel-h: max(0px, root.height - root.panel-y - 18px);
+    // The body under the tabs. Rust-side overlays (Mod information, more tabs) use the same box.
+    out property<length> body-x: root.panel-x + 29px;
+    out property<length> body-y: root.panel-y + 84px;
+    out property<length> body-w: max(0px, root.panel-w - 58px);
+    out property<length> body-h: max(0px, root.panel-h - 84px - 24px);
+
+    // The tabs and where the pill rests. Each slot's width is its label plus 12 px a side.
+    out property<[TabSlot]> slots: [
+        { id: "overview", label: "Overview", w: 104px, x0: 0px },
+        { id: "mods", label: "Mods", w: 68px, x0: 104px },
+        { id: "resource-packs", label: "Resource packs", w: 144px, x0: 172px },
+        { id: "shaders", label: "Shaders", w: 90px, x0: 316px },
+        { id: "worlds", label: "Worlds", w: 80px, x0: 406px },
+        { id: "saved-servers", label: "Servers", w: 86px, x0: 486px },
+        { id: "screenshots", label: "Screenshots", w: 120px, x0: 572px },
+        { id: "backups", label: "Backups", w: 90px, x0: 692px },
+        { id: "diagnostics", label: "Diagnostics", w: 116px, x0: 782px },
+        { id: "settings", label: "Settings", w: 90px, x0: 898px },
+    ];
+    property<length> tabs-gap: max(0px, (root.panel-w - 28px - 988px) / 9);
     property<string> nav-selected: root.selected-tab == "content" ? root.content-tab
         : root.selected-tab == "saves" ? (root.more-section == "Servers" ? "saved-servers" : root.more-section.to-lowercase())
         : root.selected-tab;
-    property<string> page-title: root.version-picker-open ? "Change version" : root.detail-mode == "mod-information" ? "Mod information" : root.nav-selected == "resource-packs" ? "Resource packs"
-        : root.nav-selected == "saved-servers" ? "Saved servers"
-        : root.nav-selected == "mod-information" ? "Mod information"
-        : root.nav-selected == "diagnostics" ? "Diagnostics"
-        : root.nav-selected == "settings" ? "Settings"
-        : root.nav-selected == "overview" ? "Overview"
-        : root.nav-selected == "mods" ? "Mods"
-        : root.nav-selected == "shaders" ? "Shaders"
-        : root.nav-selected == "worlds" ? "Worlds"
-        : root.nav-selected == "screenshots" ? "Screenshots" : "Backups";
-    // Centered instance identity, action buttons and one unified page rail.
-    FrostPanel {
-        x: (root.width - min(root.width, 1200px)) / 2; y: 22px; width: min(root.width, 1200px); height: 190px;
-        border-radius: 18px; tint-alpha: Tokens.frost-alpha;
-        Rectangle { x: 18px; y: 56px; width: 110px; height: 34px; border-radius: 9px;
-            background: breadcrumb-area.has-hover ? Tokens.hover : transparent;
-            Image { x: 8px; y: (parent.height - self.height) / 2; width: 16px; height: 16px; source: Icons.arrow-left; colorize: Tokens.muted; }
-            Text { x: 30px; width: parent.width - 34px; height: parent.height; text: "Instances"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
-            breadcrumb-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.back(); } }
+    property<int> sel-index: root.nav-selected == "overview" ? 0 : root.nav-selected == "mods" ? 1
+        : root.nav-selected == "resource-packs" ? 2 : root.nav-selected == "shaders" ? 3
+        : root.nav-selected == "worlds" ? 4 : root.nav-selected == "saved-servers" ? 5
+        : root.nav-selected == "screenshots" ? 6 : root.nav-selected == "backups" ? 7
+        : root.nav-selected == "diagnostics" ? 8 : 9;
+    function slot-x(i: int) -> length { return 14px + root.slots[i].x0 + i * root.tabs-gap; }
+
+    // --- the island you stand on -----------------------------------------------------------------------------------
+    // The island and the name are centred on the hero column, which ends before the panel.
+    property<bool> more-open: false;
+    property<length> hero-cx: 270px * root.wx;
+    property<length> hero-w: round(480px * root.sc / 1phx) * 1phx;
+    property<bool> still: ControlStyle.reduced-motion || SettingsState.lite || SettingsState.motion-style == "subtle";
+    hub := Floating {
+        property<length> size: root.hero-w;
+        width: self.size; height: isle.height;
+        x: round((root.hero-cx - self.size / 2) / 1phx) * 1phx;
+        y: round((665px * root.wy - isle.height) / 1phx) * 1phx + self.lift;
+        phase: 0; period: 7; still: root.still; reach: 5px;
+        isle := Isle { key: root.instance-id == "" ? "" : "@" + root.instance-id; size: hub.size; }
+        if SettingsState.player-model && World.idle.length > 0 && World.building == "": me := Rectangle {
+            property<Spot> spot: World.stand(isle.key, isle.px, World.rev);
+            property<image> frame: World.idle[root.still ? 0 : mod(floor(World.clock * 7), World.idle.length)];
+            visible: self.spot.ready;
+            width: self.frame.width * 1phx; height: self.frame.height * 1phx;
+            x: round((hub.width * self.spot.x - self.width / 2) / 1phx) * 1phx;
+            y: round((hub.height * self.spot.y - self.height * 0.955) / 1phx) * 1phx;
+            Image { source: me.frame; width: parent.width; height: parent.height; image-rendering: pixelated; }
+            Rectangle {
+                y: -14px; width: tag.preferred-width + 20px; height: 25px; border-radius: 6px; background: #0000008C;
+                tag := Text { text: root.account-name; color: #FFFFFFFF; font-size: 16px; font-weight: 750; }
+            }
         }
-        Text { x: (parent.width - 700px) / 2; y: 10px; width: 700px; height: 18px; text: root.instance-name == "" ? "INSTANCE" : root.instance-name.to-uppercase() + " / INSTANCE"; color: Tokens.cyan; font-family: "Nunito"; font-size: 12px; font-weight: 700; horizontal-alignment: center; }
-        Text { x: (parent.width - 880px) / 2; y: 28px; width: 880px; height: 56px; text: root.page-title; color: Tokens.ink; font-family: "Nunito"; font-size: 40px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-        Text { x: (parent.width - 500px) / 2; y: 82px; width: 500px; height: 20px; text: root.loader + (root.loader != "" && root.minecraft-version != "" ? " · Minecraft " : "") + root.minecraft-version; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; }
-        if root.crash-line != "" || root.save-error != "": Text { x: (parent.width - 860px) / 2; y: 102px; width: 860px; height: 18px; text: root.crash-line != "" ? root.crash-line : root.save-error; color: Tokens.error; font-size: 13px; horizontal-alignment: center; overflow: elide; }
-        if root.crash-line != "" && root.crash-has-fix: Rectangle { x: parent.width - 372px; y: 98px; width: 84px; height: 26px; border-radius: 7px; background: Tokens.surface-2; border-width: 1px; border-color: Tokens.error;
-            Text { width: parent.width; height: parent.height; text: "Fix it"; color: Tokens.error; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.fix-crash(); } }
+    }
+
+    property<int> name-len: root.instance-name.character-count;
+    SkyText {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(664px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 96px;
+        text: root.instance-name; weight: 900; align: center; depth: 0.3;
+        size: root.name-len <= 10 ? 53px : root.name-len <= 14 ? 43px : root.name-len <= 20 ? 35px : 29px;
+    }
+    SkyText {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(754px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 28px;
+        text: (root.loader == "" ? "" : root.loader + " ") + root.minecraft-version
+            + (root.last-played == "" ? ", not played yet" : ", last opened " + root.last-played);
+        size: 18px; weight: 700; align: center;
+    }
+    // The big action: Play, Stop, Preparing (busy) or Repair, from the Play flow.
+    PlayPill {
+        x: round((root.hero-cx - 161px) / 1phx) * 1phx; y: round(805px * root.wy / 1phx) * 1phx;
+        width: 322px; height: 84px; text-size: 36px;
+        kind: root.play-kind; label: root.play-label; progress: -1;
+        play => { root.launch-instance(); }
+        stop => { root.stop-instance(); }
+    }
+    HorizontalLayout {
+        x: round((root.hero-cx - self.preferred-width / 2) / 1phx) * 1phx; y: round(905px * root.wy / 1phx) * 1phx;
+        height: 52px; spacing: 11px; alignment: start;
+        Chip { text: "Logs"; icon: Icons.terminal; clicked => { root.open-log(); } }
+        Chip { text: "Change version"; icon: Icons.git-branch; clicked => { root.navigate-content("mods"); root.navigate-tab("content"); } }
+        more-tap := IconTap { size: 48px; mark: 20px; solid: true; icon: Icons.ellipsis; label: "More actions"; tip: false;
+            clicked => { root.more-open = !root.more-open; } }
+    }
+    // A line for a save that failed, under the hero, so nothing about the page goes quiet when it fails.
+    if root.save-error != "": Text {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(964px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 22px;
+        text: root.save-error; color: Tokens.error; font-size: 15px; horizontal-alignment: center; overflow: elide;
+    }
+
+    // --- the panel: tabs over one glass body ----------------------------------------------------------------------
+    Rectangle {
+        x: root.panel-x; y: root.panel-y; width: root.panel-w; height: root.panel-h;
+        border-radius: 30px; background: Tokens.glass;
+    }
+    // The light pill slides to the chosen tab.
+    Rectangle {
+        x: root.panel-x + root.slot-x(root.sel-index); y: root.panel-y + 14px;
+        width: root.slots[root.sel-index].w; height: 48px; border-radius: 24px; background: Tokens.ink;
+        animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+    }
+    for slot[i] in root.slots: Rectangle {
+        x: root.panel-x + root.slot-x(i); y: root.panel-y + 14px; width: slot.w; height: 48px; border-radius: 24px;
+        background: i == root.sel-index ? #00000000 : tab-area.has-hover ? Tokens.fill : #00000000;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Text {
+            width: parent.width; height: parent.height; text: slot.label;
+            color: i == root.sel-index ? Tokens.base : Tokens.ink;
+            font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+            animate color { duration: ControlStyle.fast; }
         }
-        if root.crash-line != "" && !root.crash-has-fix: Rectangle { x: parent.width - 372px; y: 98px; width: 84px; height: 26px; border-radius: 7px; background: Tokens.surface-2; border-width: 1px; border-color: Tokens.violet;
-            Text { width: parent.width; height: parent.height; text: "View log"; color: Tokens.ink; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-log(); } }
-        }
-        Rectangle { x: parent.width - 274px; y: 32px; width: 94px; height: 40px; border-radius: 20px; background: log-area.has-hover ? Tokens.hover : Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-            Text { width: parent.width; height: parent.height; text: ">_  Logs"; color: Tokens.ink; font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            log-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-log(); } }
-        }
-        InstanceActionButton { x: parent.width - 166px; y: 32px; width: 148px; height: 40px; label: root.play-label; primary: root.play-kind != "running";
-            disabled: root.play-kind != "idle" && root.play-kind != "failed" && root.play-kind != "broken" && root.play-kind != "running";
-            clicked => { if root.play-kind == "running" { root.stop-instance(); } else { root.launch-instance(); } }
-        }
-        Rectangle { x: 0px; y: 126px; width: parent.width; height: 56px; border-radius: 14px; background: Tokens.chrome.with-alpha(0.94); border-width: 1px; border-color: Tokens.border; }
-        property<length> nav-width: min(self.width - 32px, 1120px);
-        property<length> nav-left: (self.width - self.nav-width) / 2;
-        for id[i] in ["overview", "mods", "resource-packs", "shaders", "worlds", "saved-servers", "screenshots", "backups", "diagnostics", "settings"]: Rectangle {
-            property<string> label: id == "overview" ? "Overview" : id == "mods" ? "Mods" : id == "resource-packs" ? "Resource packs" : id == "shaders" ? "Shaders" : id == "worlds" ? "Worlds" : id == "saved-servers" ? "Saved servers" : id == "screenshots" ? "Screenshots" : id == "backups" ? "Backups" : id == "diagnostics" ? "Diagnostics" : "Settings";
-            property<bool> selected: root.nav-selected == id;
-            x: parent.nav-left + i * (parent.nav-width / 10); y: 132px; width: parent.nav-width / 10; height: 44px;
-            background: self.selected ? Tokens.surface-3 : nav-area.has-hover ? Tokens.hover : transparent;
-            border-radius: 10px;
-            Text { width: parent.width; height: parent.height; text: parent.label; color: parent.selected ? Tokens.violet : Tokens.ink; font-size: 13px; font-weight: parent.selected ? 700 : 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            nav-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-                clicked => {
-                    if id == "overview" || id == "diagnostics" || id == "settings" { root.navigate-tab(id); }
-                    else if id == "mods" || id == "resource-packs" || id == "shaders" { root.navigate-tab("content"); root.navigate-content(id); }
-                    else { root.navigate-tab("saves"); root.navigate-more(id == "saved-servers" ? "Servers" : id == "worlds" ? "Worlds" : id == "screenshots" ? "Screenshots" : "Backups"); }
-                }
+        tab-area := TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer;
+            accessible-role: button; accessible-label: slot.label;
+            clicked => {
+                root.more-open = false;
+                if slot.id == "overview" || slot.id == "diagnostics" || slot.id == "settings" { root.navigate-tab(slot.id); }
+                else if slot.id == "mods" || slot.id == "resource-packs" || slot.id == "shaders" { root.navigate-tab("content"); root.navigate-content(slot.id); }
+                else { root.navigate-tab("saves"); root.navigate-more(slot.id == "saved-servers" ? "Servers" : slot.id == "worlds" ? "Worlds" : slot.id == "screenshots" ? "Screenshots" : "Backups"); }
             }
         }
     }
@@ -183,37 +263,40 @@ export component InstancePage inherits Rectangle {
     for section-key in [root.selected-tab + ":" + root.detail-mode]: SectionSwap {
         key: section-key;
         direction: 1;
-        x: (root.width - min(root.width, 1280px)) / 2; y: root.body-top; width: min(root.width, 1280px); height: max(0px, root.height - root.body-top);
+        x: root.body-x; y: root.body-y; width: root.body-w; height: root.body-h;
 
-        if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): FrostPanel {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            border-radius: 10px;
-            Text { width: parent.width; height: parent.height; text: "Loading instance…"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
+        if root.page-status == "loading" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
+            Ghost { x: 0px; y: 0px; width: parent.width; height: 64px; }
+            Ghost { x: 0px; y: 84px; width: parent.width; height: 64px; phase: 0.3; }
+            Ghost { x: 0px; y: 168px; width: parent.width; height: 64px; phase: 0.6; }
+            Text { x: 0px; y: 270px; width: parent.width; text: "Loading instance…"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; }
         }
-        if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): FrostPanel {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            border-radius: 10px;
-            Text { x: 32px; y: parent.height / 2 - 60px; width: parent.width - 64px; text: root.error-message == "" ? "Could not load instance data." : root.error-message; color: Tokens.error; font-size: 16px; horizontal-alignment: center; wrap: word-wrap; }
-            Rectangle { x: (parent.width - 168px) / 2; y: parent.height / 2 - 8px; width: 168px; height: 40px; background: Tokens.violet; border-radius: 9px;
-                TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.retry-load(); } }
-                Text { width: parent.width; height: parent.height; text: "Try again"; color: #FFFFFFFF; font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            }
+        if root.page-status == "failed" && (root.selected-tab == "overview" || root.selected-tab == "content"): Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
+            Text { x: 32px; y: 200px; width: parent.width - 64px; text: root.error-message == "" ? "Could not load instance data." : root.error-message;
+                color: Tokens.error; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+            Chip { x: (parent.width - self.width) / 2; y: 270px; height: 50px; accent: true; text: "Try again"; icon: Icons.refresh-cw;
+                clicked => { root.retry-load(); } }
         }
-        if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "overview": ScrollArea {
-            width: parent.width; height: parent.height; content-height: max(664px, self.height);
-            OverviewPanel {
-            x: 0px; y: 0px; width: parent.width - 12px; height: 664px;
-            instance-name: root.instance-name; cover: root.cover;
-            playtime: root.playtime; sessions: root.sessions; worlds: root.worlds; screenshots: root.screenshots;
+        if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "overview": OverviewPanel {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            instance-id: root.instance-id;
+            playtime: root.playtime; sessions: root.sessions; worlds: root.worlds; screenshots: root.screenshots; mod-total: root.mod-total;
             minecraft-version: root.minecraft-version; loader: root.loader; base-build: root.base-build; build-profile: root.build-profile; last-played: root.last-played;
             health-title: root.health-title; health-detail: root.health-detail; health-tone: root.health-tone;
+            crash-line: root.crash-line; crash-has-fix: root.crash-has-fix;
             is-horizon: root.is-horizon; instance-type: root.instance-type;
+            world-rows: root.overview-worlds; shot-rows: root.overview-shots;
+            fix-crash => { root.fix-crash(); }
+            open-log => { root.open-log(); }
             navigate-tab(tab) => { root.navigate-tab(tab); }
-            navigate-more(section) => { root.navigate-more(section); }
-            }
+            navigate-content(tab) => { root.navigate-tab("content"); root.navigate-content(tab); }
+            navigate-more(section) => { root.navigate-tab("saves"); root.navigate-more(section); }
+            play-world(folder) => { root.play-world(folder); }
         }
         if (root.page-status == "ready" || root.page-status == "empty") && root.selected-tab == "content" && root.detail-mode == "mod-information": ModInformationPanel {
-            x: (parent.width - min(parent.width, 928px)) / 2; y: 0px; width: min(parent.width, 928px); height: 532px;
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
             mod-name: root.mod-name; mod-version: root.mod-version; mod-file: root.mod-file; mod-game-version: root.mod-game-version; mod-build: root.mod-build; mod-enabled: root.mod-enabled; mod-loader: root.is-horizon ? "Horizon native" : root.loader;
             mod-icon: root.mod-icon; mod-state: root.mod-state;
             toggle-enabled(enabled) => { root.toggle-mod-information(enabled); }
@@ -258,6 +341,22 @@ export component InstancePage inherits Rectangle {
             open-diagnostics() => { root.navigate-tab("diagnostics"); }
         }
     }
-    // InstanceHost mounts the version picker, confirmations and modpack actions here.
+
+    // The "..." menu of the hero, over everything else on the page.
+    if root.more-open: TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; clicked => { root.more-open = false; } }
+    if root.more-open: ContextMenu {
+        x: more-tap.absolute-position.x - root.absolute-position.x + more-tap.width - self.width;
+        y: more-tap.absolute-position.y - root.absolute-position.y - self.height - 10px;
+        items: ["Open folder", "Export pack", "Check for updates", "Settings"];
+        chosen(i) => {
+            root.more-open = false;
+            if i == 0 { root.open-folder(); }
+            else if i == 1 { root.export-content(); }
+            else if i == 2 { root.check-updates(); }
+            else { root.navigate-tab("settings"); }
+        }
+    }
+    // InstanceHost mounts the version picker, confirmations, modpack actions and the Saves, Diagnostics and Settings
+    // tabs here, over the body (they use body-x, body-y, body-w and body-h).
     @children
 }

@@ -170,14 +170,16 @@ export component AppWindow inherits Window {
             accounts-host := AccountsHost { visible: root.shows("accounts"); y: root.hang("accounts"); width: parent.width; height: parent.height; }
             horizon-host := HorizonHost { visible: root.shows("horizon"); y: root.hang("horizon"); width: parent.width; height: parent.height; }
             SettingsPage { visible: root.shows("settings"); y: root.hang("settings"); width: parent.width; height: parent.height; }
-            InstanceHost {
+            instance-page := InstanceHost {
                 visible: root.shows("instance"); y: root.hang("instance"); width: parent.width; height: parent.height;
                 selected-tab: Nav.instance-tab;
                 navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
-            }
-            InstanceMoreHost {
-                visible: root.shows("instance") && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-                y: root.hang("instance"); width: parent.width; height: parent.height; instance-id: Nav.instance-id;
+                // The saves, diagnostics and settings tabs fill the body the instance page leaves for them.
+                InstanceMoreHost {
+                    visible: Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings";
+                    x: instance-page.body-x; y: instance-page.body-y; width: instance-page.body-w; height: instance-page.body-h;
+                    instance-id: Nav.instance-id;
+                }
             }
         }
         SideBar { x: World.arrived ? 16px : -290px; animate x { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } y: 16px; width: 266px; height: root.height - 32px; travel: World.travel; }

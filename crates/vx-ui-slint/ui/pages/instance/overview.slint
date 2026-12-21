@@ -1,68 +1,131 @@
-import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Icons } from "../../icons/icons.slint";
-import { InstanceActionButton } from "action_button.slint";
+import { Isle } from "../../world/isle.slint";
+import { Pressable } from "../../widgets/motion.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
+import { MoreRow } from "../instance_more/saves.slint";
 
-// Overview hero, health summary, details, and activity. One image pass in the hero only.
+// One number and its name, left to right along the row.
+component Fact inherits VerticalLayout {
+    in property<string> value;
+    in property<string> name;
+    alignment: start; spacing: 2px;
+    Text { text: root.value; color: Tokens.ink; font-size: 40px; font-weight: 850; vertical-alignment: bottom; }
+    Text { text: root.name; color: Tokens.muted; font-size: 19px; font-weight: 650; }
+}
+
+// A world on this island: its block, name, when it was played, and a Play button.
+component WorldLine inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    in property<string> block;
+    callback play();
+    height: 68px; border-radius: 18px;
+    background: row-area.has-hover ? Tokens.fill : #00000000;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Isle { key: root.block; size: 56px; x: 0px; y: (parent.height - self.height) / 2; }
+    Text { x: 70px; y: 12px; width: parent.width - 260px; height: 26px; text: root.title; color: Tokens.ink; font-size: 19px; font-weight: 800; overflow: elide; vertical-alignment: center; }
+    Text { x: 70px; y: 38px; width: parent.width - 260px; height: 20px; text: root.detail; color: Tokens.muted; font-size: 16px; font-weight: 650; overflow: elide; vertical-alignment: center; }
+    row-area := TouchArea { width: parent.width; height: parent.height; }
+    Chip { x: parent.width - self.width - 14px; y: (parent.height - self.height) / 2; icon: Icons.play-filled; text: "Play"; quiet: true; height: 42px;
+        clicked => { root.play(); } }
+}
+
+// The instance's overview: a line for what needs fixing, the numbers, the worlds on the island and the newest
+// screenshots. Everything here is a shortcut to a tab, so the tabs stay the one place to do a thing.
 export component OverviewPanel inherits Rectangle {
-    in property<string> instance-name: "";
-    in property<image> cover;
-    in property<string> playtime: ""; in property<string> sessions: ""; in property<string> worlds: ""; in property<string> screenshots: "";
-    in property<string> minecraft-version: ""; in property<string> loader: ""; in property<string> base-build: ""; in property<string> build-profile: ""; in property<string> last-played: "";
+    in property<string> instance-id: "";
+    in property<string> playtime: ""; in property<string> sessions: ""; in property<string> worlds: "";
+    in property<string> screenshots: ""; in property<string> mod-total: "";
+    in property<string> minecraft-version: ""; in property<string> loader: ""; in property<string> base-build: "";
+    in property<string> build-profile: ""; in property<string> last-played: "";
     in property<string> health-title: ""; in property<string> health-detail: "";
     in property<string> health-tone: "warning";
+    in property<string> crash-line: ""; in property<bool> crash-has-fix: false;
     in property<bool> is-horizon: true;
     in property<string> instance-type: "";
+    in property<[MoreRow]> world-rows: [];
+    in property<[MoreRow]> shot-rows: [];
+    // The block that stands for each world, in order.
+    property<[string]> blocks: ["block:ice", "block:brick", "block:plank", "block:sand"];
     callback navigate-tab(string);
+    callback navigate-content(string);
     callback navigate-more(string);
+    callback fix-crash();
+    callback open-log();
+    callback play-world(string);
+
     background: transparent;
-    property<length> half: (root.width - 14px) / 2;
-    property<color> tone-color: root.health-tone == "good" ? Tokens.success : root.health-tone == "error" ? Tokens.error : Tokens.warn;
 
-    FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: 176px; border-radius: 16px;
-        if root.cover.width > 0: Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-        Rectangle { width: parent.width; height: parent.height; border-radius: 16px; background: #07101DC6; }
-        Text { x: parent.width * 0.43; y: 42px; width: parent.width * 0.52; height: 18px; text: root.loader + "  ·  " + root.minecraft-version; color: Tokens.cyan; font-size: 13px; font-weight: 700; horizontal-alignment: center; }
-        Text { x: parent.width * 0.43; y: 64px; width: parent.width * 0.52; height: 40px; text: root.instance-name; color: Tokens.ink; font-family: "Nunito"; font-size: 30px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-        Text { x: parent.width * 0.43; y: 110px; width: parent.width * 0.52; height: 20px; text: "Last played " + root.last-played; color: Tokens.muted; font-size: 15px; horizontal-alignment: center; }
-    }
-
-    FrostPanel {
-        x: 0px; y: 192px; width: parent.width; height: 156px; border-radius: 16px;
-        Text { x: 26px; y: 0px; width: 200px; height: parent.height; text: "Instance health"; color: Tokens.ink; font-family: "Nunito"; font-size: 20px; font-weight: 700; vertical-alignment: center; }
-        Rectangle {
-            x: 214px; y: 20px; width: parent.width - 238px; height: parent.height - 40px; border-radius: 14px;
-            background: root.tone-color.with-alpha(0.13); border-width: 1px; border-color: root.tone-color.with-alpha(0.45);
-            Image { x: 18px; y: 18px; width: 22px; height: 22px; source: root.health-tone == "good" ? Icons.circle-check : Icons.badge-exclamation-point; colorize: root.tone-color; }
-            Text { x: 52px; y: 14px; width: parent.width - 340px; height: 24px; text: root.health-title; color: root.tone-color; font-family: "Nunito"; font-size: 16px; font-weight: 700; overflow: elide; vertical-alignment: center; }
-            Text { x: 52px; y: 44px; width: parent.width - 340px; height: 44px; text: root.health-detail; color: Tokens.ink; font-size: 14px; wrap: word-wrap; overflow: elide; }
-            InstanceActionButton { x: parent.width - 314px; y: 27px; width: 132px; height: 40px; label: "Open health"; clicked => { root.navigate-tab("diagnostics"); } }
-            InstanceActionButton { x: parent.width - 170px; y: 27px; width: 148px; height: 40px; label: "Installed mods"; primary: true; clicked => { root.navigate-tab("content"); } }
+    // The line that says what needs fixing: a crash first, then a health finding that is not good.
+    property<bool> problem: root.crash-line != "" || (root.health-title != "" && root.health-tone != "good");
+    property<string> problem-title: root.crash-line != "" ? "Crashed." : root.health-title;
+    property<string> problem-detail: root.crash-line != "" ? root.crash-line : root.health-detail;
+    property<bool> crash: root.crash-line != "";
+    if root.problem: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 66px; border-radius: 22px;
+        background: Tokens.warn.with-alpha(0.16);
+        Image { x: 24px; y: (parent.height - 24px) / 2; width: 24px; height: 24px; source: Icons.triangle-exclamation-point; colorize: Tokens.warn; }
+        title := Text {
+            x: 62px; y: 0px; width: self.preferred-width; height: parent.height; text: root.problem-title;
+            color: Tokens.ink; font-size: 18px; font-weight: 800; vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: title.x + title.width + 10px; y: 0px; width: max(0px, parent.width - self.x - 200px); height: parent.height;
+            text: root.problem-detail; color: Tokens.warn; font-size: 17px; font-weight: 650; vertical-alignment: center; overflow: elide;
+        }
+        Chip {
+            x: parent.width - self.width - 12px; y: (parent.height - self.height) / 2; height: 42px; accent: true; text: "Fix it";
+            clicked => { if root.crash { if root.crash-has-fix { root.fix-crash(); } else { root.open-log(); } } else { root.navigate-tab("diagnostics"); } }
         }
     }
 
-    FrostPanel {
-        x: 0px; y: 364px; width: root.half; height: 300px; border-radius: 16px;
-        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 28px; text: "Details"; color: Tokens.ink; font-family: "Nunito"; font-size: 20px; font-weight: 700; }
-        for row[i] in (root.is-horizon ? [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Base build", value: root.base-build == "" ? "Not set" : root.base-build}, {label: "Build profile", value: root.build-profile}, {label: "Last played", value: root.last-played}] : [{label: "Minecraft", value: root.minecraft-version}, {label: "Loader", value: root.loader}, {label: "Instance type", value: root.instance-type}, {label: "Last played", value: root.last-played}]): Rectangle {
-            x: 24px; y: 60px + i * 38px; width: parent.width - 48px; height: 36px; background: transparent;
-            Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.divider; }
-            Text { x: 0px; width: parent.width * 0.48; text: row.label; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
-            Text { x: parent.width * 0.48; width: parent.width * 0.52; text: row.value; color: Tokens.ink; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
-        }
-        InstanceActionButton { x: 24px; y: parent.height - 54px; width: 150px; height: 36px; label: "Settings"; clicked => { root.navigate-tab("settings"); } }
+    // The numbers, spread across the row.
+    HorizontalLayout {
+        x: 4px; y: root.problem ? 88px : 16px; width: parent.width; height: 74px; alignment: start; spacing: 136px;
+        Fact { value: root.playtime; name: "time played"; }
+        Fact { value: root.sessions; name: "sessions"; }
+        Fact { value: root.worlds; name: "worlds"; }
+        Fact { value: root.mod-total; name: "mods"; }
+        Fact { value: root.screenshots; name: "screenshots"; }
     }
-    FrostPanel {
-        x: root.half + 14px; y: 364px; width: parent.width - root.half - 14px; height: 300px; border-radius: 16px;
-        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 28px; text: "Activity"; color: Tokens.ink; font-family: "Nunito"; font-size: 20px; font-weight: 700; }
-        for row[i] in [{label: "Time played", value: root.playtime}, {label: "Sessions", value: root.sessions}, {label: "Worlds", value: root.worlds}, {label: "Screenshots", value: root.screenshots}]: Rectangle {
-            x: 24px; y: 60px + i * 38px; width: parent.width - 48px; height: 36px; background: transparent;
-            Rectangle { x: 0px; y: parent.height - 1px; width: parent.width; height: 1px; background: Tokens.divider; }
-            Text { x: 0px; width: parent.width * 0.48; text: row.label; color: Tokens.muted; font-size: 15px; vertical-alignment: center; }
-            Text { x: parent.width * 0.48; width: parent.width * 0.52; text: row.value; color: Tokens.ink; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+
+    ScrollArea {
+        x: 0px; y: root.problem ? 186px : 114px; width: parent.width; height: max(0px, parent.height - self.y);
+        content-height: max(self.height, 500px);
+        Text { x: 0px; y: 0px; height: 30px; text: "Worlds on this island"; color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+        for world[i] in root.world-rows: WorldLine {
+            x: 0px; y: 51px + i * 80px; width: parent.width;
+            title: world.title; detail: world.detail.replace-all("   /   ", ", ");
+            block: root.blocks[mod(i, 4)];
+            play => { root.play-world(world.id); }
         }
-        InstanceActionButton { x: 24px; y: parent.height - 54px; width: 108px; height: 36px; label: "Worlds"; clicked => { root.navigate-tab("saves"); root.navigate-more("Worlds"); } }
-        InstanceActionButton { x: 142px; y: parent.height - 54px; width: 138px; height: 36px; label: "Screenshots"; clicked => { root.navigate-tab("saves"); root.navigate-more("Screenshots"); } }
+        if root.world-rows.length == 0: Text {
+            x: 0px; y: 51px; width: parent.width; height: 68px;
+            text: "No worlds yet. Play this instance to make one."; color: Tokens.muted; font-size: 17px; font-weight: 650; vertical-alignment: center;
+        }
+        Text { x: 0px; y: 302px; height: 30px; text: "Latest screenshots"; color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+        // Rust passes at most four screenshots, the newest first.
+        for shot[i] in root.shot-rows: Pressable {
+            x: i * ((parent.width - 12px - 39px) / 4 + 13px); y: 346px;
+            width: (parent.width - 12px - 39px) / 4; height: 138px;
+            scale-down: ControlStyle.card-press-scale;
+            clicked => { root.navigate-tab("saves"); root.navigate-more("Screenshots"); }
+            Rectangle {
+                width: parent.width; height: parent.height; border-radius: 16px; clip: true; background: Tokens.fill;
+                if shot.thumb.width > 0: Image { width: parent.width; height: parent.height; source: shot.thumb; image-fit: ImageFit.cover; }
+                if shot.thumb.width == 0: Image {
+                    x: (parent.width - 30px) / 2; y: (parent.height - 30px) / 2; width: 30px; height: 30px;
+                    source: Icons.image; colorize: Tokens.muted;
+                }
+            }
+        }
+        if root.shot-rows.length == 0: Text {
+            x: 0px; y: 346px; width: parent.width; height: 138px;
+            text: "Screenshots you take in this instance show here."; color: Tokens.muted; font-size: 17px; font-weight: 650;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
     }
 }

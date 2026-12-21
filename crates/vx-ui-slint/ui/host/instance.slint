@@ -1,13 +1,13 @@
 import { InstanceMoreState } from "instance_more.slint";
-import { FrostPanel } from "../widgets/frost.slint";
+import { MoreRow } from "../pages/instance_more/saves.slint";
+import { Chip } from "../controls/kit.slint";
 import { InstancePage } from "../pages/instance.slint";
 import { VersionPickerPanel } from "../pages/instance/versions.slint";
-import { InstanceActionButton } from "../pages/instance/action_button.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { DialogFrame } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
-import { Nav } from "nav.slint";
+import { Nav, Chrome } from "nav.slint";
 import { LogViewerState } from "../pages/logs/state.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
@@ -33,6 +33,10 @@ export global InstanceState {
     in-out property<string> health-title: "";
     in-out property<string> health-detail: "";
     in-out property<string> health-tone: "warning";
+    // Overview: the mod count, and the first worlds and latest screenshots (rows Rust loads for the overview).
+    in-out property<string> mod-total: "";
+    in-out property<[MoreRow]> overview-worlds: [];
+    in-out property<[MoreRow]> overview-shots: [];
     in-out property<string> mod-name: "";
     in-out property<string> mod-version: "";
     in-out property<string> mod-file: "";
@@ -94,7 +98,7 @@ export global InstanceState {
     callback stop();
     callback fix-crash();
     in-out property<string> play-kind: "idle";
-    in-out property<string> play-label: "Launch";
+    in-out property<string> play-label: "Play";
     in-out property<string> crash-line: "";
     in-out property<bool> crash-has-fix: false;
     callback retry();
@@ -144,6 +148,7 @@ export global InstanceState {
     in-out property<bool> modpack-confirm-open: false;
     in-out property<string> modpack-confirm-title: "";
     in-out property<string> modpack-confirm-message: "";
+    callback play-world(string);
     callback modpack-check();
     callback modpack-update();
     callback modpack-confirm();
@@ -198,7 +203,13 @@ export component InstanceHost inherits InstancePage {
     conflict-text: InstanceState.conflict-text;
     item-switchable: InstanceState.item-switchable;
     operation-state: InstanceState.operation-state;
-    cover: InstanceState.cover;
+    instance-id: Nav.instance-id;
+    account-name: Chrome.account-name;
+    mod-total: InstanceState.mod-total;
+    overview-worlds: InstanceState.overview-worlds;
+    overview-shots: InstanceState.overview-shots;
+    health-finding-id: InstanceState.health-finding-id;
+    play-world(folder) => { InstanceState.play-world(folder); }
     change-version(path) => { InstanceState.open-versions(path); }
     play-kind: InstanceState.play-kind;
     play-label: InstanceState.play-label;
@@ -247,6 +258,7 @@ export component InstanceHost inherits InstancePage {
     // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
     VersionPickerPanel {
         x: 0px; y: 0px; width: root.width; height: root.height;
+        panel-x: root.panel-x; panel-w: root.panel-w;
         visible: InstanceState.versions-open && !InstanceState.confirm-open;
         title: InstanceState.versions-title; subtitle: InstanceState.versions-subtitle; note: InstanceState.versions-note;
         error: InstanceState.versions-error; loading: InstanceState.versions-loading; show-incompatible: InstanceState.versions-show-incompatible;
@@ -265,32 +277,33 @@ export component InstanceHost inherits InstancePage {
             x: 22px; y: 116px + i * 22px; width: confirm-frame.card-width - 44px; height: 22px;
             text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
         }
-        InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }
-        InstanceActionButton { x: 416px; y: 320px; width: 128px; height: 40px; label: "Switch anyway"; primary: true; clicked => { InstanceState.confirm-switch(); } }
+        Chip { x: 292px; y: 320px; height: 44px; text: "Cancel"; quiet: true; clicked => { InstanceState.cancel-switch(); } }
+        Chip { x: 416px; y: 320px; height: 44px; text: "Switch anyway"; accent: true; clicked => { InstanceState.confirm-switch(); } }
     }
 
-    // Modpack row under the Overview panels (only for an instance installed from a modpack).
-    if InstanceState.modpack-name != "" && root.selected-tab == "overview": FrostPanel {
-        x: (root.width - min(root.width, 1280px)) / 2; y: 910px; width: min(root.width, 1280px); height: 52px;
-        border-radius: 14px;
+    // Modpack row at the foot of the Overview body (only for an instance installed from a modpack).
+    if InstanceState.modpack-name != "" && root.selected-tab == "overview": Rectangle {
+        x: root.body-x; y: root.body-y + root.body-h - 60px; width: root.body-w; height: 60px;
+        border-radius: 20px; background: Tokens.fill;
         Text {
             x: 22px; y: 0px; width: 300px; height: parent.height;
             text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
-            color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            color: Tokens.ink; font-size: 17px; font-weight: 750; vertical-alignment: center; overflow: elide;
         }
         Text {
-            x: 330px; y: 0px; width: parent.width - 330px - 350px; height: parent.height;
+            x: 340px; y: 0px; width: parent.width - 340px - 360px; height: parent.height;
             text: InstanceState.modpack-error != "" ? InstanceState.modpack-error : InstanceState.modpack-status;
-            color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
+            color: InstanceState.modpack-error != "" ? Tokens.error : Tokens.muted; font-size: 16px; font-weight: 600;
+            vertical-alignment: center; overflow: elide;
         }
-        InstanceActionButton {
-            x: parent.width - 336px; y: 6px; width: 160px; height: 40px; label: "Check for update";
-            disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
+        Chip {
+            x: parent.width - self.width - 180px; y: (parent.height - self.height) / 2; height: 44px; text: "Check for update";
+            enabled: !(InstanceState.modpack-busy || !InstanceState.modpack-can-update); quiet: true;
             clicked => { InstanceState.modpack-check(); }
         }
-        if InstanceState.modpack-available: InstanceActionButton {
-            x: parent.width - 168px; y: 6px; width: 150px; height: 40px; label: "Update to " + InstanceState.modpack-latest; primary: true;
-            disabled: InstanceState.modpack-busy;
+        if InstanceState.modpack-available: Chip {
+            x: parent.width - self.width - 14px; y: (parent.height - self.height) / 2; height: 44px; accent: true;
+            text: "Update to " + InstanceState.modpack-latest; enabled: !InstanceState.modpack-busy;
             clicked => { InstanceState.modpack-update(); }
         }
     }

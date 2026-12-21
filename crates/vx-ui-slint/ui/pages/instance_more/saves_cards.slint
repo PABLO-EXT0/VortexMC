@@ -1,198 +1,43 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Tokens } from "../../tokens.slint";
-import { MoreStyle } from "./style.slint";
-import { Pressable, HoverLift, FocusRing } from "../../widgets/motion.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Pressable } from "../../widgets/motion.slint";
 
-// Pieces of the saves page: buttons, the three-dot trigger, the popover menu, and the world, screenshot and list rows.
-// Each card uses the shared press, ripple and hover-lift feedback. The parent wraps each card in a Reveal.
+// Pieces of the saves tabs (worlds, servers, screenshots, backups): buttons, the empty-state tile, the rows and the
+// screenshot tile. Everything sits on the panel: rows are 68 px on Tokens.fill, and lift 2 px on hover.
 
-// A 40 px button with the press and ripple of Pressable. Primary is the accent button.
-export component SaveButton inherits Pressable {
+// A button on the panel: a quiet chip, or the accent chip when primary.
+export component SaveButton inherits Chip {
     in property<string> label;
     in property<bool> primary: false;
     in property<length> button-width: 150px;
-    in property<length> button-height: 40px;
+    in property<length> button-height: 44px;
+    text: root.label;
+    accent: root.primary;
+    quiet: !root.primary;
     width: root.button-width;
     height: root.button-height;
-    scale-down: 1;
-    Rectangle {
-        width: parent.width; height: parent.height;
-        border-radius: ControlStyle.radius-control;
-        border-width: 1px;
-        border-color: root.primary ? Tokens.violet : (root.has-hover ? Tokens.border-strong : Tokens.border);
-        background: !root.enabled ? Tokens.well : root.primary
-            ? (root.pressed ? Tokens.violet.darker(0.12) : (root.has-hover ? Tokens.violet.brighter(0.08) : Tokens.violet))
-            : (root.pressed ? Tokens.well : (root.has-hover ? Tokens.surface-3 : Tokens.surface-2));
-    }
-    Text { width: parent.width; height: parent.height; text: root.label;
-        color: !root.enabled ? Tokens.muted : root.primary ? Tokens.cyan-ink : Tokens.ink;
-        font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-    FocusRing { width: parent.width; height: parent.height; radius: ControlStyle.radius-control; active: root.has-focus; }
 }
 
-// Icon tile for empty, loading and error states (an ui/icons SVG, tinted).
+// Icon tile for empty, loading and error states.
 export component SaveTile inherits Rectangle {
     in property<image> icon;
-    in property<color> glyph-color: Tokens.violet;
-    in property<length> tile: 56px;
+    in property<color> glyph-color: Tokens.ink;
+    in property<length> tile: 64px;
     width: root.tile;
     height: root.tile;
-    border-radius: 16px;
-    background: Tokens.well;
-    border-width: 1px;
-    border-color: MoreStyle.card-edge;
-    Image { x: (parent.width - 26px) / 2; y: (parent.height - 26px) / 2; width: 26px; height: 26px;
+    border-radius: 22px;
+    background: Tokens.fill;
+    Image { x: (parent.width - 28px) / 2; y: (parent.height - 28px) / 2; width: 28px; height: 28px;
         source: root.icon; colorize: root.glyph-color; }
 }
 
-// The three-dot button that opens a row's menu. `clicked` opens the menu.
-export component MoreTrigger inherits Pressable {
-    in property<bool> open: false;
-    width: 36px;
-    height: 36px;
-    scale-down: 1;
-    Rectangle {
-        width: parent.width; height: parent.height;
-        border-radius: 10px;
-        border-width: 1px;
-        border-color: root.open ? MoreStyle.selected-edge : (root.has-hover ? MoreStyle.card-edge-hover : MoreStyle.card-edge);
-        background: root.open ? MoreStyle.selected : (root.has-hover ? MoreStyle.card-hover : MoreStyle.card);
-
-    }
-    for dot[k] in [0, 1, 2]: Rectangle {
-        x: 15px; y: 8px + k * 6px; width: 4px; height: 4px; border-radius: 2px;
-        background: (root.open || root.has-hover) ? Tokens.violet : MoreStyle.text;
-
-    }
-}
-
-// Flat row menu, created only while open. Picking an action calls picked(action).
-export component MorePopover inherits Rectangle {
-    in property<length> origin-x: root.width - 16px;
-    in property<length> origin-y: 0px;
-    in property<[string]> actions;
-    callback picked(string);
-    width: 184px;
-    height: root.actions.length * 36px + 8px;
-    Rectangle {
-        width: parent.width; height: parent.height;
-        border-radius: ControlStyle.radius-menu;
-        background: Tokens.popover;
-        border-width: 1px; border-color: MoreStyle.card-edge-hover;
-        Rectangle { x: 10px; y: 0px; width: parent.width - 20px; height: 1px; background: MoreStyle.card-highlight; }
-        for action[j] in root.actions: Rectangle {
-            x: 4px; y: 4px + j * 36px; width: parent.width - 8px; height: 32px; border-radius: 8px;
-            background: item-area.has-hover ? Tokens.hover : #00000000;
-
-            Text { x: 12px; width: parent.width - 24px; height: parent.height; text: action;
-                color: action == "Delete" || action == "Remove" ? MoreStyle.danger : MoreStyle.text;
-                font-size: 14px; vertical-alignment: center; }
-            item-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-                clicked => { root.picked(action); } }
-        }
-    }
-}
-
-// A world: the cover, title, detail, "Back up" and the menu.
-export component WorldCard inherits Rectangle {
-    in property<string> title;
-    in property<string> detail;
-    in property<image> thumb;
-    in property<string> action-label;
-    in property<bool> menu-open: false;
-    callback action();
-    callback menu();
-    property<length> thumb-h: root.width * 0.46;
-    property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
-    card := Pressable {
-        width: parent.width; height: parent.height;
-        scale-down: 1;
-        HoverLift {
-            width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
-            Rectangle {
-                width: parent.width; height: parent.height; border-radius: 9px;
-                background: root.hot ? MoreStyle.card-hover : MoreStyle.card;
-                border-width: 1px; border-color: root.hot ? MoreStyle.card-edge-hover : MoreStyle.card-edge;
-            }
-            thumb-box := Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: root.thumb-h; clip: true; background: MoreStyle.card-hover;
-                border-top-left-radius: 9px; border-top-right-radius: 9px;
-                border-bottom-left-radius: 0px; border-bottom-right-radius: 0px;
-                // Slight hover pan within the clipped cover.
-                cover := Rectangle {
-                    x: root.hot ? -6px : -3px; y: root.hot ? -4px : -2px;
-                    width: parent.width + 12px; height: parent.height + 8px;
-                    background: transparent;
-                    animate x, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-                    if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
-                    if root.thumb.width == 0: ItemIcon { x: (parent.width - 56px) / 2; y: (parent.height - 56px) / 2; size: 56px; name: root.title; }
-                }
-            }
-            Text { x: 14px; y: root.thumb-h + 10px; width: parent.width - 28px; height: 20px; text: root.title == "" ? "Untitled" : root.title;
-                color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            Text { x: 14px; y: root.thumb-h + 32px; width: parent.width - 28px; height: 18px; text: root.detail;
-                color: MoreStyle.muted; font-size: 14px; vertical-alignment: center; overflow: elide; }
-        }
-    }
-    // Declared after the card, so presses on these buttons reach them and not the card. Same lift and place as the card's content.
-    HoverLift {
-        width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
-        save-btn := SaveButton { x: 12px; y: root.thumb-h + 56px; label: root.action-label; button-width: min(136px, parent.width - 66px); button-height: 40px;
-            clicked => { root.action(); } }
-        more-btn := MoreTrigger { x: parent.width - 48px; y: root.thumb-h + 58px; open: root.menu-open;
-            clicked => { root.menu(); } }
-    }
-}
-
-// A screenshot: 16:9 image with a caption under it. The ... button shows on hover; a click on the card is View.
-export component ShotCard inherits Rectangle {
-    in property<string> title;
-    in property<string> detail;
-    in property<image> thumb;
-    in property<bool> menu-open: false;
-    callback action();
-    callback menu();
-    property<bool> hot: card.has-hover || more-btn.has-hover;
-    card := Pressable {
-        width: parent.width; height: parent.height;
-        scale-down: 1;
-        clicked => { root.action(); }
-        HoverLift {
-            width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
-            frame := Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: parent.height - 40px; border-radius: 12px; clip: true;
-                background: MoreStyle.card;
-                border-width: 1px; border-color: root.hot ? MoreStyle.selected-edge : MoreStyle.card-edge;
-
-                cover := Rectangle {
-                    x: root.hot ? -6px : -3px; y: root.hot ? -4px : -2px;
-                    width: parent.width + 12px; height: parent.height + 8px;
-                    background: transparent;
-                    animate x, y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-                    if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
-                    if root.thumb.width == 0: ItemIcon { x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; size: 48px; name: root.title; }
-                }
-            }
-            Text { x: 4px; y: frame.height + 7px; width: parent.width - 8px; height: 20px; text: root.title == "" ? "Untitled" : root.title;
-                color: MoreStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            Text { x: 4px; y: frame.height + 24px; width: parent.width - 8px; height: 16px; text: root.detail;
-                color: MoreStyle.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
-        }
-    }
-    // Declared after the card, so the menu trigger gets its own presses. It stays shown while the card or the trigger is hovered.
-    HoverLift {
-        width: parent.width; height: parent.height; hovered: root.hot; lift: 2px;
-        Rectangle { x: parent.width - 42px; y: 8px; width: 36px; height: 36px; background: transparent;
-            opacity: 1;
-            more-btn := MoreTrigger { open: root.menu-open; clicked => { root.menu(); } }
-        }
-    }
-}
-
-// A server or backup row: icon, title, detail, optional badge, action button and the menu. Children draw inside the
-// row (the server MOTD). Row height comes from the parent: 64 px for servers, 56 px for backups.
-export component ListRow inherits Rectangle {
+// One row of a saves list: picture, title, detail (or a second line, the MOTD, through @children), an optional note
+// badge, the action and the "..." for more. The row lifts on hover; the action and the menu take their own clicks.
+export component SaveRow inherits Rectangle {
     in property<string> title;
     in property<string> detail;
     in property<image> thumb;
@@ -203,47 +48,90 @@ export component ListRow inherits Rectangle {
     in property<bool> menu-open: false;
     callback action();
     callback menu();
-    property<bool> hot: card.has-hover || save-btn.has-hover || more-btn.has-hover;
-    card := Pressable {
-        width: parent.width; height: parent.height;
-        scale-down: 1;
-        HoverLift {
-            width: parent.width; height: parent.height; hovered: root.hot; lift: 1px;
-            Rectangle {
-                width: parent.width; height: parent.height; border-radius: 9px;
-                background: root.hot ? MoreStyle.card-hover : MoreStyle.card;
-                border-width: 1px; border-color: root.hot ? MoreStyle.card-edge-hover : MoreStyle.card-edge;
-            }
-            Rectangle {
-                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 10px; clip: true; background: MoreStyle.card-hover;
-                if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
-                if root.thumb.width == 0: ItemIcon { x: 0px; y: 0px; size: 40px; name: root.title; }
-            }
-            title-text := Text { x: 64px; y: 8px; width: parent.width - 330px; height: 20px;
-                text: root.title == "" ? "Untitled" : root.title;
-                color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-            if root.auto: Rectangle {
-                x: 72px + min(title-text.preferred-width, title-text.width - 48px); y: 10px; width: 42px; height: 18px;
-                border-radius: 6px; background: Tokens.cyan-soft; border-width: 1px; border-color: Tokens.cyan.with-alpha(0.35);
-                Text { width: parent.width; height: parent.height; text: "Auto"; color: Tokens.cyan;
-                    font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-            }
-            Text { x: 64px; y: 28px; width: parent.width - 330px; height: 16px; text: root.detail;
-                color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
-            if root.badge != "": Rectangle { x: parent.width - 336px; y: (parent.height - 24px) / 2; width: 128px; height: 24px; border-radius: 12px;
-                background: ControlStyle.warning.with-alpha(0.14); border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.40);
-                Text { width: parent.width; height: parent.height; text: root.badge; color: ControlStyle.warning; font-size: 12px; font-weight: 600;
-                    horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            }
-            @children
+    property<bool> hot: area.has-hover || save-btn.hovered || more.hovered;
+    background: transparent;
+    body := Rectangle {
+        width: parent.width; height: parent.height - 8px;
+        y: (root.hot || root.menu-open) ? -2px : 0px;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-radius: 18px;
+        background: (root.hot || root.menu-open) ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // The row's own click is the action. Declared first, so the controls on top take their own presses.
+        area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.action(); } }
+        Rectangle {
+            x: 10px; y: (parent.height - 48px) / 2; width: 48px; height: 48px; border-radius: 14px; clip: true; background: Tokens.well;
+            if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
+            if root.thumb.width == 0: ItemIcon { x: 0px; y: 0px; size: 48px; name: root.title; }
+        }
+        title-text := Text {
+            x: 74px; y: 10px; width: max(0px, parent.width - 74px - 380px); height: 26px;
+            text: root.title == "" ? "Untitled" : root.title; color: Tokens.ink; font-size: 19px; font-weight: 800;
+            vertical-alignment: center; overflow: elide;
+        }
+        Text {
+            x: 74px; y: 36px; width: max(0px, parent.width - 74px - 380px); height: 20px; text: root.detail;
+            color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; overflow: elide;
+        }
+        if root.auto: Rectangle {
+            x: 74px + min(title-measure.preferred-width, max(0px, root.width - 454px)) + 10px; y: 14px; width: 48px; height: 22px; border-radius: 11px; background: Tokens.fill-2;
+            Text { width: parent.width; height: parent.height; text: "Auto"; color: Tokens.ink; font-size: 13px; font-weight: 750;
+                horizontal-alignment: center; vertical-alignment: center; }
+        }
+        title-measure := Text { visible: false; text: root.title; font-size: 19px; font-weight: 800; }
+        if root.badge != "": Rectangle {
+            x: parent.width - 54px - 14px - 136px - 12px - self.width; y: (parent.height - 26px) / 2; width: badge-text.preferred-width + 24px; height: 26px; border-radius: 13px;
+            background: Tokens.warn.with-alpha(0.16);
+            badge-text := Text { x: 12px; width: parent.width - 24px; height: parent.height; text: root.badge; color: Tokens.warn;
+                font-size: 14px; font-weight: 700; vertical-alignment: center; }
+        }
+        @children
+        save-btn := SaveButton {
+            x: parent.width - 54px - 14px - self.width; y: (parent.height - self.height) / 2; label: root.action-label; primary: root.primary;
+            button-width: 136px; button-height: 40px;
+            clicked => { root.action(); }
+        }
+        more := IconTap {
+            x: parent.width - 54px; y: (parent.height - self.height) / 2; size: 40px; mark: 18px; tip: false;
+            icon: Icons.ellipsis; label: "More actions for " + root.title; solid: false; on: root.menu-open;
+            clicked => { root.menu(); }
         }
     }
-    // Declared after the card, so presses on these buttons reach them and not the row. Same lift as the row's content.
-    HoverLift {
-        width: parent.width; height: parent.height; hovered: root.hot; lift: 1px;
-        save-btn := SaveButton { x: parent.width - 196px; y: (parent.height - 40px) / 2; label: root.action-label; primary: root.primary;
-            button-width: 128px; clicked => { root.action(); } }
-        more-btn := MoreTrigger { x: parent.width - 52px; y: (parent.height - 36px) / 2; open: root.menu-open;
-            clicked => { root.menu(); } }
+}
+
+// A screenshot: 16:9 picture with a caption under it. The "..." sits on the picture's corner; a click on the
+// picture is View.
+export component ShotCard inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    in property<image> thumb;
+    in property<bool> menu-open: false;
+    callback action();
+    callback menu();
+    property<bool> hot: card.has-hover || more.hovered;
+    background: transparent;
+    card := Pressable {
+        width: parent.width; height: parent.height;
+        scale-down: ControlStyle.card-press-scale;
+        clicked => { root.action(); }
+        Rectangle {
+            x: 0px; width: parent.width; height: parent.height - 52px; border-radius: 18px; clip: true;
+            background: Tokens.fill;
+            y: root.hot ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            if root.thumb.width > 0: Image { width: parent.width; height: parent.height; source: root.thumb; image-fit: ImageFit.cover; }
+            if root.thumb.width == 0: ItemIcon { x: (parent.width - 48px) / 2; y: (parent.height - 48px) / 2; size: 48px; name: root.title; }
+        }
+        Text { x: 6px; y: parent.height - 44px; width: parent.width - 12px; height: 24px; text: root.title == "" ? "Untitled" : root.title;
+            color: Tokens.ink; font-size: 16px; font-weight: 750; vertical-alignment: center; overflow: elide; }
+        Text { x: 6px; y: parent.height - 22px; width: parent.width - 12px; height: 20px; text: root.detail;
+            color: Tokens.muted; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    }
+    more := IconTap {
+        x: parent.width - 52px; y: 10px; size: 40px; mark: 18px; solid: true; tip: false;
+        icon: Icons.ellipsis; label: "More actions for " + root.title; on: root.menu-open;
+        opacity: root.hot || root.menu-open ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; }
+        clicked => { root.menu(); }
     }
 }

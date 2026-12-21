@@ -1,34 +1,30 @@
-import { ControlStyle } from "../../controls/style.slint";
-import { MenuLook } from "../../controls/menus.slint";
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// Page-local trigger with the shared Flagship dropdown palette. Horizon owns its associated popover.
+// A dropdown trigger on the panel. Horizon owns its popover.
 export component InstanceDropdown inherits Rectangle {
     in property<string> value: "";
     in property<bool> disabled: false;
     in property<bool> open: false;
     callback clicked();
     out property<bool> focused: fs.has-focus;
-    background: (area.has-hover || root.open || root.focused) ? MenuLook.trigger-hover : MenuLook.trigger;
-    border-color: root.focused ? ControlStyle.accent
-        : ((root.open || area.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
-    border-width: 1px;
-    border-radius: 7px;
+    background: (area.has-hover || root.open || root.focused) ? Tokens.fill-2 : Tokens.fill;
+    border-radius: 18px;
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
     accessible-role: button;
     accessible-label: root.value;
     accessible-action-default => { if (!root.disabled) { root.clicked(); } }
     Text {
-        x: 14px; y: 0px; width: max(0px, parent.width - 44px); height: parent.height;
-        text: root.value; color: ControlStyle.text; font-size: 14px;
+        x: 18px; y: 0px; width: max(0px, parent.width - 52px); height: parent.height;
+        text: root.value; color: Tokens.ink; font-size: 16px; font-weight: 650;
         vertical-alignment: center; overflow: elide;
     }
     Image {
-        x: parent.width - 28px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
+        x: parent.width - 30px; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
         source: root.open ? Icons.chevron-up : Icons.chevron-down;
-        colorize: (root.open || area.has-hover || root.focused) ? Tokens.violet : ControlStyle.muted;
+        colorize: Tokens.muted;
     }
     fs := FocusScope {
         width: parent.width; height: parent.height;

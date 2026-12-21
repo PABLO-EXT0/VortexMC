@@ -1,18 +1,12 @@
-import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { Button } from "../../controls/buttons.slint";
 import { OptionList } from "../../controls/field.slint";
-import { Reveal } from "../../widgets/motion.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Tokens } from "../../tokens.slint";
-import { MoreStyle } from "./style.slint";
+import { Icons } from "../../icons/icons.slint";
 import { SettingsInput, SettingsDropdown, MemoryInput, WindowSizeInput } from "./settings_fields.slint";
 
-// The Settings tab: one full-width surface panel, the same frame as the other instance tabs. Two sections, General
-// and Runtime, each with two columns of fields (24 px gutter). The footer sits inside the panel: Delete on the
-// left, Cancel and Save changes on the right.
-// Layout (px, relative to the panel; the panel is 506 px tall): section titles at y 20 and y 242; labels 18 px
-// tall, each 24 px above its field; rows 20 px apart; footer 24 px below the last row, 20 px from the bottom.
-// Popups are declared last, so they draw above every field they open over.
+// The Settings tab of one instance: two columns of fields on the panel, the picture, and the footer with Delete,
+// Cancel and Save changes. Popups are declared last, so they draw above every field they open over.
 export component SettingsPanel inherits Rectangle {
     in-out property<string> instance-name;
     in-out property<string> memory-mb;
@@ -32,7 +26,6 @@ export component SettingsPanel inherits Rectangle {
     in property<string> original-window-height: "";
     in property<string> save-error: "";
     in property<bool> saving: false;
-    // The instance picture: the current cover (decoded by Rust) and whether the player picked one.
     in property<image> cover;
     in property<bool> cover-custom: false;
     in-out property<bool> appearance-open: false;
@@ -43,107 +36,84 @@ export component SettingsPanel inherits Rectangle {
     callback pick-cover;
     callback reset-cover;
 
-    // Geometry shared by the rows.
-    property<length> content-w: root.width - 48px;
-    property<length> col-w: (root.content-w - 24px) / 2;
-    property<length> col1-x: 24px;
-    property<length> col2-x: 24px + root.col-w + 24px;
-    property<length> footer-y: root.height - 20px - 40px;
+    // Geometry: two columns of fields on the body (24 px gutter), then the footer.
+    property<length> col-w: (root.width - 24px) / 2;
+    property<length> col1-x: 0px;
+    property<length> col2-x: root.col-w + 24px;
+    property<length> footer-y: root.height - 46px;
     property<length> java-list-h: root.java-options.length * 40px + 8px;
     // The Java list opens below its field, or above it when it would run past the panel's bottom.
-    property<length> java-list-y: (426px + root.java-list-h > root.height) ? (382px - 4px - root.java-list-h) : 426px;
+    property<length> java-list-y: (318px + root.java-list-h > root.height) ? (278px - 4px - root.java-list-h) : 318px;
 
     out property<bool> dirty: root.instance-name != root.original-name || root.appearance-preset != root.original-appearance-preset || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
     background: transparent;
 
-    // The crisp surface frame, the same as the saves, diagnostics and content panels.
-    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong; }
-    Rectangle { x: 24px; y: 228px; width: root.content-w; height: 1px; background: Tokens.divider; }
-    Rectangle { x: 24px; y: root.footer-y - 13px; width: root.content-w; height: 1px; background: Tokens.divider; }
-
-    // General: instance name and appearance preset; the instance picture below them.
-    Reveal {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; index: 0;
-        Text { x: root.col1-x; y: 20px; width: 300px; height: 22px; text: "General";
-            color: MoreStyle.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
-        Text { x: root.col1-x; y: 52px; width: root.col-w; height: 18px; text: "Instance name";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        Text { x: root.col2-x; y: 52px; width: root.col-w; height: 18px; text: "Appearance preset";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        SettingsInput { x: root.col1-x; y: 76px; width: root.col-w; text <=> root.instance-name; }
-        SettingsDropdown {
-            x: root.col2-x; y: 76px; width: root.col-w;
-            value: root.appearance-preset;
-            open: root.appearance-open;
-            toggle => { root.appearance-open = !root.appearance-open; root.java-open = false; }
-        }
-
-        Text { x: root.col1-x; y: 136px; width: root.col-w; height: 18px; text: "Instance picture";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        // Preview at 96 x 54 (16:9). Without a picture it shows the default placeholder.
-        Rectangle {
-            x: root.col1-x; y: 160px; width: 96px; height: 54px; border-radius: 8px; clip: true;
-            background: MoreStyle.control; border-width: 1px; border-color: MoreStyle.card-edge;
-            Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Default"; visible: root.cover.width == 0;
-                color: MoreStyle.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        Button { x: root.col1-x + 96px + 16px; y: 167px; width: 160px; height: 40px; label: "Choose picture"; kind: "secondary";
-            clicked => { root.pick-cover(); } }
-        Button { x: root.col1-x + 96px + 16px + 160px + 8px; y: 167px; width: 120px; height: 40px; label: "Remove"; kind: "ghost";
-            visible: root.cover-custom; clicked => { root.reset-cover(); } }
+    // General: the name and the appearance preset, then the picture.
+    Text { x: root.col1-x; y: 0px; width: 300px; height: 30px; text: "General";
+        color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+    Text { x: root.col1-x; y: 44px; width: root.col-w; height: 22px; text: "Instance name";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 44px; width: root.col-w; height: 22px; text: "Appearance preset";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    SettingsInput { x: root.col1-x; y: 70px; width: root.col-w; text <=> root.instance-name; }
+    SettingsDropdown {
+        x: root.col2-x; y: 70px; width: root.col-w;
+        value: root.appearance-preset;
+        open: root.appearance-open;
+        toggle => { root.appearance-open = !root.appearance-open; root.java-open = false; }
     }
 
-    // Runtime: memory and Java path; JVM arguments and window size.
-    Reveal {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; index: 1;
-        Text { x: root.col1-x; y: 242px; width: 300px; height: 22px; text: "Runtime";
-            color: MoreStyle.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
-        Text { x: root.col1-x; y: 274px; width: root.col-w; height: 18px; text: "Memory limit";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        Text { x: root.col2-x; y: 274px; width: root.col-w; height: 18px; text: "Java path";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        MemoryInput { x: root.col1-x; y: 298px; width: root.col-w; text <=> root.memory-mb; }
-        SettingsDropdown {
-            x: root.col2-x; y: 298px; width: root.col-w;
-            value: root.java-path == "" ? "Automatic" : root.java-path;
-            open: root.java-open;
-            toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
-        }
-        Text { x: root.col1-x; y: 358px; width: root.col-w; height: 18px; text: "JVM arguments";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        Text { x: root.col2-x; y: 358px; width: root.col-w; height: 18px; text: "Window size";
-            color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; }
-        SettingsInput { x: root.col1-x; y: 382px; width: root.col-w; text <=> root.jvm-args; placeholder: "Version defaults"; }
-        WindowSizeInput { x: root.col2-x; y: 382px; width: root.col-w; width-text <=> root.window-width; height-text <=> root.window-height; }
+    Text { x: root.col1-x; y: 142px; width: root.col-w; height: 22px; text: "Instance picture";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    // The preview at 16:9. Without a picture it shows the default tile, never a wallpaper.
+    Rectangle {
+        x: root.col1-x; y: 172px; width: 128px; height: 72px; border-radius: 16px; clip: true; background: Tokens.fill;
+        Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+        Image { x: (parent.width - 30px) / 2; y: (parent.height - 30px) / 2; width: 30px; height: 30px; visible: root.cover.width == 0;
+            source: Icons.image; colorize: Tokens.muted; }
     }
+    Chip { x: root.col1-x + 144px; y: 186px; height: 44px; text: "Choose picture"; accent: true; clicked => { root.pick-cover(); } }
+    Chip { x: root.col1-x + 144px + 152px + 10px; y: 186px; height: 44px; text: "Remove"; quiet: true; visible: root.cover-custom;
+        clicked => { root.reset-cover(); } }
 
-    // Footer, inside the panel. The save error sits between Delete and the buttons.
-    Reveal {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; index: 2;
-        Rectangle { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; border-radius: MoreStyle.control-radius;
-            background: Tokens.error.with-alpha(0.09); border-width: 1px; border-color: Tokens.error.with-alpha(0.30); }
-        Rectangle { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; border-radius: MoreStyle.control-radius;
-            background: Tokens.error.with-alpha(0.10); opacity: delete-area.has-hover ? 1 : 0;
-            animate opacity { duration: ControlStyle.fast; easing: ease-out; } }
-        Text { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; text: "Delete instance"; font-weight: 600;
-            color: MoreStyle.danger; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-        delete-area := TouchArea { x: root.col1-x; y: root.footer-y; width: 150px; height: 40px; mouse-cursor: pointer; clicked => { root.delete-instance(); } }
-        if root.save-error != "": Text {
-            x: root.col1-x + 150px + 16px; y: root.footer-y; width: root.width - 502px; height: 40px;
-            text: root.save-error; color: MoreStyle.danger; font-size: 14px; vertical-alignment: center; overflow: elide;
-        }
-        Button { x: root.width - 24px - 150px - 12px - 110px; y: root.footer-y; width: 110px; height: 40px; label: "Cancel"; kind: "secondary";
-            clicked => { root.cancel(); } }
-        Button { x: root.width - 24px - 150px; y: root.footer-y; width: 150px; height: 40px; kind: "primary";
-            label: root.saving ? "Saving…" : "Save changes";
-            disabled: !root.dirty || root.saving;
-            clicked => { if root.dirty && !root.saving { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } } }
+    // Runtime: memory and Java, then the JVM arguments and the window size.
+    Text { x: root.col1-x; y: 262px; width: 300px; height: 30px; text: "Runtime";
+        color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+    Text { x: root.col1-x; y: 304px; width: root.col-w; height: 22px; text: "Memory limit";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 304px; width: root.col-w; height: 22px; text: "Java path";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    MemoryInput { x: root.col1-x; y: 330px; width: root.col-w; text <=> root.memory-mb; }
+    SettingsDropdown {
+        x: root.col2-x; y: 330px; width: root.col-w;
+        value: root.java-path == "" ? "Automatic" : root.java-path;
+        open: root.java-open;
+        toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
     }
+    Text { x: root.col1-x; y: 392px; width: root.col-w; height: 22px; text: "JVM arguments";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 392px; width: root.col-w; height: 22px; text: "Window size";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    SettingsInput { x: root.col1-x; y: 418px; width: root.col-w; text <=> root.jvm-args; placeholder: "Version defaults"; }
+    WindowSizeInput { x: root.col2-x; y: 418px; width: root.col-w; width-text <=> root.window-width; height-text <=> root.window-height; }
+
+    // Footer: Delete on the left; the save error, Cancel and Save changes on the right.
+    Chip { x: root.col1-x; y: root.footer-y; height: 44px; text: "Delete instance"; danger: true; quiet: true;
+        clicked => { root.delete-instance(); } }
+    if root.save-error != "": Text {
+        x: root.col1-x + 200px; y: root.footer-y; width: root.width - 200px - 380px; height: 44px;
+        text: root.save-error; color: Tokens.error; font-size: 16px; vertical-alignment: center; overflow: elide;
+    }
+    Chip { x: root.width - 322px; y: root.footer-y; width: 130px; height: 44px; text: "Cancel"; quiet: true;
+        clicked => { root.cancel(); } }
+    Chip { x: root.width - 180px; y: root.footer-y; width: 180px; height: 44px; accent: true;
+        text: root.saving ? "Saving…" : "Save changes";
+        enabled: root.dirty && !root.saving;
+        clicked => { if root.dirty && !root.saving { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } } }
 
     // Popups last, so no later field paints over them.
     if root.appearance-open: OptionList {
-        x: root.col2-x; y: 120px; width: root.col-w;
+        x: root.col2-x; y: 114px; width: root.col-w;
         options: root.appearance-options;
         current: root.appearance-preset;
         picked(option) => { root.appearance-preset = option; root.appearance-open = false; }

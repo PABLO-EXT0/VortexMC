@@ -1,62 +1,31 @@
-import { FrostPanel } from "../../widgets/frost.slint";
 import { TransferState } from "../../host/transfer.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ItemIcon } from "../../controls/item_icon.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
-import { Reveal, SectionSwap } from "../../widgets/motion.slint";
+import { SectionSwap } from "../../widgets/motion.slint";
 import { SearchField } from "../../controls/inputs.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
-import { MoreStyle } from "./style.slint";
 import { MoreRow } from "./saves.slint";
 import { SaveButton, SaveTile } from "./saves_cards.slint";
 
-// Empty list state: a tile, one line of copy and one detail line. Sized to its content, not the panel.
+// Empty list state: a tile, one line of copy and one detail line.
 component DiagEmpty inherits Rectangle {
     in property<image> icon;
     in property<string> title;
     in property<string> detail;
-    in property<color> icon-color: Tokens.violet;
-    height: 120px;
-    SaveTile { x: (parent.width - 56px) / 2; y: 0px; icon: root.icon; glyph-color: root.icon-color; }
-    Text { x: 0px; y: 66px; width: parent.width; height: 24px; text: root.title; color: MoreStyle.text;
-        font-family: "Nunito"; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-    Text { x: 0px; y: 92px; width: parent.width; height: 20px; text: root.detail; color: MoreStyle.muted;
-        font-family: "Nunito"; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+    in property<color> icon-color: Tokens.ink;
+    height: 130px;
+    SaveTile { x: (parent.width - 64px) / 2; y: 0px; icon: root.icon; glyph-color: root.icon-color; }
+    Text { x: 0px; y: 74px; width: parent.width; height: 28px; text: root.title; color: Tokens.ink;
+        font-size: 20px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: 0px; y: 102px; width: parent.width; height: 22px; text: root.detail; color: Tokens.muted;
+        font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
 }
 
-// Glass subtab with an optional count; width follows the text.
-component DiagTab inherits Rectangle {
-    in property<string> label;
-    in property<string> count: "";
-    in property<bool> active: false;
-    callback clicked;
-    width: 28px + label-text.preferred-width + (root.count == "" ? 0px : 10px + count-text.preferred-width);
-    height: 36px;
-    background: transparent;
-
-    Rectangle {
-        width: parent.width; height: parent.height; border-radius: MoreStyle.control-radius;
-        background: MoreStyle.selected; border-width: 1px; border-color: MoreStyle.selected-edge;
-        opacity: root.active ? 1 : 0;
-        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
-    }
-    Rectangle {
-        width: parent.width; height: parent.height; border-radius: MoreStyle.control-radius;
-        background: Tokens.hover; opacity: !root.active && area.has-hover ? 1 : 0;
-        animate opacity { duration: ControlStyle.fast; easing: ease-out; }
-    }
-    label-text := Text { x: 14px; height: root.height; text: root.label;
-        color: root.active ? Tokens.violet : (area.has-hover ? MoreStyle.text : MoreStyle.muted);
-        font-size: 16px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
-    count-text := Text { x: label-text.x + label-text.preferred-width + 10px; height: root.height; text: root.count;
-        color: root.active ? Tokens.violet : (area.has-hover ? MoreStyle.text : MoreStyle.muted);
-        font-size: 16px; font-weight: root.active ? 600 : 400; vertical-alignment: center; }
-    area := TouchArea { width: root.width; height: root.height; mouse-cursor: pointer; clicked => { root.clicked(); } }
-}
-
-// Diagnostics: a summary card (hidden on the Ignored view), then one list card with the Warnings and Ignored tabs.
-// Switching between the lists slides the new list in (SectionSwap); findings stagger in (Reveal).
+// Diagnostics: the summary and the checks on top, then the list of warnings (or the ignored ones) on the panel.
+// Switching between the lists slides the new list in (SectionSwap).
 export component DiagnosticsPanel inherits Rectangle {
     in property<[MoreRow]> findings;
     in property<[MoreRow]> ignored;
@@ -71,11 +40,8 @@ export component DiagnosticsPanel inherits Rectangle {
     in-out property<bool> show-ignored: false;
     property<[MoreRow]> shown-rows: root.show-ignored ? root.ignored : root.findings;
     property<string> list-key: root.show-ignored ? "ignored" : "warnings";
-    // The Ignored view drops the summary card and moves the list up to the top (mockup 50).
-    // The list card fills the panel below its top edge, so it follows the window height.
-    property<length> list-top: root.show-ignored ? 0px : 158px;
-    property<length> list-h: root.height - root.list-top;
-    property<length> row-top: root.width < 750px ? 110px : 66px;
+    // The Ignored view drops the summary and moves the list up to the top.
+    property<length> list-top: root.show-ignored ? 0px : 176px;
     property<string> query: "";
     pure function matches(row: MoreRow) -> bool {
         let q = root.query.to-lowercase();
@@ -93,119 +59,102 @@ export component DiagnosticsPanel inherits Rectangle {
 
     background: transparent;
 
-    FrostPanel {
-        y: 0px; width: parent.width; height: 146px; visible: !root.show-ignored;
-        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 24px; y: 20px; width: parent.width - 48px; height: 32px; text: root.summary;
-            color: root.summary == "All good" ? ControlStyle.success : root.summary == "Not checked yet" ? Tokens.muted : Tokens.violet;
-            font-size: 22px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 24px; y: 58px; width: parent.width - 48px; height: 20px; text: "Last check   /   " + root.last-check; color: MoreStyle.muted; font-size: 15px;
-            vertical-alignment: center; }
-        if root.verify-status != "": Text { x: parent.width / 2; y: 124px; width: parent.width / 2 - 24px; height: 20px;
-            text: root.verify-status; color: root.verify-failed ? MoreStyle.danger : MoreStyle.muted;
-            font-size: 14px; vertical-alignment: center; overflow: elide; horizontal-alignment: right; }
-        property<length> action-w: min(170px, (parent.width - 72px) / 4);
-        // Config reset (asks first) and its undo. Left of "Verify game files"; the status line sits under the buttons.
-        SaveButton { x: 24px; y: 82px; button-width: parent.action-w; label: "Reset config"; enabled: !TransferState.config-busy;
-            clicked => { TransferState.reset-config(); } }
-        // The status text leaves 90 px for the "Undo reset" link on its right (when there is a copy to restore).
-        if TransferState.config-status != "" : Text { x: 24px; y: 124px;
-            width: parent.width / 2 - 24px - (TransferState.config-backup != "" ? 98px : 0px); height: 20px;
-            text: TransferState.config-status; color: MoreStyle.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
-        if TransferState.config-backup != "" : Rectangle { x: parent.width / 2 - 90px; y: 124px; width: 90px; height: 20px;
-            Text { x: 0px; y: 0px; width: parent.width; height: parent.height; text: "Undo reset"; color: Tokens.violet; font-size: 13px; vertical-alignment: center; }
-            TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { TransferState.restore-config(); } }
-        }
-        SaveButton { x: 24px + (parent.action-w + 8px) * 2; y: 82px; button-width: parent.action-w; label: "Launch safe mode";
-            clicked => { root.launch-safe-mode(); } }
-        SaveButton { x: 24px + parent.action-w + 8px; y: 82px; button-width: parent.action-w; enabled: !root.verifying;
-            label: root.verifying ? "Verifying…" : "Verify game files";
-            clicked => { root.verify-files(); } }
-        SaveButton { x: 24px + (parent.action-w + 8px) * 3; y: 82px; button-width: parent.action-w; primary: true; enabled: !root.checking;
+    // --- the summary and the checks -------------------------------------------------------------------------------
+    if !root.show-ignored: Text {
+        x: 0px; y: 0px; width: parent.width; height: 36px; text: root.summary;
+        color: root.summary == "All good" ? Tokens.success : Tokens.ink;
+        font-size: 28px; font-weight: 850; vertical-alignment: center; overflow: elide;
+    }
+    if !root.show-ignored: Text {
+        x: 0px; y: 40px; width: parent.width; height: 24px; text: "Last check, " + root.last-check;
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center;
+    }
+    if !root.show-ignored: HorizontalLayout {
+        x: 0px; y: 78px; width: parent.width; height: 44px; spacing: 8px; alignment: start;
+        SaveButton { button-width: 136px; button-height: 44px; primary: true; enabled: !root.checking;
             label: root.checking ? "Checking…" : "Run check";
             clicked => { root.run-check(); } }
+        SaveButton { button-width: 192px; button-height: 44px; enabled: !root.verifying;
+            label: root.verifying ? "Verifying…" : "Verify game files";
+            clicked => { root.verify-files(); } }
+        SaveButton { button-width: 192px; button-height: 44px; label: "Launch safe mode";
+            clicked => { root.launch-safe-mode(); } }
+        SaveButton { button-width: 150px; button-height: 44px; label: "Reset config"; enabled: !TransferState.config-busy;
+            clicked => { TransferState.reset-config(); } }
+        if TransferState.config-backup != "": Chip { text: "Undo reset"; height: 44px; quiet: true;
+            clicked => { TransferState.restore-config(); } }
+    }
+    if !root.show-ignored && (root.verify-status != "" || TransferState.config-status != ""): Text {
+        x: 0px; y: 130px; width: parent.width; height: 22px;
+        text: root.verify-status != "" ? root.verify-status : TransferState.config-status;
+        color: root.verify-status != "" && root.verify-failed ? Tokens.error : Tokens.muted;
+        font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
     }
 
-    // The list card. It moves and resizes with the view (Ignored is taller and starts at the top).
-    FrostPanel {
-        y: root.list-top; width: parent.width; height: root.list-h;
-        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // --- the list: Warnings or Ignored, with its search -------------------------------------------------------------
+    HorizontalLayout {
+        x: 0px; y: root.list-top; width: parent.width; height: 44px; spacing: 8px; alignment: start;
+        Chip { text: "Warnings  " + root.findings.length; quiet: true; on: !root.show-ignored; height: 44px;
+            clicked => { root.show-ignored = false; } }
+        Chip { text: "Ignored  " + root.ignored.length; quiet: true; on: root.show-ignored; height: 44px;
+            clicked => { root.show-ignored = true; } }
+    }
+    SearchField {
+        x: parent.width - 316px; y: root.list-top; width: 220px; height: 44px;
+        placeholder: "Search findings"; text <=> root.query;
+    }
+    SaveButton { x: parent.width - 84px; y: root.list-top; button-width: 84px; button-height: 44px; label: "Clear";
+        clicked => { root.query = ""; } }
 
-        HorizontalLayout {
-            x: 24px; y: 18px; height: 36px; spacing: 8px; alignment: start;
-            DiagTab {
-                label: "Warnings"; count: "" + root.findings.length; active: !root.show-ignored;
-                clicked => { root.show-ignored = false; }
-            }
-            DiagTab {
-                label: "Ignored"; count: "" + root.ignored.length; active: root.show-ignored;
-                clicked => { root.show-ignored = true; }
-            }
-        }
-
-        SearchField {
-            x: root.width < 750px ? 24px : parent.width - 300px; y: root.width < 750px ? 60px : 18px;
-            width: root.width < 750px ? parent.width - 126px : 196px; height: 36px;
-            placeholder: "Search findings"; text <=> root.query;
-        }
-        SaveButton {
-            x: parent.width - 94px; y: root.width < 750px ? 60px : 18px; button-width: 70px; button-height: 36px;
-            label: "Clear"; clicked => { root.query = ""; }
-        }
-
-        if root.status == "loading": Text { x: 24px; y: root.row-top + 24px; width: parent.width - 48px; height: 24px; text: "Checking instance health…";
-            color: MoreStyle.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-        if root.status == "error": Rectangle {
-            x: 24px; y: root.row-top; width: parent.width - 48px; height: 120px; background: transparent;
-            Text { x: 0px; y: 8px; width: parent.width; height: 24px; text: "Health check could not be loaded";
-                color: MoreStyle.danger; font-size: 16px; horizontal-alignment: center; vertical-alignment: center; }
-            SaveButton { x: (parent.width - 140px) / 2; y: 44px; button-width: 140px; label: "Try again";
-                clicked => { root.retry(); } }
-        }
-        if root.status == "ready" && root.shown-rows.length == 0: DiagEmpty {
-            x: 24px; y: root.row-top + 8px; width: parent.width - 48px;
-            icon: root.show-ignored ? Icons.eye-off : Icons.circle-check;
-            icon-color: root.show-ignored ? Tokens.violet : ControlStyle.success;
-            title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
-            detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
-        }
-        // Findings: one compact row each (icon, title, detail, actions on the right). Long lists scroll.
-        for list-key in [root.list-key]: SectionSwap {
-            key: list-key;
-            x: 24px; y: root.row-top; width: parent.width - 48px; height: root.list-h - root.row-top - 12px;
-            visible: root.status == "ready" && root.shown-rows.length > 0;
-            ScrollArea {
-                x: 0px; y: 0px; width: parent.width; height: parent.height;
-                content-height: max(self.height, findings-list.preferred-height + 4px);
-                // Rows shrinking (Ignore) must pull the view back inside the shorter list.
-                changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
-                findings-list := VerticalLayout {
-                    width: parent.width; height: self.preferred-height; spacing: 0px; alignment: start;
-                    for row[i] in root.shown-rows: Rectangle {
-                        height: root.matches(row) ? 84px : 0px; visible: root.matches(row);
-                        if root.matches(row): Rectangle {
-                        x: 0px; y: 0px; width: parent.width; height: 76px;
-                        border-radius: 9px; background: MoreStyle.card;
-                        border-width: 1px; border-color: MoreStyle.card-edge;
-                        ItemIcon { x: 14px; y: 18px; size: 40px; name: row.title; }
-                        Text { x: 68px; y: 12px; width: max(0px, parent.width - 68px - (root.show-ignored ? 180px : 340px)); height: 22px;
-                            text: row.title == "" ? "Health finding" : row.title; color: MoreStyle.text; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                        Text { x: 68px; y: 36px; width: max(0px, parent.width - 68px - (root.show-ignored ? 180px : 340px)); height: 34px;
-                            text: row.detail; color: MoreStyle.muted; font-size: 14px; vertical-alignment: top; wrap: word-wrap; overflow: elide; }
-                        if root.show-ignored: SaveButton { x: parent.width - 168px; y: 18px; button-width: 160px; label: "Restore warning";
+    if root.status == "loading": Text { x: 0px; y: root.list-top + 80px; width: parent.width; height: 26px; text: "Checking instance health…";
+        color: Tokens.muted; font-size: 17px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+    if root.status == "error": Rectangle {
+        x: 0px; y: root.list-top + 80px; width: parent.width; height: 120px; background: transparent;
+        Text { x: 0px; y: 0px; width: parent.width; height: 28px; text: "Health check could not be loaded";
+            color: Tokens.error; font-size: 18px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        SaveButton { x: (parent.width - 150px) / 2; y: 44px; button-width: 150px; label: "Try again"; primary: true;
+            clicked => { root.retry(); } }
+    }
+    if root.status == "ready" && root.shown-rows.length == 0: DiagEmpty {
+        x: 0px; y: root.list-top + 80px; width: parent.width;
+        icon: root.show-ignored ? Icons.eye-off : Icons.circle-check;
+        icon-color: root.show-ignored ? Tokens.ink : Tokens.success;
+        title: root.show-ignored ? "No ignored warnings" : "No warnings to review";
+        detail: root.show-ignored ? "Warnings you ignore are kept here." : "Run a check after you change mods or settings.";
+    }
+    // Findings: one row each (icon, title, detail, and the actions on the right). Long lists scroll.
+    for list-key in [root.list-key]: SectionSwap {
+        key: list-key;
+        x: 0px; y: root.list-top + 60px; width: parent.width; height: max(0px, parent.height - self.y);
+        visible: root.status == "ready" && root.shown-rows.length > 0;
+        ScrollArea {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            content-height: max(self.height, findings-list.preferred-height + 4px);
+            // Rows going away (Ignore) must pull the view back inside the shorter list.
+            changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
+            findings-list := VerticalLayout {
+                x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 0px; alignment: start;
+                for row[i] in root.shown-rows: Rectangle {
+                    height: root.matches(row) ? 76px : 0px; visible: root.matches(row);
+                    if root.matches(row): Rectangle {
+                        x: 0px; y: 0px; width: parent.width; height: 68px; border-radius: 18px; background: Tokens.fill;
+                        ItemIcon { x: 14px; y: 14px; size: 40px; name: row.title; }
+                        Text { x: 70px; y: 12px; width: max(0px, parent.width - 70px - 400px); height: 24px;
+                            text: row.title == "" ? "Health finding" : row.title; color: Tokens.ink; font-size: 18px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+                        Text { x: 70px; y: 36px; width: max(0px, parent.width - 70px - 400px); height: 22px;
+                            text: row.detail; color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                        if root.show-ignored: SaveButton { x: parent.width - 176px; y: 14px; button-width: 162px; button-height: 40px; label: "Restore warning";
                             clicked => { root.restore(row.id); } }
-                        if !root.show-ignored: SaveButton { x: parent.width - 324px; y: 18px; button-width: 150px; primary: true; label: "Open content";
+                        if !root.show-ignored: SaveButton { x: parent.width - 336px; y: 14px; button-width: 148px; button-height: 40px; primary: true; label: "Open content";
                             clicked => { root.open-content(row.id); } }
-                        if !root.show-ignored: SaveButton { x: parent.width - 166px; y: 18px; button-width: 150px; label: "Ignore warning";
+                        if !root.show-ignored: SaveButton { x: parent.width - 176px; y: 14px; button-width: 162px; button-height: 40px; label: "Ignore warning";
                             clicked => { root.ignore(row.id); } }
-                        }
                     }
                 }
-                if findings-list.preferred-height == 0px: Text {
-                    width: parent.width; y: 20px; text: "No matching findings"; color: Tokens.muted;
-                    horizontal-alignment: center; font-size: 15px;
-                }
+            }
+            if findings-list.preferred-height == 0px: Text {
+                width: parent.width; y: 20px; text: "No matching findings"; color: Tokens.muted;
+                horizontal-alignment: center; font-size: 16px;
             }
         }
     }

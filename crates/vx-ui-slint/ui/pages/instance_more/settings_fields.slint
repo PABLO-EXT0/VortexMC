@@ -2,7 +2,6 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
 import { Icons } from "../../icons/icons.slint";
 import { FocusRing } from "../../widgets/motion.slint";
-import { MoreStyle } from "./style.slint";
 
 // Field pieces of the Settings panel. Every field is 40 px tall and takes the width of its column (set by the
 // panel). Labels sit above each field in the shared muted text color.
@@ -11,27 +10,23 @@ import { MoreStyle } from "./style.slint";
 export component SettingsInput inherits Rectangle {
     in-out property<string> text;
     in property<string> placeholder: "";
-    height: 40px;
-    border-radius: MoreStyle.control-radius;
-    background: input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
-
-    border-width: 1px;
-    border-color: input.has-focus ? Tokens.violet : MoreStyle.card-edge;
-
+    height: 44px;
+    border-radius: 18px;
+    background: input.has-focus ? Tokens.fill-2 : Tokens.fill;
 
     FocusRing {
-        width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+        width: parent.width; height: parent.height; radius: 18px;
         active: input.has-focus;
     }
     input := TextInput {
         x: 12px; y: 0px; width: root.width - 24px; height: root.height;
         text <=> root.text;
-        color: MoreStyle.text; font-size: 15px;
+        color: Tokens.ink; font-size: 15px;
         horizontal-alignment: left; vertical-alignment: center;
     }
     if root.text == "" && root.placeholder != "": Text {
         x: 12px; width: root.width - 24px; height: root.height; text: root.placeholder;
-        color: MoreStyle.muted; font-size: 15px; horizontal-alignment: left; vertical-alignment: center;
+        color: Tokens.muted; font-size: 15px; horizontal-alignment: left; vertical-alignment: center;
     }
 }
 
@@ -40,21 +35,17 @@ export component SettingsDropdown inherits Rectangle {
     in property<string> value;
     in property<bool> open: false;
     callback toggle;
-    height: 40px;
-    border-radius: MoreStyle.control-radius;
-    background: area.has-hover || root.open ? MoreStyle.control-hover : MoreStyle.control;
-
-    border-width: 1px;
-    border-color: (area.has-hover || root.open) ? Tokens.violet : MoreStyle.card-edge;
-
+    height: 44px;
+    border-radius: 18px;
+    background: area.has-hover || root.open ? Tokens.fill-2 : Tokens.fill;
 
     Text {
         x: 14px; width: root.width - 46px; height: root.height; text: root.value;
-        color: MoreStyle.text; font-size: 15px; font-weight: 500; vertical-alignment: center; overflow: elide;
+        color: Tokens.ink; font-size: 15px; font-weight: 500; vertical-alignment: center; overflow: elide;
     }
     Image {
         x: root.width - 28px; y: (root.height - self.height) / 2; width: 16px; height: 16px;
-        source: Icons.chevron-down; colorize: MoreStyle.muted;
+        source: Icons.chevron-down; colorize: Tokens.muted;
     }
     area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle(); } }
 }
@@ -62,30 +53,27 @@ export component SettingsDropdown inherits Rectangle {
 // Memory: the number and "MB" share one centred line.
 export component MemoryInput inherits Rectangle {
     in-out property<string> text;
-    height: 40px;
-    border-radius: MoreStyle.control-radius;
-    background: input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
-    border-width: 1px;
-    border-color: input.has-focus ? Tokens.violet : MoreStyle.card-edge;
-
+    height: 44px;
+    border-radius: 18px;
+    background: input.has-focus ? Tokens.fill-2 : Tokens.fill;
 
     // Zero-opacity copies of the strings give the widths used to centre the pair.
     measure-value := Text { opacity: 0; text: root.text; font-size: 15px; }
     measure-unit := Text { opacity: 0; text: "MB"; font-size: 15px; }
     property<length> group: measure-value.preferred-width + 4px + measure-unit.preferred-width;
     FocusRing {
-        width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+        width: parent.width; height: parent.height; radius: 18px;
         active: input.has-focus;
     }
     input := TextInput {
         x: (root.width - root.group) / 2; y: 0px; width: measure-value.preferred-width + 8px; height: root.height;
         text <=> root.text;
-        color: MoreStyle.text; font-size: 15px;
+        color: Tokens.ink; font-size: 15px;
         horizontal-alignment: left; vertical-alignment: center;
     }
     Text {
         x: (root.width - root.group) / 2 + measure-value.preferred-width + 4px; y: 0px;
-        height: root.height; text: "MB"; color: MoreStyle.text; font-size: 15px; vertical-alignment: center;
+        height: root.height; text: "MB"; color: Tokens.ink; font-size: 15px; vertical-alignment: center;
     }
 }
 
@@ -93,29 +81,26 @@ export component MemoryInput inherits Rectangle {
 export component WindowSizeInput inherits Rectangle {
     in-out property<string> width-text;
     in-out property<string> height-text;
-    height: 40px;
-    border-radius: MoreStyle.control-radius;
-    background: width-input.has-focus || height-input.has-focus ? MoreStyle.control-hover : MoreStyle.control;
-    border-width: 1px;
-    border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.violet : MoreStyle.card-edge;
+    height: 44px;
+    border-radius: 18px;
+    background: width-input.has-focus || height-input.has-focus ? Tokens.fill-2 : Tokens.fill;
 
-
-    FocusRing { width: parent.width; height: parent.height; radius: MoreStyle.control-radius;
+    FocusRing { width: parent.width; height: parent.height; radius: 18px;
         active: width-input.has-focus || height-input.has-focus; }
     measure-width := Text { opacity: 0; text: root.width-text; font-size: 15px; }
     measure-height := Text { opacity: 0; text: root.height-text; font-size: 15px; }
     measure-cross := Text { opacity: 0; text: "×"; font-size: 15px; }
     property<length> group: measure-width.preferred-width + 4px + measure-cross.preferred-width + 4px + measure-height.preferred-width;
     width-input := TextInput { x: (root.width - root.group) / 2; y: 0px; width: measure-width.preferred-width + 8px; height: root.height;
-        text <=> root.width-text; color: MoreStyle.text; font-size: 15px; horizontal-alignment: left; vertical-alignment: center; }
+        text <=> root.width-text; color: Tokens.ink; font-size: 15px; horizontal-alignment: left; vertical-alignment: center; }
     Text { x: (root.width - root.group) / 2 + measure-width.preferred-width + 4px; y: 0px; width: measure-cross.preferred-width; height: root.height;
-        text: "×"; color: MoreStyle.text; font-size: 15px; vertical-alignment: center;
+        text: "×"; color: Tokens.ink; font-size: 15px; vertical-alignment: center;
         visible: !(root.width-text == "" && root.height-text == ""); }
     if root.width-text == "" && root.height-text == "": Text {
-        width: root.width; height: root.height; text: "Default"; color: MoreStyle.text; font-size: 15px;
+        width: root.width; height: root.height; text: "Default"; color: Tokens.ink; font-size: 15px;
         horizontal-alignment: center; vertical-alignment: center;
     }
     height-input := TextInput { x: (root.width - root.group) / 2 + measure-width.preferred-width + 8px + measure-cross.preferred-width; y: 0px;
         width: measure-height.preferred-width + 8px; height: root.height;
-        text <=> root.height-text; color: MoreStyle.text; font-size: 15px; horizontal-alignment: left; vertical-alignment: center; }
+        text <=> root.height-text; color: Tokens.ink; font-size: 15px; horizontal-alignment: left; vertical-alignment: center; }
 }

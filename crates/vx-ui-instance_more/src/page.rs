@@ -77,7 +77,8 @@ fn tab_for(section: &str) -> Option<Tab> {
     }
 }
 
-fn more_rows(rows: &[Row]) -> ModelRc<MoreRow> {
+/// The rows of a saves list as the panel shows them (the overview reuses this for its worlds and screenshots).
+pub fn more_rows(rows: &[Row]) -> ModelRc<MoreRow> {
     model(
         rows.iter()
             .map(|r| MoreRow {

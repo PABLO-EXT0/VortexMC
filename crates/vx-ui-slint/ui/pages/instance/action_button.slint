@@ -1,47 +1,13 @@
-import { ControlStyle } from "../../controls/style.slint";
-import { ButtonStyle } from "../../controls/button-style.slint";
-import { Tokens } from "../../tokens.slint";
-import { InstanceStyle } from "style.slint";
+import { Chip } from "../../controls/kit.slint";
 
-// Instance page button. Primary has an accent fill; secondary uses a translucent charcoal surface.
-export component InstanceActionButton inherits Rectangle {
+// An instance page action: a chip on the panel. `primary` is the accent action, `danger` a destructive one.
+export component InstanceActionButton inherits Chip {
     in property<string> label: "";
     in property<bool> primary: false;
     in property<bool> disabled: false;
-    in property<bool> danger: false;
-    callback clicked();
-    out property<bool> focused: fs.has-focus;
-    background: root.disabled ? Tokens.well
-        : root.primary ? (area.pressed ? Tokens.violet.darker(0.12) : area.has-hover ? Tokens.violet-hi : Tokens.violet)
-        : area.pressed ? Tokens.well : area.has-hover ? Tokens.surface-3 : Tokens.surface-2;
-    border-color: root.focused || root.primary ? Tokens.violet
-        : root.danger ? Tokens.error.with-alpha(0.45) : Tokens.border;
-    border-width: root.focused ? 2px : 1px;
-    border-radius: 7px;
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { if (!root.disabled) { root.clicked(); } }
-    Text {
-        text: root.label; width: parent.width - 16px; height: parent.height;
-        x: 8px;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.danger ? InstanceStyle.danger : root.primary ? Tokens.cyan-ink : Tokens.ink;
-        font-size: 14px; font-weight: root.primary ? 700 : 500;
-        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
-    }
-    fs := FocusScope {
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if (!root.disabled && (event.text == " " || event.text == "\n")) {
-                root.clicked();
-                return accept;
-            }
-            return reject;
-        }
-        area := TouchArea {
-            width: parent.width; height: parent.height;
-            enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
-            clicked => { root.clicked(); }
-        }
-    }
+    text: root.label;
+    accent: root.primary;
+    quiet: !root.primary;
+    enabled: !root.disabled;
+    height: 44px;
 }

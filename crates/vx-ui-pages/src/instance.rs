@@ -18,7 +18,7 @@ mod content;
 mod modpack;
 mod versions;
 
-use vx_ui_instance_more::{choices, confirm, horizon_controls, page as more};
+use vx_ui_instance_more::{choices, confirm, horizon_controls, page as more, Tab};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -102,6 +102,7 @@ fn apply_model(
     s.set_sessions(m.sessions.as_str().into());
     s.set_worlds(m.worlds.as_str().into());
     s.set_screenshots(m.screenshots.as_str().into());
+    s.set_mod_total(m.mods.len().to_string().into());
     s.set_minecraft_version(m.minecraft_version.as_str().into());
     s.set_loader(m.loader.as_str().into());
     s.set_instance_type(display_label(&m.instance_type).as_str().into());
@@ -188,6 +189,11 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     s.set_save_error(SharedString::default());
     let id = open_instance_id(ui);
+    if cache::with(&id, |_| ()).is_none() {
+        // Another instance's worlds and screenshots must not show while this one loads.
+        s.set_overview_worlds(model(Vec::new()));
+        s.set_overview_shots(model(Vec::new()));
+    }
     if id.is_empty() {
         s.set_page_status("failed".into());
         s.set_error_message("No instance is open.".into());
@@ -221,6 +227,7 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
                     show_model(&ui, &m, &pictures);
                     cache::store(&requested, m, pictures);
                     load_presets(&ui, &b);
+                    load_overview_media(&ui, &b, &requested);
                     modpack::load(&ui, &b, &requested);
                     load_health(&ui, &b, load, &requested);
                 }
@@ -248,6 +255,41 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
 /// True while `load` is the newest load and `id` is still the open instance.
 fn is_current(ui: &AppWindow, load: u64, id: &str) -> bool {
     OVERVIEW_LOAD.with(|c| c.get() == load) && open_instance_id(ui) == id
+}
+
+/// Fills the overview's first worlds and newest screenshots for the instance `id`. A reply only lands while `id` is
+/// still the open instance, so a slow reply cannot show another instance's worlds.
+fn load_overview_media(ui: &AppWindow, bridge: &Bridge, id: &str) {
+    let owned = id.to_owned();
+    vx_ui_instance_more::load_into(bridge, id, Tab::Worlds, ui.as_weak(), {
+        let owned = owned.clone();
+        move |ui, result| {
+            if open_instance_id(&ui) != owned {
+                return;
+            }
+            if let Ok(data) = result {
+                let rows = &data.rows[..data.rows.len().min(3)];
+                ui.global::<InstanceState>()
+                    .set_overview_worlds(more::more_rows(rows));
+            }
+        }
+    });
+    vx_ui_instance_more::load_into(
+        bridge,
+        id,
+        Tab::Screenshots,
+        ui.as_weak(),
+        move |ui, result| {
+            if open_instance_id(&ui) != owned {
+                return;
+            }
+            if let Ok(data) = result {
+                let rows = &data.rows[..data.rows.len().min(4)];
+                ui.global::<InstanceState>()
+                    .set_overview_shots(more::more_rows(rows));
+            }
+        },
+    );
 }
 
 /// Runs the health check for the instance `load` shows. Only the newest load may fill the health line.
@@ -326,6 +368,13 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
             play_flow::stop(&ui, &b, &instance_id, page_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_play_world(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            let instance_id = open_instance_id(&ui);
+            play_flow::play_world(&ui, &b, &instance_id, folder.as_str(), page_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
