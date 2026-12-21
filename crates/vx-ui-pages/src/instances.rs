@@ -2,11 +2,12 @@ use super::model;
 use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
+use serde_json::{json, Value};
 use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances as inst;
-use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
+use vx_ui_slint::{AppWindow, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
@@ -25,10 +26,11 @@ fn play_base(i: &inst::Instance) -> Base {
 }
 
 /// Re-draw the Play buttons of the rows on screen, in place, so the list keeps its scroll and focus.
-/// The hero's Play button is redrawn the same way.
+/// The chosen instance's row is refreshed too, since the bar along the bottom shows its action.
 pub(crate) fn refresh_play(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
     let rows = s.get_instances();
+    let selected = s.get_selected_id();
     MODEL.with(|m| {
         let m = m.borrow();
         for idx in 0..rows.row_count() {
@@ -39,15 +41,11 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
                 let (kind, label) = play_flow::cached_fields(row.id.as_str());
                 row.play_kind = kind.into();
                 row.play_label = label.into();
+                if row.id == selected {
+                    s.set_chosen(row.clone());
+                }
                 rows.set_row_data(idx, row);
             }
-        }
-        let mut hero = s.get_hero();
-        if m.instances.iter().any(|i| i.id == hero.id.as_str()) {
-            let (kind, label) = play_flow::cached_fields(hero.id.as_str());
-            hero.play_kind = kind.into();
-            hero.play_label = label.into();
-            s.set_hero(hero);
         }
     });
 }
@@ -57,7 +55,19 @@ fn play_notice(ui: &AppWindow, message: String) {
     ui.global::<InstancesState>().set_play_error(message.into());
 }
 
-/// One instance as a list or card row, with its Play button state.
+/// A broken folder as an island: it has no numbers, and its action is Repair.
+fn broken_row(b: inst::BrokenRow) -> InstanceRow {
+    InstanceRow {
+        id: b.id.into(),
+        name: b.name.into(),
+        broken: true,
+        play_kind: "broken".into(),
+        play_label: "Repair needed".into(),
+        ..Default::default()
+    }
+}
+
+/// One instance as an island, with its Play button state.
 fn row(i: &inst::Instance) -> InstanceRow {
     let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
     InstanceRow {
@@ -81,8 +91,9 @@ fn row(i: &inst::Instance) -> InstanceRow {
     }
 }
 
-/// Rebuilds the visible rows, the hero and the filter chips from the stored model and the toolbar state.
-/// A chip key that no longer has a chip (its instances were removed) falls back to All.
+/// Rebuilds the visible islands, the chosen one and the filter chips from the stored model and the toolbar state.
+/// A chip key that no longer has a chip (its instances were removed) falls back to All. Issues are the broken
+/// folders and the instances whose last launch failed; broken folders also show with All.
 fn show(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
     MODEL.with(|m| {
@@ -107,33 +118,49 @@ fn show(ui: &AppWindow) {
                 .map(|(_, l)| SharedString::from(l.as_str()))
                 .collect(),
         ));
-        let filter = inst::filter_from_key(&key);
+        let issues = key == "issues";
+        let filter = if issues {
+            inst::Filter::All
+        } else {
+            inst::filter_from_key(&key)
+        };
         let sort = inst::sort_from_key(&s.get_sort_key());
-        let rows: Vec<InstanceRow> = m
-            .visible(s.get_query().as_str(), filter, sort)
+        let query = s.get_query();
+        let mut rows: Vec<InstanceRow> = m
+            .visible(query.as_str(), filter, sort)
             .iter()
             .map(row)
+            .filter(|r| !issues || r.broken || r.play_kind == "failed")
             .collect();
-        s.set_instances(model(rows));
-        match m.hero() {
-            Some(hero) => {
-                let mut hero_row = row(hero);
-                hero_row.cover = m.hero_cover_image().unwrap_or_default();
-                s.set_hero(hero_row);
-                s.set_has_hero(true);
-            }
-            None => s.set_has_hero(false),
+        if key == "all" || issues {
+            let needle = query.trim().to_lowercase();
+            rows.extend(
+                m.broken_rows()
+                    .into_iter()
+                    .filter(|b| needle.is_empty() || b.name.to_lowercase().contains(&needle))
+                    .map(broken_row),
+            );
         }
-        s.set_broken_instances(model(
-            m.broken_rows()
-                .into_iter()
-                .map(|b| BrokenRow {
-                    id: b.id.into(),
-                    name: b.name.into(),
-                    actionable: b.actionable,
-                })
-                .collect(),
-        ));
+        // The chosen island stays chosen while it is shown. Otherwise the last played one is, or the first.
+        let shown = |id: &str| rows.iter().any(|r| r.id.as_str() == id);
+        let selected = s.get_selected_id().to_string();
+        let pick = if shown(&selected) {
+            selected
+        } else {
+            m.hero()
+                .map(|h| h.id.clone())
+                .filter(|id| shown(id))
+                .or_else(|| rows.first().map(|r| r.id.to_string()))
+                .unwrap_or_default()
+        };
+        let chosen = rows
+            .iter()
+            .find(|r| r.id.as_str() == pick)
+            .cloned()
+            .unwrap_or_default();
+        s.set_selected_id(pick.into());
+        s.set_chosen(chosen);
+        s.set_instances(model(rows));
         s.set_error_message(m.error.clone().unwrap_or_default().into());
         s.set_loading(m.loading);
     });
@@ -151,11 +178,11 @@ fn tour_show(ui: &AppWindow, state: &str) {
     show(ui);
 }
 
-/// Repair or remove a broken folder. A failure shows in the page's banner; a success reloads the list.
-fn broken_call(ui: &AppWindow, bridge: &Bridge, method: &'static str, folder: String) {
+/// A call that changes an instance or a folder, then reloads the list. A failure shows in the page's line.
+fn change_call(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>) {
     ui.global::<InstancesState>().set_play_error("".into());
     let (w, b) = (ui.as_weak(), bridge.clone());
-    bridge.spawn(method, vec![folder.into()], move |result| {
+    bridge.spawn(method, args, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
             Ok(_) => reload(&ui, &b),
             Err(e) => play_notice(&ui, e.message),
@@ -219,13 +246,53 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_repair_broken(move |folder| {
         if let Some(ui) = w.upgrade() {
-            broken_call(&ui, &b, "repair_broken_instance", folder.to_string());
+            change_call(
+                &ui,
+                &b,
+                "repair_broken_instance",
+                vec![json!(folder.as_str())],
+            );
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_remove_broken(move |folder| {
         if let Some(ui) = w.upgrade() {
-            broken_call(&ui, &b, "remove_broken_instance", folder.to_string());
+            change_call(
+                &ui,
+                &b,
+                "remove_broken_instance",
+                vec![json!(folder.as_str())],
+            );
+        }
+    });
+    // Removing an instance moves it to the trash, the same as its settings page does.
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_trash(move |id| {
+        if let Some(ui) = w.upgrade() {
+            change_call(
+                &ui,
+                &b,
+                "delete_instance",
+                vec![json!(id.as_str()), json!("trash")],
+            );
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_open_folder(move |id| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<InstancesState>().set_play_error("".into());
+            let weak = w.clone();
+            b.spawn(
+                "open_instance_folder",
+                vec![json!(id.as_str())],
+                move |result| {
+                    if let Err(e) = result {
+                        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+                            play_notice(&ui, e.message)
+                        });
+                    }
+                },
+            );
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

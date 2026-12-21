@@ -1,78 +1,97 @@
 import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
-import { PlayButton } from "../../controls/play_button.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Isle } from "../../world/isle.slint";
 
-// One instance in the list view. The row fills the list column: name and loader on the left, status and
-// last played in the middle, Play at the right. It rises and fades in, staggered by row-index.
-export component InstanceCompactRow inherits Rectangle {
-    in property<string> instance-id;
-    in property<string> name;
-    in property<string> loader;
-    in property<string> version;
+// One instance in the list view: a small island, its name and state, its numbers and the quick action, on glass.
+export component InstanceListRow inherits Rectangle {
+    in property<string> key;
+    in property<string> title;
+    in property<string> detail;
+    in property<string> state;
+    in property<color> state-color: Tokens.warn;
+    in property<string> status;
     in property<string> playtime;
     in property<string> last-played;
-    in property<image> cover;
-    in property<bool> running: false;
-    in property<bool> installing: false;
-    in property<bool> downloading: false;
-    in property<bool> broken: false;
     in property<string> play-kind: "idle";
     in property<string> play-label: "Play";
-    in property<int> row-index: 0;
-    callback launch-requested(string);
-    callback stop-requested(string);
-    callback settings-requested(string);
-    callback open-requested(string);
-    // Right-click asks the page for the context menu: id, window-absolute x and y.
-    callback menu-requested(string, length, length);
-    property<bool> hovered: row-area.has-hover;
-    property<bool> busy: root.installing || root.downloading;
-    property<bool> shown: false;
-    init => { shown = true; }
+    in property<bool> chosen: false;
+    in property<bool> broken: false;
+    in property<int> index: 0;
+    callback clicked();
+    callback opened();
+    callback play();
+    callback stop();
+    callback repair();
+    callback menu-requested(length, length);
+    out property<bool> hovered: area.has-hover;
+    property<bool> arrived: false;
+    init => { root.arrived = true; }
+    property<length> rise: root.arrived ? 0px : 10px;
+    animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
+    property<float> fade: root.arrived ? 1 : 0;
+    animate fade { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
     background: transparent;
 
-    body := FrostPanel {
-        x: 0px; y: root.hovered ? -2px : 0px; width: parent.width; height: parent.height;
-        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
-        border-radius: 12px; hovered: root.hovered;
-        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
-
+    body := Rectangle {
+        x: 0px; y: root.rise; width: parent.width; height: parent.height;
+        opacity: root.fade;
+        border-radius: 24px;
+        background: root.chosen ? Tokens.ink : root.hovered ? Tokens.lift2 : Tokens.glass;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Isle {
+            x: 16px; y: (parent.height - self.height) / 2; size: 60px; key: root.key;
+        }
+        Text {
+            x: 98px; y: 12px; width: max(0px, parent.width - 560px); height: 28px;
+            text: root.title; color: root.chosen ? Tokens.base : Tokens.ink; font-size: 19px; font-weight: 800; overflow: elide;
+        }
+        Text {
+            x: 98px; y: 40px; width: max(0px, parent.width - 560px); height: 22px;
+            text: root.detail; color: root.chosen ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px; font-weight: 650; overflow: elide;
+        }
         Rectangle {
-            x: 16px; y: (parent.height - 48px) / 2; width: 48px; height: 48px; border-radius: 10px; clip: true;
-            Image { width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
-            if root.cover.width == 0 : ItemIcon { size: 48px; name: root.name; }
+            x: parent.width - 500px; y: (parent.height - 8px) / 2; width: 8px; height: 8px; border-radius: 4px;
+            background: root.state == "" ? Tokens.success : root.state-color;
         }
-        Text { font-family: "Nunito"; x: 78px; y: 15px; width: max(0px, parent.width - 420px); height: 24px; text: root.name; color: Tokens.ink; font-size: 16.5px; font-weight: 700; overflow: elide; }
-        Text { font-family: "Nunito"; x: 78px; y: 42px; width: max(0px, parent.width - 420px); height: 20px; text: root.loader + "  ·  " + root.version; color: Tokens.muted; font-size: 13px; overflow: elide; }
-        // Status dot, pulsing only while busy; the text steps right to make room for it.
-        Rectangle {
-            x: parent.width - 332px; y: (parent.height - 8px) / 2; width: 8px; height: 8px; border-radius: 4px; background: Tokens.cyan;
-            opacity: root.busy ? (ControlStyle.reduced-motion ? 1 : 0.4 + 0.6 * (1 + sin(mod(animation-tick() / 1ms, 1600) / 1600 * 360deg)) / 2) : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+        Text {
+            x: parent.width - 484px; y: 0px; width: 150px; height: parent.height;
+            text: root.status; color: root.chosen ? Tokens.base : root.state == "" ? Tokens.success : root.state-color;
+            font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
-        Text { font-family: "Nunito"; x: root.busy ? parent.width - 318px : parent.width - 332px; y: 0; width: 150px; height: parent.height;
-            text: root.broken ? "Needs repair" : root.installing ? "Preparing…" : root.running ? "Playing" : root.downloading ? "Downloading…" : "Ready · " + root.playtime;
-            color: root.broken ? Tokens.error : root.running ? Tokens.cyan : root.busy ? Tokens.warn : Tokens.success; font-size: 13.5px; font-weight: 600; vertical-alignment: center; overflow: elide;
-            animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; } }
-        Text { x: parent.width - 174px; y: 0; width: 108px; height: parent.height; text: root.last-played; color: Tokens.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
-
-        PlayButton {
-            x: parent.width - 58px; y: (parent.height - 40px) / 2; width: 42px; height: 40px; compact: true;
-            state: root.play-kind; label: root.play-label;
-            play => { root.launch-requested(root.instance-id); }
-            stop => { root.stop-requested(root.instance-id); }
+        Text {
+            x: parent.width - 320px; y: 0px; width: 110px; height: parent.height;
+            text: root.playtime; color: root.chosen ? Tokens.base : Tokens.ink; font-size: 15px; font-weight: 700; vertical-alignment: center; overflow: elide;
         }
-
-        row-area := TouchArea { x: 0px; y: 0px; width: parent.width - 66px; height: parent.height; clicked => { root.open-requested(root.instance-id); }
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                    root.menu-requested(root.instance-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                }
+        Text {
+            x: parent.width - 200px; y: 0px; width: 110px; height: parent.height;
+            text: root.last-played; color: root.chosen ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
+        }
+        if root.broken: Chip {
+            x: parent.width - self.width - 16px; y: (parent.height - self.height) / 2;
+            text: "Repair"; icon: Icons.wrench;
+            clicked => { root.repair(); }
+        }
+        if !root.broken: Chip {
+            x: parent.width - self.width - 16px; y: (parent.height - self.height) / 2;
+            text: root.play-label;
+            accent: root.play-kind == "idle" || root.play-kind == "failed";
+            on: root.chosen && !(root.play-kind == "idle" || root.play-kind == "failed");
+            enabled: !(root.play-kind == "launching" || root.play-kind == "stopping" || root.play-kind == "downloading" || root.play-kind == "busy");
+            clicked => { if root.play-kind == "running" { root.stop(); } else { root.play(); } }
+        }
+    }
+    area := TouchArea {
+        x: 0px; y: 0px; width: parent.width - 170px; height: parent.height; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.title;
+        accessible-action-default => { root.opened(); }
+        clicked => { root.clicked(); }
+        double-clicked => { root.opened(); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.menu-requested(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }
-        if root.row-index > 0: Rectangle { x: 20px; y: 0px; width: parent.width - 40px; height: 1px; background: Tokens.border; }
     }
 }

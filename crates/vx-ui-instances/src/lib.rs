@@ -3,7 +3,7 @@ pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_skin::cover::{Picture, HERO_COVER, INSTANCE_CARD_COVER};
+use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
 
 pub mod filter;
 pub use filter::{filter_from_key, Filter};
@@ -123,8 +123,6 @@ pub struct Model {
     pub error: Option<String>,
     /// The clock the Recent filter counts from (unix seconds).
     pub now_seconds: i64,
-    /// The hero's cover decoded at `HERO_COVER` by `decode_covers`, with the id of the instance it belongs to.
-    pub hero_picture: Option<(String, CoverPicture)>,
 }
 
 impl Model {
@@ -183,7 +181,6 @@ impl Model {
             loading: false,
             error: None,
             now_seconds,
-            hero_picture: None,
         }
     }
 
@@ -192,20 +189,6 @@ impl Model {
     pub fn decode_covers(&mut self) {
         for instance in &mut self.instances {
             instance.cover_picture = Some(picture_for(instance, INSTANCE_CARD_COVER));
-        }
-        self.hero_picture = self
-            .hero()
-            .map(|hero| (hero.id.clone(), picture_for(hero, HERO_COVER)));
-    }
-
-    /// The hero's cover at `HERO_COVER`, from `decode_covers`. Falls back to the card cover when it was not decoded.
-    pub fn hero_cover_image(&self) -> Option<slint::Image> {
-        let hero = self.hero()?;
-        match &self.hero_picture {
-            Some((id, picture)) if id == &hero.id && hero.fixture_cover.is_none() => {
-                picture.0.clone().into_image()
-            }
-            _ => hero.cover_image(HERO_COVER),
         }
     }
 

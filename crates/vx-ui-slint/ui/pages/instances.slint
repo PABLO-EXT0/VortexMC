@@ -1,16 +1,16 @@
-import { ContextMenu } from "../controls/menus.slint";
 import { Tokens } from "../tokens.slint";
-import { FrostPanel } from "../widgets/frost.slint";
-import { InstancesToolbar } from "instances/toolbar.slint";
-import { InstancesChips } from "instances/chips.slint";
-import { InstancesPageStyle } from "instances/style.slint";
-import { EmptyState, Skeleton } from "../controls/indicators.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Chip, Scene } from "../controls/kit.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Dropdown, ContextMenu } from "../controls/menus.slint";
+import { SearchField } from "../controls/inputs.slint";
+import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { BouncyScroll } from "../widgets/scroll.slint";
-import { InstanceStudioRow } from "instances/studio-row.slint";
 import { Icons } from "../icons/icons.slint";
-import { PlayButton } from "../controls/play_button.slint";
-import { Nav } from "../host/nav.slint";
-import { Button } from "../controls/buttons.slint";
+import { SettingsState } from "settings/state.slint";
+import { InstanceCell, SilhouetteCell } from "instances/cell.slint";
+import { InstanceBar } from "instances/bar.slint";
+import { InstanceListRow } from "instances/compact-row.slint";
 
 export struct InstanceRow {
     id: string, name: string, loader: string, version: string, playtime: string,
@@ -18,25 +18,22 @@ export struct InstanceRow {
     downloading: bool, broken: bool, play_kind: string, play_label: string,
     worlds: int, screenshots: int,
 }
-export struct BrokenRow { id: string, name: string, actionable: bool }
 
-// Orbit C: the selected cover is the visual anchor, with adjacent instances
-// peeking in from each side. Search, filters and every launcher action stay live.
+// Instances are islands in the sky, four to a row, each standing on its name plate. The chosen one is shown along
+// the bottom. Broken folders are islands too: their action is Repair.
 export component InstancesPage inherits Rectangle {
-    in property<float> ui-scale: 1;
     in-out property<string> query: "";
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
     in-out property<bool> compact: false;
     in-out property<bool> sort-open: false;
     in-out property<[InstanceRow]> instances: [];
-    in property<[BrokenRow]> broken-instances: [];
     in property<bool> loading: false;
     in property<bool> installing: false;
     in property<string> error-message: "";
     in property<string> play-error: "";
-    in property<InstanceRow> hero;
-    in property<bool> has-hero: false;
+    in-out property<InstanceRow> chosen;
+    in-out property<string> selected-id: "";
     in property<[string]> filter-keys: [];
     in property<[string]> filter-labels: [];
     in-out property<int> filter-index: 0;
@@ -51,239 +48,256 @@ export component InstancesPage inherits Rectangle {
     callback stop-requested(string);
     callback settings-requested(string);
     callback open-requested(string);
+    callback open-folder-requested(string);
     callback repair-requested(string);
     callback remove-requested(string);
+    callback trash-requested(string);
     callback duplicate-requested(string);
+
+    // The context menu: which instance, whether it is a broken folder, and where it opens.
     property<string> menu-id: "";
+    property<string> menu-name: "";
+    property<bool> menu-broken: false;
     property<length> menu-x: 0px;
     property<length> menu-y: 0px;
-    in-out property<string> confirm-remove: "";
-    in-out property<int> health-index: 0;
-    in-out property<string> selected-id: "";
+    property<[string]> menu-items: root.menu-broken ? ["Fix", "Remove"] : ["Open", "Settings", "Open folder", "Duplicate", "Remove"];
+    // Removing asks first. Both kinds go to the trash.
+    property<string> confirm-id: "";
+    property<string> confirm-name: "";
+    property<bool> confirm-broken: false;
+    property<bool> still: ControlStyle.reduced-motion || SettingsState.lite || SettingsState.motion-style == "subtle";
+
     background: transparent;
     width: 100%; height: 100%;
 
-    pure function matches-health(item: InstanceRow) -> bool {
-        return root.health-index == 0
-            || (root.health-index == 1 && !item.broken && !item.running && !item.installing && !root.installing && !item.downloading)
-            || (root.health-index == 2 && item.broken)
-            || (root.health-index == 3 && item.running)
-            || (root.health-index == 4 && (item.installing || root.installing || item.downloading));
-    }
-    function cycle-sort() {
-        root.sort-key = root.sort-key == "recent" ? "name" : root.sort-key == "name" ? "played" : "recent";
-        root.sort-open = false; root.sort-changed(root.sort-key);
-    }
-    property<bool> show-broken: root.health-index == 0 || root.health-index == 2;
-    // A health filter can exclude the last explicit selection (or the last-played
-    // hero). Restart that view at the first returned item instead of rendering a
-    // blank carousel for an ID that is not present in the filtered set.
-    property<string> active-id: root.selected-id != "" ? root.selected-id : (root.has-hero ? root.hero.id : (root.instances.length > 0 ? root.instances[0].id : ""));
-    property<length> col-w: max(0px, min(root.width - 48px, 1280px));
-    property<length> col-x: (root.width - root.col-w) / 2;
-    property<length> sort-w: 134px;
-    property<length> header-y: 170px;
-    property<length> filter-y: 218px;
-    property<length> status-w: min(350px, max(210px, root.col-w * 0.34));
-    property<length> loader-w: max(120px, root.col-w - root.sort-w - root.status-w - 30px);
-    property<int> visible-count: rank-layout.preferred-height / 1px;
-    property<bool> active-visible: active-probe.preferred-height > 0px;
-    // Filtering can remove either adjacent carousel cover. Keep the former
-    // row view as the direct, complete way to choose among filtered results.
-    property<bool> fallback-list: root.health-index > 0 || root.filter-index > 0 || (root.visible-count > 0 && !root.active-visible);
-    property<length> stage-y: root.play-error != "" ? 286px : 264px;
-    property<length> stage-h: min(516px, max(250px, root.height - root.stage-y - 224px));
-    property<bool> small-screen: root.compact || root.width < 1280px;
-    property<length> center-w: root.small-screen ? min(620px, root.width - 96px) : min(720px, root.width - 540px);
-    property<length> side-w: root.small-screen ? max(0px, (root.width - root.center-w - 36px) / 2) : min(424px, max(250px, root.center-w * 0.59));
-    property<length> center-x: (root.width - root.center-w) / 2;
-    property<length> side-h: max(200px, root.stage-h - 100px);
-    property<length> side-y: root.stage-y + (root.stage-h - root.side-h) / 2;
+    // The mockup's canvas: 1638 px of page width and 1080 px of height, scaled with the window.
+    property<length> left: 38px;
+    property<length> content-w: max(0px, root.width - root.left - 20px);
+    property<length> col-w: root.content-w / 4;
+    property<length> isle-size: min(252px, root.col-w * 0.64);
+    property<float> scale: min(root.width / 1638px, root.height / 1080px);
+    property<length> row-h: 430px * root.scale;
+    property<length> grid-top: 76px * root.scale;
+    property<length> bar-h: 105px;
+    property<length> bar-y: root.height - 30px - root.bar-h;
+    property<length> grid-h: max(0px, root.bar-y);
+    property<length> content-h: root.grid-top + ceil(root.instances.length / 4.0) * root.row-h + 24px;
+    property<bool> has-chosen: root.chosen.id != "";
 
-    Text { x: root.col-x; y: 88px; width: root.col-w; height: 54px; text: "Instances"; color: Tokens.ink; font-family: "Nunito"; font-size: 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-    InstancesToolbar {
-        x: root.col-x; y: root.header-y; width: root.col-w; height: 38px; show-title: false;
-        query <=> root.query; sort-key <=> root.sort-key; compact <=> root.compact; sort-open <=> root.sort-open; loading: root.loading;
-        count: root.visible-count + (root.show-broken ? root.broken-instances.length : 0);
-        search-changed(text) => { root.sort-open = false; root.search-changed(text); }
-        sort-changed(value) => { root.sort-open = false; root.sort-changed(value); }
-        view-changed(value) => { root.sort-open = false; root.view-changed(value); }
-        create-requested => { root.sort-open = false; root.create-requested(); }
-        import-requested => { root.sort-open = false; root.import-requested(); }
+    pure function sort-label(key: string) -> string {
+        return key == "name" ? "Name A to Z" : key == "played" ? "Most played" : "Recently played";
     }
-    InstancesChips {
-        x: root.col-x; y: root.filter-y; width: root.loader-w; height: 30px;
-        labels: root.filter-labels; selected: root.filter-index;
-        chosen(index) => { root.sort-open = false; root.selected-id = ""; root.filter-chosen(index); }
+    pure function sort-key-of(label: string) -> string {
+        return label == "Name A to Z" ? "name" : label == "Most played" ? "played" : "recent";
     }
-    Rectangle { x: root.col-x + root.loader-w + 9px; y: root.filter-y + 6px; width: 1px; height: 18px; background: Tokens.border-strong; }
-    InstancesChips {
-        x: root.col-x + root.loader-w + 18px; y: root.filter-y; width: root.status-w; height: 30px;
-        labels: ["All", "Ready", "Issues", "Running", "Busy"]; selected: root.health-index;
-        min-chip-width: 56px; max-chip-width: 82px;
-        chosen(index) => { root.health-index = index; root.selected-id = ""; root.sort-open = false; }
+    pure function sort-index(key: string) -> int {
+        return key == "name" ? 1 : key == "played" ? 2 : 0;
     }
-    Rectangle {
-        x: root.col-x + root.col-w - root.sort-w; y: root.filter-y; width: root.sort-w; height: 30px;
-        background: cycle.has-hover ? Tokens.surface-3 : Tokens.surface; border-width: 1px;
-        border-color: cycle.has-hover || cycle-focus.has-focus ? Tokens.accent : Tokens.border; border-radius: 8px;
-        Text { width: parent.width; height: parent.height; text: root.sort-key == "name" ? "Sort: A–Z" : root.sort-key == "played" ? "Sort: Played" : "Sort: Recent"; color: Tokens.accent; font-family: "Nunito"; font-size: 12.5px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-        cycle := TouchArea { mouse-cursor: pointer; enabled: !root.loading; clicked => { cycle-focus.focus(); root.cycle-sort(); } }
-        cycle-focus := FocusScope { key-pressed(event) => { if (event.text == Key.Return || event.text == Key.Space) && !root.loading { root.cycle-sort(); return accept; } reject } }
+    pure function state-of(item: InstanceRow) -> string {
+        return item.broken ? "Needs repair"
+            : item.play_kind == "failed" ? "Issue"
+            : item.running ? "Running"
+            : item.installing || root.installing ? "Preparing"
+            : item.downloading ? "Downloading"
+            : "";
+    }
+    pure function state-color-of(item: InstanceRow) -> color {
+        return item.broken ? Tokens.error
+            : item.running ? Tokens.success
+            : item.play_kind == "failed" || item.installing || root.installing || item.downloading ? Tokens.warn
+            : Tokens.success;
+    }
+    pure function detail-of(item: InstanceRow) -> string {
+        return item.version == "" ? "Broken folder" : item.loader + " " + item.version;
+    }
+    pure function status-of(item: InstanceRow) -> string {
+        return root.state-of(item) == "" ? "Ready" : root.state-of(item);
     }
 
-    if root.play-error != "": FrostPanel {
-        x: root.col-x; y: root.stage-y - 22px; width: root.col-w; height: 18px;
-        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: 6px;
-        Text { x: 8px; width: parent.width - 16px; height: parent.height; text: root.play-error; color: Tokens.error; font-size: 12px; vertical-alignment: center; overflow: elide; }
+    function pick(item: InstanceRow) {
+        root.selected-id = item.id;
+        root.chosen = item;
+        root.sort-open = false;
     }
-
-    // Invisible ordinal slots let carousel neighbors follow the actual sorted
-    // and filtered Rust list without copying or mutating its model.
-    rank-layout := VerticalLayout {
-        x: 0px; y: 0px; width: 1px; height: self.preferred-height; spacing: 0px;
-        for item in root.instances: Rectangle { height: root.matches-health(item) ? 1px : 0px; }
+    function open-menu(item: InstanceRow, x: length, y: length) {
+        root.menu-id = item.id;
+        root.menu-name = item.name;
+        root.menu-broken = item.broken;
+        root.menu-x = x - root.absolute-position.x;
+        root.menu-y = y - root.absolute-position.y;
     }
-    active-probe := VerticalLayout {
-        x: 0px; y: 0px; width: 1px; height: self.preferred-height; spacing: 0px;
-        for item in root.instances: Rectangle { height: item.id == root.active-id && root.matches-health(item) ? 1px : 0px; }
+    function ask-remove(id: string, name: string, broken: bool) {
+        root.confirm-id = id;
+        root.confirm-name = name;
+        root.confirm-broken = broken;
     }
-
-    for item[index] in root.instances: Rectangle {
-        visible: !root.compact && !root.fallback-list;
-        property<bool> active: item.id == root.active-id && root.matches-health(item);
-        property<bool> before-active: root.matches-health(item) && ((index + 1 < root.instances.length && root.instances[index + 1].id == root.active-id) || (index == root.instances.length - 1 && root.instances.length > 1 && root.instances[0].id == root.active-id));
-        property<bool> after-active: root.matches-health(item) && ((index > 0 && root.instances[index - 1].id == root.active-id) || (index == 0 && root.instances.length > 1 && root.instances[root.instances.length - 1].id == root.active-id));
-        if self.before-active: FrostPanel {
-            x: max(0px, root.center-x - root.side-w - 18px); y: root.side-y; width: root.side-w; height: root.side-h;
-            border-radius: 22px; clip: true; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; hovered: previous-area.has-hover;
-            if item.cover.width > 0: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: item.cover; image-fit: ImageFit.cover; opacity: 0.78; }
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; background: @linear-gradient(180deg, #06091014 0%, #06091032 42%, #060910CC 100%); }
-            Text { x: 18px; y: parent.height - 132px; width: parent.width - 36px; height: 24px; text: item.loader + " · " + item.version; color: Tokens.accent.brighter(0.20); font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 16px; y: parent.height - 104px; width: parent.width - 32px; height: 36px; text: item.name; color: Tokens.ink; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            Text { x: 12px; y: parent.height - 62px; width: parent.width - 24px; height: 22px; text: item.playtime + " played  ·  " + item.last_played; color: Tokens.ink.with-alpha(0.78); font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            previous-area := TouchArea { mouse-cursor: pointer; clicked => { root.selected-id = item.id; root.sort-open = false; } }
+    function menu-chosen(i: int) {
+        let id = root.menu-id;
+        let broken = root.menu-broken;
+        if broken {
+            if i == 0 { root.repair-requested(id); }
+            if i == 1 { root.ask-remove(id, root.menu-name, true); }
+        } else {
+            if i == 0 { root.open-requested(id); }
+            if i == 1 { root.settings-requested(id); }
+            if i == 2 { root.open-folder-requested(id); }
+            if i == 3 { root.duplicate-requested(id); }
+            if i == 4 { root.ask-remove(id, root.menu-name, false); }
         }
-        if self.active: FrostPanel {
-            x: root.center-x; y: root.stage-y; width: root.center-w; height: root.stage-h;
-            border-radius: 24px; clip: true; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
-            border-width: 1px; border-color: Tokens.accent.with-alpha(0.72);
-            if item.cover.width > 0: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: item.cover; image-fit: ImageFit.cover; }
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 24px; background: @linear-gradient(180deg, #06091008 0%, #06091018 38%, #060910D9 100%); }
-            Rectangle { x: 0px; y: parent.height - 240px; width: parent.width; height: 240px; background: @linear-gradient(180deg, #06091000 0%, #060910B8 100%); }
-            loader-pill := Rectangle { x: 18px; y: 18px; height: 28px; width: min(loader-label.preferred-width + 24px, parent.width - 36px); border-radius: 14px; background: Tokens.frost-tint.with-alpha(0.78); border-width: 1px; border-color: Tokens.border-strong; }
-            loader-label := Text { x: 30px; y: 18px; height: 28px; width: max(0px, loader-pill.width - 24px); text: item.loader + " · " + item.version; color: Tokens.ink; font-size: 13px; font-weight: 700; vertical-alignment: center; overflow: elide; }
-            Text { x: 30px; y: parent.height - 140px; width: parent.width - 60px; height: 56px; text: item.name; color: Tokens.ink; font-size: root.small-screen ? 32px : 42px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            Text { x: 24px; y: parent.height - 80px; width: parent.width - 48px; height: 24px; text: item.playtime + " played   ·   " + item.last_played; color: Tokens.ink.with-alpha(0.84); font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 24px; y: parent.height - 49px; width: parent.width - 48px; height: 22px; text: item.worlds + " worlds   ·   " + item.screenshots + " screenshots"; color: Tokens.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea {
-                width: parent.width; height: parent.height - 215px;
-                pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { root.menu-id = item.id; root.menu-x = self.absolute-position.x + self.mouse-x - root.absolute-position.x; root.menu-y = self.absolute-position.y + self.mouse-y - root.absolute-position.y; } }
-                clicked => { root.open-requested(item.id); }
-            }
-        }
-        if self.active: Rectangle {
-            x: 0px; y: 0px; width: root.width; height: root.height;
-            Button { x: root.center-x + 8px; y: root.stage-y + root.stage-h + 34px; width: 168px; height: 48px; label: "Manage"; kind: "secondary"; clicked => { root.settings-requested(item.id); } }
-            PlayButton { live: Nav.route == "instances"; x: root.center-x + (root.center-w - 236px) / 2; y: root.stage-y + root.stage-h + 34px; width: 236px; height: 48px; state: item.play_kind; label: item.play_label; play => { root.launch-requested(item.id); } stop => { root.stop-requested(item.id); } }
-            Button { x: root.center-x + root.center-w - 138px; y: root.stage-y + root.stage-h + 34px; width: 130px; height: 48px; label: "Open"; kind: "secondary"; clicked => { root.open-requested(item.id); } }
-            // A compact ordinal indicator provides fast access to every matching instance.
-            HorizontalLayout {
-                x: root.center-x + (root.center-w - min(root.visible-count * 18px, 240px)) / 2;
-                y: root.stage-y + root.stage-h + 96px; width: min(root.visible-count * 18px, 240px); height: 14px; spacing: 0px; alignment: center;
-                for dot in root.instances: Rectangle {
-                    width: root.matches-health(dot) ? (root.active-id == dot.id ? 29px : 18px) : 0px;
-                    height: 14px;
-                    if root.matches-health(dot): Rectangle {
-                        width: root.active-id == dot.id ? 18px : 7px; height: 7px; border-radius: 4px;
-                        background: root.active-id == dot.id ? Tokens.accent : Tokens.muted.with-alpha(0.62);
-                        TouchArea { x: -5px; y: -4px; width: parent.width + 10px; height: 15px; mouse-cursor: pointer; clicked => { root.selected-id = dot.id; } }
-                    }
-                }
-            }
-        }
-        if self.after-active: FrostPanel {
-            x: min(root.width - root.side-w, root.center-x + root.center-w + 18px); y: root.side-y; width: root.side-w; height: root.side-h;
-            border-radius: 22px; clip: true; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha; hovered: next-area.has-hover;
-            if item.cover.width > 0: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: item.cover; image-fit: ImageFit.cover; opacity: 0.78; }
-            Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; background: @linear-gradient(180deg, #06091014 0%, #06091032 42%, #060910CC 100%); }
-            Text { x: 18px; y: parent.height - 132px; width: parent.width - 36px; height: 24px; text: item.loader + " · " + item.version; color: Tokens.accent.brighter(0.20); font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-            Text { x: 16px; y: parent.height - 104px; width: parent.width - 32px; height: 36px; text: item.name; color: Tokens.ink; font-size: 22px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            Text { x: 12px; y: parent.height - 62px; width: parent.width - 24px; height: 22px; text: item.playtime + " played  ·  " + item.last_played; color: Tokens.ink.with-alpha(0.78); font-size: 13px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            next-area := TouchArea { mouse-cursor: pointer; clicked => { root.selected-id = item.id; root.sort-open = false; } }
+        root.menu-id = "";
+    }
+    function clear-filters() {
+        root.query = "";
+        root.search-changed("");
+        root.filter-chosen(0);
+    }
+
+    changed sort-key => { sort-dd.value = root.sort-label(root.sort-key); sort-dd.selected-index = root.sort-index(root.sort-key); }
+
+    // --- the islands, four to a row, scrolling under the top row ------------------------------------------------------
+    BouncyScroll {
+        x: 0px; y: 0px; width: root.width; height: root.grid-h;
+        content-height: root.content-h;
+        visible: !root.compact && root.instances.length > 0;
+        for item[index] in root.instances: InstanceCell {
+            x: root.left + root.col-w * (mod(index, 4) * 1.0);
+            y: root.grid-top + root.row-h * floor(index / 4.0);
+            width: root.col-w; height: root.row-h;
+            key: "@" + item.id; title: item.name; detail: root.detail-of(item);
+            state: root.state-of(item); state-color: root.state-color-of(item);
+            chosen: item.id == root.selected-id;
+            isle-size: root.isle-size; phase: index * 1.3; still: root.still; index: index;
+            clicked => { root.pick(item); }
+            opened => { if !item.broken { root.open-requested(item.id); } }
+            menu-requested(x, y) => { root.pick(item); root.open-menu(item, x, y); }
         }
     }
 
-    // The toolbar's compact toggle retains the prior fast list view for keyboard
-    // users and larger libraries. It uses the same row actions and context menu.
-    if root.compact || root.fallback-list: FrostPanel {
-        x: root.col-x; y: root.stage-y; width: root.col-w; height: max(180px, root.height - root.stage-y - 66px);
-        border-radius: 16px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
-        BouncyScroll {
-            x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-            content-height: max(self.height, root.visible-count * 62px + 8px);
-            VerticalLayout {
-                x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 2px;
-                for item in root.instances: Rectangle {
-                    height: root.matches-health(item) ? 60px : 0px;
-                    if root.matches-health(item): InstanceStudioRow {
-                        x: 0px; y: 0px; width: parent.width; height: 58px;
-                        row-index: 0; instance-id: item.id; name: item.name; loader: item.loader; version: item.version;
-                        playtime: item.playtime; last-played: item.last_played; cover: item.cover;
-                        selected: item.id == root.active-id; running: item.running; installing: item.installing || root.installing;
-                        downloading: item.downloading; broken: item.broken; play-kind: item.play_kind; play-label: item.play_label;
-                        selected-requested(id) => { root.selected-id = id; }
-                        launch-requested(id) => { root.launch-requested(id); }
-                        stop-requested(id) => { root.stop-requested(id); }
-                        menu-requested(id, x, y) => { root.menu-id = id; root.menu-x = x - root.absolute-position.x; root.menu-y = y - root.absolute-position.y; }
-                    }
-                }
+    // The list view: the same instances as rows on glass.
+    BouncyScroll {
+        x: root.left; y: 150px; width: root.content-w; height: max(0px, root.bar-y - 162px);
+        content-height: root.instances.length * 88px + 8px;
+        visible: root.compact && root.instances.length > 0;
+        for item[index] in root.instances: InstanceListRow {
+            x: 0px; y: 88px * (index * 1.0); width: parent.width; height: 76px;
+            key: "@" + item.id; title: item.name; detail: root.detail-of(item);
+            state: root.state-of(item); state-color: root.state-color-of(item); status: root.status-of(item);
+            playtime: item.playtime; last-played: item.last_played;
+            play-kind: item.play_kind; play-label: item.play_label; broken: item.broken;
+            chosen: item.id == root.selected-id; index: index;
+            clicked => { root.pick(item); }
+            opened => { if !item.broken { root.open-requested(item.id); } }
+            play => { root.launch-requested(item.id); }
+            stop => { root.stop-requested(item.id); }
+            repair => { root.repair-requested(item.id); }
+            menu-requested(x, y) => { root.pick(item); root.open-menu(item, x, y); }
+        }
+    }
+
+    // --- the top row: filter chips and search -------------------------------------------------------------------------
+    property<length> chips-w: min(760px, chips.preferred-width);
+    chips-row := Rectangle {
+        x: root.left; y: 24px; width: root.chips-w; height: 47px; clip: true; background: transparent;
+        chips := HorizontalLayout {
+            x: 0px; y: 0px; height: parent.height; spacing: 10px; alignment: start;
+            for label[i] in root.filter-labels: Chip {
+                text: label; on: i == root.filter-index;
+                clicked => { root.sort-open = false; root.filter-chosen(i); }
             }
         }
     }
-
-    if root.has-hero && root.selected-id == "" && root.instances.length == 0: FrostPanel {
-        x: root.center-x; y: root.stage-y; width: root.center-w; height: root.stage-h;
-        border-radius: 24px; clip: true; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
-        if root.hero.cover.width > 0: Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.hero.cover; image-fit: ImageFit.cover; }
-        Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 24px; background: @linear-gradient(180deg, #06091008 0%, #06091018 38%, #060910D9 100%); }
-        Text { x: 24px; y: parent.height - 150px; width: parent.width - 48px; height: 50px; text: root.hero.name; color: Tokens.ink; font-size: 40px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 24px; y: parent.height - 98px; width: parent.width - 48px; height: 24px; text: root.hero.loader + " · " + root.hero.version + "   ·   " + root.hero.playtime + " played"; color: Tokens.ink.with-alpha(0.82); font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-        PlayButton { live: Nav.route == "instances"; x: (parent.width - 236px) / 2; y: parent.height - 68px; width: 236px; height: 48px; state: root.hero.play_kind; label: root.hero.play_label; play => { root.launch-requested(root.hero.id); } stop => { root.stop-requested(root.hero.id); } }
+    SearchField {
+        x: root.left + root.chips-w + 12px; y: 22px; width: 202px; height: 50px; placeholder: "Search";
+        text <=> root.query;
+        edited(t) => { root.search-changed(t); }
     }
 
-    if root.instances.length == 0 && !root.has-hero: FrostPanel {
-        x: root.col-x; y: root.stage-y; width: root.col-w; height: root.stage-h;
-        tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong; border-radius: 20px;
-        if root.loading: Skeleton { x: 20px; y: 20px; width: parent.width - 40px; height: parent.height - 40px; radius: 16px; running: Nav.route == "instances"; }
-        if !root.loading: EmptyState {
-            running: Nav.route == "instances";
-            x: 20px; y: max(0px, (parent.height - 190px) / 2); width: parent.width - 40px; height: 190px;
-            icon: root.error-message != "" ? Icons.triangle-exclamation-point : Icons.box;
-            title: root.error-message != "" ? "Could not load instances" : "No instances yet";
-            description: root.error-message != "" ? root.error-message : "Create an instance to get started.";
-            action-label: root.error-message != "" ? "Try again" : "Create instance";
-            action => { if root.error-message != "" { root.retry-requested(); } else { root.create-requested(); } }
+    // --- the second row: list or cards, sort, import, new --------------------------------------------------------------
+    HorizontalLayout {
+        x: root.left; y: 98px; width: root.content-w; height: 47px; alignment: end; spacing: 12px;
+        IconTap {
+            solid: true; size: 47px; mark: 22px; on: root.compact;
+            icon: root.compact ? Icons.layout-grid : Icons.list;
+            label: root.compact ? "Show islands" : "Show as list";
+            clicked => { root.sort-open = false; root.compact = !root.compact; root.view-changed(root.compact); }
+        }
+        sort-dd := Dropdown {
+            width: 188px; height: 47px;
+            options: ["Recently played", "Name A to Z", "Most played"];
+            value: root.sort-label(root.sort-key);
+            selected-index: root.sort-index(root.sort-key);
+            open <=> root.sort-open;
+            selected(label) => { root.sort-open = false; root.sort-changed(root.sort-key-of(label)); }
+        }
+        Chip { text: "Import"; icon: Icons.download; clicked => { root.sort-open = false; root.import-requested(); } }
+        Chip {
+            text: "New island"; icon: Icons.plus; accent: true; enabled: !root.loading;
+            clicked => { root.sort-open = false; root.create-requested(); }
         }
     }
 
-    if root.show-broken && root.broken-instances.length > 0: FrostPanel {
-        x: root.col-x; y: root.height - 54px; width: root.col-w; height: 44px;
-        border-radius: 10px; tint: Tokens.frost-tint; tint-alpha: Tokens.frost-alpha-strong;
-        Text { x: 12px; width: 220px; height: parent.height; text: root.broken-instances.length + " broken folders need attention"; color: Tokens.error; font-size: 12px; font-weight: 600; vertical-alignment: center; overflow: elide; }
-        for broken[i] in root.broken-instances: Rectangle {
-            visible: i < max(1, floor((parent.width - 240px) / 220px)); x: 232px + i * 220px; y: 5px; width: 216px; height: 34px; background: transparent;
-            Text { x: 0px; y: 0px; width: 110px; height: parent.height; text: broken.name; color: Tokens.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
-            Button { x: 112px; y: 0px; width: 50px; height: parent.height; label: "Fix"; kind: "secondary"; disabled: !broken.actionable; clicked => { root.repair-requested(broken.id); } }
-            Button { x: 166px; y: 0px; width: 54px; height: parent.height; label: root.confirm-remove == broken.id ? "Sure?" : "Remove"; kind: "secondary"; disabled: !broken.actionable; clicked => { if root.confirm-remove == broken.id { root.confirm-remove = ""; root.remove-requested(broken.id); } else { root.confirm-remove = broken.id; } } }
+    // While the list loads: eight pale islands on empty plates.
+    if root.loading && root.instances.length == 0: Rectangle {
+        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;
+        for kind[k] in ["northstar", "meadowcraft", "wildisles", "polarnight", "deepend", "netherrush", "redstonelab", "oldschool"]: SilhouetteCell {
+            x: root.col-w * (mod(k, 4) * 1.0); y: root.grid-top + root.row-h * floor(k / 4.0);
+            width: root.col-w; height: root.row-h;
+            design: kind; phase: k * 0.9; isle-size: root.isle-size; still: root.still;
         }
     }
-    if root.sort-open: TouchArea { width: parent.width; height: parent.height; clicked => { root.sort-open = false; } }
+
+    if !root.loading && root.instances.length == 0 && root.error-message != "": Scene {
+        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;
+        isle: "lost"; title: "Could not load instances"; detail: root.error-message;
+        Chip { text: "Try again"; icon: Icons.refresh-cw; accent: true; clicked => { root.retry-requested(); } }
+    }
+    if !root.loading && root.instances.length == 0 && root.error-message == "" && root.query == "" && root.filter-index == 0: Scene {
+        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;
+        isle: "fresh"; title: "No instances yet"; detail: "Create an instance to get started.";
+        Chip { text: "New island"; icon: Icons.plus; accent: true; clicked => { root.create-requested(); } }
+    }
+    if !root.loading && root.instances.length == 0 && root.error-message == "" && (root.query != "" || root.filter-index != 0): Scene {
+        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;
+        isle: "fresh"; title: "No islands here"; detail: "Pick another filter, or create one.";
+        Chip { text: "Show all"; clicked => { root.clear-filters(); } }
+    }
+
+    // --- a Play or Stop error, above the bar -------------------------------------------------------------------------
+    if root.play-error != "" && root.has-chosen: Rectangle {
+        x: root.left; y: root.bar-y - 40px; width: root.content-w; height: 30px; border-radius: 15px; background: Tokens.glass;
+        Text { x: 16px; width: parent.width - 32px; height: parent.height; text: root.play-error; color: Tokens.error; font-size: 15px; vertical-alignment: center; overflow: elide; }
+    }
+
+    // --- the chosen instance -----------------------------------------------------------------------------------------
+    if root.has-chosen: InstanceBar {
+        x: root.left; y: root.bar-y; width: root.content-w; height: root.bar-h;
+        name: root.chosen.name; status: root.status-of(root.chosen); status-color: root.state-color-of(root.chosen);
+        broken: root.chosen.broken; playtime: root.chosen.playtime; last-played: root.chosen.last_played;
+        worlds: root.chosen.worlds; screenshots: root.chosen.screenshots;
+        play-kind: root.chosen.play_kind; play-label: root.chosen.play_label;
+        manage => { root.open-requested(root.chosen.id); }
+        // The menu (190 px wide) is centred over the ellipsis, above the bar.
+        more(x, y) => { root.open-menu(root.chosen, x - 95px, y); }
+        play => { root.launch-requested(root.chosen.id); }
+        stop => { root.stop-requested(root.chosen.id); }
+        repair => { root.repair-requested(root.chosen.id); }
+    }
+
     if root.menu-id != "": TouchArea { width: parent.width; height: parent.height; clicked => { root.menu-id = ""; } }
     if root.menu-id != "": ContextMenu {
         x: max(8px, min(root.menu-x, root.width - self.width - 8px)); y: max(8px, min(root.menu-y, root.height - self.height - 8px));
-        items: ["Open", "Settings", "Duplicate"];
-        chosen(i) => { if i == 0 { root.open-requested(root.menu-id); } if i == 1 { root.settings-requested(root.menu-id); } if i == 2 { root.duplicate-requested(root.menu-id); } root.menu-id = ""; }
+        items: root.menu-items;
+        chosen(i) => { root.menu-chosen(i); }
         changed shown => { if !self.shown { root.menu-id = ""; } }
+    }
+    if root.confirm-id != "": ConfirmDialog {
+        title: "Remove " + root.confirm-name + "?";
+        message: root.confirm-broken ? "The broken folder moves to the trash, where you can undo it." : "The island moves to the trash, where you can restore it.";
+        confirm-label: "Remove";
+        confirmed => {
+            if root.confirm-broken { root.remove-requested(root.confirm-id); } else { root.trash-requested(root.confirm-id); }
+            root.confirm-id = "";
+        }
+        cancelled => { root.confirm-id = ""; }
     }
 }

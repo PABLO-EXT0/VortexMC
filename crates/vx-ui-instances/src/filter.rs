@@ -16,6 +16,8 @@ pub enum Filter {
     /// Any loader other than vanilla.
     Modded,
     Vanilla,
+    /// Playing right now.
+    Running,
     /// One loader, by its lowercase id ("fabric", "neoforge", ...).
     Loader(String),
 }
@@ -30,6 +32,7 @@ impl Filter {
             }
             Filter::Modded => instance.loader != "Vanilla",
             Filter::Vanilla => instance.loader == "Vanilla",
+            Filter::Running => instance.running,
             Filter::Loader(id) => instance.loader.to_ascii_lowercase() == *id,
         }
     }
@@ -42,12 +45,14 @@ pub fn filter_from_key(key: &str) -> Filter {
         "recent" => Filter::Recent,
         "modded" => Filter::Modded,
         "vanilla" => Filter::Vanilla,
+        "running" => Filter::Running,
         other => Filter::Loader(other.to_owned()),
     }
 }
 
 /// The chips for these instances as (key, label). "All" is always first. Recent, Modded and Vanilla appear
-/// only when at least one instance matches; each loader present gets its own chip.
+/// only when at least one instance matches; each loader present gets its own chip. Running and Issues always
+/// follow, so the two states can be found at any time.
 pub fn chips(instances: &[Instance], now: i64) -> Vec<(String, String)> {
     let mut chips = vec![("all".to_owned(), "All".to_owned())];
     for (filter, key, label) in [
@@ -78,6 +83,9 @@ pub fn chips(instances: &[Instance], now: i64) -> Vec<(String, String)> {
             .into_iter()
             .map(|loader| (loader.to_ascii_lowercase(), loader.to_owned())),
     );
+    // Issues is answered by the page: a broken folder, or an instance whose last launch failed.
+    chips.push(("running".to_owned(), "Running".to_owned()));
+    chips.push(("issues".to_owned(), "Issues".to_owned()));
     chips
 }
 
@@ -137,15 +145,27 @@ mod tests {
         let keys: Vec<String> = chips(&instances, now).into_iter().map(|(k, _)| k).collect();
         assert_eq!(
             keys,
-            ["all", "recent", "modded", "vanilla", "fabric", "neoforge", "horizon", "zeta"]
+            [
+                "all", "recent", "modded", "vanilla", "fabric", "neoforge", "horizon", "zeta",
+                "running", "issues"
+            ]
         );
+    }
+
+    #[test]
+    fn running_filter_matches_only_running_instances() {
+        let mut playing = instance("Fabric", 0);
+        playing.running = true;
+        assert!(Filter::Running.matches(&playing, 0));
+        assert!(!Filter::Running.matches(&instance("Fabric", 0), 0));
+        assert_eq!(filter_from_key("running"), Filter::Running);
     }
 
     #[test]
     fn chips_without_recent_or_vanilla_leave_them_out() {
         let instances = vec![instance("Fabric", 0)];
         let labels: Vec<String> = chips(&instances, 0).into_iter().map(|(_, l)| l).collect();
-        assert_eq!(labels, ["All", "Modded", "Fabric"]);
-        assert_eq!(chips(&[], 0).len(), 1);
+        assert_eq!(labels, ["All", "Modded", "Fabric", "Running", "Issues"]);
+        assert_eq!(chips(&[], 0).len(), 3);
     }
 }
