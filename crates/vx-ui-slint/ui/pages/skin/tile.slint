@@ -1,0 +1,79 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Ghost } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// One skin or cape on the shelf: a square picture with a heart in its top right corner, then its name and state.
+// The cell is 146 wide and 227 tall; the picture is the top 146.
+export component ShelfTile inherits Rectangle {
+    in property<image> picture;
+    in property<string> name;
+    in property<string> state;
+    in property<bool> active: false;
+    in property<bool> saved: false;
+    in property<bool> heart: true;
+    in property<bool> ghost: false;
+    in property<float> phase: 0;
+    // The "No cape" tile: the picture is a cross instead of art.
+    in property<bool> none: false;
+    in property<bool> enabled: true;
+    callback clicked();
+    callback heart-clicked();
+
+    width: 146px; height: 227px;
+    background: transparent;
+
+    if root.ghost: Ghost { x: 0px; y: 0px; width: parent.width; height: 146px; phase: root.phase; }
+
+    Rectangle {
+        x: 0px; y: 0px; width: 146px; height: 146px;
+        border-radius: 22px;
+        clip: true;
+        background: area.has-hover && root.enabled ? Tokens.fill-2 : Tokens.glass;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-width: root.active ? 3px : 0px;
+        border-color: Tokens.ink;
+        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image {
+            x: 12px; y: 12px; width: parent.width - 24px; height: parent.height - 24px;
+            source: root.picture; image-fit: contain; image-rendering: pixelated;
+            visible: !root.none;
+            opacity: root.picture.width > 0 ? 1 : 0;
+        }
+        if root.none: Image {
+            x: 43px; y: 43px; width: 60px; height: 60px; source: Icons.x; colorize: Tokens.muted;
+        }
+        area := TouchArea {
+            width: parent.width; height: parent.height;
+            enabled: root.enabled && !root.ghost;
+            mouse-cursor: pointer; accessible-role: button; accessible-label: root.name;
+            accessible-action-default => { root.clicked(); }
+            clicked => { root.clicked(); }
+        }
+        if root.heart && !root.ghost: Rectangle {
+            x: 104px; y: 6px; width: 36px; height: 36px; border-radius: 18px;
+            background: heart-area.pressed ? Tokens.lift2 : heart-area.has-hover ? Tokens.lift2 : #00000000;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Image {
+                x: 9px; y: 9px; width: 18px; height: 18px; source: Icons.heart;
+                colorize: root.saved ? Tokens.accent : Tokens.ink;
+                animate colorize { duration: ControlStyle.fast; }
+            }
+            heart-area := TouchArea {
+                mouse-cursor: pointer; accessible-role: button; accessible-label: root.saved ? "Remove from favorites" : "Add to favorites";
+                accessible-action-default => { root.heart-clicked(); }
+                clicked => { root.heart-clicked(); }
+            }
+        }
+    }
+    if !root.ghost: Text {
+        x: 0px; y: 158px; width: parent.width; height: 26px;
+        text: root.name; color: Tokens.ink; font-size: 18px; font-weight: 800;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+    if !root.ghost && root.state != "": Text {
+        x: 0px; y: 184px; width: parent.width; height: 24px;
+        text: root.state; color: Tokens.muted; font-size: 15px; font-weight: 650;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+}

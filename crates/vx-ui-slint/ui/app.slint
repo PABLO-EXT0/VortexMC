@@ -73,14 +73,14 @@ export component AppWindow inherits Window {
     in property<string> tour-variant: "";
     changed tour-variant => {
         root.palette-open = root.tour-variant == "jump";
-        accounts-host.show-add-dialog = root.tour-variant == "addaccount";
-        accounts-host.show-offline-dialog = root.tour-variant == "offline";
+        AccountsState.show-add-dialog = root.tour-variant == "addaccount";
+        AccountsState.show-offline-dialog = root.tour-variant == "offline";
         servers-page.roster-adding = root.tour-variant == "addserver";
         horizon-host.active-view = root.tour-variant == "hbuilds" ? "builds"
             : root.tour-variant == "hinstances" ? "instances"
             : root.tour-variant == "hserver" ? "server"
             : root.tour-variant == "houtput" ? "output" : "setup";
-        if root.tour-variant == "skins" { skin-page.section = ""; }
+        if root.tour-variant == "skins" { skin-page.section = "My skins"; }
         if root.tour-variant == "catalog" { skin-page.section = "Catalog"; }
         if root.tour-variant == "savedskins" { skin-page.section = "My skins"; }
         if root.tour-variant == "capes" { skin-page.section = "Capes"; }
@@ -167,7 +167,7 @@ export component AppWindow inherits Window {
             servers-page := ServersPage { visible: root.shows("servers"); y: root.hang("servers"); width: parent.width; height: parent.height; }
             TrashPage { visible: root.shows("trash"); y: root.hang("trash"); width: parent.width; height: parent.height; }
             skin-page := SkinPage { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }
-            accounts-host := AccountsHost { visible: root.shows("accounts"); y: root.hang("accounts"); width: parent.width; height: parent.height; }
+            accounts-host := AccountsHost { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }
             horizon-host := HorizonHost { visible: root.shows("horizon"); y: root.hang("horizon"); width: parent.width; height: parent.height; }
             SettingsPage { visible: root.shows("settings"); y: root.hang("settings"); width: parent.width; height: parent.height; }
             instance-page := InstanceHost {

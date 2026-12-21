@@ -1,0 +1,81 @@
+import { Tokens } from "../../tokens.slint";
+import { BusySpinner } from "../../controls/busy-spinner.slint";
+import { Segmented } from "../../controls/buttons.slint";
+import { SkyText } from "../../world/isle.slint";
+import { SkinPlinth } from "plinth.slint";
+
+// The 3D figure, drag to turn it, standing on the amethyst block. The picture is drawn by the skin renderer at the
+// size of the figure frame below (crates/vx-ui-pages/src/skin.rs), so it is never scaled.
+export component SkinFigure inherits Rectangle {
+    in property<length> center-x: root.width / 2;
+    in property<length> floor-y: root.height - 175px;
+    in property<image> preview-image;
+    in property<bool> has-preview: false;
+    in property<bool> busy: false;
+    in property<bool> account-ready: false;
+    in property<string> arm-model: "classic";
+    in property<string> profile-state: "loading";
+    in property<string> profile-message: "Loading skin profile…";
+    callback choose-model(string);
+    callback drag-start(float, float);
+    callback drag-move(float, float);
+    callback drag-end();
+    callback hover-changed(bool);
+
+    property<length> fig-w: 344px;
+    property<length> fig-h: 688px;
+    background: transparent;
+
+    SkinPlinth {
+        x: root.center-x - 172px; y: root.floor-y; width: 344px; height: 115px;
+    }
+
+    Segmented {
+        x: root.center-x - 95px; y: 150px; width: 190px; height: 40px;
+        items: ["Classic", "Slim"];
+        selected: root.arm-model == "slim" ? 1 : 0;
+        disabled: !root.account-ready || root.busy;
+        selected-changed(i) => { root.choose-model(i == 1 ? "slim" : "classic"); }
+    }
+
+    // Standing on the block: the feet sit a little into its top edge.
+    figure := Rectangle {
+        x: root.center-x - root.fig-w / 2;
+        y: root.floor-y - root.fig-h + 10px;
+        width: root.fig-w; height: root.fig-h;
+        background: transparent;
+        Image {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            source: root.preview-image; visible: root.has-preview;
+            image-fit: contain;
+        }
+        drag-area := TouchArea {
+            width: parent.width; height: parent.height;
+            mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+            pointer-event(event) => {
+                if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                    root.drag-start(self.mouse-x / 1px, self.mouse-y / 1px);
+                } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                    root.drag-end();
+                }
+            }
+            moved => {
+                if self.pressed {
+                    root.drag-move(self.mouse-x / 1px, self.mouse-y / 1px);
+                }
+            }
+            changed has-hover => { root.hover-changed(self.has-hover); }
+        }
+    }
+
+    // Nothing to show yet: the loading, empty or error line stands where the figure would be.
+    if !root.has-preview: SkyText {
+        x: root.center-x - 220px; y: root.floor-y - 380px; width: 440px; height: 60px;
+        text: root.profile-message; size: 22px; weight: 800; align: center;
+        wrap: word-wrap;
+    }
+
+    if root.busy: BusySpinner {
+        x: root.center-x + 150px; y: root.floor-y - root.fig-h + 40px; ink: Tokens.ink; size: 18px;
+    }
+}

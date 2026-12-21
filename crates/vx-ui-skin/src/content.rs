@@ -1,17 +1,14 @@
-//! Which backend call fills the skin browser, and how its reply lands in the view model.
-use crate::page::{Category, Intent, Model, View};
+//! Which backend call fills the skin cards, and how its reply lands in the view model. Capes are a list of their own.
+use crate::page::{Intent, Model, View};
 use serde_json::Value;
-
 /// The shape of the reply expected for the current tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Catalog,
     Saved,
-    Capes,
 }
-
 impl Model {
-    /// Clears the browser for a fresh load and shows the loading state.
+    /// Clears the skin cards for a fresh load and shows the loading state.
     pub fn restart(&mut self) {
         self.cards.clear();
         self.display_offset = 0;
@@ -21,21 +18,18 @@ impl Model {
         self.empty_message = None;
         self.loading = true;
     }
-
-    /// The call that fills the current tab: capes, saved skins, or the catalog page.
+    /// The call that fills the skin cards: saved skins for My skins, the catalog page otherwise.
     pub fn content_call(&self) -> (Kind, Intent) {
-        match (self.category, self.view) {
-            (Some(Category::Capes), _) => (Kind::Capes, Self::cape_list_call()),
-            (_, Some(View::Mine)) => (Kind::Saved, Self::saved_call()),
+        match self.view {
+            Some(View::Mine) => (Kind::Saved, Self::saved_call()),
             _ => (Kind::Catalog, self.catalog_call()),
         }
     }
-
-    /// Stores a content reply. Catalog pages append; the other tabs replace the list.
+    /// Stores a content reply. Catalog pages append; saved skins replace the list.
     pub fn accept_content(&mut self, kind: Kind, value: &Value) {
         match kind {
             Kind::Catalog => {
-                let before = self.cards.len();
+                let before = self.matching().len();
                 self.accept_catalog(value);
                 // A fetched page starts at the first new card, so the visible slice moves with it.
                 if before > 0 {
@@ -43,22 +37,24 @@ impl Model {
                 }
             }
             Kind::Saved => self.accept_saved(value),
-            Kind::Capes => self.accept_capes(value),
         }
     }
-
-    /// Cards that still need thumbnail art, as (index in `cards`, texture request).
+    /// Skin cards that still need thumbnail art, as (index in `cards`, texture request).
     pub fn missing_textures(&self) -> Vec<(usize, Intent)> {
-        let kind = if self.category == Some(Category::Capes) {
-            "cape"
-        } else {
-            "skin"
-        };
         self.cards
             .iter()
             .enumerate()
             .filter(|(_, c)| c.texture.is_none())
-            .filter_map(|(i, c)| Some((i, Self::card_texture_call(c, kind)?)))
+            .filter_map(|(i, c)| Some((i, Self::card_texture_call(c, "skin")?)))
+            .collect()
+    }
+    /// Capes that still need their picture, as (index in `capes`, texture request).
+    pub fn missing_cape_textures(&self) -> Vec<(usize, Intent)> {
+        self.capes
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.texture.is_none())
+            .filter_map(|(i, c)| Some((i, Self::card_texture_call(c, "cape")?)))
             .collect()
     }
 }
@@ -81,14 +77,11 @@ mod tests {
     }
 
     #[test]
-    fn capes_win_over_view_and_saved_uses_mine() {
+    fn saved_uses_mine_and_catalog_is_the_default() {
         let mut m = Model::new();
         assert_eq!(m.content_call().0, Kind::Catalog);
         m.set_view(View::Mine);
         assert_eq!(m.content_call().0, Kind::Saved);
-        m.set_category(Category::Capes);
-        let (kind, intent) = m.content_call();
-        assert_eq!((kind, intent.method), (Kind::Capes, "skin_capes"));
     }
 
     #[test]

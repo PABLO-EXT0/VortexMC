@@ -137,6 +137,27 @@ pub fn fixture_figure_pixels(name: &str) -> Option<SharedPixelBuffer<Rgba8Pixel>
     body_pixels(&texture)
 }
 
+/// The front of a cape (10x16 texels at (1, 1) on a 64x32 cape sheet), scaled by 8 with nearest neighbour.
+/// None when the texture is too small to be a cape.
+pub fn cape_front_pixels(cape: &Texture) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let k = cape.k.max(1);
+    if cape.w < 64 * k || cape.h < 32 * k {
+        return None;
+    }
+    const SCALE: usize = 8;
+    let (w, h) = (10 * SCALE, 16 * SCALE);
+    let mut bytes = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        for x in 0..w {
+            let c = px(cape, (1 + x / SCALE) * k, (1 + y / SCALE) * k);
+            bytes.extend_from_slice(&c);
+        }
+    }
+    Some(SharedPixelBuffer::clone_from_slice(
+        &bytes, w as u32, h as u32,
+    ))
+}
+
 /// The face for an account with no skin: a plain 8x8 head (hair, eyes, mouth), scaled to `size` x `size`.
 pub fn default_face_pixels(size: u32) -> SharedPixelBuffer<Rgba8Pixel> {
     const GRID: [&str; 8] = [

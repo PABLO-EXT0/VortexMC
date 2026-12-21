@@ -151,7 +151,7 @@ export component Reveal inherits Rectangle {
 
 // Section swap: the content slides 24 px in from `direction` (1: from below, -1: from above) and fades in over
 // ControlStyle.page. Slint has no re-run of init on a property change, so the caller re-creates it on each key
-// change with the for-loop pattern (see pages/skin/browser.slint): every new key is a new SectionSwap, and its
+// change with the for-loop pattern (see pages/skin/shelf.slint): every new key is a new SectionSwap, and its
 // init runs again. Usage:
 //   for section-key in [Nav.route]: SectionSwap { direction: 1;
 //       Text { text: "..."; }   // the content of this section

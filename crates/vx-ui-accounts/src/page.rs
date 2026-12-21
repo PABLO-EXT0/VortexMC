@@ -1,16 +1,15 @@
 use crate::header;
-use crate::Previous;
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_skin::tour;
-use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav};
+use vx_ui_slint::{AccountRow, AccountsState, AppWindow, Nav, SkinState};
 
 /// Whether the active account is offline. Set on every page update; the Change skin callback reads it so a stale
-/// button press can never open the skin page for a Microsoft or Ely.by account.
+/// button press can never open the skin import for a Microsoft or Ely.by account.
 static CHANGE_SKIN_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 fn initials(name: &str) -> String {
@@ -18,22 +17,6 @@ fn initials(name: &str) -> String {
         .next()
         .map(|c| c.to_uppercase().to_string())
         .unwrap_or_default()
-}
-
-/// The carousel slot selected now, read before a reload replaces the rows.
-fn previous_selection(state: &AccountsState<'_>) -> Previous {
-    let rows = state.get_accounts();
-    let count = rows.row_count();
-    if count == 0 {
-        return Previous::Nothing;
-    }
-    let index = state.get_selected().max(0) as usize;
-    if index >= count {
-        return Previous::Add;
-    }
-    rows.row_data(index).map_or(Previous::Nothing, |row| {
-        Previous::Account(row.id.to_string())
-    })
 }
 
 /// The figure shown before an account's skin arrives. The screenshot tour has no skin bridge, so its fixture
@@ -54,7 +37,6 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     state.set_token_warning(m.token_warning().into());
     CHANGE_SKIN_ALLOWED.store(m.active_can_change_skin(), Ordering::SeqCst);
     let active_id = m.active().map(|a| a.id.clone());
-    let previous = previous_selection(&state);
     // Figures that already arrived stay on screen while the list reloads, so the carousel does not flicker.
     let known: HashMap<String, (slint::Image, bool)> = slint::Model::iter(&state.get_accounts())
         .map(|row| (row.id.to_string(), (row.figure, row.has_figure)))
@@ -79,7 +61,12 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
             }
         })
         .collect();
-    let selected = crate::selection_index(&previous, &m.accounts, active_id.as_deref());
+    // The chosen account is the active one: the Playing as list and its menu act on it.
+    let selected = m
+        .accounts
+        .iter()
+        .position(|a| Some(a.id.as_str()) == active_id.as_deref())
+        .unwrap_or(0);
     state.set_total_count(m.accounts.len() as i32);
     state.set_accounts(model(rows));
     state.set_selected(selected as i32);
@@ -260,14 +247,14 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             close_microsoft(&ui, &b);
         }
     });
-    // The Skin page edits the active account; the Change skin button exists only on the active card.
+    // The skin is edited on this page, for the active account: Change skin starts the PNG import there.
     let w = ui.as_weak();
     state.on_change_skin(move |_id| {
         if !CHANGE_SKIN_ALLOWED.load(Ordering::SeqCst) {
             return;
         }
         if let Some(ui) = w.upgrade() {
-            ui.global::<Nav>().invoke_go("skin".into());
+            ui.global::<SkinState>().invoke_choose_png();
         }
     });
     // Closing the Ely.by dialog drops its error, so the next open starts clean.
@@ -302,10 +289,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         });
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
+    // The accounts live on the Player page (route "skin"). Its screenshot states belong to the skin page.
     routes.add(move |route| {
-        if route == "accounts" {
+        if route == "skin" {
             if let Some(ui) = w.upgrade() {
                 match tour::state_for(&ui, route) {
+                    Some(state) if state.contains("skin") => {}
                     Some(state) => tour_show(&ui, &b, &state),
                     None => reload(&ui, &b),
                 }
@@ -320,7 +309,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         let (w, b) = (w.clone(), b.clone());
         let _ = w.upgrade_in_event_loop(move |ui| {
             header::refresh(&ui, &b);
-            if ui.global::<Nav>().get_route() == "accounts" {
+            if ui.global::<Nav>().get_route() == "skin" {
                 reload(&ui, &b);
             }
         });

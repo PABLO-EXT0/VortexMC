@@ -1,7 +1,7 @@
 //! Dressing room extras for the Skin page: Recent looks (the account's saved skins, newest first), the Idle / Walk /
-//! Wave pose, and the Catalog / My skins / Capes sub-tabs. The request rules live in vx_ui_skin; page state stays in
+//! Wave pose, and the My skins / Catalog / Favorites / Capes tabs. The request rules live in vx_ui_skin; page state stays in
 //! skin.rs, which this file reaches through `super`.
-use super::{act, after_profile_change, reload, with_figure, MODEL};
+use super::{act, after_profile_change, reload, show as show_only, with_figure, MODEL};
 use crate::model;
 use serde_json::Value;
 use slint::{ComponentHandle, Image, SharedString};
@@ -9,7 +9,7 @@ use std::cell::{Cell, RefCell};
 use vx_ui_bridge::Bridge;
 use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::head::head_pixels;
-use vx_ui_skin::page::{spawn_intent, Card, Category, Model, View};
+use vx_ui_skin::page::{spawn_intent, Card, Model, View};
 use vx_ui_slint::{AppWindow, SkinState};
 
 /// How many saved skins the right rail lists.
@@ -151,23 +151,27 @@ fn apply(ui: &AppWindow, bridge: &Bridge, index: i32) {
     act(ui, bridge, intent, after_profile_change);
 }
 
-/// Catalog, My skins or Capes picked on the sub-tabs: sets the view or category the grid shows, then loads it.
+/// A tab picked in the right column. My skins and Catalog load their skin cards; Capes and Favorites only choose
+/// which of the loaded capes the page shows.
 fn change_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
-    MODEL.with(|m| {
-        let mut m = m.borrow_mut();
-        match section {
-            "My skins" => {
-                m.set_category(Category::Skins);
-                m.set_view(View::Mine);
-            }
-            "Capes" => m.set_category(Category::Capes),
-            _ => {
-                m.set_category(Category::Skins);
-                m.set_view(View::Catalog);
-            }
+    match section {
+        "Capes" | "Favorites" => {
+            MODEL.with(|m| m.borrow_mut().favourites_only = section == "Favorites");
+            show_only(ui);
         }
-    });
-    reload(ui, bridge);
+        _ => {
+            MODEL.with(|m| {
+                let mut m = m.borrow_mut();
+                m.favourites_only = false;
+                m.set_view(if section == "My skins" {
+                    View::Mine
+                } else {
+                    View::Catalog
+                });
+            });
+            reload(ui, bridge);
+        }
+    }
 }
 
 /// The pose row. Walk keeps the stride on; Wave plays one wave. Idle goes back to the resting sway.

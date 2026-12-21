@@ -154,31 +154,6 @@ impl AccountsModel {
     }
 }
 
-/// The carousel slot selected before a reload.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Previous {
-    Nothing,
-    Add,
-    Account(String),
-}
-
-/// The carousel index to show after a reload. Slots run through the accounts in backend order, then the add slot.
-/// The same account stays selected while it exists, the add slot stays selected, and otherwise the active account
-/// (or the first slot) is shown.
-pub fn selection_index(previous: &Previous, accounts: &[Account], active: Option<&str>) -> usize {
-    let active_index = active
-        .and_then(|id| accounts.iter().position(|a| a.id == id))
-        .unwrap_or(0);
-    match previous {
-        Previous::Add => accounts.len(),
-        Previous::Account(id) => accounts
-            .iter()
-            .position(|a| &a.id == id)
-            .unwrap_or(active_index),
-        Previous::Nothing => active_index,
-    }
-}
-
 pub const fn screenshot_states() -> &'static [&'static str] {
     &[
         "default",
@@ -497,29 +472,6 @@ mod tests {
         assert!(model("off").active_can_change_skin());
         assert!(!model("missing").active_can_change_skin());
         assert!(!AccountsModel::default().active_can_change_skin());
-    }
-
-    #[test]
-    fn selection_follows_the_account_or_the_add_slot() {
-        let accounts: Vec<Account> = ["a", "b", "c"]
-            .iter()
-            .map(|id| Account {
-                id: (*id).into(),
-                ..Account::default()
-            })
-            .collect();
-        assert_eq!(selection_index(&Previous::Nothing, &accounts, Some("b")), 1);
-        assert_eq!(selection_index(&Previous::Nothing, &accounts, None), 0);
-        assert_eq!(
-            selection_index(&Previous::Account("c".into()), &accounts, Some("a")),
-            2
-        );
-        assert_eq!(
-            selection_index(&Previous::Account("gone".into()), &accounts, Some("b")),
-            1
-        );
-        assert_eq!(selection_index(&Previous::Add, &accounts, Some("a")), 3);
-        assert_eq!(selection_index(&Previous::Add, &[], None), 0);
     }
 
     #[test]

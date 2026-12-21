@@ -1,310 +1,92 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { Skeleton } from "../controls/indicators.slint";
-import { Nav } from "../host/nav.slint";
-import { ConfirmDialog } from "../controls/confirm-dialog.slint";
+import { Chip } from "../controls/kit.slint";
+import { IconTap } from "../controls/icon.slint";
+import { ContextMenu } from "../controls/menus.slint";
+import { Ghost } from "../controls/kit.slint";
+import { Icons } from "../icons/icons.slint";
+import { SkyText } from "../world/isle.slint";
 import { AccountRow } from "accounts/account_row.slint";
-import { IdentityCard, AddIdentityCard } from "accounts/identity_card.slint";
-import { AddAccountDialog, OfflineAccountDialog, ElybyDialog, MicrosoftDialog } from "accounts/dialogs.slint";
-import { OrbitNeighbour } from "accounts/orbit-neighbour.slint";
-import { ProfileSpotlight } from "accounts/spotlight.slint";
-import { ProfileButton } from "accounts/profile_button.slint";
+import { AccountItem } from "accounts/row.slint";
 export { AccountRow } from "accounts/account_row.slint";
 
-// Accounts Design A: Floating Identity Cards directly over the live scenic wallpaper.
-// Centered column (max 1140px), minimal header + filters, horizontally scrollable card row + add card.
+// Playing as: the accounts on the Player page, the chosen one first in the ring. Click one to use it; the menu
+// acts on the chosen one. Its origin is the column's top left corner, and the rows start at the mockup's height.
 export component AccountsPage inherits Rectangle {
-    in property<float> ui-scale: 1;
     in property<[AccountRow]> accounts: [];
-    // Selected slot: 0..accounts.length - 1 is an account, accounts.length is add-account mode.
-    in-out property<int> selected: 0;
     in property<string> message: "";
     in property<string> token-warning: "";
-    in property<int> total-count: 0;
     in property<bool> loading: false;
-    in-out property<bool> show-elyby-dialog: false;
-    in property<bool> confirm-remove: false;
-    in property<string> pending-remove-id: "";
-    in-out property<string> offline-name: "";
-    in property<bool> show-ms-dialog: false;
-    in property<string> ms-user-code: "";
-    in-out property<string> elyby-username: "";
-    in-out property<string> elyby-password: "";
-    in-out property<string> elyby-code: "";
-    in property<string> elyby-error: "";
-    in property<bool> elyby-busy: false;
-    in-out property<string> type-filter: "All";
-
-    callback sign-in-microsoft();
-    callback open-microsoft-login();
-    callback cancel-microsoft();
-    callback submit-elyby(string, string, string);
-    callback cancel-elyby();
-    callback add-offline(string);
+    callback add-account();
     callback make-active(string);
-    callback change-skin(string);
     callback sign-out(string);
     callback request-remove(string);
-    callback confirm-remove-account(string);
-    callback cancel-remove();
+    callback change-skin(string);
 
-    in-out property<bool> show-add-dialog: false;
-    in-out property<bool> show-offline-dialog: false;
-    property<bool> ms-starting: false;
-    changed show-ms-dialog => {
-        root.ms-starting = false;
-        if root.show-ms-dialog { root.show-add-dialog = false; }
-    }
-    changed show-elyby-dialog => {
-        if root.show-elyby-dialog { root.show-add-dialog = false; }
-    }
-    changed show-offline-dialog => {
-        if root.show-offline-dialog { root.show-add-dialog = false; }
-    }
-    changed message => {
-        if root.message != "" { root.ms-starting = false; }
-    }
+    // The chosen account is the active one, the row the Rust side selects.
+    in property<int> chosen-index: 0;
+    property<bool> has-chosen: root.chosen-index >= 0 && root.chosen-index < root.accounts.length;
+    property<string> chosen-id: root.has-chosen ? root.accounts[root.chosen-index].id : "";
+    property<string> chosen-provider: root.has-chosen ? root.accounts[root.chosen-index].provider : "";
+    property<bool> menu-open: false;
+    // Change skin is for offline accounts only, as the account rules say.
+    property<int> skin-disabled: root.chosen-provider == "Offline" ? -1 : 2;
 
-    function close-elyby() {
-        root.show-elyby-dialog = false;
-        root.elyby-username = "";
-        root.elyby-password = "";
-        root.elyby-code = "";
-        root.cancel-elyby();
-    }
-    function submit-elyby-if-ready() {
-        if !root.elyby-busy && root.elyby-username != "" && root.elyby-password != "" {
-            root.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code);
-        }
-    }
-    function submit-offline() {
-        if root.offline-name != "" {
-            root.add-offline(root.offline-name);
-            root.show-add-dialog = false;
-        }
-    }
-    function open-add() {
-        root.selected = root.accounts.length;
-        root.show-add-dialog = true;
-    }
-
-    pure function matches(i: int) -> bool {
-        return root.type-filter == "All" || root.accounts[i].provider == root.type-filter;
-    }
-
-    // Orbit selector: a large active identity in the middle, flanked by the nearest profiles.
-    property<length> col-w: max(0px, min(root.width - 72px, 1320px));
-    property<length> card-w: 430px;
-    property<length> card-gap: 16px;
-    property<length> card-slot-h: 680px;
-    property<int> filtered-count: round(match-counter.preferred-height / 1px);
-    property<bool> has-banner: root.token-warning != "" || root.message != "";
-    property<length> header-h: 74px;
-    property<length> banner-h: root.has-banner ? 42px : 0px;
-    property<length> row-top-gap: 8px;
-    property<length> content-h: min(root.height - 28px, root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 88px);
-
-    width: 100%;
-    height: 100%;
     background: transparent;
 
-    // Invisible 1px-per-match counter for exact filtered-count calculation
-    match-counter := VerticalLayout {
-        x: 0px; y: 0px; width: 0px; height: self.preferred-height;
-        visible: false; spacing: 0px;
-        for account[index] in root.accounts: Rectangle {
-            width: 0px;
-            height: root.matches(index) ? 1px : 0px;
+    SkyText { x: 0px; y: 670px; width: root.width; height: 34px; text: "Playing as"; size: 24px; weight: 800; }
+
+    Flickable {
+        x: 0px; y: 718px; width: root.width; height: 236px;
+        content-width: root.width;
+        content-height: max(236px, root.accounts.length * 78px);
+        for account[i] in root.accounts: AccountItem {
+            x: 0px; y: i * 78px; width: root.width;
+            account: account;
+            picked => { root.make-active(account.id); }
+        }
+    }
+    if root.accounts.length == 0 && root.loading: Ghost { x: 0px; y: 718px; width: root.width; height: 70px; }
+    if root.accounts.length == 0 && !root.loading: Text {
+        x: 4px; y: 718px; width: root.width - 8px; height: 70px;
+        text: "No accounts yet. Add one to play."; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        vertical-alignment: center; wrap: word-wrap;
+    }
+
+    // Add account, and the menu for the chosen account.
+    HorizontalLayout {
+        x: 10px; y: 962px; height: 42px; spacing: 10px;
+        Chip {
+            height: 42px; text: "Add account"; icon: Icons.plus;
+            clicked => { root.add-account(); }
+        }
+        IconTap {
+            size: 42px; mark: 20px; solid: true; icon: Icons.ellipsis; label: "Chosen account";
+            enabled: root.chosen-id != ""; tip-above: true;
+            clicked => { root.menu-open = !root.menu-open; }
         }
     }
 
-    // Centered floating canvas container (NO outer wrapper box)
-    stage := Rectangle {
-        x: (root.width - self.width) / 2;
-        y: max(20px, (root.height - self.height) / 2);
-        width: root.col-w;
-        height: root.content-h;
-        background: transparent;
-
-        // Centered title and compact account filters.
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: root.header-h;
-            background: transparent;
-
-            VerticalLayout {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                spacing: 4px;
-                alignment: center;
-
-                Text {
-                    text: "Accounts";
-                    color: Tokens.ink;
-                    font-size: 54px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                Text {
-                    visible: false;
-                    text: "Choose the identity used when you play.";
-                    color: Tokens.muted;
-                    font-size: 13px;
-                    font-weight: 400;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-            }
-
-            filters := HorizontalLayout {
-                x: parent.width - self.preferred-width;
-                y: (parent.height - 32px) / 2;
-                width: self.preferred-width;
-                height: 32px;
-                spacing: 6px;
-                alignment: end;
-
-                for kind in ["All", "Microsoft", "Offline"]: Rectangle {
-                    width: chip-txt.preferred-width + 22px;
-                    height: 30px;
-                    border-radius: 15px;
-                    background: root.type-filter == kind
-                        ? Tokens.accent.with-alpha(0.24)
-                        : filter-touch.has-hover ? #FFFFFF1A : #090C1366;
-                    border-width: 1px;
-                    border-color: root.type-filter == kind
-                        ? Tokens.accent
-                        : filter-touch.has-hover ? Tokens.border-strong : Tokens.border;
-                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-                    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
-                    chip-txt := Text {
-                        text: kind;
-                        color: root.type-filter == kind
-                            ? Tokens.accent.brighter(0.36)
-                            : filter-touch.has-hover ? Tokens.ink : Tokens.muted;
-                        font-size: 12px;
-                        font-weight: 600;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                    filter-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.type-filter = kind; }
-                    }
-                }
-            }
-        }
-
-        // Optional status message or token warning banner
-        if root.has-banner: Rectangle {
-            x: 0px;
-            y: root.header-h + 8px;
-            width: parent.width;
-            height: 32px;
-            border-radius: 10px;
-            background: root.message != "" ? Tokens.error.with-alpha(0.18) : Tokens.warn.with-alpha(0.18);
-            border-width: 1px;
-            border-color: root.message != "" ? Tokens.error.with-alpha(0.46) : Tokens.warn.with-alpha(0.46);
-            Text {
-                x: 14px;
-                width: max(0px, parent.width - 28px);
-                height: parent.height;
-                text: root.message != "" ? root.message : root.token-warning;
-                color: root.message != "" ? Tokens.error : Tokens.warn;
-                font-size: 12px;
-                font-weight: 500;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
-
-        // Orbit selector. The selected identity is the central spotlight; adjacent accounts remain one-click choices.
-        cards-scroll := Flickable {
-            x: 0px;
-            y: root.header-h + root.banner-h + root.row-top-gap;
-            width: parent.width;
-            height: root.card-slot-h + 8px;
-            content-width: self.width;
-            content-height: self.height;
-
-            if root.loading && root.accounts.length == 0: Skeleton { x: (parent.width - root.card-w) / 2; y: 12px; width: root.card-w; height: root.card-slot-h - 24px; radius: 22px; running: Nav.route == "accounts"; }
-            if root.accounts.length > 0 && root.selected < root.accounts.length: ProfileSpotlight {
-                x: (parent.width - root.card-w) / 2; y: 0px; width: root.card-w; height: root.card-slot-h;
-                account: root.accounts[root.selected]; has-account: true; loading: root.loading;
-                make-active(id) => { root.make-active(id); }
-                change-skin(id) => { root.change-skin(id); }
-                sign-out(id) => { root.sign-out(id); }
-                add-account => { root.open-add(); }
-            }
-            for account[index] in root.accounts: OrbitNeighbour {
-                property<int> distance: index - root.selected;
-                visible: abs(self.distance) == 1 && root.matches(index);
-                x: self.distance < 0 ? max(0px, (parent.width - root.card-w) / 2 - 270px) : min(parent.width - 240px, (parent.width + root.card-w) / 2 + 30px);
-                y: 82px; width: 240px; height: 440px;
-                account: account;
-                picked => { root.selected = index; }
-                use-account => { root.make-active(account.id); }
-            }
-        }
-
-        HorizontalLayout {
-            x: (parent.width - 310px) / 2;
-            y: root.header-h + root.banner-h + root.row-top-gap + root.card-slot-h + 10px;
-            width: 310px; height: 42px; spacing: 12px;
-            ProfileButton { horizontal-stretch: 1; height: 42px; label: "Add account"; primary: true; clicked => { root.open-add(); } }
-            ProfileButton { horizontal-stretch: 1; height: 42px; label: "Manage"; clicked => { if root.accounts.length > 0 { root.request-remove(root.accounts[root.selected].id); } } }
-        }
-    }
-
-    changed type-filter => { cards-scroll.content-x = 0px; }
-
-    // Add account modal (Microsoft / Ely.by / Offline)
-    if root.show-add-dialog: AddAccountDialog {
-        offline-name <=> root.offline-name;
-        ms-busy: root.ms-starting;
-        sign-in-microsoft => { root.ms-starting = true; root.sign-in-microsoft(); }
-        open-elyby => { root.show-add-dialog = false; root.show-elyby-dialog = true; }
-        open-offline => { root.show-add-dialog = false; root.show-offline-dialog = true; }
-        close => { root.show-add-dialog = false; }
-    }
-
-    if root.show-offline-dialog: OfflineAccountDialog {
-        username <=> root.offline-name;
-        submit => { root.submit-offline(); root.show-offline-dialog = false; }
-        close => { root.show-offline-dialog = false; }
-    }
-
-    // Ely.by sign-in modal
-    if root.show-elyby-dialog: ElybyDialog {
-        username <=> root.elyby-username;
-        password <=> root.elyby-password;
-        code <=> root.elyby-code;
-        error: root.elyby-error;
-        busy: root.elyby-busy;
-        submit => { root.submit-elyby-if-ready(); }
-        close => { root.close-elyby(); }
-    }
-
-    // Microsoft device-code sign-in modal
-    if root.show-ms-dialog: MicrosoftDialog {
-        user-code: root.ms-user-code;
-        open-login => { root.open-microsoft-login(); }
-        cancel => { root.cancel-microsoft(); }
-    }
-
-    if root.confirm-remove: ConfirmDialog {
+    if root.menu-open: TouchArea {
         x: 0px; y: 0px; width: root.width; height: root.height;
-        title: "Remove this profile?";
-        message: "This removes the account from the launcher.";
-        confirm-label: "Remove profile";
-        confirmed => { root.confirm-remove-account(root.pending-remove-id); }
-        cancelled => { root.cancel-remove(); }
+        clicked => { root.menu-open = false; }
+    }
+    if root.menu-open: ContextMenu {
+        x: 160px; y: 962px - self.height - 8px;
+        items: ["Sign out", "Remove account", "Change skin"];
+        disabled-index: root.skin-disabled;
+        chosen(i) => {
+            root.menu-open = false;
+            if i == 0 { root.sign-out(root.chosen-id); }
+            if i == 1 { root.request-remove(root.chosen-id); }
+            if i == 2 { root.change-skin(root.chosen-id); }
+        }
+    }
+
+    if root.message != "" || root.token-warning != "": Text {
+        x: 4px; y: 1010px; width: root.width - 8px; height: 22px;
+        text: root.message != "" ? root.message : root.token-warning;
+        color: root.message != "" ? Tokens.error : Tokens.warn;
+        font-size: 15px; font-weight: 650; overflow: elide; vertical-alignment: center;
     }
 }

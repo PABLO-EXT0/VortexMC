@@ -1,225 +1,51 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
 import { AccountRow } from "account_row.slint";
 
-// Compact inline pill action button inside a roster account row.
-component RowPill inherits Rectangle {
-    in property<string> label: "";
-    in property<bool> primary: false;
-    in property<bool> danger: false;
-    callback clicked();
-
-    height: 28px;
-    width: max(50px, pill-txt.preferred-width + 20px);
-    border-radius: 7px;
-    background: root.primary
-        ? (pill-touch.pressed ? Tokens.accent.darker(0.10) : pill-touch.has-hover ? Tokens.accent.with-alpha(0.32) : Tokens.accent.with-alpha(0.18))
-        : root.danger
-            ? (pill-touch.pressed ? Tokens.error.with-alpha(0.24) : pill-touch.has-hover ? Tokens.error.with-alpha(0.16) : #FFFFFF0A)
-            : (pill-touch.pressed ? #FFFFFF20 : pill-touch.has-hover ? #FFFFFF16 : #FFFFFF0A);
-    border-width: 1px;
-    border-color: root.primary
-        ? (pill-touch.has-hover ? Tokens.accent : Tokens.accent.with-alpha(0.48))
-        : root.danger
-            ? (pill-touch.has-hover ? Tokens.error.with-alpha(0.75) : Tokens.border)
-            : (pill-touch.has-hover ? Tokens.border-strong : Tokens.border);
-    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
-    pill-txt := Text {
-        text: root.label;
-        color: root.primary
-            ? Tokens.accent.brighter(0.35)
-            : root.danger
-                ? (pill-touch.has-hover ? Tokens.error : Tokens.muted)
-                : (pill-touch.has-hover ? Tokens.ink : Tokens.ink.with-alpha(0.88));
-        font-size: 11px;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-
-    pill-touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-// Single sleek 64px account row for the Split Account Studio roster.
-export component AccountListRow inherits Rectangle {
+// One account under Playing as: its head, its name and how it signs in. The chosen one has an accent ring and a
+// check; a click makes any other one the chosen one.
+export component AccountItem inherits Rectangle {
     in property<AccountRow> account;
-    in property<bool> selected: false;
     callback picked();
-    callback make-active(string);
-    callback remove(string);
 
-    property<bool> is-ms: root.account.provider == "Microsoft";
-    property<bool> hovered: row-area.has-hover;
+    height: 70px; border-radius: 22px;
+    background: root.account.active ? Tokens.fill-2 : area.has-hover ? Tokens.lift2 : Tokens.glass;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    border-width: root.account.active ? 3px : 0px;
+    border-color: Tokens.accent;
+    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    clip: true;
 
-    height: 64px;
-    background: transparent;
-
-    surface := Rectangle {
-        x: root.hovered ? 3px : 0px;
-        y: 0px;
-        width: max(0px, parent.width - 6px);
-        height: parent.height;
-        border-radius: 12px;
-        background: root.account.active
-            ? (root.hovered ? Tokens.accent.with-alpha(0.16) : Tokens.accent.with-alpha(0.10))
-            : root.selected
-                ? (root.hovered ? #FFFFFF16 : #FFFFFF10)
-                : (root.hovered ? #FFFFFF12 : #FFFFFF08);
-        border-width: 1px;
-        border-color: root.account.active
-            ? (root.hovered ? Tokens.accent.with-alpha(0.72) : Tokens.accent.with-alpha(0.46))
-            : root.selected
-                ? (root.hovered ? Tokens.border-strong : Tokens.accent.with-alpha(0.34))
-                : (root.hovered ? Tokens.border-strong : Tokens.border);
-        animate x { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-        animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-
-        // Row selection & double-click activate area (under action pills)
-        row-area := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.picked(); }
-            double-clicked => { if !root.account.active { root.make-active(root.account.id); } }
+    // The head is the top of the figure picture: 8 texels wide, at 4 picture pixels a texel.
+    Rectangle {
+        x: 9px; y: 9px; width: 52px; height: 52px; border-radius: 12px; clip: true;
+        background: Tokens.well;
+        if root.account.has-figure: Image {
+            x: -16 * (52px / 32); y: 0px;
+            width: root.account.figure.width * (52px / 32); height: root.account.figure.height * (52px / 32);
+            source: root.account.figure; image-rendering: pixelated;
         }
-
-        // Sharp 40x40 avatar well
-        Rectangle {
-            x: 12px;
-            y: (parent.height - self.height) / 2;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: #06090F88;
-            border-width: 1px;
-            border-color: root.account.active ? Tokens.accent.with-alpha(0.55) : #FFFFFF18;
-            clip: true;
-
-            if root.account.has_figure: Image {
-                x: 3px;
-                y: 3px;
-                width: parent.width - 6px;
-                height: parent.height - 6px;
-                source: root.account.figure;
-                image-fit: ImageFit.contain;
-                image-rendering: pixelated;
-            }
-            if !root.account.has_figure: Text {
-                width: parent.width;
-                height: parent.height;
-                text: root.account.avatar_fallback;
-                color: Tokens.accent.brighter(0.28);
-                font-size: 16px;
-                font-weight: 700;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+        if !root.account.has-figure: Text {
+            width: parent.width; height: parent.height; text: root.account.avatar-fallback;
+            color: Tokens.ink; font-size: 22px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center;
         }
-
-        // Right-side compact action pills: Active dot or Use + Remove
-        actions := HorizontalLayout {
-            x: max(160px, parent.width - self.preferred-width - 12px);
-            y: (parent.height - 28px) / 2;
-            width: self.preferred-width;
-            height: 28px;
-            spacing: 6px;
-            alignment: end;
-
-            if root.account.active: Rectangle {
-                width: active-dot-row.preferred-width + 16px;
-                height: 28px;
-                border-radius: 7px;
-                background: Tokens.accent.with-alpha(0.18);
-                border-width: 1px;
-                border-color: Tokens.accent.with-alpha(0.46);
-                active-dot-row := HorizontalLayout {
-                    x: 8px;
-                    y: 0px;
-                    height: parent.height;
-                    spacing: 5px;
-                    alignment: center;
-                    Rectangle {
-                        width: 6px;
-                        height: parent.height;
-                        background: transparent;
-                        Rectangle {
-                            x: 0px;
-                            y: (parent.height - 6px) / 2;
-                            width: 6px;
-                            height: 6px;
-                            border-radius: 3px;
-                            background: Tokens.accent;
-                        }
-                    }
-                    Text {
-                        text: "Active";
-                        color: Tokens.accent.brighter(0.36);
-                        font-size: 11px;
-                        font-weight: 700;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            if !root.account.active: RowPill {
-                label: "Use";
-                primary: true;
-                clicked => { root.picked(); root.make-active(root.account.id); }
-            }
-
-            RowPill {
-                label: "Remove";
-                danger: true;
-                clicked => { root.picked(); root.remove(root.account.id); }
-            }
-        }
-
-        // Middle: bold username + compact provider pill
-        VerticalLayout {
-            x: 64px;
-            y: 10px;
-            width: max(60px, actions.x - 76px);
-            height: parent.height - 20px;
-            spacing: 4px;
-            alignment: center;
-
-            Text {
-                text: root.account.name;
-                color: Tokens.ink;
-                font-size: 14px;
-                font-weight: 700;
-                height: 20px;
-                overflow: elide;
-                vertical-alignment: center;
-            }
-
-            HorizontalLayout {
-                height: 18px;
-                spacing: 6px;
-                alignment: start;
-
-                // Provider pill
-                Rectangle {
-                    width: prov-txt.preferred-width + 14px;
-                    height: 18px;
-                    border-radius: 5px;
-                    background: root.is-ms ? Tokens.accent.with-alpha(0.16) : #FFFFFF10;
-                    border-width: 1px;
-                    border-color: root.is-ms ? Tokens.accent.with-alpha(0.34) : #FFFFFF18;
-                    prov-txt := Text {
-                        text: root.account.provider;
-                        color: root.is-ms ? Tokens.accent.brighter(0.32) : Tokens.muted;
-                        font-size: 10px;
-                        font-weight: 600;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-        }
+    }
+    Text {
+        x: 76px; y: 12px; width: parent.width - 116px; height: 26px;
+        text: root.account.name; color: Tokens.ink; font-size: 19px; font-weight: 800; overflow: elide; vertical-alignment: center;
+    }
+    Text {
+        x: 76px; y: 38px; width: parent.width - 116px; height: 22px;
+        text: root.account.provider; color: Tokens.muted; font-size: 15px; font-weight: 650; overflow: elide; vertical-alignment: center;
+    }
+    if root.account.active: Image {
+        x: parent.width - 42px; y: (parent.height - 22px) / 2; width: 22px; height: 22px;
+        source: Icons.check; colorize: Tokens.ink;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.account.name;
+        accessible-action-default => { root.picked(); }
+        clicked => { root.picked(); }
     }
 }

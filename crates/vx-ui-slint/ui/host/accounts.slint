@@ -1,5 +1,8 @@
-import { AccountsPage, AccountRow } from "../pages/accounts.slint";
+import { AccountRow } from "../pages/accounts.slint";
+import { ConfirmDialog } from "../controls/confirm-dialog.slint";
+import { AddAccountDialog, OfflineAccountDialog, ElybyDialog, MicrosoftDialog } from "../pages/accounts/dialogs.slint";
 
+// The state the Playing as list and its dialogs share with the launcher. Rust fills it and handles the callbacks.
 export global AccountsState {
     in-out property<[AccountRow]> accounts: [];
     in-out property<int> selected: 0;
@@ -17,6 +20,9 @@ export global AccountsState {
     in-out property<string> ms-user-code: "";
     // Backend task id of the running Microsoft sign-in, so Cancel can stop it.
     in-out property<string> ms-task-id: "";
+    in-out property<bool> show-add-dialog: false;
+    in-out property<bool> show-offline-dialog: false;
+    in-out property<bool> ms-starting: false;
     callback sign-in-microsoft();
     callback open-microsoft-login();
     callback cancel-microsoft();
@@ -29,31 +35,69 @@ export global AccountsState {
     callback confirm-remove-account(string);
 }
 
-export component AccountsHost inherits AccountsPage {
-    accounts: AccountsState.accounts;
-    selected <=> AccountsState.selected;
-    message: AccountsState.message;
-    token-warning: AccountsState.token-warning;
-    total-count: AccountsState.total-count;
-    loading: AccountsState.loading;
-    show-elyby-dialog <=> AccountsState.show-elyby-dialog;
-    confirm-remove: AccountsState.confirm-remove;
-    pending-remove-id: AccountsState.pending-remove-id;
-    elyby-error: AccountsState.elyby-error;
-    elyby-busy: AccountsState.elyby-busy;
-    offline-name <=> AccountsState.offline-name;
-    show-ms-dialog: AccountsState.show-ms-dialog;
-    ms-user-code: AccountsState.ms-user-code;
-    sign-in-microsoft => { AccountsState.sign-in-microsoft(); }
-    open-microsoft-login => { AccountsState.open-microsoft-login(); }
-    cancel-microsoft => { AccountsState.cancel-microsoft(); }
-    submit-elyby(u, p, c) => { AccountsState.submit-elyby(u, p, c); }
-    cancel-elyby => { AccountsState.cancel-elyby(); }
-    add-offline(name) => { AccountsState.add-offline(name); }
-    make-active(id) => { AccountsState.make-active(id); }
-    change-skin(id) => { AccountsState.change-skin(id); }
-    sign-out(id) => { AccountsState.sign-out(id); }
-    request-remove(id) => { AccountsState.pending-remove-id = id; AccountsState.confirm-remove = true; }
-    confirm-remove-account(id) => { AccountsState.confirm-remove = false; AccountsState.confirm-remove-account(id); }
-    cancel-remove => { AccountsState.confirm-remove = false; }
+// The account dialogs. They cover the window, so the host stands over the Player page with the same position.
+export component AccountsHost inherits Rectangle {
+    background: transparent;
+    property<string> elyby-username: "";
+    property<string> elyby-password: "";
+    property<string> elyby-code: "";
+
+    function close-elyby() {
+        AccountsState.show-elyby-dialog = false;
+        root.elyby-username = "";
+        root.elyby-password = "";
+        root.elyby-code = "";
+        AccountsState.cancel-elyby();
+    }
+    function submit-elyby-if-ready() {
+        if !AccountsState.elyby-busy && root.elyby-username != "" && root.elyby-password != "" {
+            AccountsState.submit-elyby(root.elyby-username, root.elyby-password, root.elyby-code);
+        }
+    }
+    function submit-offline() {
+        if AccountsState.offline-name != "" {
+            AccountsState.add-offline(AccountsState.offline-name);
+            AccountsState.show-offline-dialog = false;
+        }
+    }
+
+    // The add dialog gives way to the sign-in that it started.
+    if AccountsState.show-add-dialog && !AccountsState.show-ms-dialog && !AccountsState.show-elyby-dialog && !AccountsState.show-offline-dialog: AddAccountDialog {
+        ms-busy: AccountsState.ms-starting && AccountsState.message == "";
+        sign-in-microsoft => { AccountsState.ms-starting = true; AccountsState.sign-in-microsoft(); }
+        open-elyby => { AccountsState.show-elyby-dialog = true; }
+        open-offline => { AccountsState.show-offline-dialog = true; }
+        close => { AccountsState.show-add-dialog = false; AccountsState.ms-starting = false; }
+    }
+
+    if AccountsState.show-offline-dialog: OfflineAccountDialog {
+        username <=> AccountsState.offline-name;
+        submit => { root.submit-offline(); }
+        close => { AccountsState.show-offline-dialog = false; }
+    }
+
+    if AccountsState.show-elyby-dialog: ElybyDialog {
+        username <=> root.elyby-username;
+        password <=> root.elyby-password;
+        code <=> root.elyby-code;
+        error: AccountsState.elyby-error;
+        busy: AccountsState.elyby-busy;
+        submit => { root.submit-elyby-if-ready(); }
+        close => { root.close-elyby(); }
+    }
+
+    if AccountsState.show-ms-dialog: MicrosoftDialog {
+        user-code: AccountsState.ms-user-code;
+        open-login => { AccountsState.open-microsoft-login(); }
+        cancel => { AccountsState.cancel-microsoft(); }
+    }
+
+    if AccountsState.confirm-remove: ConfirmDialog {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        title: "Remove this profile?";
+        message: "This removes the account from the launcher.";
+        confirm-label: "Remove profile";
+        confirmed => { AccountsState.confirm-remove = false; AccountsState.confirm-remove-account(AccountsState.pending-remove-id); }
+        cancelled => { AccountsState.confirm-remove = false; }
+    }
 }

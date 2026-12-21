@@ -1,198 +1,94 @@
-import { SkinPreview } from "skin/preview.slint";
-import { SkinRail } from "skin/rail.slint";
-import { SkinBrowser } from "skin/browser.slint";
-import { SkinSegment } from "skin/segment.slint";
-import { SkinButton } from "skin/button.slint";
-import { SkinOrbit } from "skin/orbit.slint";
-import { Tokens } from "../tokens.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { SkinState } from "skin/state.slint";
+import { SkinLook } from "skin/look.slint";
+import { SkinFigure } from "skin/figure.slint";
+import { SkinShelf } from "skin/shelf.slint";
+import { AccountsPage } from "accounts.slint";
+import { AccountsState } from "../host/accounts.slint";
 
-// Orbit skin studio: a large central dressing-room preview and a live lookbook.
+// The Player page: the look and the accounts on the left, the figure on its amethyst block in the middle, the skins
+// and capes on the right. It hangs over the world, so it paints no background of its own. The page is laid out for
+// the mockup's 1638 x 1080 and scrolls when the window is smaller than that.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
-    // "" = dressing room; otherwise the sub-tab whose grid is showing.
-    // Enter on the Dressing Room; the remaining browser views are one click away in the tab strip.
-    in-out property<string> section: "";
-    in-out property<bool> browse-all: false;
-
-    property<float> fit-scale: 1;
+    // My skins, Catalog, Favorites or Capes: the tab the right column shows.
+    in-out property<string> section: "My skins";
     width: 100%;
     height: 100%;
     background: transparent;
 
-    property<length> col-w: max(0px, min(root.width - 48px, 1500px));
-    property<length> pad-y: 124px;
-    property<length> gap: 20px;
-    property<bool> stacked: root.col-w < 800px;
-    property<length> preview-w: root.stacked ? root.col-w : max(440px, min(640px, root.col-w * 0.48));
-    property<length> side-w: root.stacked ? root.col-w : max(0px, (root.col-w - root.preview-w - root.gap) / 2);
-    property<length> preview-x: root.stacked ? 0px : (root.col-w - root.preview-w) / 2;
-    property<length> stage-h: max(540px, root.height - root.pad-y - 12px);
-    property<length> preview-h: root.stacked ? min(520px, root.stage-h) : root.stage-h;
-
-    // Highlight My Skins whenever viewing My Skins / Saved Skins regardless of casing or backend default.
-    property<int> active-tab: root.section == "" ? 0
-        : (root.section == "My skins" || root.section == "My Skins" || root.section == "Saved Skins") ? 1
-        : root.section == "Capes" ? 3
-        : SkinState.category == "Capes" ? 3
-        : (SkinState.view == "My Skins" || SkinState.view == "My skins" || SkinState.view == "Saved Skins") ? 1
-        : 2;
-
-    Text {
-        x: 0px; y: 20px; width: root.width; height: 48px;
-        text: "Skins & Capes"; color: Tokens.ink; font-family: "Nunito";
-        font-size: 38px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
-    }
-    SkinSegment {
-        x: (root.width - min(470px, max(220px, root.width - 572px))) / 2; y: 76px;
-        width: min(470px, max(220px, root.width - 572px)); height: 40px;
-        items: ["Dressing room", "My skins", "Skin catalog", "Capes"];
-        selected: root.active-tab;
-        picked(i) => {
-            root.section = i == 0 ? "" : i == 1 ? "My skins" : i == 2 ? "Catalog" : "Capes";
-            root.browse-all = false;
-            SkinState.change-section(i == 3 ? "Capes" : i == 1 ? "My skins" : "Catalog");
-        }
-    }
-    SkinButton {
-        x: root.width - 286px; y: 76px; width: 130px; height: 40px;
-        label: root.browse-all ? "Orbit view" : "Browse all"; kind: "secondary";
-        clicked => { root.browse-all = !root.browse-all; }
-    }
-    SkinButton {
-        x: root.width - 148px; y: 76px;
-        width: 136px; height: 40px; label: "Import PNG"; kind: "primary";
-        enabled: SkinState.account-ready && !SkinState.busy;
-        clicked => { SkinState.choose-png(); }
-    }
+    property<length> page-w: max(root.width, 1638px);
+    property<length> page-h: max(root.height, 1080px);
+    // The mockup's columns: left from 38 to 432, right from page-w - 604 (1034 on the 1638 px page, 1533 at its edge).
+    property<length> left-x: 38px;
+    property<length> left-w: 394px;
+    property<length> shelf-x: root.page-w - 604px;
+    property<length> mid-x: (root.left-x + root.left-w + root.shelf-x) / 2;
 
     Flickable {
-        x: (root.width - self.width) / 2;
-        y: 0px;
-        width: root.col-w;
-        height: root.height;
-        content-width: self.width;
-        content-height: root.stacked
-            ? root.pad-y + root.preview-h + root.gap + root.stage-h + root.pad-y
-            : max(self.height, root.pad-y + root.stage-h + 12px);
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        content-width: root.page-w;
+        content-height: root.page-h;
 
-        // Left Floating Figure Stage (~36%, 380-420px): open light-chrome portrait stage, unclipped 3D figure.
-        SkinPreview {
-            visible: !root.browse-all && root.active-tab != 3;
-            x: root.preview-x;
-            y: root.pad-y;
-            width: root.preview-w;
-            height: root.preview-h;
-            figure-scale: 0.62;
-            player-name: SkinState.player-name;
-            arm-model: SkinState.arm-model;
-            preview-image: SkinState.preview-image;
-            has-preview: SkinState.has-preview;
-            account-ready: SkinState.account-ready;
-            busy: SkinState.busy;
-            profile-state: SkinState.profile-state;
-            profile-message: SkinState.profile-message;
-            has-custom: SkinState.has-custom;
-            custom-name: SkinState.custom-name;
-            file-error: SkinState.file-error;
-            choose-model(model) => { SkinState.choose-model(model); }
-            pose-picked(pose) => { SkinState.pose-picked(pose); }
-            reset-current => { SkinState.reset-current(); }
-            choose-png => { SkinState.choose-png(); }
-            apply-current => { SkinState.apply-current(); }
-            rotate(degrees) => { SkinState.rotate(degrees); }
-            drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
-            drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
-            drag-end => { SkinState.preview-drag-end(); }
-            hover-changed(on) => { SkinState.preview-hover(on); }
-        }
+        Rectangle {
+            x: 0px; y: 0px; width: root.page-w; height: root.page-h;
+            background: transparent;
 
-        // Right Spacious Lookbook (~64%): cohesive smoked-glass FrostPanel.
-        FrostPanel {
-            visible: root.browse-all;
-            x: 0px;
-            y: root.pad-y;
-            width: root.col-w;
-            height: root.stage-h;
-            tint-alpha: Tokens.frost-alpha-strong;
-            border-radius: 18px;
-
-            // Subtle top sheen across the smoked-glass panel.
-            Rectangle {
-                x: 24px; y: 0px; width: max(0px, parent.width - 48px); height: 1px;
-                background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
+            SkinFigure {
+                x: 0px; y: 0px; width: root.page-w; height: root.page-h;
+                center-x: root.mid-x;
+                floor-y: root.page-h - 175px;
+                preview-image: SkinState.preview-image;
+                has-preview: SkinState.has-preview;
+                busy: SkinState.busy;
+                account-ready: SkinState.account-ready;
+                arm-model: SkinState.arm-model;
+                profile-state: SkinState.profile-state;
+                profile-message: SkinState.profile-message;
+                choose-model(model) => { SkinState.choose-model(model); }
+                drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
+                drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
+                drag-end => { SkinState.preview-drag-end(); }
+                hover-changed(on) => { SkinState.preview-hover(on); }
             }
 
-            // Hairline at the top of the live lookbook.
-            Rectangle {
-                x: 18px; y: 0px; width: max(0px, parent.width - 36px); height: 1px;
-                background: #FFFFFF14;
-            }
-
-            SkinRail {
-                visible: root.browse-all && root.section == "";
-                x: 0px;
-                y: 1px;
-                width: parent.width;
-                height: max(0px, parent.height - 1px);
+            SkinLook {
+                x: root.left-x; y: 0px; width: root.left-w; height: root.page-h;
+                title: SkinState.has-custom ? SkinState.custom-name
+                    : SkinState.player-name == "" ? "Your skin" : SkinState.player-name + "'s skin";
+                look-line: SkinState.look-line;
+                has-custom: SkinState.has-custom;
+                file-error: SkinState.file-error;
+                busy: SkinState.busy;
+                account-ready: SkinState.account-ready;
                 recent-names: SkinState.recent-names;
                 recent-meta: SkinState.recent-meta;
                 recent-heads: SkinState.recent-heads;
-                account-ready: SkinState.account-ready;
-                busy: SkinState.busy;
-                has-custom: SkinState.has-custom;
-                custom-name: SkinState.custom-name;
+                pose-picked(pose) => { SkinState.pose-picked(pose); }
+                reset-view => { SkinState.reset-view(); }
+                reset-current => { SkinState.reset-current(); }
                 choose-png => { SkinState.choose-png(); }
                 apply-current => { SkinState.apply-current(); }
                 apply-recent(index) => { SkinState.apply-recent(index); }
             }
 
-            SkinBrowser {
-                visible: root.browse-all && root.section != "";
-                x: 0px;
-                y: 1px;
-                width: parent.width;
-                height: max(0px, parent.height - 1px);
-                recent-names: SkinState.recent-names;
-                recent-meta: SkinState.recent-meta;
-                view: SkinState.view;
-                category: SkinState.category;
-                source: SkinState.source;
-                content-state: SkinState.content-state;
-                status: SkinState.status;
-                card-names: SkinState.card-names;
-                card-saved: SkinState.card-saved;
-                card-active: SkinState.card-active;
-                card-images: SkinState.card-images;
-                has-more: SkinState.has-more;
-                has-back: SkinState.has-back;
-                busy: SkinState.busy;
-                account-ready: SkinState.account-ready;
-                change-source(value) => { SkinState.change-source(value); }
-                apply-card(index) => { SkinState.apply-card(index); }
-                toggle-saved(index) => { SkinState.toggle-saved(index); }
-                load-more => { SkinState.load-more(); }
-                go-back => { SkinState.go-back(); }
-                retry => { SkinState.retry(); }
+            AccountsPage {
+                x: root.left-x; y: 0px; width: root.left-w; height: root.page-h;
+                accounts: AccountsState.accounts;
+                message: AccountsState.message;
+                token-warning: AccountsState.token-warning;
+                loading: AccountsState.loading;
+                chosen-index: AccountsState.selected;
+                add-account => { AccountsState.show-add-dialog = true; }
+                make-active(id) => { AccountsState.make-active(id); }
+                sign-out(id) => { AccountsState.sign-out(id); }
+                request-remove(id) => { AccountsState.pending-remove-id = id; AccountsState.confirm-remove = true; }
+                change-skin(id) => { AccountsState.change-skin(id); }
             }
-        }
 
-        SkinOrbit {
-            visible: !root.browse-all;
-            x: 0px; y: root.pad-y; width: root.col-w; height: root.stage-h;
-            capes: root.active-tab == 3;
-            saved: root.active-tab == 1;
-            active: SkinState.card-active;
-            names: SkinState.card-names;
-            images: SkinState.card-images;
-            saved-names: SkinState.recent-names;
-            saved-images: SkinState.recent-heads;
-            use-saved: root.active-tab != 3 && SkinState.card-names.length == 0 && SkinState.recent-names.length > 0;
-            busy: SkinState.busy;
-            account-ready: SkinState.account-ready;
-            apply-catalog(index) => { SkinState.apply-card(index); }
-            apply-recent(index) => { SkinState.apply-recent(index); }
+            SkinShelf {
+                x: root.shelf-x; y: 0px; width: 499px; height: root.page-h;
+                section <=> root.section;
+            }
         }
     }
 }

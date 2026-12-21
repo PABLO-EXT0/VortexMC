@@ -1,336 +1,171 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
-import { ProfileButton } from "profile_button.slint";
+import { Chip } from "../../controls/kit.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { BusySpinner } from "../../controls/busy-spinner.slint";
+import { Icons } from "../../icons/icons.slint";
+import { SkyText } from "../../world/isle.slint";
 
-// Modal for adding a new Microsoft, Ely.by, or Offline account (smoked FrostPanel).
-export component AddAccountDialog inherits Rectangle {
-    in-out property<string> offline-name: "";
-    in property<bool> ms-busy: false;
-    callback sign-in-microsoft();
-    callback open-elyby();
-    callback open-offline();
+// The sheet every account dialog stands on: a dark glass card over a scrim. A click on the scrim, or Escape, closes it.
+component Sheet inherits Rectangle {
+    in property<length> sheet-w: 560px;
+    in property<length> sheet-h: 400px;
     callback close();
-
-    x: 0px;
-    y: 0px;
-    width: 100%;
-    height: 100%;
+    // The card's width, for the children that lay themselves out on it.
+    out property<length> card-w: min(root.width - 48px, root.sheet-w);
+    width: 100%; height: 100%;
     background: #000000A8;
-
-    TouchArea { clicked => { root.close(); } }
-    add-keys := FocusScope {
-        focus-on-click: false;
-        init => { add-keys.focus(); }
-        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
-    }
-
-    FrostPanel {
-        x: (parent.width - self.width) / 2;
-        y: max(16px, (parent.height - self.height) / 2);
-        width: min(parent.width - 48px, 620px);
-        height: 414px;
-        border-radius: 20px;
-        tint-alpha: 0.78;
-        TouchArea { }
-
-        Rectangle {
-            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
-            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
-        }
-
-        Text {
-            x: 24px; y: 54px; width: parent.width - 48px; height: 40px;
-            text: "Add account";
-            color: Tokens.ink; font-size: 28px; font-weight: 700;
-            horizontal-alignment: center; vertical-alignment: center;
-        }
-        Text {
-            x: 24px; y: 28px; width: parent.width - 48px; height: 18px;
-            text: "IDENTITY"; color: Tokens.accent; font-size: 11px; font-weight: 700;
-            horizontal-alignment: center; vertical-alignment: center;
-        }
-        Rectangle {
-            x: parent.width - 54px; y: 18px; width: 30px; height: 30px;
-            border-radius: 8px;
-            background: close-touch.has-hover ? #FFFFFF18 : #FFFFFF0A;
-            border-width: 1px;
-            border-color: close-touch.has-hover ? Tokens.border-strong : Tokens.border;
-            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            Text {
-                text: "×"; color: Tokens.muted; font-size: 18px; font-weight: 600;
-                horizontal-alignment: center; vertical-alignment: center;
-            }
-            close-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.close(); }
-            }
-        }
-
-        Text {
-            x: 24px; y: 96px; width: parent.width - 48px; height: 24px;
-            text: "Choose how to sign in."; color: Tokens.muted; font-size: 14px;
-            horizontal-alignment: center; vertical-alignment: center;
-        }
-
-        Rectangle {
-            x: 38px; y: 138px; width: parent.width - 76px; height: 64px;
-            border-radius: 12px; background: #FFFFFF08; border-width: 1px; border-color: Tokens.border;
-            Text { x: 58px; width: parent.width - 150px; height: 28px; text: "Microsoft account"; color: Tokens.ink; font-size: 15px; font-weight: 650; vertical-alignment: center; }
-            Text { x: 58px; y: 29px; width: parent.width - 150px; height: 22px; text: "Sign in to play with a licensed account"; color: Tokens.muted; font-size: 12px; vertical-alignment: center; }
-            ProfileButton { x: parent.width - 104px; y: 14px; width: 80px; height: 36px; label: root.ms-busy ? "Wait…" : "Sign in"; primary: true; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
-        }
-        Rectangle { x: 38px; y: 202px; width: parent.width - 76px; height: 1px; background: #FFFFFF14; }
-        Rectangle {
-            x: 38px; y: 204px; width: parent.width - 76px; height: 64px;
-            border-radius: 12px; background: #FFFFFF08; border-width: 1px; border-color: Tokens.border;
-            Text { x: 58px; width: parent.width - 150px; height: 28px; text: "Ely.by"; color: Tokens.ink; font-size: 15px; font-weight: 650; vertical-alignment: center; }
-            Text { x: 58px; y: 29px; width: parent.width - 150px; height: 22px; text: "Sign in with Ely.by"; color: Tokens.muted; font-size: 12px; vertical-alignment: center; }
-            ProfileButton { x: parent.width - 104px; y: 14px; width: 80px; height: 36px; label: "Sign in"; clicked => { root.open-elyby(); } }
-        }
-        Rectangle { x: 38px; y: 268px; width: parent.width - 76px; height: 64px; border-radius: 12px; background: #FFFFFF08; border-width: 1px; border-color: Tokens.border; }
-        Text { x: 58px; y: 268px; width: 180px; height: 28px; text: "Offline account"; color: Tokens.ink; font-size: 15px; font-weight: 650; vertical-alignment: center; }
-        Text { x: 58px; y: 297px; width: 180px; height: 22px; text: "Create a local player profile"; color: Tokens.muted; font-size: 12px; vertical-alignment: center; }
-        ProfileButton { x: parent.width - 108px; y: 282px; width: 80px; height: 36px; label: "Add"; primary: true; clicked => { root.open-offline(); } }
-        Rectangle { x: 38px; y: 342px; width: parent.width - 76px; height: 1px; background: #FFFFFF14; }
-        ProfileButton { x: (parent.width - 94px) / 2; y: 354px; width: 94px; height: 36px; label: "Cancel"; clicked => { root.close(); } }
-    }
-}
-
-// Dedicated offline identity form, opened from Add account.
-export component OfflineAccountDialog inherits Rectangle {
-    in-out property<string> username: "";
-    callback submit();
-    callback close();
-    width: 100%; height: 100%; background: #000000A8;
     TouchArea { clicked => { root.close(); } }
     keys := FocusScope {
         focus-on-click: false;
         init => { keys.focus(); }
         key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
     }
-    FrostPanel {
-        x: (parent.width - self.width) / 2; y: max(16px, (parent.height - self.height) / 2);
-        width: min(parent.width - 48px, 620px); height: 390px;
-        border-radius: 20px; tint-alpha: 0.78;
+    card := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: max(16px, (parent.height - self.height) / 2);
+        width: root.card-w;
+        height: root.sheet-h;
+        border-radius: 30px;
+        background: Tokens.base;
         TouchArea { }
-        Text { x: 24px; y: 30px; width: parent.width - 48px; height: 18px; text: "IDENTITY"; color: Tokens.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 24px; y: 58px; width: parent.width - 48px; height: 42px; text: "Offline account"; color: Tokens.ink; font-size: 28px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 24px; y: 102px; width: parent.width - 48px; height: 24px; text: "Create a local player identity."; color: Tokens.muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 38px; y: 150px; width: parent.width - 76px; height: 20px; text: "Username"; color: Tokens.ink; font-size: 12px; font-weight: 600; vertical-alignment: center; }
-        Rectangle {
-            x: 38px; y: 176px; width: parent.width - 76px; height: 48px;
-            border-radius: 10px; background: #06090F88; border-width: 1px;
-            border-color: name.has-focus ? Tokens.accent : Tokens.border;
-            if root.username == "": Text { x: 14px; width: parent.width - 28px; height: parent.height; text: "Player"; color: Tokens.muted; font-size: 14px; vertical-alignment: center; }
-            name := TextInput { x: 14px; width: parent.width - 28px; height: parent.height; text <=> root.username; single-line: true; color: Tokens.ink; font-size: 14px; vertical-alignment: center; accepted => { root.submit(); } }
-        }
-        Text { x: 38px; y: 230px; width: parent.width - 76px; height: 20px; text: "Use 3–16 letters, numbers or underscores."; color: Tokens.muted; font-size: 12px; vertical-alignment: center; }
-        Rectangle { x: 38px; y: 272px; width: parent.width - 76px; height: 1px; background: #FFFFFF14; }
-        ProfileButton { x: parent.width - 216px; y: 292px; width: 92px; height: 40px; label: "Cancel"; clicked => { root.close(); } }
-        ProfileButton { x: parent.width - 116px; y: 292px; width: 92px; height: 40px; label: "Add account"; primary: true; disabled: root.username == ""; clicked => { root.submit(); } }
-        Rectangle {
-            x: parent.width - 54px; y: 18px; width: 30px; height: 30px; border-radius: 8px;
-            background: close-touch.has-hover ? #FFFFFF18 : #FFFFFF0A; border-width: 1px; border-color: Tokens.border;
-            Text { text: "×"; color: Tokens.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
-            close-touch := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
-        }
+        @children
     }
 }
 
-// Ely.by sign-in modal (smoked FrostPanel).
-export component ElybyDialog inherits Rectangle {
+// A line of text on a sheet, with a close button in the corner.
+component SheetTitle inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    callback close();
+    height: 110px;
+    Text { x: 40px; y: 34px; width: parent.width - 120px; height: 40px; text: root.title; color: Tokens.ink; font-size: 30px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+    Text { x: 40px; y: 76px; width: parent.width - 80px; height: 24px; text: root.detail; color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; wrap: word-wrap; }
+    IconTap { x: parent.width - 66px; y: 30px; size: 40px; mark: 18px; solid: true; icon: Icons.x; label: "Close"; clicked => { root.close(); } }
+}
+
+// A glass field with its label above it.
+component Field inherits Rectangle {
+    in-out property<string> text;
+    in property<string> placeholder;
+    in property<bool> secret: false;
+    in property<bool> disabled: false;
+    callback submitted();
+    height: 46px; border-radius: 16px;
+    background: Tokens.well;
+    if root.text == "": Text {
+        x: 18px; width: parent.width - 36px; height: parent.height;
+        text: root.placeholder; color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; overflow: elide;
+    }
+    input := TextInput {
+        x: 18px; width: parent.width - 36px; height: parent.height;
+        text <=> root.text; color: Tokens.ink; font-size: 16px; font-weight: 650; vertical-alignment: center;
+        single-line: true; enabled: !root.disabled;
+        input-type: root.secret ? InputType.password : InputType.text;
+        accepted => { root.submitted(); }
+    }
+}
+
+// One way to sign in, on Add account: a name, what it is, and its button.
+component OptionRow inherits Rectangle {
+    in property<string> title;
+    in property<string> detail;
+    in property<string> action;
+    in property<bool> primary: false;
+    in property<bool> busy: false;
+    callback clicked();
+    height: 76px; border-radius: 22px;
+    background: Tokens.fill;
+    Text { x: 24px; y: 14px; width: parent.width - 200px; height: 26px; text: root.title; color: Tokens.ink; font-size: 19px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+    Text { x: 24px; y: 40px; width: parent.width - 200px; height: 22px; text: root.detail; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+    Chip {
+        x: parent.width - self.width - 18px; y: (parent.height - self.height) / 2; height: 46px;
+        text: root.busy ? "Wait…" : root.action; accent: root.primary; enabled: !root.busy;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Add account: Microsoft, Ely.by or an offline profile.
+export component AddAccountDialog inherits Sheet {
+    in property<bool> ms-busy: false;
+    callback sign-in-microsoft();
+    callback open-elyby();
+    callback open-offline();
+    sheet-w: 560px; sheet-h: 420px;
+    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Add account"; detail: "Choose how to sign in."; close => { root.close(); } }
+    VerticalLayout {
+        x: 26px; y: 118px; width: root.card-w - 52px; spacing: 10px;
+        OptionRow { title: "Microsoft account"; detail: "Sign in with a licensed account"; action: "Sign in"; primary: true; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
+        OptionRow { title: "Ely.by"; detail: "Sign in with an Ely.by account"; action: "Sign in"; clicked => { root.open-elyby(); } }
+        OptionRow { title: "Offline"; detail: "A local player profile on this computer"; action: "Create"; clicked => { root.open-offline(); } }
+    }
+}
+
+// Offline identity: only a name.
+export component OfflineAccountDialog inherits Sheet {
+    in-out property<string> username: "";
+    callback submit();
+    sheet-w: 520px; sheet-h: 320px;
+    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Offline account"; detail: "A local player profile. Use 3 to 16 letters, numbers or underscores."; close => { root.close(); } }
+    Field { x: 26px; y: 130px; width: root.card-w - 52px; text <=> root.username; placeholder: "Player name"; submitted => { root.submit(); } }
+    Chip {
+        x: root.card-w - self.width - 26px; y: 230px; height: 47px; accent: true; text: "Add account";
+        enabled: root.username != "";
+        clicked => { root.submit(); }
+    }
+    Chip { x: 26px; y: 230px; height: 47px; text: "Cancel"; clicked => { root.close(); } }
+}
+
+// Ely.by: user name or email, password, and the authenticator code when the account has one.
+export component ElybyDialog inherits Sheet {
     in-out property<string> username: "";
     in-out property<string> password: "";
     in-out property<string> code: "";
     in property<string> error: "";
     in property<bool> busy: false;
     callback submit();
-    callback close();
-
-    x: 0px;
-    y: 0px;
-    width: 100%;
-    height: 100%;
-    background: #000000A8;
-
-    TouchArea { clicked => { root.close(); } }
-    elyby-keys := FocusScope {
-        focus-on-click: false;
-        init => { elyby-keys.focus(); }
-        key-pressed(e) => { if e.text == Key.Escape { root.close(); return accept; } reject }
+    sheet-w: 520px; sheet-h: 520px;
+    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Ely.by"; detail: "Your Ely.by account."; close => { root.close(); } }
+    VerticalLayout {
+        x: 26px; y: 118px; width: root.card-w - 52px; spacing: 8px;
+        Text { height: 24px; text: "User name or email"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
+        Field { text <=> root.username; placeholder: "Name or email"; disabled: root.busy; submitted => { root.submit(); } }
+        Text { height: 24px; text: "Password"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
+        Field { text <=> root.password; placeholder: "Password"; secret: true; disabled: root.busy; submitted => { root.submit(); } }
+        Text { height: 24px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
+        Field { text <=> root.code; placeholder: "6-digit code"; disabled: root.busy; submitted => { root.submit(); } }
     }
-
-    FrostPanel {
-        x: (parent.width - self.width) / 2;
-        y: max(16px, (parent.height - self.height) / 2);
-        width: min(parent.width - 48px, 468px);
-        height: 452px;
-        border-radius: 20px;
-        tint-alpha: 0.78;
-        TouchArea { }
-
-        Rectangle {
-            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
-            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
-        }
-
-        Text {
-            x: 24px; y: 24px; width: parent.width - 48px; height: 34px;
-            text: "Sign in with Ely.by";
-            color: Tokens.ink; font-size: 21px; font-weight: 700; vertical-alignment: center;
-        }
-        Text {
-            x: 24px; y: 68px; width: parent.width - 48px; height: 26px;
-            text: "Username or email"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
-        }
-        Rectangle {
-            x: 24px; y: 96px; width: parent.width - 48px; height: 42px; border-radius: 10px;
-            background: #06090F88; border-width: 1px;
-            border-color: ely-user.has-focus ? Tokens.accent : Tokens.border;
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            if root.username == "": Text {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                text: "Username or email"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
-            }
-            ely-user := TextInput {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                vertical-alignment: center; enabled: !root.busy;
-                text <=> root.username; color: Tokens.ink; font-size: 14px;
-                accepted => { root.submit(); }
-            }
-        }
-        Text {
-            x: 24px; y: 148px; width: parent.width - 48px; height: 26px;
-            text: "Password"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
-        }
-        Rectangle {
-            x: 24px; y: 176px; width: parent.width - 48px; height: 42px; border-radius: 10px;
-            background: #06090F88; border-width: 1px;
-            border-color: ely-pass.has-focus ? Tokens.accent : Tokens.border;
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            if root.password == "": Text {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                text: "Password"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
-            }
-            ely-pass := TextInput {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                vertical-alignment: center; text <=> root.password;
-                input-type: InputType.password; enabled: !root.busy;
-                color: Tokens.ink; font-size: 14px;
-                accepted => { root.submit(); }
-            }
-        }
-        Text {
-            x: 24px; y: 228px; width: parent.width - 48px; height: 26px;
-            text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
-        }
-        Rectangle {
-            x: 24px; y: 256px; width: parent.width - 48px; height: 42px; border-radius: 10px;
-            background: #06090F88; border-width: 1px;
-            border-color: ely-code.has-focus ? Tokens.accent : Tokens.border;
-            animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            if root.code == "": Text {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                text: "6-digit code"; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
-            }
-            ely-code := TextInput {
-                x: 14px; width: parent.width - 28px; height: parent.height;
-                vertical-alignment: center; enabled: !root.busy;
-                text <=> root.code; color: Tokens.ink; font-size: 14px;
-                accepted => { root.submit(); }
-            }
-        }
-        Text {
-            x: 24px; y: 312px; width: parent.width - 48px; height: 52px;
-            text: root.busy ? "Signing in to Ely.by…" : root.error;
-            color: root.busy ? Tokens.muted : Tokens.error;
-            font-size: 13px; wrap: word-wrap; vertical-alignment: center;
-        }
-        HorizontalLayout {
-            x: 24px; y: 382px; width: parent.width - 48px; height: 44px; spacing: 10px;
-            ProfileButton {
-                horizontal-stretch: 1; height: 44px; label: "Cancel";
-                clicked => { root.close(); }
-            }
-            ProfileButton {
-                horizontal-stretch: 1; height: 44px; label: "Sign in";
-                primary: true; busy: root.busy;
-                disabled: root.username == "" || root.password == "";
-                clicked => { root.submit(); }
-            }
-        }
+    Text {
+        x: 26px; y: 386px; width: root.card-w - 52px; height: 44px;
+        text: root.busy ? "Signing in to Ely.by…" : root.error;
+        color: root.busy ? Tokens.muted : Tokens.error;
+        font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: center;
+    }
+    Chip { x: 26px; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; clicked => { root.close(); } }
+    Chip {
+        x: root.card-w - self.width - 26px; y: root.sheet-h - 73px; height: 47px; accent: true;
+        text: root.busy ? "Signing in…" : "Sign in";
+        enabled: !root.busy && root.username != "" && root.password != "";
+        clicked => { root.submit(); }
     }
 }
 
-// Microsoft device-code sign-in modal (smoked FrostPanel).
-export component MicrosoftDialog inherits Rectangle {
+// Microsoft: the code to type on the sign-in page, and the page to open.
+export component MicrosoftDialog inherits Sheet {
     in property<string> user-code: "";
     callback open-login();
     callback cancel();
-
-    x: 0px;
-    y: 0px;
-    width: 100%;
-    height: 100%;
-    background: #000000A8;
-
-    TouchArea { clicked => { root.cancel(); } }
-    ms-keys := FocusScope {
-        focus-on-click: false;
-        init => { ms-keys.focus(); }
-        key-pressed(e) => { if e.text == Key.Escape { root.cancel(); return accept; } reject }
+    sheet-w: 520px; sheet-h: 430px;
+    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Microsoft"; detail: "Open the sign-in page and enter this code."; close => { root.cancel(); } }
+    Rectangle {
+        x: 26px; y: 124px; width: root.card-w - 52px; height: 92px; border-radius: 22px; background: Tokens.well;
+        Text { width: parent.width; height: parent.height; text: root.user-code; color: Tokens.ink; font-size: 36px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
     }
-
-    FrostPanel {
-        x: (parent.width - self.width) / 2;
-        y: max(16px, (parent.height - self.height) / 2);
-        width: min(parent.width - 48px, 468px);
-        height: 368px;
-        border-radius: 20px;
-        tint-alpha: 0.78;
-        TouchArea { }
-
-        Rectangle {
-            x: 24px; y: 0px; width: parent.width - 48px; height: 1px;
-            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF28 50%, #FFFFFF00 100%);
-        }
-
-        Text {
-            x: 24px; y: 24px; width: parent.width - 48px; height: 34px;
-            text: "Sign in with Microsoft";
-            color: Tokens.ink; font-size: 21px; font-weight: 700; vertical-alignment: center;
-        }
-        Text {
-            x: 24px; y: 68px; width: parent.width - 48px; height: 38px;
-            text: "Open the sign-in page and enter this code:";
-            color: Tokens.muted; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
-        }
-        Rectangle {
-            x: 24px; y: 118px; width: parent.width - 48px; height: 68px; border-radius: 12px;
-            background: #06090F88; border-width: 1px; border-color: Tokens.accent.with-alpha(0.48);
-            Text {
-                width: parent.width; height: parent.height;
-                text: root.user-code; color: Tokens.ink; font-size: 30px; font-weight: 700;
-                horizontal-alignment: center; vertical-alignment: center;
-            }
-        }
-        Text {
-            x: 24px; y: 204px; width: parent.width - 48px; height: 64px;
-            text: "Waiting for you to finish in the browser. This closes automatically when sign-in completes.";
-            color: Tokens.muted; font-size: 13px; wrap: word-wrap; vertical-alignment: center;
-        }
-        HorizontalLayout {
-            x: 24px; y: 298px; width: parent.width - 48px; height: 44px; spacing: 10px;
-            ProfileButton {
-                horizontal-stretch: 1; height: 44px; label: "Cancel";
-                clicked => { root.cancel(); }
-            }
-            ProfileButton {
-                horizontal-stretch: 1; height: 44px; label: "Open sign-in page";
-                primary: true; clicked => { root.open-login(); }
-            }
-        }
+    Text {
+        x: 26px; y: 232px; width: root.card-w - 52px; height: 60px;
+        text: "Waiting for you to finish in the browser. This closes by itself when the sign-in completes.";
+        color: Tokens.muted; font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: center;
     }
+    Chip { x: 26px; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; clicked => { root.cancel(); } }
+    Chip { x: root.card-w - self.width - 26px; y: root.sheet-h - 73px; height: 47px; accent: true; text: "Open sign-in page"; clicked => { root.open-login(); } }
 }

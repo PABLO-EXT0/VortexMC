@@ -10,10 +10,8 @@ use std::time::{Duration, Instant};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::content::Kind;
 use vx_ui_skin::decode_png_b64;
-use vx_ui_skin::page::{
-    slint_image_from_png_b64, spawn_intent, tidy_error, Card, Category, IdlePreview, Intent, Model,
-    View,
-};
+use vx_ui_skin::head::{cape_front_pixels, head_pixels};
+use vx_ui_skin::page::{spawn_intent, tidy_error, Card, IdlePreview, Intent, Model, View};
 use vx_ui_skin::upload::{self, PickedSkin};
 
 mod dressing;
@@ -24,9 +22,11 @@ use vx_ui_slint::{AppWindow, Nav, SkinState};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.
 const ACCENT: &str = "#FFBC79";
-/// Figure size in logical pixels; matches the figure frame in skin/preview.slint.
-const FIGURE_W: f64 = 300.0;
-const FIGURE_H: f64 = 400.0;
+/// Figure size in logical pixels; matches the figure frame in skin/figure.slint (344x688, the figure frame).
+const FIGURE_W: f64 = 344.0;
+const FIGURE_H: f64 = 688.0;
+/// Head pictures for the skin cards are drawn at this size and scaled by Slint.
+const FACE_PX: u32 = 128;
 const FRAME: Duration = Duration::from_millis(16);
 
 thread_local! {
@@ -74,31 +74,32 @@ fn profile_text(state: &'static str) -> (&'static str, &'static str) {
     }
 }
 
+/// A skin card picture: the face from the skin texture (empty until the texture arrives).
+fn face_image(data: Option<&str>) -> slint::Image {
+    data.and_then(decode_png_b64)
+        .and_then(|t| head_pixels(&t, FACE_PX))
+        .map(slint::Image::from_rgba8)
+        .unwrap_or_default()
+}
+
+/// A cape card picture: the front of the cape.
+fn cape_image(data: Option<&str>) -> slint::Image {
+    data.and_then(decode_png_b64)
+        .and_then(|t| cape_front_pixels(&t))
+        .map(slint::Image::from_rgba8)
+        .unwrap_or_default()
+}
+
 /// Pushes the page model onto SkinState. Runs on the UI thread only.
 fn show(ui: &AppWindow) {
     let s = ui.global::<SkinState>();
     MODEL.with(|m| {
         let m = m.borrow();
-        let visible = m.visible_cards();
-        s.set_view(
-            if m.view == Some(View::Mine) {
-                "My Skins"
-            } else {
-                "Catalog"
-            }
-            .into(),
-        );
-        s.set_category(
-            if m.category == Some(Category::Capes) {
-                "Capes"
-            } else {
-                "Skins"
-            }
-            .into(),
-        );
+        let cards = m.visible_cards();
         s.set_source(m.source.as_str().into());
         s.set_player_name(m.player_name.as_str().into());
         s.set_arm_model(m.arm_model.as_str().into());
+        s.set_look_line(m.look_line().into());
         s.set_account_ready(m.account_id.is_some());
         s.set_busy(BUSY.with(Cell::get));
         s.set_has_more(m.can_load_more());
@@ -106,24 +107,48 @@ fn show(ui: &AppWindow) {
         s.set_content_state(m.state().into());
         s.set_status(m.status_message().unwrap_or_default().into());
         s.set_card_names(model(
-            visible
+            cards
                 .iter()
                 .map(|c| SharedString::from(c.name.as_str()))
                 .collect(),
         ));
-        s.set_card_saved(model(visible.iter().map(|c| c.saved).collect()));
-        s.set_card_active(model(visible.iter().map(|c| c.active).collect()));
-        s.set_card_images(model(
-            visible
+        s.set_card_saved(model(cards.iter().map(|c| c.saved).collect()));
+        s.set_card_active(model(cards.iter().map(|c| c.active).collect()));
+        s.set_card_meta(model(
+            cards
                 .iter()
                 .map(|c| {
-                    c.texture
-                        .as_deref()
-                        .and_then(slint_image_from_png_b64)
-                        .unwrap_or_default()
+                    SharedString::from(if c.variant == "slim" {
+                        "Slim arms"
+                    } else {
+                        "Classic arms"
+                    })
                 })
                 .collect(),
         ));
+        s.set_card_images(model(
+            cards
+                .iter()
+                .map(|c| face_image(c.texture.as_deref()))
+                .collect(),
+        ));
+        let capes = m.visible_capes();
+        s.set_cape_names(model(
+            capes
+                .iter()
+                .map(|c| SharedString::from(c.name.as_str()))
+                .collect(),
+        ));
+        s.set_cape_saved(model(capes.iter().map(|c| c.saved).collect()));
+        s.set_cape_active(model(capes.iter().map(|c| c.active).collect()));
+        s.set_cape_images(model(
+            capes
+                .iter()
+                .map(|c| cape_image(c.texture.as_deref()))
+                .collect(),
+        ));
+        s.set_cape_none_active(m.active_cape.is_none());
+        s.set_cape_loading(m.capes_loading);
         let (profile, message) = profile_text(PROFILE.with(Cell::get));
         s.set_profile_state(profile.into());
         s.set_profile_message(message.into());
@@ -189,6 +214,51 @@ fn fetch_textures(ui: &AppWindow, bridge: &Bridge, gen: u64) {
             }
         });
     }
+}
+
+/// Downloads the picture of each cape that has none yet, then shows the list again.
+fn fetch_cape_textures(ui: &AppWindow, bridge: &Bridge) {
+    for (index, intent) in MODEL.with(|m| m.borrow().missing_cape_textures()) {
+        spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
+            let Ok(value) = result else { return };
+            let Some(data) = value.as_str().map(str::to_owned) else {
+                return;
+            };
+            if FIXTURE.with(Cell::get) {
+                return;
+            }
+            let stored = MODEL.with(|m| m.borrow_mut().accept_cape_texture(index, data));
+            if stored {
+                show(&ui);
+            }
+        });
+    }
+}
+
+/// Loads the cape list once; it is shown in the Capes section and on the Capes and Favorites tabs.
+fn load_capes(ui: &AppWindow, bridge: &Bridge) {
+    MODEL.with(|m| m.borrow_mut().capes_loading = true);
+    show(ui);
+    let b = bridge.clone();
+    spawn_intent(
+        bridge,
+        ui.as_weak(),
+        Model::cape_list_call(),
+        move |ui, result| {
+            if FIXTURE.with(Cell::get) {
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    MODEL.with(|m| m.borrow_mut().accept_capes(&value));
+                    mark_favourites();
+                }
+                Err(_) => MODEL.with(|m| m.borrow_mut().capes_loading = false),
+            }
+            show(&ui);
+            fetch_cape_textures(&ui, &b);
+        },
+    );
 }
 
 /// Reads the account list and loads the active account's profile and figure.
@@ -354,10 +424,7 @@ fn load_cape_favourites(ui: &AppWindow, bridge: &Bridge) {
 
 /// Adds or removes the cape from favourites; the backend returns the full list.
 fn toggle_cape_favourite(ui: &AppWindow, bridge: &Bridge, index: i32) {
-    let Some(card) = card_at(index) else { return };
-    if card.id == "__no_cape__" {
-        return;
-    }
+    let Some(card) = cape_at(index) else { return };
     let intent = Model::cape_favourite_call(&card.id, !card.saved);
     act(ui, bridge, intent, |_, _, result| match result {
         Ok(value) => accept_favourites(&value),
@@ -451,27 +518,39 @@ fn save_card(ui: &AppWindow, bridge: &Bridge, card: Card, png: String) {
 }
 
 fn card_at(index: i32) -> Option<Card> {
+    MODEL.with(|m| m.borrow().card_on_screen(usize::try_from(index).ok()?))
+}
+
+/// The cape at `index` in the list the page shows (the favourites on the Favorites tab).
+fn cape_at(index: i32) -> Option<Card> {
     MODEL.with(|m| {
-        let m = m.borrow();
-        let i = m.display_offset + usize::try_from(index).ok()?;
-        m.cards.get(i).cloned()
+        m.borrow()
+            .visible_capes()
+            .get(usize::try_from(index).ok()?)
+            .cloned()
     })
+}
+
+/// Equips the cape at `index`, or no cape when `cape` is None. Offline accounts use their own cape call.
+fn equip_cape(ui: &AppWindow, bridge: &Bridge, cape: Option<String>) {
+    let intent = MODEL.with(|m| {
+        let m = m.borrow();
+        let offline = m.account_type == "offline";
+        m.equip_cape_call(cape.as_deref(), offline)
+    });
+    if let Some(intent) = intent {
+        act(ui, bridge, intent, after_profile_change);
+    }
+}
+
+fn apply_cape(ui: &AppWindow, bridge: &Bridge, index: i32) {
+    if let Some(card) = cape_at(index) {
+        equip_cape(ui, bridge, Some(card.id));
+    }
 }
 
 fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
     let Some(card) = card_at(index) else { return };
-    let cape = MODEL.with(|m| m.borrow().category == Some(Category::Capes));
-    if cape {
-        let intent = MODEL.with(|m| {
-            let m = m.borrow();
-            let offline = m.account_type == "offline";
-            m.cape_card_call(&card, offline)
-        });
-        if let Some(intent) = intent {
-            act(ui, bridge, intent, after_profile_change);
-        }
-        return;
-    }
     let Some(intent) = MODEL.with(|m| m.borrow().apply_card_call(&card)) else {
         return;
     };
@@ -493,11 +572,6 @@ fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
 }
 
 fn toggle_saved(ui: &AppWindow, bridge: &Bridge, index: i32) {
-    // Capes get a favourite heart; skins can be saved to My Skins.
-    if MODEL.with(|m| m.borrow().category == Some(Category::Capes)) {
-        toggle_cape_favourite(ui, bridge, index);
-        return;
-    }
     let Some(card) = card_at(index) else { return };
     if card.saved {
         let mine = MODEL.with(|m| m.borrow().view == Some(View::Mine));
@@ -584,8 +658,9 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             return;
         }
         if let Some(ui) = w.upgrade() {
-            // Screenshot tour only: the named catalog state replaces the fetch that attach starts.
-            let state = tour::state_for(&ui, route);
+            // Screenshot tour only: the named catalog state replaces the fetch that attach starts. The accounts
+            // states of the tour also open this route, so only the skin states count here.
+            let state = tour::state_for(&ui, route).filter(|s| s.contains("skin"));
             FIXTURE.with(|f| f.set(state.is_some()));
             if let Some(state) = state {
                 // Drops replies from the start-up loads that are still in flight.
@@ -621,6 +696,52 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         let Some(ui) = w.upgrade() else { return };
         MODEL.with(|m| m.borrow_mut().set_source(value.as_str()));
         reload(&ui, &b);
+    });
+    let w = ui.as_weak();
+    s.on_search(move |text| {
+        let Some(ui) = w.upgrade() else { return };
+        MODEL.with(|m| {
+            let mut m = m.borrow_mut();
+            m.query = text.to_string();
+            m.display_offset = 0;
+        });
+        show(&ui);
+    });
+    let w = ui.as_weak();
+    s.on_arms_picked(move |arms| {
+        let Some(ui) = w.upgrade() else { return };
+        MODEL.with(|m| {
+            let mut m = m.borrow_mut();
+            m.arms = arms.to_string();
+            m.display_offset = 0;
+        });
+        show(&ui);
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_apply_cape(move |index| {
+        if let Some(ui) = w.upgrade() {
+            apply_cape(&ui, &b, index);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_remove_cape(move || {
+        if let Some(ui) = w.upgrade() {
+            equip_cape(&ui, &b, None);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_toggle_cape_saved(move |index| {
+        if let Some(ui) = w.upgrade() {
+            toggle_cape_favourite(&ui, &b, index);
+        }
+    });
+    let w = ui.as_weak();
+    s.on_reset_view(move || {
+        if let Some(ui) = w.upgrade() {
+            // A new figure starts in the resting pose, turned to the front.
+            build_figure();
+            push_figure(&ui);
+        }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_load_more(move || {
@@ -688,10 +809,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             });
         }
     });
-    s.on_rotate(|degrees| {
-        let direction = if degrees < 0.0 { -1.0 } else { 1.0 };
-        with_figure(|f, now| f.turn_quarter(now, direction));
-    });
     s.on_preview_drag_start(|x, y| {
         with_figure(|f, now| f.drag_start(now, f64::from(x), f64::from(y)))
     });
@@ -718,5 +835,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     start_figure(ui);
     reload(ui, bridge);
     load_account(ui, bridge);
+    load_capes(ui, bridge);
     load_cape_favourites(ui, bridge);
 }

@@ -1,0 +1,19 @@
+// The block the figure stands on: a flat strip of amethyst. Drawn cell by cell in four tones, since the page has no
+// picture of the block to hand.
+export component SkinPlinth inherits Rectangle {
+    in property<[float]> cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+    in property<[float]> rows: [0, 1, 2, 3, 4, 5, 6, 7];
+    property<[color]> tones: [#8B5FC9FF, #A27BDBFF, #7447ABFF, #BB93E6FF, #9A6CD2FF];
+    background: #6B41A8FF;
+    for r[ri] in root.rows: Rectangle {
+        y: ri * root.height / 8;
+        height: root.height / 8;
+        width: root.width;
+        for c[ci] in root.cols: Rectangle {
+            x: ci * root.width / 24;
+            width: root.width / 24;
+            height: parent.height;
+            background: root.tones[mod(floor(c * c * 7 + r * r * 3 + c * r * 5 + r * 11), 5)];
+        }
+    }
+}
