@@ -12,7 +12,6 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "empty",
         "loading",
         "error",
-        "04-choose-instance",
         "05-downloads",
         "06-notifications",
         "account",
@@ -24,7 +23,6 @@ pub fn screenshot_states() -> &'static [&'static str] {
 /// Which header panel a screenshot state opens, or "" for the bare page.
 pub fn screenshot_panel(state: &str) -> &'static str {
     match state {
-        "04-choose-instance" => "instances",
         "05-downloads" | "loading" | "error" => "downloads",
         "06-notifications" | "empty" => "notifications",
         "account" => "account",
@@ -45,7 +43,6 @@ pub struct Fixture {
     pub live_downloads: Value,
     pub downloads: Value,
     pub accounts: Value,
-    pub instances: Value,
 }
 
 pub fn screenshot_fixture(state: &str) -> Option<Fixture> {
@@ -74,23 +71,13 @@ pub fn screenshot_fixture(state: &str) -> Option<Fixture> {
             {"id": "a1", "name": "Pablo", "type": "microsoft"},
             {"id": "a2", "name": "Mika", "type": "elyby"}
         ]}),
-        instances: json!({"instances": [
-            {"id": "i1", "name": "Northstar"},
-            {"id": "i2", "name": "Meadowcraft"},
-            {"id": "i3", "name": "Better Adventures"},
-            {"id": "i4", "name": "Sky Factory"},
-            {"id": "i5", "name": "Winterhold"},
-            {"id": "i6", "name": "Create Workshop"}
-        ]}),
     };
     match state {
-        "default" | "04-choose-instance" | "05-downloads" | "06-notifications" | "account"
-        | "settings" | "refresh" => {}
+        "default" | "05-downloads" | "06-notifications" | "account" | "settings" | "refresh" => {}
         "empty" => {
             fixture.notifications = json!({"unread": 0, "items": []});
             fixture.live_downloads = json!([]);
             fixture.accounts = json!({"active": null, "accounts": []});
-            fixture.instances = json!({"instances": []});
         }
         "loading" => fixture.loading = true,
         "error" => fixture.error = "Could not load downloads. Try again.".into(),
@@ -102,9 +89,7 @@ pub fn screenshot_fixture(state: &str) -> Option<Fixture> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::views::{
-        accounts_view, downloads_view, instances_view, live_download_rows, notifications_view_at,
-    };
+    use crate::views::{accounts_view, downloads_view, live_download_rows, notifications_view_at};
 
     #[test]
     fn every_screenshot_state_has_fixture_data_and_a_panel() {
@@ -112,7 +97,6 @@ mod tests {
             assert!(screenshot_fixture(state).is_some(), "{state}");
         }
         assert!(screenshot_fixture("unknown").is_none());
-        assert_eq!(screenshot_panel("04-choose-instance"), "instances");
         assert_eq!(screenshot_panel("default"), "");
     }
 
@@ -147,6 +131,5 @@ mod tests {
             .is_empty());
         assert!(live_download_rows(&f.live_downloads).is_empty());
         assert!(accounts_view(&f.accounts).rows.is_empty());
-        assert!(instances_view(&f.instances).is_empty());
     }
 }

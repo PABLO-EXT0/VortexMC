@@ -110,12 +110,7 @@ export component OptionList inherits Rectangle {
         y: root.entered ? 0px : -6px;
         animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
         background: MenuLook.surface;
-        border-radius: ControlStyle.radius-menu;
-        border-width: 1px;
-        border-color: MenuLook.edge;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: MenuLook.shadow;
-        drop-shadow-offset-y: 8px;
+        border-radius: 18px;
         clip: true;
 
         flick := Flickable {

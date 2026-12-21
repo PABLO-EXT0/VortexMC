@@ -1,30 +1,34 @@
 import { ScrollView } from "std-widgets.slint";
 import { Tokens } from "../tokens.slint";
 import { Nav } from "../host/nav.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { HomeState } from "../host/home.slint";
 import { InstancesState } from "../host/instances.slint";
 import { NewInstanceState } from "../host/new_instance.slint";
+import { Icons } from "../icons/icons.slint";
+import { Isle } from "../world/isle.slint";
 
 struct JumpAction { label: string, id: string, kind: string }
 
+// Quick jump (Ctrl K): a sheet near the top of the window with one search field, then the pages, the instances (each
+// with its island) and the actions. Up and Down move the chosen row, Enter opens it, Escape closes.
 export component CommandPalette inherits Rectangle {
     in-out property<bool> shown: false;
     in property<float> ui-scale: 1;
     callback dismissed();
     visible: root.shown;
-    background: #070911A8;
+    background: #00000099;
     opacity: root.shown ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     property<string> query: "";
     property<int> selection: 0;
     property<int> activation: 0;
-    property<length> row-height: 64px * root.ui-scale;
+    property<length> row-height: 62px * root.ui-scale;
     property<[JumpAction]> extras: [
         {label: "Settings", id: "settings", kind: "route"},
         {label: "Trash", id: "trash", kind: "route"},
-        {label: "New Instance", id: "", kind: "new"},
+        {label: "New instance", id: "", kind: "new"},
+        {label: "Quick settings", id: "settings", kind: "panel"},
         {label: "Check for updates", id: "refresh", kind: "panel"}
     ];
     property<int> route-count: Nav.header-tabs.length;
@@ -40,6 +44,21 @@ export component CommandPalette inherits Rectangle {
         let i = offset - root.extras.length;
         if root.use-home { return {label: HomeState.instances[i].name, id: HomeState.instances[i].id, kind: "instance"}; }
         return {label: InstancesState.instances[i].name, id: InstancesState.instances[i].id, kind: "instance"};
+    }
+    pure function icon-for(item: JumpAction) -> image {
+        return item.kind == "instance" ? Icons.box
+            : item.kind == "panel" ? Icons.sliders-horizontal
+            : item.id == "home" ? Icons.house
+            : item.id == "discover" ? Icons.compass
+            : item.id == "instances" ? Icons.layout-grid
+            : item.id == "servers" ? Icons.server
+            : item.id == "skin" ? Icons.shirt
+            : item.id == "horizon" ? Icons.sun
+            : item.id == "settings" ? Icons.settings
+            : item.id == "trash" ? Icons.trash
+            : item.id == "refresh" ? Icons.refresh-cw
+            : item.id == "" ? Icons.plus
+            : Icons.arrow-right;
     }
     pure function matches(item: JumpAction) -> bool {
         let q = root.query.to-lowercase();
@@ -65,23 +84,31 @@ export component CommandPalette inherits Rectangle {
         else if top < -results.content-y { results.content-y = -top; }
     }
     TouchArea { clicked => { root.close(); } }
-    card := FrostPanel {
-        width: min(parent.width - 40px, 760px * root.ui-scale);
-        height: min(parent.height - 40px, 796px * root.ui-scale);
-        x: (parent.width - self.width)/2 + 55px * root.ui-scale; y: max(24px, (parent.height - self.height)/2 + 10px * root.ui-scale) + (root.shown ? 0px : 14px * root.ui-scale);
+    card := Rectangle {
+        property<length> w: min(parent.width - 48px, 660px * root.ui-scale);
+        width: self.w;
+        height: min(parent.height - 120px, 640px * root.ui-scale);
+        x: (parent.width - self.width) / 2;
+        y: (root.shown ? 110px * root.ui-scale : 126px * root.ui-scale);
         opacity: root.shown ? 1 : 0;
-        animate y, opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
-        border-radius: 22px * root.ui-scale;
+        animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        background: Tokens.glass;
+        border-radius: 30px;
         TouchArea { }
-        Rectangle {
-            x: 40px * root.ui-scale; y: 166px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 56px * root.ui-scale;
-            border-radius: 7px * root.ui-scale; background: Tokens.well; border-width: 1px; border-color: Tokens.accent;
-            Image { source: @image-url("../icons/search.svg"); x: 13px * root.ui-scale; y: (parent.height - self.height) / 2; width: 16px * root.ui-scale; height: self.width; colorize: Tokens.muted; }
-            Text { visible: root.query == ""; x: 41px * root.ui-scale; height: parent.height;
-                text: "Search VortexMC…"; vertical-alignment: center; color: Tokens.muted; font-size: 18px * root.ui-scale; }
+        search-box := Rectangle {
+            x: 18px * root.ui-scale; y: 18px * root.ui-scale; width: parent.width - 36px * root.ui-scale; height: 64px * root.ui-scale;
+            border-radius: 32px * root.ui-scale; background: Tokens.fill;
+            Image {
+                x: 22px * root.ui-scale; y: (parent.height - self.height) / 2; width: 22px * root.ui-scale; height: self.width;
+                source: Icons.search; colorize: Tokens.muted;
+            }
+            Text {
+                visible: root.query == ""; x: 58px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: parent.height;
+                text: "Search pages, instances and actions"; vertical-alignment: center; color: Tokens.muted; font-size: 20px * root.ui-scale; font-weight: 650;
+            }
             search := TextInput {
-                x: 41px * root.ui-scale; width: parent.width - self.x - 12px * root.ui-scale; height: parent.height;
-                text <=> root.query; font-size: 18px * root.ui-scale; color: Tokens.ink; single-line: true; vertical-alignment: center;
+                x: 58px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: parent.height;
+                text <=> root.query; font-size: 20px * root.ui-scale; font-weight: 650; color: Tokens.ink; single-line: true; vertical-alignment: center;
                 key-pressed(e) => {
                     if e.text == Key.Escape || (e.modifiers.control && e.text.to-lowercase() == "k") { root.close(); return accept; }
                     if e.text == Key.UpArrow { root.move(-1); return accept; }
@@ -91,75 +118,66 @@ export component CommandPalette inherits Rectangle {
                 }
             }
         }
-        Text { x: 40px * root.ui-scale; y: 34px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 18px * root.ui-scale;
-            text: "N A V I G A T I O N"; color: Tokens.accent; font-size: 12px * root.ui-scale; font-weight: 700; horizontal-alignment: center; }
-        Text { x: 40px * root.ui-scale; y: 62px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 52px * root.ui-scale;
-            text: "Quick Jump"; color: Tokens.ink; font-size: 40px * root.ui-scale; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 40px * root.ui-scale; y: 119px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 24px * root.ui-scale;
-            text: "Search pages, instances and actions."; color: Tokens.muted; font-size: 16px * root.ui-scale; horizontal-alignment: center; }
-        Rectangle { x: parent.width - 58px * root.ui-scale; y: 24px * root.ui-scale; width: 34px * root.ui-scale; height: 34px * root.ui-scale;
-            border-radius: 17px * root.ui-scale; background: close-area.has-hover ? Tokens.surface-3 : #FFFFFF08;
-            border-width: 1px; border-color: Tokens.border; animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            Text { text: "×"; color: Tokens.ink; font-size: 21px * root.ui-scale; horizontal-alignment: center; vertical-alignment: center; }
-            close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
-        }
-        Rectangle { x: 40px * root.ui-scale; y: 242px * root.ui-scale; width: parent.width - 80px * root.ui-scale; height: 1px; background: Tokens.border; }
         results := ScrollView {
-            x: 40px * root.ui-scale; y: 256px * root.ui-scale; width: parent.width - 80px * root.ui-scale;
-            height: parent.height - self.y - 54px * root.ui-scale;
+            x: 12px * root.ui-scale; y: 98px * root.ui-scale; width: parent.width - 24px * root.ui-scale;
+            height: parent.height - self.y - 50px * root.ui-scale;
             content-height: list.height;
             list := VerticalLayout {
                 width: results.content-width; height: self.preferred-height; spacing: 0px; alignment: start;
-                for i in root.action-count: Rectangle {
+                for i in root.action-count: row-box := Rectangle {
                     property<JumpAction> item: root.action(i);
                     property<bool> matches: root.matches(self.item);
                     property<bool> selected: self.matches && round(self.y / root.row-height) == root.selection;
                     property<int> activation: root.activation;
                     visible: self.matches; min-height: self.matches ? root.row-height : 0px; max-height: self.min-height;
-                    border-radius: 5px * root.ui-scale; background: self.selected || row-area.has-hover ? Tokens.accent.with-alpha(0.16) : #00000000;
+                    border-radius: 31px * root.ui-scale;
+                    background: self.selected ? Tokens.ink : (row-area.has-hover ? Tokens.fill-2 : #00000000);
                     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                     changed activation => { if root.shown && self.selected { root.run(self.item); } }
-                    Rectangle {
-                        x: 10px * root.ui-scale; y: (parent.height - self.height) / 2;
-                        width: 36px * root.ui-scale; height: self.width; border-radius: self.width / 2;
-                        background: Tokens.accent.with-alpha(0.11);
-                        property<string> target: parent.item.id;
-                        property<bool> instance: parent.item.kind == "instance";
+                    // Instances show their island; pages and actions show an icon on a round tile.
+                    if row-box.item.kind == "instance": Isle {
+                        x: 14px * root.ui-scale; y: (row-box.height - self.height) / 2;
+                        key: "@" + row-box.item.id; size: 46px * root.ui-scale;
+                    }
+                    if row-box.item.kind != "instance": Rectangle {
+                        x: 14px * root.ui-scale; y: (row-box.height - self.height) / 2;
+                        width: 40px * root.ui-scale; height: self.width; border-radius: self.width / 2;
+                        background: row-box.selected ? Tokens.base.with-alpha(0.12) : Tokens.fill;
                         Image {
-                            width: 18px * root.ui-scale; height: self.width;
+                            width: 20px * root.ui-scale; height: self.width;
                             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-                            source: parent.target == "home" ? @image-url("../icons/house.svg")
-                                : parent.target == "discover" ? @image-url("../icons/compass.svg")
-                                : parent.target == "instances" || parent.instance ? @image-url("../icons/box.svg")
-                                : @image-url("../icons/arrow-right.svg");
-                            colorize: Tokens.accent;
+                            source: root.icon-for(row-box.item);
+                            colorize: row-box.selected ? Tokens.base : Tokens.ink;
                         }
                     }
                     Text {
-                        x: 58px * root.ui-scale; y: 8px * root.ui-scale; width: parent.width - 160px * root.ui-scale; height: 23px * root.ui-scale;
-                        text: parent.item.label; color: Tokens.ink; font-size: 16px * root.ui-scale; font-weight: 600; vertical-alignment: center; overflow: elide;
+                        x: 72px * root.ui-scale; y: 9px * root.ui-scale; width: parent.width - 220px * root.ui-scale; height: 26px * root.ui-scale;
+                        text: parent.item.label; color: parent.selected ? Tokens.base : Tokens.ink;
+                        font-size: 18px * root.ui-scale; font-weight: 750; vertical-alignment: center; overflow: elide;
                     }
                     Text {
-                        x: 58px * root.ui-scale; y: 32px * root.ui-scale; width: parent.width - 160px * root.ui-scale; height: 18px * root.ui-scale;
-                        text: parent.item.kind == "instance" ? "Switch to this instance" : parent.item.kind == "route" ? "Open page" : "VortexMC action";
-                        color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center; overflow: elide;
+                        x: 72px * root.ui-scale; y: 35px * root.ui-scale; width: parent.width - 220px * root.ui-scale; height: 20px * root.ui-scale;
+                        text: parent.item.kind == "instance" ? "Switch to this instance" : parent.item.kind == "route" ? "Open page"
+                            : parent.item.kind == "panel" ? "Open panel" : "Action";
+                        color: parent.selected ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px * root.ui-scale; vertical-alignment: center; overflow: elide;
                     }
                     Text {
-                        x: parent.width - 96px * root.ui-scale; width: 84px * root.ui-scale; height: parent.height;
-                        text: parent.item.kind == "instance" ? "Instance" : parent.item.kind == "route" ? "Page" : "Action";
-                        color: Tokens.muted; font-size: 11px * root.ui-scale; vertical-alignment: center; horizontal-alignment: right;
+                        x: parent.width - 160px * root.ui-scale; width: 140px * root.ui-scale; height: parent.height;
+                        text: parent.item.kind == "instance" ? "Instance" : parent.item.kind == "route" ? "Page" : parent.item.kind == "panel" ? "Panel" : "Action";
+                        color: parent.selected ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px * root.ui-scale; vertical-alignment: center; horizontal-alignment: right;
                     }
                     row-area := TouchArea { mouse-cursor: pointer; clicked => { root.run(parent.item); } }
                 }
             }
         }
-        Text {
-            visible: list.height == 0px; y: 310px * root.ui-scale; width: parent.width; height: 32px * root.ui-scale;
-            text: "No matching actions"; color: Tokens.muted; horizontal-alignment: center; vertical-alignment: center; font-size: 14px * root.ui-scale;
+        if list.height == 0px: Text {
+            x: 0px; y: 170px * root.ui-scale; width: parent.width; height: 60px * root.ui-scale;
+            text: "Nothing matches. Try a page or instance name."; color: Tokens.muted; font-size: 17px * root.ui-scale;
+            horizontal-alignment: center; vertical-alignment: center;
         }
         Text {
-            x: 40px * root.ui-scale; y: parent.height - 36px * root.ui-scale; height: 20px * root.ui-scale;
-            text: "↑ ↓ Navigate    Enter Open    Esc Close"; color: Tokens.muted; font-size: 12px * root.ui-scale; vertical-alignment: center;
+            x: 28px * root.ui-scale; y: parent.height - 40px * root.ui-scale; width: parent.width - 56px * root.ui-scale; height: 22px * root.ui-scale;
+            text: "Up and down to move, Enter to open, Esc to close"; color: Tokens.muted; font-size: 14px * root.ui-scale; vertical-alignment: center;
         }
     }
 }

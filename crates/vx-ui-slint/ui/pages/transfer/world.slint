@@ -1,20 +1,20 @@
 import { TransferState } from "../../host/transfer.slint";
-import { TransferFrame } from "frame.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
 import { Button } from "../../controls/buttons.slint";
-import { CheckBox, RadioOption } from "../../controls/inputs.slint";
+import { CheckBox } from "../../controls/inputs.slint";
 import { Badge, ProgressBar } from "../../controls/indicators.slint";
-import { ScrollArea } from "../../controls/surfaces.slint";
+import { Chip } from "../../controls/kit.slint";
+import { DialogFrame, ScrollArea } from "../../controls/surfaces.slint";
 import { Icons } from "../../icons/icons.slint";
 
 // Copy or move one world to other instances. Three steps: "pick" (targets, flags, conflict), "running", "done".
 // The Rust side (crates/vx-ui-transfer) fills TransferState; the buttons only call its callbacks.
+// The sheet is 640 x 680; the body starts under the title at y 92 px and the footer is pills at the bottom right.
 export component WorldDialog inherits Rectangle {
-    // The card's width (TransferFrame: min(card-width, window - 40px)), for the body children.
-    property<length> cw: min(620px, root.width - 40px);
-    TransferFrame {
+    DialogFrame {
         width: parent.width; height: parent.height;
-        card-width: 620px; card-height: 700px;
+        frame-width: 640px; frame-height: 680px;
         title: TransferState.world-title == ""
             ? (TransferState.world-mode == "move" ? "Move world" : "Copy world")
             : (TransferState.world-mode == "move" ? "Move " : "Copy ") + "“" + TransferState.world-title + "”";
@@ -22,55 +22,48 @@ export component WorldDialog inherits Rectangle {
 
         // --- step "pick" ---
         if TransferState.step == "pick" : Text {
-            x: 24px; y: 68px; width: root.cw - 48px; height: 22px;
+            x: 36px; y: 92px; width: parent.width - 72px; height: 44px;
             text: TransferState.world-mode == "move"
                 ? "Pick the instance to move this world to. It leaves this instance."
                 : "Pick one or more instances to copy this world to.";
-            color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+            color: Tokens.muted; font-size: 16px; wrap: word-wrap;
         }
-        if TransferState.step == "pick" : RadioOption {
-            x: 24px; y: 100px; width: 120px; label: "Copy";
-            selected: TransferState.world-mode == "copy";
-            disabled: TransferState.busy;
-            selected-changed => { TransferState.set-world-mode("copy"); }
-        }
-        if TransferState.step == "pick" : RadioOption {
-            x: 150px; y: 100px; width: 120px; label: "Move";
-            selected: TransferState.world-mode == "move";
-            disabled: TransferState.busy;
-            selected-changed => { TransferState.set-world-mode("move"); }
+        if TransferState.step == "pick" : HorizontalLayout {
+            x: 36px; y: 148px; spacing: 8px;
+            Chip { text: "Copy"; on: TransferState.world-mode == "copy"; enabled: !TransferState.busy; clicked => { TransferState.set-world-mode("copy"); } }
+            Chip { text: "Move"; on: TransferState.world-mode == "move"; enabled: !TransferState.busy; clicked => { TransferState.set-world-mode("move"); } }
         }
         if TransferState.step == "pick" : ScrollArea {
-            x: 24px; y: 136px; width: root.cw - 48px; height: 180px;
-            content-height: TransferState.targets.length * 60px + 4px;
+            x: 36px; y: 210px; width: parent.width - 72px; height: 200px;
+            content-height: TransferState.targets.length * 80px;
             for t[i] in TransferState.targets : Rectangle {
-                x: 0px; y: i * 60px; width: parent.width; height: 56px; border-radius: 10px;
-                background: t.checked ? ControlStyle.hover : #00000000;
+                x: 0px; y: i * 80px; width: parent.width; height: 72px; border-radius: 18px;
+                background: t.checked ? Tokens.ink : (target-area.has-hover && t.enabled ? Tokens.fill-2 : Tokens.fill);
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
                 opacity: t.enabled ? 1 : 0.45;
                 Rectangle {
-                    x: 12px; y: 20px; width: 16px; height: 16px; border-radius: 4px;
-                    background: t.checked ? ControlStyle.accent : #121B22FF;
-                    border-width: 1px; border-color: ControlStyle.edge;
+                    x: 18px; y: (parent.height - self.height) / 2; width: 26px; height: 26px; border-radius: 13px;
+                    background: t.checked ? Tokens.accent : Tokens.well;
                     Image {
                         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
                         width: t.checked ? 14px : 0px; height: t.checked ? 14px : 0px;
-                        source: Icons.check; colorize: ControlStyle.on-accent;
+                        source: Icons.check; colorize: Tokens.accent-ink;
                     }
                 }
                 Text {
-                    x: 40px; y: 7px; width: parent.width - 180px; height: 22px;
-                    text: t.title; color: ControlStyle.text; font-size: 15px; font-weight: 600; overflow: elide;
+                    x: 60px; y: 12px; width: parent.width - 240px; height: 24px;
+                    text: t.title; color: t.checked ? Tokens.base : Tokens.ink; font-size: 17px; font-weight: 750; overflow: elide;
                 }
                 Text {
-                    x: 40px; y: 30px; width: parent.width - 180px; height: 18px;
-                    text: t.detail; color: ControlStyle.muted; font-size: 13px; overflow: elide;
+                    x: 60px; y: 38px; width: parent.width - 240px; height: 22px;
+                    text: t.detail; color: t.checked ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px; overflow: elide;
                 }
                 if t.badge != "" : Badge {
-                    x: parent.width - 136px; y: (parent.height - self.height) / 2; width: 120px;
+                    x: parent.width - 150px; y: (parent.height - self.height) / 2; width: 124px;
                     label: t.badge;
                     tone: t.tone == "red" ? "danger" : t.tone == "warn" ? "warning" : "";
                 }
-                TouchArea {
+                target-area := TouchArea {
                     width: parent.width; height: parent.height;
                     enabled: t.enabled; mouse-cursor: pointer;
                     clicked => { TransferState.toggle-target(t.id); }
@@ -80,66 +73,54 @@ export component WorldDialog inherits Rectangle {
         // Flags for the chosen targets: first three lines, then a count.
         for f[i] in TransferState.flags : Text {
             visible: TransferState.step == "pick" && i < 3;
-            x: 24px; y: 330px + i * 22px; width: root.cw - 48px; height: 20px;
+            x: 36px; y: 424px + i * 24px; width: parent.width - 72px; height: 22px;
             text: f.title;
-            color: f.tone == "red" ? ControlStyle.danger : f.tone == "warn" ? ControlStyle.warning : ControlStyle.muted;
-            font-size: 14px; vertical-alignment: center; overflow: elide;
+            color: f.tone == "red" ? Tokens.error : f.tone == "warn" ? Tokens.warn : Tokens.muted;
+            font-size: 15px; vertical-alignment: center; overflow: elide;
         }
         if TransferState.step == "pick" && TransferState.flags.length > 3 : Text {
-            x: 24px; y: 396px; width: root.cw - 48px; height: 20px;
+            x: 36px; y: 496px; width: parent.width - 72px; height: 22px;
             text: "and " + (TransferState.flags.length - 3) + " more";
-            color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+            color: Tokens.muted; font-size: 15px; vertical-alignment: center;
         }
         if TransferState.step == "pick" : Text {
-            x: 24px; y: 422px; width: root.cw - 48px; height: 20px;
-            text: "If a world with the same name exists:";
-            color: ControlStyle.text; font-size: 14px; vertical-alignment: center;
+            x: 36px; y: 448px; width: parent.width - 72px; height: 22px;
+            text: "If a world with the same name exists";
+            color: Tokens.ink; font-size: 16px; font-weight: 650; vertical-alignment: center;
         }
-        if TransferState.step == "pick" : RadioOption {
-            x: 24px; y: 448px; width: 200px; label: "Keep both (rename)";
-            selected: TransferState.conflict == "rename";
-            disabled: TransferState.busy;
-            selected-changed => { TransferState.conflict = "rename"; }
-        }
-        if TransferState.step == "pick" : RadioOption {
-            x: 240px; y: 448px; width: 130px; label: "Replace it";
-            selected: TransferState.conflict == "replace";
-            disabled: TransferState.busy;
-            selected-changed => { TransferState.conflict = "replace"; }
-        }
-        if TransferState.step == "pick" : RadioOption {
-            x: 380px; y: 448px; width: 110px; label: "Skip it";
-            selected: TransferState.conflict == "skip";
-            disabled: TransferState.busy;
-            selected-changed => { TransferState.conflict = "skip"; }
+        if TransferState.step == "pick" : HorizontalLayout {
+            x: 36px; y: 478px; spacing: 8px;
+            Chip { text: "Keep both"; on: TransferState.conflict == "rename"; enabled: !TransferState.busy; clicked => { TransferState.conflict = "rename"; } }
+            Chip { text: "Replace it"; on: TransferState.conflict == "replace"; enabled: !TransferState.busy; clicked => { TransferState.conflict = "replace"; } }
+            Chip { text: "Skip it"; on: TransferState.conflict == "skip"; enabled: !TransferState.busy; clicked => { TransferState.conflict = "skip"; } }
         }
         if TransferState.step == "pick" : CheckBox {
-            x: 24px; y: 484px; width: 200px; label: "Back up first";
+            x: 36px; y: 538px; width: 240px; label: "Back up first";
             checked: TransferState.backup-first;
             disabled: TransferState.busy;
             changed(v) => { TransferState.backup-first = v; }
         }
         if TransferState.step == "pick" && TransferState.needs-risk : CheckBox {
-            x: 24px; y: 516px; width: root.cw - 48px;
-            label: "Transfer anyway (the world is newer than the target's version and may break)";
+            x: 36px; y: 570px; width: parent.width - 72px;
+            label: "Transfer anyway. The world is newer than the target's version and may break.";
             checked: TransferState.accept-risk;
             disabled: TransferState.busy;
             changed(v) => { TransferState.accept-risk = v; }
         }
         if TransferState.step == "pick" : Text {
-            x: 24px; y: 590px; width: 300px; height: 44px;
+            x: 36px; y: parent.height - 36px - 44px - 60px; width: parent.width - 72px; height: 22px;
             text: TransferState.total;
-            color: ControlStyle.muted; font-size: 14px; vertical-alignment: center; overflow: elide;
+            color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
         }
 
         // --- step "running" ---
         if TransferState.step == "running" : Text {
-            x: 24px; y: 80px; width: root.cw - 48px; height: 24px;
+            x: 36px; y: 92px; width: parent.width - 72px; height: 48px;
             text: TransferState.status;
-            color: ControlStyle.text; font-size: 15px; vertical-alignment: center; overflow: elide;
+            color: Tokens.ink; font-size: 17px; wrap: word-wrap;
         }
         if TransferState.step == "running" : ProgressBar {
-            x: 24px; y: 124px; width: root.cw - 48px;
+            x: 36px; y: 156px; width: parent.width - 72px;
             value: TransferState.progress;
             indeterminate: TransferState.progress < 0;
             active: true;
@@ -147,45 +128,45 @@ export component WorldDialog inherits Rectangle {
 
         // --- step "done" ---
         if TransferState.step == "done" : Text {
-            x: 24px; y: 80px; width: root.cw - 48px; height: 24px;
+            x: 36px; y: 92px; width: parent.width - 72px; height: 48px;
             text: TransferState.status;
-            color: ControlStyle.text; font-size: 15px; vertical-alignment: center; overflow: elide;
+            color: Tokens.ink; font-size: 17px; wrap: word-wrap;
         }
 
         // Error line, above the footer.
         if TransferState.error != "" : Text {
-            x: 24px; y: 556px; width: root.cw - 48px; height: 20px;
+            x: 36px; y: parent.height - 36px - 44px - 34px; width: parent.width - 72px; height: 24px;
             text: TransferState.error;
-            color: ControlStyle.error; font-size: 14px; vertical-alignment: center; overflow: elide;
+            color: Tokens.error; font-size: 16px; font-weight: 650; overflow: elide;
         }
 
         // --- footer ---
         if TransferState.step == "pick" : Button {
-            x: root.cw - 236px; y: 632px; width: 100px;
+            x: parent.width - 36px - 150px - 12px - 120px; y: parent.height - 36px - 44px; width: 120px;
             label: "Cancel"; kind: "secondary";
             disabled: TransferState.busy;
             clicked => { TransferState.close(); }
         }
         if TransferState.step == "pick" : Button {
-            x: root.cw - 124px; y: 632px; width: 100px;
+            x: parent.width - 36px - 150px; y: parent.height - 36px - 44px; width: 150px;
             label: TransferState.world-mode == "move" ? "Move" : "Copy";
             kind: "primary";
             disabled: !(TransferState.can-start && !TransferState.busy && (!TransferState.needs-risk || TransferState.accept-risk));
             clicked => { TransferState.start-world(); }
         }
         if TransferState.step == "running" : Button {
-            x: root.cw - 124px; y: 632px; width: 100px;
+            x: parent.width - 36px - 120px; y: parent.height - 36px - 44px; width: 120px;
             label: "Close"; kind: "secondary";
             clicked => { TransferState.close(); }
         }
         if TransferState.step == "done" && TransferState.undo-id != "" : Button {
-            x: root.cw - 236px; y: 632px; width: 100px;
+            x: parent.width - 36px - 150px - 12px - 120px; y: parent.height - 36px - 44px; width: 120px;
             label: "Undo"; kind: "secondary";
             disabled: TransferState.busy;
             clicked => { TransferState.undo-world(); }
         }
         if TransferState.step == "done" : Button {
-            x: root.cw - 124px; y: 632px; width: 100px;
+            x: parent.width - 36px - 150px; y: parent.height - 36px - 44px; width: 150px;
             label: "Close"; kind: "primary";
             clicked => { TransferState.close(); }
         }

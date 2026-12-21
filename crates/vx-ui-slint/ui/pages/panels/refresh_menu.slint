@@ -1,50 +1,43 @@
 import { Tokens } from "../../tokens.slint";
-import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelButton, PanelIconButton } from "parts.slint";
+import { PanelPill, PanelIconButton } from "parts.slint";
+import { Icons } from "../../icons/icons.slint";
 
-// Manual update status. The header's Refresh button still reloads the current page.
+// Update check sheet. The pill's Refresh button reloads the page; this one checks the launcher for updates.
 export component RefreshMenu inherits PanelFrame {
     in property<string> status: "Update status has not been checked";
     in property<bool> busy: false;
-    in property<color> accent: Tokens.accent;
     callback refresh-now();
     callback close();
-    width: 620px;
-    height: 334px;
-    border-radius: 22px;
+    width: 420px;
+    height: 24px + 36px + 16px + 96px + 16px + 44px + 24px;
+
+    Text {
+        x: 28px; y: 24px; height: 36px; width: parent.width - 96px;
+        text: "Updates"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
+    }
     PanelIconButton {
-        x: parent.width - 54px; y: 22px;
-        icon: @image-url("../../icons/x.svg"); tooltip: "Close";
+        x: parent.width - 48px; y: 24px;
+        icon: Icons.x;
         clicked => { root.close(); }
     }
-    Text {
-        x: 48px; y: 34px; height: 18px; width: parent.width - 96px;
-        text: "M A I N T E N A N C E"; color: root.accent;
-        font-size: 12px; font-weight: 700; horizontal-alignment: center;
-    }
-    Text {
-        x: 40px; y: 60px; height: 52px; width: parent.width - 80px;
-        text: "Updates"; color: PanelStyle.text; font-size: 40px; font-weight: 700;
-        horizontal-alignment: center; vertical-alignment: center;
-    }
     Rectangle {
-        x: 40px; y: 136px; width: parent.width - 80px; height: 86px;
-        border-radius: 14px; background: Tokens.well;
+        x: 14px; y: 96px; width: parent.width - 28px; height: 96px; border-radius: 18px;
+        background: Tokens.fill;
         Image {
-            x: 20px; y: 31px; width: 24px; height: 24px;
-            source: @image-url("../../icons/rotate-cw.svg"); colorize: root.accent;
+            x: 20px; y: (parent.height - self.height) / 2; width: 24px; height: 24px;
+            source: Icons.refresh-cw; colorize: Tokens.ink;
         }
         Text {
-            x: 64px; width: parent.width - 84px; height: parent.height;
-            text: root.status; color: PanelStyle.text; font-size: 16px;
+            x: 60px; width: parent.width - 80px; height: parent.height;
+            text: root.status; color: Tokens.ink; font-size: 16px;
             wrap: word-wrap; overflow: elide; vertical-alignment: center;
         }
     }
-    PanelButton {
-        x: 40px; y: parent.height - 82px; width: parent.width - 80px; height: 44px;
+    PanelPill {
+        x: 14px; y: parent.height - 24px - 44px; width: parent.width - 28px; height: 44px;
         label: root.busy ? "Checking…" : "Check for updates";
-        filled: true; disabled: root.busy; accent: root.accent;
+        filled: true; disabled: root.busy;
         clicked => { root.refresh-now(); }
     }
 }

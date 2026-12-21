@@ -1,13 +1,11 @@
 import { PanelsPage } from "../pages/panels.slint";
-import { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "../pages/panels/types.slint";
+import { PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "../pages/panels/types.slint";
 import { Nav } from "nav.slint";
 import { SettingsState } from "../pages/settings/state.slint";
 
 export global PanelsState {
     in-out property<bool> loading: false;
     in-out property<string> error-message: "";
-    in-out property<[PanelInstance]> instances: [];
-    in-out property<string> selected-instance: "";
     in-out property<[PanelLiveDownload]> live-downloads: [];
     in-out property<[PanelStoppedGroup]> stopped-groups: [];
     in-out property<bool> any-resumable: false;
@@ -18,7 +16,6 @@ export global PanelsState {
     in-out property<[PanelAccount]> accounts: [];
     in-out property<string> update-status: "Update status has not been checked";
     in-out property<bool> checking-updates: false;
-    callback select-instance(string);
     callback pause-all-downloads();
     callback resume-all-downloads();
     callback resume-download-group(string);
@@ -39,8 +36,6 @@ export component PanelsHost inherits PanelsPage {
     active-panel: Nav.active-panel;
     loading: PanelsState.loading;
     error-message: PanelsState.error-message;
-    instances: PanelsState.instances;
-    selected-instance: PanelsState.selected-instance;
     live-downloads: PanelsState.live-downloads;
     stopped-groups: PanelsState.stopped-groups;
     any-resumable: PanelsState.any-resumable;
@@ -52,7 +47,6 @@ export component PanelsHost inherits PanelsPage {
     update-status: PanelsState.update-status;
     checking-updates: PanelsState.checking-updates;
     dismiss-panel => { Nav.active-panel = ""; }
-    select-instance(id) => { Nav.active-panel = ""; PanelsState.select-instance(id); }
     pause-all-downloads => { PanelsState.pause-all-downloads(); }
     resume-all-downloads => { PanelsState.resume-all-downloads(); }
     resume-download-group(g) => { PanelsState.resume-download-group(g); }

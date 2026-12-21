@@ -1,19 +1,16 @@
 import { Tokens } from "../../tokens.slint";
-import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
+import { PanelPill, PanelIconButton, PanelTile, PanelState } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { Pressable } from "../../widgets/motion.slint";
 
-// Notifications popover (mockup 06). Row click activates; the x dismisses one row.
+// Notifications sheet under the pill. Row click activates; the x dismisses one row.
 export component NotificationsPanel inherits PanelFrame {
     in property<[PanelNotification]> rows: [];
     in property<int> unread-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: Tokens.accent;
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
     callback mark-all-read();
@@ -26,6 +23,8 @@ export component NotificationsPanel inherits PanelFrame {
     property<bool> ready: !root.loading && root.error-message == "";
     // True from "Clear read" until the list is rebuilt: the read rows fade out meanwhile.
     property<bool> clearing: false;
+    property<length> list-top: 150px;
+    property<length> row-h: 100px;
     // The kind icon for a notification's `icon` name (the names from vx-ui-panels `notification_icon_name`).
     pure function kind-icon(name: string) -> image {
         return name == "download" ? Icons.download
@@ -40,47 +39,31 @@ export component NotificationsPanel inherits PanelFrame {
     pure function tone-color(tone: string) -> color {
         return tone == "success" ? ControlStyle.success
             : tone == "warning" ? ControlStyle.warning
-            : tone == "danger" ? PanelStyle.danger
-            : Tokens.cyan;
+            : tone == "danger" ? Tokens.error
+            : Tokens.accent;
     }
-    width: 620px;
-    height: 584px;
+    width: 480px;
+
+    height: root.list-top + (root.rows.length == 0 ? 140px : min(5, root.rows.length) * root.row-h + 8px) + 16px + (root.notice == "" ? 0px : 60px);
 
     Text {
-        x: 40px;
-        y: 70px;
-        height: 38px;
-        width: parent.width - 80px;
-        text: "Notifications";
-        color: PanelStyle.text;
-        font-size: 30px;
-        font-weight: 700;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        x: 28px; y: 24px; width: 240px; height: 36px;
+        text: "Notifications"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
     }
     Text {
-        x: 40px; y: 34px; width: parent.width - 80px; height: 18px;
-        text: "A C T I V I T Y"; color: root.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center;
+        x: 28px; y: 62px; width: parent.width - 56px; height: 22px;
+        text: "Recent launcher activity."; color: Tokens.muted; font-size: 16px; vertical-alignment: center;
     }
-    Text {
-        x: 40px; y: 120px; width: parent.width - 80px; height: 24px;
-        text: "Recent launcher activity."; color: PanelStyle.muted; font-size: 15px; horizontal-alignment: center;
-    }
-    mark-link := PanelLink {
-        // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
-        x: parent.width - 30px - self.width;
-        y: root.notice == "" ? parent.height - 82px : parent.height - 54px;
+    mark-link := PanelPill {
+        x: parent.width - 24px - self.width; y: 98px;
         label: "Mark all read";
-        accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;
         clicked => { root.mark-all-read(); }
     }
-    // Sits left of "Mark all read", same style. Dimmed when no notification is read yet.
-    PanelLink {
-        x: mark-link.x - 8px - self.width;
-        y: root.notice == "" ? parent.height - 82px : parent.height - 54px;
+    // Sits left of "Mark all read". Dimmed when no notification is read yet.
+    PanelPill {
+        x: mark-link.x - 8px - self.width; y: 98px;
         label: "Clear read";
-        accent: root.accent;
         disabled: !root.ready || root.rows.length - root.unread-count <= 0 || root.clearing;
         clicked => {
             root.clearing = true;
@@ -96,177 +79,80 @@ export component NotificationsPanel inherits PanelFrame {
             root.clearing = false;
         }
     }
-    Rectangle {
-        x: 30px;
-        y: 166px;
-        width: parent.width - 60px;
-        height: 1px;
-        background: PanelStyle.divider;
-    }
 
     if root.ready && root.rows.length > 0: Flickable {
-        x: 0;
-        y: 204px;
+        x: 0px; y: root.list-top;
         width: root.width;
-        height: root.height - 314px - (root.notice == "" ? 0px : 48px);
+        height: root.height - root.list-top - 16px - (root.notice == "" ? 0px : 60px);
         content-width: root.width;
-        content-height: root.rows.length * 96px;
+        content-height: root.rows.length * root.row-h + 8px;
         for item[i] in root.rows: Rectangle {
-            width: root.width;
-            height: 96px;
-            background: transparent;
+            y: 4px + i * root.row-h; width: parent.width - 20px; height: root.row-h - 4px;
+            border-radius: ControlStyle.radius-control;
             property<bool> shown: true;
-            // Hover covers the whole row, the dismiss x included: the x sits on top of the row's touch area,
-            // so the row alone loses hover the moment the pointer reaches the x.
-            property<bool> hot: row.has-hover || dismiss-btn.has-hover;
             init => { self.shown = true; }
             // Read rows fade out and slide left while "Clear read" runs; unread rows stay put.
             property<bool> leaving: root.clearing && !item.unread;
-            // Rows slide in from the right and rise a little, staggered (cap 10).
-            x: self.shown ? (self.leaving ? -24px : 0px) : 16px;
-            y: i * 96px + (self.shown ? 0px : 6px);
+            x: self.shown ? (self.leaving ? -14px : 10px) : 26px;
             opacity: self.shown && !self.leaving ? 1 : 0;
-            animate x, y, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
-            row := Pressable {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                scale-down: 1.0;
-                clicked => { root.activate(item.id); }
-            }
-            Rectangle {
-                x: 12px;
-                y: 4px;
-                width: parent.width - 24px;
-                height: parent.height - 8px;
-                border-radius: 10px;
-                background: row.pressed ? PanelStyle.pressed : (parent.hot || item.unread ? root.accent.with-alpha(0.16) : Tokens.surface-2);
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            }
+            animate x, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
+            // Hover covers the whole row, the dismiss x included.
+            property<bool> hot: row.has-hover || dismiss-btn.has-hover;
+            background: hot ? Tokens.fill-2 : Tokens.fill;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            row := TouchArea { clicked => { root.activate(item.id); } }
             // The kind icon on a tile tinted by the notification's tone.
+            PanelTile { x: 14px; y: 14px; icon: root.kind-icon(item.icon); tint: root.tone-color(item.tone); }
+            // Unread dot: fades in when a row turns unread and fades out on Mark all read.
             Rectangle {
-                x: 30px;
-                y: 19px;
-                width: 44px;
-                height: 44px;
-                border-radius: 10px;
-                background: root.tone-color(item.tone).with-alpha(0.18);
-                Image {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    width: 22px;
-                    height: 22px;
-                    source: root.kind-icon(item.icon);
-                    colorize: root.tone-color(item.tone);
-                }
-            }
-            // Unread dot: fades in when a row turns unread and fades out on Mark all read, staggered by row.
-            Rectangle {
-                x: 13px + (8px - self.width) / 2;
-                y: 37px + (8px - self.height) / 2;
-                width: 8px;
-                height: 8px;
-                border-radius: 4px;
-                background: Tokens.cyan;
+                x: 6px; y: 8px; width: 8px; height: 8px; border-radius: 4px;
+                background: Tokens.accent;
                 opacity: item.unread ? 1 : 0;
                 animate opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
             }
             Text {
-                x: 90px;
-                y: 17px;
-                width: root.width - 90px - 80px - when-text.width;
-                height: 24px;
-                text: item.title;
-                color: PanelStyle.text;
-                font-family: "Nunito";
-                font-size: 18px;
-                font-weight: 600;
-                vertical-alignment: center;
-                overflow: elide;
+                x: 72px; y: 10px; height: 26px;
+                width: parent.width - 72px - when-text.width - 64px;
+                text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide;
             }
             when-text := Text {
-                x: root.width - 70px - self.width;
-                y: 17px;
-                width: min(96px, self.preferred-width);
-                height: 24px;
-                text: item.when; overflow: elide;
-                color: PanelStyle.muted;
-                font-size: 16px;
-                horizontal-alignment: right;
-                vertical-alignment: center;
+                x: parent.width - 64px - self.width; y: 12px; height: 22px;
+                text: item.when; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
             }
-            // The notification's detail line (e.g. "Exited with code 1 after 42 s"), one line, elided.
+            // The detail line (e.g. "Exited with code 1 after 42 s"), one line, elided.
             Text {
-                x: 90px;
-                y: 42px;
-                width: root.width - 90px - 60px;
-                height: 20px;
-                text: item.body;
-                color: PanelStyle.muted;
-                font-size: 16px;
-                vertical-alignment: center;
-                overflow: elide;
+                x: 72px; y: 36px; width: parent.width - 72px - 64px; height: 22px;
+                text: item.body; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
             }
-            PanelLink {
+            if item.action-label != "": PanelPill {
                 // Only duplicate-mod rows carry a button; it sits under the detail line, clear of the row click.
-                x: 90px;
-                y: 62px;
-                label: item.action-label;
-                accent: root.accent;
-                visible: item.action-label != "";
+                x: 72px; y: 60px; label: item.action-label;
                 clicked => { root.keep-newest(item.id, item.instance-id); }
             }
-            // Declared after the row so it sits on top and takes its own clicks. Shown while the row or the x is hovered.
+            // Declared after the row so it sits on top and takes its own clicks.
             dismiss-btn := PanelIconButton {
-                x: root.width - 32px - 30px;
-                y: 33px;
+                x: parent.width - 46px; y: parent.height / 2 - 18px;
                 icon: Icons.x;
-                tint: PanelStyle.muted;
                 visible: parent.hot;
                 clicked => { root.dismiss(item.id); }
             }
-            Rectangle {
-                x: 30px;
-                y: 92px;
-                width: root.width - 60px;
-                height: 1px;
-                visible: i < root.rows.length - 1;
-                background: PanelStyle.divider;
-            }
         }
     }
-    Text {
-        x: 30px; y: 180px; width: root.width - 60px; height: 18px;
-        text: "T O D A Y"; color: PanelStyle.muted; font-size: 11px; font-weight: 700;
-    }
-    Rectangle { x: 30px; y: root.height - 100px; width: root.width - 60px; height: 1px; background: PanelStyle.divider; }
     PanelState {
-        x: 0;
-        y: 204px;
-        width: root.width;
-        height: root.height - 314px - (root.notice == "" ? 0px : 48px);
+        x: 0px; y: root.list-top;
+        width: root.width; height: root.height - root.list-top - 16px;
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
         empty-text: "You're all caught up";
         error-text: root.error-message;
         retry => { root.retry(); }
     }
     if root.notice != "": Rectangle {
-        x: 30px;
-        y: root.height - 96px;
-        width: root.width - 60px;
-        height: 36px;
-        border-radius: 8px;
-        background: PanelStyle.hover;
+        x: 10px; y: root.height - 16px - 44px; width: root.width - 20px; height: 44px;
+        border-radius: ControlStyle.radius-control;
+        background: Tokens.fill;
         Text {
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height;
-            text: root.notice;
-            color: PanelStyle.text;
-            font-size: 16px;
-            vertical-alignment: center;
-            overflow: elide;
+            x: 16px; width: parent.width - 32px; height: parent.height;
+            text: root.notice; color: Tokens.ink; font-size: 15px; vertical-alignment: center; overflow: elide;
         }
     }
 }

@@ -8,8 +8,8 @@ use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
 use vx_ui_slint::{
-    AppWindow, Chrome, Nav, PanelAccount, PanelInstance, PanelLiveDownload, PanelNotification,
-    PanelStoppedGroup, PanelsState, SettingsState,
+    AppWindow, Chrome, Nav, PanelAccount, PanelLiveDownload, PanelNotification, PanelStoppedGroup,
+    PanelsState, SettingsState,
 };
 
 thread_local! {
@@ -325,29 +325,6 @@ fn load_accounts(ui: &AppWindow, c: &crate::PanelController) {
     });
 }
 
-fn load_instances(ui: &AppWindow, c: &crate::PanelController) {
-    let w = ui.as_weak();
-    c.load_instances(move |result| {
-        on_ui(w, move |ui| match result {
-            Ok(rows) => {
-                let s = ui.global::<PanelsState>();
-                let rows = rows
-                    .into_iter()
-                    .map(|r| PanelInstance {
-                        id: r.id.into(),
-                        name: r.name.into(),
-                    })
-                    .collect();
-                if let Some(m) = sync_rows(s.get_instances(), rows) {
-                    s.set_instances(m);
-                }
-                s.set_loading(false);
-            }
-            Err(e) => fail(&ui, e.message),
-        });
-    });
-}
-
 fn check_updates(ui: &AppWindow, c: &crate::PanelController) {
     let s = ui.global::<PanelsState>();
     s.set_checking_updates(true);
@@ -372,7 +349,6 @@ fn load_panel(ui: &AppWindow, c: &crate::PanelController, name: &str) {
         "downloads" => load_downloads(ui, c),
         "notifications" => load_notifications(ui, c),
         "account" => load_accounts(ui, c),
-        "instances" => load_instances(ui, c),
         "refresh" => check_updates(ui, c),
         _ => {}
     }
@@ -515,20 +491,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
     s.on_retry_panel(move |name| {
         if let Some(ui) = w.upgrade() {
             load_panel(&ui, &cc, name.as_str());
-        }
-    });
-    let b = bridge.clone();
-    let w = ui.as_weak();
-    s.on_select_instance(move |id| {
-        // Same key the Home page persists its selection in.
-        b.spawn(
-            "set_config",
-            vec![serde_json::json!({"ui": {"home": {"selected_instance": id.as_str()}}})],
-            |_| {},
-        );
-        if let Some(ui) = w.upgrade() {
-            ui.global::<PanelsState>().set_selected_instance(id.clone());
-            ui.global::<vx_ui_slint::HomeState>().set_selected_id(id);
         }
     });
     s.on_open_settings(|_| {});

@@ -1,21 +1,10 @@
-import { Tokens } from "../../tokens.slint";
-// Page-local sizing and semantic colors for the flagship popovers.
+// Sizes shared by the popovers under the control pill. Colours come from Tokens.
 export global PanelStyle {
-    // Flat surfaces and inset row highlights.
-    out property <brush> panel-fill: Tokens.frost-tint.with-alpha(Tokens.frost-alpha-strong);
-    out property <color> panel-edge: Tokens.frost-edge;
-    out property <color> ink: Tokens.ink;
-    out property <color> text: Tokens.ink;
-    out property <color> on-accent: Tokens.cyan-ink;
-    out property <color> muted: Tokens.muted;
-    out property <color> faint: Tokens.muted;
-    out property <color> danger: Tokens.error;
-    out property <color> divider: Tokens.border;
-    out property <color> hover: Tokens.surface-2;
-    out property <color> pressed: Tokens.surface-3;
-    out property <color> track: Tokens.well;
-    out property <length> radius: 14px;
-    out property <length> pad: 30px;
-    out property <length> row-pitch: 96px;
-    out property <length> list-top: 78px;
+    // Right edge of the sheets: the pill's right edge (16 px in from the window's side).
+    out property<length> inset: 16px;
+    // Top edge: 10 px under the pill.
+    out property<length> top: 86px;
+    out property<length> radius: 26px;
+    out property<length> pad: 28px;
+    out property<length> row-radius: 18px;
 }

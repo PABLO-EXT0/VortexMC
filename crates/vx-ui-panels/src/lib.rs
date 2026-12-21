@@ -124,15 +124,6 @@ impl PanelController {
             });
     }
 
-    pub fn load_instances(
-        &self,
-        done: impl FnOnce(Result<Vec<InstanceRow>, ApiError>) + Send + 'static,
-    ) {
-        self.bridge.spawn("list_instances", vec![], move |result| {
-            done(result.map(|v| instances_view(&v)));
-        });
-    }
-
     pub fn mark_all_read(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge
             .spawn("mark_all_notifications_read", vec![], done);

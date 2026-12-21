@@ -1,19 +1,16 @@
+import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { PanelStyle } from "style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
-import { Tokens } from "../../tokens.slint";
 
-// Crisp smoked-glass popover frame with smooth open animation.
-export component PanelFrame inherits FrostPanel {
-    tint: Tokens.frost-tint;
-    tint-alpha: Tokens.frost-alpha-strong;
-    grain: false;
-    light: false;
-    edge: true;
-    border-radius: PanelStyle.radius;
+// A sheet under the control pill. It drops 10 px into place and fades in; closing rises and fades out. The page
+// sets x (the sheet's right edge sits on the pill's), the sheet sets y.
+export component PanelFrame inherits Rectangle {
+    in property<bool> closing: false;
     property<bool> entered: false;
     init => { root.entered = true; }
-    y: root.entered ? 0px : -6px;
-    opacity: root.entered ? 1 : 0;
-    animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    background: Tokens.glass;
+    border-radius: PanelStyle.radius;
+    y: (root.entered && !root.closing) ? PanelStyle.top : PanelStyle.top - 10px;
+    opacity: (root.entered && !root.closing) ? 1 : 0;
+    animate y, opacity { duration: root.closing ? ControlStyle.fast : ControlStyle.slow; easing: ControlStyle.ease; }
 }

@@ -272,13 +272,15 @@ export component InstanceHost inherits InstancePage {
         x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
+        frame-width: 640px;
+        frame-height: 230px + min(3, InstanceState.confirm-problems.length) * 30px;
         close => { InstanceState.cancel-switch(); }
         for problem[i] in InstanceState.confirm-problems: Text {
-            x: 22px; y: 116px + i * 22px; width: confirm-frame.card-width - 44px; height: 22px;
-            text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
+            x: 36px; y: 140px + i * 30px; width: confirm-frame.card-width - 72px; height: 24px;
+            text: "•  " + problem; color: ControlStyle.text; font-size: 16px; overflow: elide;
         }
-        Chip { x: 292px; y: 320px; height: 44px; text: "Cancel"; quiet: true; clicked => { InstanceState.cancel-switch(); } }
-        Chip { x: 416px; y: 320px; height: 44px; text: "Switch anyway"; accent: true; clicked => { InstanceState.confirm-switch(); } }
+        Chip { x: confirm-frame.card-width - 36px - 288px; y: confirm-frame.card-height - 36px - 44px; width: 120px; height: 44px; text: "Cancel"; quiet: true; clicked => { InstanceState.cancel-switch(); } }
+        Chip { x: confirm-frame.card-width - 36px - 156px; y: confirm-frame.card-height - 36px - 44px; width: 156px; height: 44px; text: "Switch anyway"; accent: true; clicked => { InstanceState.confirm-switch(); } }
     }
 
     // Modpack row at the foot of the Overview body (only for an instance installed from a modpack).

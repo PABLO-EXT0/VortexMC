@@ -91,12 +91,6 @@ pub struct AccountsView {
     pub rows: Vec<AccountRow>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct InstanceRow {
-    pub id: String,
-    pub name: String,
-}
-
 pub fn now_secs() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -268,22 +262,6 @@ pub fn accounts_view(data: &Value) -> AccountsView {
         })
         .collect();
     AccountsView { rows }
-}
-
-pub fn instances_view(data: &Value) -> Vec<InstanceRow> {
-    data["instances"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|instance| {
-            let id = string(&instance["id"]);
-            let name = string(&instance["name"]);
-            if id.is_empty() || name.is_empty() {
-                return None;
-            }
-            Some(InstanceRow { id, name })
-        })
-        .collect()
 }
 
 pub fn relative_time(timestamp: f64, now: f64) -> String {
@@ -555,17 +533,6 @@ mod tests {
         assert!(accounts_view(&json!({"accounts":[],"active":null}))
             .rows
             .is_empty());
-    }
-
-    #[test]
-    fn picker_instances_keep_live_ids_and_names() {
-        assert_eq!(
-            instances_view(&json!({"instances":[{"id":"a","name":"Northstar"}]})),
-            vec![InstanceRow {
-                id: "a".into(),
-                name: "Northstar".into()
-            }]
-        );
     }
 
     #[test]

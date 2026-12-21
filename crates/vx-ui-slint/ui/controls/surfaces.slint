@@ -1,150 +1,66 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
-import { FrostPanel } from "../widgets/frost.slint";
+import { Icons } from "../icons/icons.slint";
 
-// Modal dialog over a scrim. Escape calls close(); focus moves into the dialog on open.
-// The scrim fades in; the card fades in and rises on FrostPanel. Set shown to false to fade it out. Place body content as children.
+// A dialog sheet over a dim scrim (#00000099). The sheet is centred, rises 16 px and fades in on open, and falls back the
+// same way when shown is false. Escape and the × call close(). The title sits in the top 80 px, `description` (when
+// set) under it; children are placed inside the sheet, after those. Footers are pills at the bottom right: the
+// main action is primary, the rest secondary or ghost.
 export component DialogFrame inherits Rectangle {
     in property<string> title: "Dialog";
     in property<string> description: "";
     in property<bool> disabled: false;
     in-out property<bool> shown: true;
-    // The card's height, up to the window's. Dialogs with long lists set it taller.
+    // The sheet's size, up to the window's. Dialogs with long lists set it taller.
+    in property<length> frame-width: 560px;
     in property<length> frame-height: 380px;
     callback close();
-    // False until the first frame, so the dialog fades in and its card rises 16 px when it opens.
+    // False until the first frame, so the sheet rises and fades in when it opens.
     property<bool> entered: false;
     property<bool> lit: root.shown && root.entered;
-    // Size of the card. Children placed in the dialog sit inside the card, so lay them out against these, not parent.*.
-    out property<length> card-width: min(560px, root.width - 40px);
-    out property<length> card-height: min(root.frame-height, root.height - 40px);
+    out property<length> card-width: min(root.frame-width, root.width - 48px);
+    out property<length> card-height: min(root.frame-height, root.height - 48px);
     init => { self.entered = true; }
-    background: ControlStyle.scrim;
+    background: #00000099;
     opacity: root.lit ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
     scrim := TouchArea { }
-    // The card fades in and rises 16 px into place on a spring (ControlStyle.spring); it falls back the same
-    // way when shown is false. Opacity and offset only, so the software renderer draws it the same.
     card := Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2 + (root.lit ? 0px : 16px);
         width: root.card-width;
         height: root.card-height;
-        background: transparent;
+        background: Tokens.glass;
+        border-radius: 30px;
         opacity: root.lit ? 1 : 0;
         animate y { duration: ControlStyle.slow; easing: ControlStyle.spring; }
         animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        FrostPanel {
-        width: parent.width;
-        height: parent.height;
-        tint: #0A0C11FF;
-        tint-alpha: 0.74;
-        border-radius: 18px;
-        edge: false;
         Text {
-            x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
-            text: root.title; color: ControlStyle.text;
- font-size: 19px; font-weight: 700;
-        }
-        Text {
-            x: 22px; y: 58px; width: parent.width - 44px; height: 50px;
-            text: root.description; color: ControlStyle.muted;
- font-size: 13px; wrap: word-wrap;
+            x: 36px; y: 30px; width: parent.width - 108px; height: 36px;
+            text: root.title; color: Tokens.ink; font-size: 26px; font-weight: 800;
+            vertical-alignment: center; overflow: elide;
         }
         Rectangle {
-            x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
-            background: close-area.has-hover ? ControlStyle.hover : #00000000;
-            Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+            x: parent.width - 80px; y: 26px; width: 44px; height: 44px; border-radius: 22px;
+            background: close-area.pressed ? Tokens.fill : (close-area.has-hover ? Tokens.fill-2 : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Image {
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                width: 20px; height: 20px; source: Icons.x; colorize: close-area.has-hover ? Tokens.ink : Tokens.muted;
+            }
             close-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.close(); } }
         }
-        // Border drawn over the frosted fill, so it stays visible.
-        Rectangle {
-            width: parent.width; height: parent.height; border-radius: 18px;
-            background: #00000000; border-width: 1px; border-color: Tokens.border;
+        if root.description != "": Text {
+            x: 36px; y: 74px; width: parent.width - 72px; height: 48px;
+            text: root.description; color: Tokens.muted; font-size: 17px; wrap: word-wrap;
         }
         @children
-        }
     }
     close-focus := FocusScope {
         focus-on-click: false;
         init => { close-focus.focus(); }
         key-pressed(e) => {
-            if e.text == Key.Escape { root.close(); return accept; }
-            reject
-        }
-    }
-}
-
-// Notification strip. tone is "success", "warning", "error" or accent. Click the × to dismiss.
-export component Toast inherits Rectangle {
-    in property<string> message: "Saved";
-    in property<string> tone: "success";
-    in property<bool> disabled: false;
-    in property<bool> hovered: false;
-    callback dismissed();
-    // False until the first frame, so the toast slides in from the right when it appears.
-    property<bool> entered: false;
-    init => { self.entered = true; }
-    height: 44px;
-    width: 320px;
-    opacity: (root.entered ? 1 : 0) * (root.disabled ? 0.5 : 1);
-    animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
-    panel := Rectangle {
-        width: parent.width;
-        height: parent.height;
-        x: root.entered ? 0px : 24px;
-        animate x { duration: ControlStyle.page; easing: ease-out-quart; }
-        background: ((root.hovered || toast-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2).with-alpha(0.97);
-        animate background { duration: ControlStyle.fast; }
-        border-width: 1px;
-        border-color: Tokens.border;
-        border-radius: 12px;
-        Rectangle {
-            x: 14px; y: 18px; width: 8px; height: 8px; border-radius: 4px;
-            background: root.tone == "error" ? ControlStyle.error
-                : root.tone == "warning" ? ControlStyle.warning
-                : root.tone == "success" ? ControlStyle.success : ControlStyle.accent;
-        }
-        Text {
-            x: 30px; width: parent.width - 66px; height: parent.height;
-            text: root.message; color: ControlStyle.text;
-     font-size: 12px; vertical-alignment: center;
-        }
-        Rectangle {
-            x: parent.width - 32px; y: 8px; width: 24px; height: 28px; border-radius: 6px;
-            background: toast-area.has-hover ? ControlStyle.hover : #00000000;
-            Text { text: "×"; color: ControlStyle.muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        toast-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.dismissed(); } }
-    }
-}
-
-// Glass card. clicked() fires on a click or on Return/Space when it has keyboard focus.
-// The click area sits under the children, so buttons placed inside still take their own clicks.
-export component CardFrame inherits Rectangle {
-    in property<bool> hovered: false;
-    in property<bool> focused: false;
-    in property<bool> disabled: false;
-    in property<bool> down: false;
-    callback clicked();
-    background: (root.down || card-area.pressed) ? Tokens.well
-        : ((root.hovered || card-area.has-hover) ? Tokens.surface-3 : Tokens.surface-2);
-    border-width: 1px;
-    border-color: (root.focused || card-focus.has-focus) ? ControlStyle.accent
-        : ((root.hovered || card-area.has-hover) ? Tokens.border-strong : Tokens.border);
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    border-radius: 18px;
-    opacity: root.disabled ? 0.48 : 1;
-    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-    card-area := TouchArea {
-        enabled: !root.disabled; mouse-cursor: pointer;
-        clicked => { card-focus.focus(); root.clicked(); }
-    }
-    @children
-    card-focus := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == Key.Space) { root.clicked(); return accept; }
+            if e.text == Key.Escape && !root.disabled { root.close(); return accept; }
             reject
         }
     }
@@ -221,4 +137,36 @@ export component ScrollArea inherits Rectangle {
         }
     }
     opacity: root.disabled ? 0.55 : 1;
+}
+
+// A text field on a sheet: a filled pill with the placeholder shown until something is typed. Enter calls submitted(),
+// Escape calls cancelled(). The sheets' own fields use it, so they all look the same.
+export component SheetField inherits Rectangle {
+    in-out property<string> text: "";
+    in property<string> placeholder: "";
+    in property<bool> disabled: false;
+    callback submitted();
+    callback cancelled();
+    callback edited();
+    changed text => { root.edited(); }
+    height: 52px; border-radius: 26px;
+    background: Tokens.fill;
+    opacity: root.disabled ? 0.55 : 1;
+    if input.has-focus: Rectangle { border-radius: 26px; border-width: 2px; border-color: Tokens.accent; }
+    input := TextInput {
+        x: 22px; y: 0px; width: parent.width - 44px; height: parent.height;
+        text <=> root.text;
+        color: Tokens.ink; font-size: 17px; font-weight: 650;
+        vertical-alignment: center; single-line: true;
+        enabled: !root.disabled;
+        accepted => { root.submitted(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.cancelled(); return accept; }
+            reject
+        }
+    }
+    if root.text == "": Text {
+        x: 22px; y: 0px; width: parent.width - 44px; height: parent.height;
+        text: root.placeholder; color: Tokens.muted; font-size: 17px; font-weight: 650; vertical-alignment: center;
+    }
 }

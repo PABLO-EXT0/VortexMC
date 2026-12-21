@@ -1,3 +1,4 @@
+import { Tokens } from "../tokens.slint";
 import { Button } from "buttons.slint";
 import { DialogFrame, ScrollArea } from "surfaces.slint";
 import { ControlStyle } from "style.slint";
@@ -9,7 +10,7 @@ export struct BlockedFix {
 }
 
 // One reason the instance may not start. severity is "error", "warning" or anything else (shown as a note).
-// fixes is a nested list: each entry is one small fix button on the row (the first two show).
+// fixes is a nested list: each entry is one fix button on the row (the first two show).
 export struct BlockedFinding {
     id: string,
     title: string,
@@ -18,69 +19,47 @@ export struct BlockedFinding {
     fixes: [BlockedFix],
 }
 
-// One finding row: a warning glyph, the title, a one-line detail, and up to two fix buttons on the right.
-// Rows have a fixed height so the dialog can size its card to the number of findings.
+// One finding: a tinted mark, the title, a one-line detail, and up to two fix pills on the right.
+// Rows have a fixed height so the sheet can size itself to the number of findings.
 component BlockedRow inherits Rectangle {
     in property<BlockedFinding> finding;
     in property<bool> busy: false;
     // Position in the list: rows fade and rise in one after another (ControlStyle.stagger, capped at 6).
     in property<int> index: 0;
     callback fix(int);
-    property<color> tone: root.finding.severity == "error" ? ControlStyle.error
-        : (root.finding.severity == "warning" ? ControlStyle.warning : ControlStyle.muted);
-    property<bool> has-fixes: root.finding.fixes.length > 0;
+    property<color> tone: root.finding.severity == "error" ? Tokens.error
+        : (root.finding.severity == "warning" ? Tokens.warn : Tokens.muted);
     property<bool> shown: false;
     init => { root.shown = true; }
-    height: 112px;
-    // The row's own box is transparent; body carries the look and the entrance (opacity and a 6 px rise), since
-    // the layout owns the row's x and y.
+    height: 92px;
     body := Rectangle {
         width: parent.width;
         height: parent.height;
         y: root.shown ? 0px : 6px;
         opacity: root.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(root.index, 6) * ControlStyle.stagger; }
-        border-radius: 10px;
-        background: #FFFFFF0A;
-        border-width: 1px;
-        border-color: #FFFFFF1A;
-
-        // Warning glyph: a small tinted square with a "!".
+        border-radius: 18px;
+        background: Tokens.fill;
         Rectangle {
-            x: 12px; y: 12px;
-            width: 24px; height: 24px; border-radius: 7px;
-            background: root.tone.with-alpha(0.18);
-            border-width: 1px; border-color: root.tone.with-alpha(0.6);
-            Text { text: "!"; color: root.tone; font-size: 15px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+            x: 18px; y: 18px; width: 10px; height: 10px; border-radius: 5px;
+            background: root.tone;
         }
         Text {
-            x: 48px; y: 10px;
-            width: root.width - 62px;
-            height: 20px;
-            text: root.finding.title;
-            color: ControlStyle.text;
-            font-size: 14px; font-weight: 700;
-            vertical-alignment: center;
-            overflow: elide;
+            x: 40px; y: 12px; width: root.width - 40px - 196px; height: 26px;
+            text: root.finding.title; color: Tokens.ink; font-size: 17px; font-weight: 750;
+            vertical-alignment: center; overflow: elide;
         }
         Text {
-            x: 48px; y: 32px;
-            width: root.width - 62px;
-            height: 18px;
-            text: root.finding.detail;
-            color: ControlStyle.muted;
-            font-size: 12px;
-            vertical-alignment: center;
-            overflow: elide;
+            x: 40px; y: 40px; width: root.width - 40px - 196px; height: 22px;
+            text: root.finding.detail; color: Tokens.muted; font-size: 15px;
+            vertical-alignment: center; overflow: elide;
         }
-        // Fix buttons stack on the right; only the first two are shown.
+        // Fix pills stack on the right; only the first two are shown.
         for fix[i] in root.finding.fixes: Button {
             visible: i < 2;
-            x: 48px;
-            y: 62px + i * 28px;
-            width: root.width - 62px;
-            height: 26px;
-            label: "Fix: " + fix.label;
+            x: root.width - 18px - 176px; y: 12px + i * 40px;
+            width: 176px; height: 34px;
+            label: fix.label;
             kind: "secondary";
             disabled: root.busy;
             clicked => { root.fix(fix.index); }
@@ -88,11 +67,8 @@ component BlockedRow inherits Rectangle {
     }
 }
 
-// Pre-launch warning dialog. Built on DialogFrame, so Escape calls close() and the card keeps its size.
-// The card is sized to its content: header, one 64 px row per finding (four visible, more scroll), and the
-// footer. message shows in the frame's description line. status shows one line above the footer when not empty.
-// Footer: Play anyway (ghost, launch-anyway), Instance settings and Open diagnostics (open-tab with
-// "settings" or "diagnostics"). busy disables every button.
+// Pre-launch warning. Escape calls close(). Four findings show at once, more scroll. The footer holds Open diagnostics
+// (the main action), Instance settings and Play anyway. busy disables every button; status is one line above them.
 export component LaunchBlockedDialog inherits DialogFrame {
     title: "This instance may not start";
     in property<string> message: "";
@@ -103,75 +79,58 @@ export component LaunchBlockedDialog inherits DialogFrame {
     callback launch-anyway();
     callback open-tab(string);
 
-    // Height of the findings list: 68 px pitch per row (64 px row + 4 px gap), four rows at most.
-    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 116px - 4px;
+    // 98 px a row (92 px row and a 6 px gap), four rows at most.
+    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 98px - 6px;
     description: root.message;
-    frame-height: 228px + root.list-h;
+    frame-width: 680px;
+    frame-height: 150px + root.list-h + 116px + (root.status != "" ? 28px : 0px);
 
-    // DialogFrame supplies a card-relative child slot.
-    Rectangle {
-        x: 0px; y: 0px;
-        width: root.card-width;
-        height: root.card-height;
-
-        ScrollArea {
-            x: 22px; y: 116px;
-            width: root.card-width - 44px;
-            height: root.list-h;
-            content-height: max(root.list-h, root.findings.length * 116px - 4px);
-
-            VerticalLayout {
-                width: parent.width;
-                spacing: 4px;
-                for item[i] in root.findings: BlockedRow {
-                    finding: item;
-                    index: i;
-                    busy: root.busy;
-                    fix(index) => { root.fix(item.id, index); }
-                }
+    ScrollArea {
+        x: 24px; y: 136px;
+        width: root.card-width - 48px;
+        height: root.list-h;
+        content-height: max(root.list-h, root.findings.length * 98px - 6px);
+        VerticalLayout {
+            width: parent.width;
+            spacing: 6px;
+            for item[i] in root.findings: BlockedRow {
+                finding: item;
+                index: i;
+                busy: root.busy;
+                fix(index) => { root.fix(item.id, index); }
             }
         }
-
-        if root.status != "": Text {
-            x: 22px;
-            y: root.card-height - 88px;
-            width: root.card-width - 44px;
-            height: 18px;
-            text: root.status;
-            color: ControlStyle.muted;
-            font-size: 12px;
-            overflow: elide;
+    }
+    if root.status != "": Text {
+        x: 36px; y: root.card-height - 36px - 44px - 14px - 22px;
+        width: root.card-width - 72px; height: 22px;
+        text: root.status; color: Tokens.muted; font-size: 15px; overflow: elide;
+    }
+    HorizontalLayout {
+        x: 36px; y: root.card-height - 36px - 44px;
+        width: root.card-width - 72px; height: 44px;
+        spacing: 10px;
+        alignment: end;
+        Button {
+            label: "Play anyway";
+            kind: "secondary";
+            width: 140px;
+            disabled: root.busy;
+            clicked => { root.launch-anyway(); }
         }
-
-        Rectangle {
-            x: 22px; y: root.card-height - 62px;
-            width: root.card-width - 44px; height: 40px;
-            HorizontalLayout {
-                width: parent.width; height: parent.height;
-                spacing: 10px;
-                alignment: end;
-                Button {
-                    label: "Play anyway";
-                    kind: "ghost";
-                    width: 130px;
-                    disabled: root.busy;
-                    clicked => { root.launch-anyway(); }
-                }
-                Button {
-                    label: "Instance settings";
-                    kind: "secondary";
-                    width: 160px;
-                    disabled: root.busy;
-                    clicked => { root.open-tab("settings"); }
-                }
-                Button {
-                    label: "Open diagnostics";
-                    kind: "primary";
-                    width: 170px;
-                    disabled: root.busy;
-                    clicked => { root.open-tab("diagnostics"); }
-                }
-            }
+        Button {
+            label: "Instance settings";
+            kind: "secondary";
+            width: 170px;
+            disabled: root.busy;
+            clicked => { root.open-tab("settings"); }
+        }
+        Button {
+            label: "Open diagnostics";
+            kind: "primary";
+            width: 190px;
+            disabled: root.busy;
+            clicked => { root.open-tab("diagnostics"); }
         }
     }
 }

@@ -1,149 +1,82 @@
 import { Tokens } from "../../tokens.slint";
-import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { PanelButton } from "parts.slint";
+import { PanelPill, PanelState } from "parts.slint";
 import { PanelAccount } from "types.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { Icons } from "../../icons/icons.slint";
-import { Pressable } from "../../widgets/motion.slint";
 
-// Account menu (anchored under the profile chip). Each identity has a small explicit Use action.
+// Account sheet under the profile. Each account is a row; the chosen one is a light plate.
 export component AccountMenu inherits PanelFrame {
     in property<[PanelAccount]> accounts: [];
-    in property<color> accent: Tokens.accent;
+    in property<bool> loading: false;
+    in property<string> error-message: "";
     callback chosen(string);
     callback manage();
-    width: 252px;
-    height: 84px + clamp(root.accounts.length, 1, 7) * 42px;
+    callback retry();
+    property<length> row-h: 64px;
+    width: 320px;
+    height: 28px + 64px + (root.accounts.length == 0 || root.loading || root.error-message != "" ? 120px : min(6, root.accounts.length) * root.row-h + 8px) + 76px;
 
     Text {
-        x: 14px;
-        y: 9px;
-        height: 22px;
-        width: parent.width - 28px;
-        text: "Accounts";
-        color: Tokens.ink;
-        font-size: 14px;
-        font-weight: 700;
-        vertical-alignment: center;
-    }
-    if root.accounts.length == 0: Text {
-        x: 14px;
-        y: 38px;
-        width: parent.width - 28px;
-        height: 28px;
-        text: "No accounts yet";
-        color: Tokens.muted;
-        font-size: 12px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        x: 28px; y: 24px; height: 36px; width: parent.width - 56px;
+        text: "Accounts"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
     }
     Flickable {
-        x: 0px; y: 34px; width: root.width; height: root.height - 78px;
-        content-width: self.width; content-height: max(self.height, root.accounts.length * 42px);
-        for item[i] in root.accounts: touch := Pressable {
+        x: 0px; y: 84px; width: root.width;
+        height: root.height - 84px - 76px;
+        content-width: root.width;
+        content-height: max(self.height, root.accounts.length * root.row-h + 8px);
+        visible: root.accounts.length > 0 && root.error-message == "" && !root.loading;
+        for item[i] in root.accounts: Rectangle {
             property<bool> shown: false;
             init => { self.shown = true; }
-            x: 10px;
-            y: i * 42px + (self.shown ? 0px : 5px);
+            x: 10px; y: 4px + i * root.row-h + (self.shown ? 0px : 6px);
             opacity: self.shown ? 1 : 0;
             animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
-            width: parent.width - 20px;
-            height: 38px;
-            scale-down: 1.0;
-            clicked => { root.chosen(item.id); }
-            Rectangle {
-                width: parent.width;
-                height: parent.height;
-                border-radius: 9px;
-                background: touch.pressed ? PanelStyle.pressed : (touch.has-hover || item.active ? root.accent.with-alpha(0.16) : #00000000);
-                border-width: touch.has-focus ? ControlStyle.ring : (item.active ? 1px : 0px);
-                border-color: item.active ? root.accent.with-alpha(0.45) : root.accent;
-                animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            width: parent.width - 20px; height: root.row-h - 6px; border-radius: ControlStyle.radius-control;
+            background: item.active ? Tokens.ink : (row.pressed ? Tokens.fill : (row.has-hover ? Tokens.fill-2 : Tokens.fill));
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            row := TouchArea {
+                enabled: !item.active; mouse-cursor: pointer;
+                accessible-role: button; accessible-label: "Use " + item.label;
+                accessible-action-default => { root.chosen(item.id); }
+                clicked => { root.chosen(item.id); }
             }
-            // Subtle active accent indicator bar on the left edge.
-            if item.active: Rectangle {
-                x: 2px;
-                y: (parent.height - 18px) / 2;
-                width: 3px;
-                height: 18px;
-                border-radius: 2px;
-                background: root.accent;
-            }
-            // The skin head: a 28 px rounded square, so the row shows which skin the account switches to.
+            // The skin head the account switches to.
             Rectangle {
-                x: 8px;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                border-radius: 6px;
-                clip: true;
+                x: 12px; y: (parent.height - 40px) / 2; width: 40px; height: 40px; border-radius: 12px; clip: true;
                 background: Tokens.well;
-                border-width: 1px;
-                border-color: item.active ? root.accent.with-alpha(0.65) : Tokens.frost-edge;
-                Image {
-                    width: parent.width;
-                    height: parent.height;
-                    source: item.avatar;
-                    image-fit: ImageFit.cover;
-                }
+                Image { width: parent.width; height: parent.height; source: item.avatar; image-fit: ImageFit.cover; }
             }
             Text {
-                x: 40px;
-                width: parent.width - 40px - 66px;
-                height: parent.height;
-                text: item.label;
-                color: item.active ? root.accent.mix(Tokens.ink, 0.55) : PanelStyle.text;
-                font-size: 14px;
-                font-weight: item.active ? 600 : 500;
-                vertical-alignment: center;
-                overflow: elide;
+                x: 64px; width: parent.width - 64px - (item.active ? 84px : 98px); height: parent.height;
+                text: item.label; color: item.active ? Tokens.base : Tokens.ink;
+                font-size: 17px; font-weight: 750; vertical-alignment: center; overflow: elide;
             }
-            // A visible Use action makes switching unambiguous; the row remains clickable too.
-            Rectangle {
-                x: parent.width - 58px;
-                y: (parent.height - 26px) / 2;
-                width: 52px;
-                height: 26px;
-                border-radius: 8px;
-                background: item.active ? root.accent.with-alpha(0.18) : PanelStyle.pressed;
-                border-width: 1px;
-                border-color: item.active ? root.accent.with-alpha(0.42) : Tokens.frost-edge;
-                Text {
-                    width: parent.width;
-                    height: parent.height;
-                    text: "Use";
-                    color: item.active ? root.accent.mix(Tokens.ink, 0.55) : PanelStyle.text;
-                    font-size: 13px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                TouchArea {
-                    enabled: !item.active;
-                    mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: "Use " + item.label;
-                    accessible-action-default => { root.chosen(item.id); }
-                    clicked => { root.chosen(item.id); }
-                }
+            if !item.active: PanelPill {
+                x: parent.width - 12px - self.width; y: (parent.height - self.height) / 2;
+                label: "Use";
+                clicked => { root.chosen(item.id); }
+            }
+            if item.active: Text {
+                x: parent.width - 16px - self.width; width: 70px; height: parent.height;
+                text: "Active"; color: Tokens.base.with-alpha(0.74); font-size: 15px; font-weight: 700;
+                horizontal-alignment: right; vertical-alignment: center;
             }
         }
     }
-    Rectangle {
-        x: 14px;
-        y: parent.height - 42px;
-        width: parent.width - 28px;
-        height: 1px;
-        background: PanelStyle.divider;
+    if root.accounts.length == 0 && !root.loading && root.error-message == "": Text {
+        x: 28px; y: 84px; width: parent.width - 56px; height: 64px;
+        text: "No accounts yet"; color: Tokens.muted; font-size: 16px; vertical-alignment: center;
     }
-    PanelButton {
-        x: parent.width - self.width - 12px;
-        y: parent.height - 34px;
-        width: 136px;
-        height: 26px;
+    PanelState {
+        x: 0px; y: 84px; width: root.width; height: root.height - 84px - 76px;
+        view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : "ok");
+        error-text: root.error-message;
+        retry => { root.retry(); }
+    }
+    PanelPill {
+        x: 14px; y: parent.height - 14px - 44px; width: parent.width - 28px; height: 44px;
         label: "Manage accounts";
-        accent: root.accent;
         clicked => { root.manage(); }
     }
 }

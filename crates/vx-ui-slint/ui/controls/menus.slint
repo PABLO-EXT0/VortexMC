@@ -17,8 +17,9 @@ export global MenuLook {
     out property<color> accent-edge-strong: ControlStyle.accent.with-alpha(0.60);
     out property<color> item-hover: Tokens.hover;
     out property<color> item-pressed: Tokens.accent.with-alpha(0.22);
-    out property<color> shadow: Tokens.well;
     out property<color> item-selected: Tokens.accent.with-alpha(0.14);
+    // Still read by page-local popovers outside this pass; the shared menus draw no shadow.
+    out property<color> shadow: Tokens.well;
     out property<length> item-height: 40px;
     // Rows shown before a list scrolls.
     out property<int> max-rows: 8;
@@ -43,10 +44,7 @@ export component Dropdown inherits Rectangle {
     height: 36px;
     background: (root.open || root.hovered || trigger.has-hover || kbd.has-focus) ? MenuLook.trigger-hover : MenuLook.trigger;
     border-radius: root.height / 2;
-    border-width: (root.focused || kbd.has-focus) ? 2px : 0px;
-    border-color: (root.focused || kbd.has-focus) ? ControlStyle.accent
-        : ((root.open || root.hovered || trigger.has-hover) ? MenuLook.trigger-edge-hover : MenuLook.trigger-edge);
-    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
     animate opacity { duration: ControlStyle.normal; easing: ease-in-out; }
 
@@ -104,8 +102,6 @@ export component Dropdown inherits Rectangle {
         height: root.shown-rows * MenuLook.item-height + 12px;
         background: MenuLook.surface;
         border-radius: ControlStyle.radius-menu;
-        border-width: 1px;
-        border-color: MenuLook.edge;
         clip: true;
         z: 5;
         opacity: root.open ? 1 : 0;
@@ -208,11 +204,6 @@ export component Tooltip inherits Rectangle {
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 8px;
             background: MenuLook.surface;
-            border-width: 1px;
-            border-color: root.focused ? Tokens.accent : MenuLook.edge;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: MenuLook.shadow;
-            drop-shadow-offset-y: 4px;
         }
         words := Text {
             x: 13px; height: parent.height;
@@ -243,14 +234,9 @@ export component ContextMenu inherits Rectangle {
         y: (root.shown && root.entered) ? 0px : 6px;
         animate y { duration: ControlStyle.normal; easing: ease-out-quart; }
         background: MenuLook.surface;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: MenuLook.edge;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: MenuLook.shadow;
-        drop-shadow-offset-y: 8px;
+        border-radius: 18px;
         for item[index] in root.items: Rectangle {
-            x: 6px; y: 6px + index * 32px; width: parent.width - 12px; height: 32px; border-radius: 8px;
+            x: 6px; y: 6px + index * 32px; width: parent.width - 12px; height: 32px; border-radius: 10px;
             background: index == root.disabled-index ? #00000000
                 : (root.selected-index == index ? MenuLook.item-selected
                 : (choose.has-hover ? MenuLook.item-hover : #00000000));
@@ -263,7 +249,7 @@ export component ContextMenu inherits Rectangle {
             Text {
                 x: 12px; width: parent.width - 24px; height: parent.height;
                 text: item; color: index == root.disabled-index ? ControlStyle.disabled-text : (root.selected-index == index ? Tokens.accent : ControlStyle.text);
-                font-size: 13px; vertical-alignment: center; overflow: elide;
+                font-size: 14px; vertical-alignment: center; overflow: elide;
             }
             choose := TouchArea {
                 width: parent.width; height: parent.height;

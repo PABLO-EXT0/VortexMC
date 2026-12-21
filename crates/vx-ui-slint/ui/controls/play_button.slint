@@ -96,14 +96,12 @@ export component PlayButton inherits Rectangle {
     height: root.compact ? 36px : 52px;
     min-width: root.compact ? 36px : 120px;
 
-    // Success ring around the button, fading on launch completion.
+    // Success flash behind the button, fading on launch completion.
     Rectangle {
         x: -4px; y: -4px;
         width: root.width + 8px; height: root.height + 8px;
         border-radius: 18px;
-        background: transparent;
-        border-width: 1px;
-        border-color: Tokens.accent;
+        background: Tokens.accent.with-alpha(0.35);
         opacity: 0.9 * (1 - root.pulse-t);
     }
 
@@ -127,13 +125,7 @@ export component PlayButton inherits Rectangle {
                 : (root.can-stop
                     ? (root.pressed-look ? Tokens.well : (root.hover-look ? Tokens.surface-3 : Tokens.surface-2))
                     : (root.busy ? Tokens.accent.with-alpha(0.82) : Tokens.violet));
-            border-width: 1px;
-            border-color: root.can-play ? Tokens.accent.brighter(0.22) : (root.can-stop ? Tokens.accent.with-alpha(0.65) : Tokens.border);
-            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            // Glow on hover while playable. While launching it breathes instead.
-            drop-shadow-blur: root.breathing ? 22px : 18px;
-            drop-shadow-color: root.breathing && root.busy ? Tokens.accent.with-alpha(0.12 + 0.30 * root.breathe)
-                : ((root.can-play && root.hover-look) ? Tokens.accent.with-alpha(0.26) : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
             // Idle sheen: two soft diagonal bands (outer faint, inner brighter) that sweep left to right.
             if root.sheen-on && root.sheen-t < 1 : Path {
@@ -169,7 +161,7 @@ export component PlayButton inherits Rectangle {
                 if !root.compact: Text {
                     text: root.label;
                     color: root.label-color;
-                    font-size: min(22px, parent.height * 0.46);
+                    font-size: root.compact ? 14px : 17px;
                     font-weight: 700;
                     horizontal-alignment: center;
                     vertical-alignment: center;

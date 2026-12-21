@@ -1,199 +1,108 @@
 import { Tokens } from "../../tokens.slint";
-import { PanelStyle } from "style.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { ButtonStyle } from "../../controls/button-style.slint";
-import { Icons } from "../../icons/icons.slint";
-import { Pressable } from "../../widgets/motion.slint";
+import { Ghost } from "../../controls/kit.slint";
 
-// Text button used in panel headers and footers, with a solid accent fill or an accent-tinted hover state.
-// Pressable: a press ripples from the pointer; Enter or Space fires clicked while focused.
-export component PanelButton inherits Pressable {
+// A text pill for panel headers, rows and footers. filled is the main action (accent); the rest sit on the sheet's
+// fill. fixed-w sets a width where the labels must line up.
+export component PanelPill inherits Rectangle {
     in property<string> label: "Button";
     in property<bool> filled: false;
     in property<bool> disabled: false;
-    in property<color> accent: Tokens.accent;
-    enabled: !root.disabled;
-    scale-down: 1.0;
-    height: 30px;
-    min-width: 88px;
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: 8px;
-        background: root.disabled ? ButtonStyle.disabled-fill
-            : root.filled ? (root.pressed ? root.accent.darker(0.10) : (root.has-hover ? root.accent.brighter(0.10) : root.accent))
-            : (root.pressed ? root.accent.with-alpha(0.24) : (root.has-hover ? root.accent.with-alpha(0.14) : #00000000));
-        border-width: root.has-focus ? ControlStyle.ring : (root.disabled ? 1px : 0px);
-        border-color: root.has-focus ? (root.filled ? PanelStyle.ink : root.accent) : ButtonStyle.disabled-edge;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    in property<length> fixed-w: 0px;
+    callback clicked();
+    property<bool> lit: area.has-hover && !root.disabled;
+    property<length> press: area.pressed ? 1.5px : 0px;
+    height: 36px; border-radius: 18px;
+    width: root.fixed-w > 0px ? root.fixed-w : label-text.preferred-width + 36px;
+    opacity: root.disabled ? 0.45 : 1;
+    background: root.filled ? (root.lit ? Tokens.accent-hi : Tokens.accent)
+        : (area.pressed ? Tokens.fill : (root.lit ? Tokens.fill-2 : Tokens.fill));
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    label-text := Text {
+        x: 0px; y: root.press; width: parent.width; height: parent.height;
+        text: root.label; font-size: 15px; font-weight: 750;
+        color: root.filled ? Tokens.accent-ink : Tokens.ink;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
-    Text {
-        x: 10px;
-        width: max(0px, parent.width - 20px);
-        height: parent.height;
-        text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.filled ? #0A1020FF : root.accent.mix(Tokens.ink, 0.65);
-        font-size: 13px;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        overflow: elide;
+    if keys.has-focus: Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: Tokens.accent; }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false; enabled: !root.disabled;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
     }
 }
 
-// Square icon-only button for row actions such as dismiss and resume. Pressable: ripples on press.
-export component PanelIconButton inherits Pressable {
+// Round icon button for a row or a header. Quiet until pointed at.
+export component PanelIconButton inherits Rectangle {
     in property<image> icon;
-    in property<color> tint: PanelStyle.muted;
+    in property<color> tint: Tokens.muted;
     in property<bool> disabled: false;
-    in property<string> tooltip: "";
-    enabled: !root.disabled;
-    scale-down: 1.0;
-    width: 30px;
-    height: 30px;
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: 8px;
-        background: root.pressed ? PanelStyle.pressed : (root.has-hover ? PanelStyle.hover : #00000000);
-        border-width: root.has-focus ? ControlStyle.ring : 0px;
-        border-color: Tokens.accent;
-        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-    }
+    out property<bool> has-hover: area.has-hover;
+    callback clicked();
+    property<length> press: area.pressed ? 1.5px : 0px;
+    width: 36px; height: 36px; border-radius: 18px;
+    background: area.pressed ? Tokens.fill : (area.has-hover ? Tokens.fill-2 : #FFFFFF00);
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    opacity: root.disabled ? 0.45 : 1;
     Image {
-        x: 7px;
-        y: (parent.height - self.height) / 2;
-        width: 16px;
-        height: 16px;
-        source: root.icon;
-        colorize: root.disabled ? ButtonStyle.disabled-ink : (root.has-hover ? PanelStyle.ink : root.tint);
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2 + root.press;
+        width: 18px; height: 18px; source: root.icon;
+        colorize: area.has-hover ? Tokens.ink : root.tint;
+    }
+    if keys.has-focus: Rectangle { border-radius: 18px; border-width: 2px; border-color: Tokens.accent; }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: pointer;
+        accessible-role: button; accessible-action-default => { root.clicked(); }
+        clicked => { keys.focus(); root.clicked(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false; enabled: !root.disabled;
+        key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.clicked(); return accept; } reject }
     }
 }
 
-// Rounded icon tile. name is a Lucide-style icon name from the Icons global.
+// The square tile at the start of a row, tinted by what the row is about.
 export component PanelTile inherits Rectangle {
-    in property<string> name: "bell";
+    in property<image> icon;
     in property<color> tint: Tokens.accent;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    background: Tokens.surface-2;
+    width: 44px; height: 44px; border-radius: 14px;
+    background: root.tint.with-alpha(0.18);
     Image {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: 22px;
-        height: 22px;
-        colorize: root.tint;
-        source: root.name == "download" ? Icons.download
-            : (root.name == "refresh-cw" ? Icons.refresh-cw
-            : (root.name == "triangle-exclamation-point" ? Icons.triangle-exclamation-point
-            : (root.name == "wrench" ? Icons.wrench
-            : (root.name == "trash" ? Icons.trash
-            : Icons.bell))));
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: 22px; height: 22px; source: root.icon; colorize: root.tint;
     }
 }
 
-// Loading, empty and error placeholder. Renders nothing when view-state is "ok".
+// Loading, empty and error states of a sheet. Renders nothing when view-state is "ok".
 export component PanelState inherits Rectangle {
     in property<string> view-state: "ok";
     in property<string> empty-text: "Nothing here yet";
     in property<string> error-text: "Something went wrong";
-    in property<color> accent: Tokens.accent;
     callback retry();
     background: transparent;
-    if root.view-state == "loading": Rectangle {
-        x: 30px;
-        y: 22px;
-        width: parent.width - 60px;
-        height: parent.height - 44px;
-        background: transparent;
-        VerticalLayout {
-            spacing: 14px;
-            for bar in 3: Rectangle {
-                height: 52px;
-                border-radius: 10px;
-                background: Tokens.surface-2;
-            }
-        }
+    if root.view-state == "loading": VerticalLayout {
+        x: 28px; y: 8px; width: parent.width - 56px; spacing: 10px;
+        for bar in 3: Ghost { height: 64px; phase: bar * 0.2; }
     }
     if root.view-state == "empty": Text {
-        x: 30px;
-        y: 0px;
-        width: parent.width - 60px;
-        height: parent.height;
-        text: root.empty-text;
-        color: PanelStyle.muted;
-        font-size: 16px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        wrap: word-wrap;
+        x: 28px; y: 0px; width: parent.width - 56px; height: parent.height;
+        text: root.empty-text; color: Tokens.muted; font-size: 16px;
+        horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap;
     }
-    if root.view-state == "error": Rectangle {
-        x: 30px;
-        y: 0px;
-        width: parent.width - 60px;
-        height: parent.height;
-        background: transparent;
-        VerticalLayout {
-            spacing: 12px;
-            alignment: center;
-            Text {
-                text: root.error-text;
-                color: PanelStyle.danger;
-                font-size: 16px;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
-            HorizontalLayout {
-                alignment: center;
-                PanelButton {
-                    label: "Retry";
-                    accent: root.accent;
-                    clicked => { root.retry(); }
-                }
-            }
+    if root.view-state == "error": VerticalLayout {
+        x: 28px; width: parent.width - 56px; height: parent.height; alignment: center; spacing: 14px;
+        Text {
+            text: root.error-text; color: Tokens.error; font-size: 16px;
+            horizontal-alignment: center; wrap: word-wrap;
         }
-    }
-}
-
-// Text-only action at the right of a panel header (Pause all, Mark all read). No chrome: the mockup shows
-// the label alone, its right edge on the panel's 32 px inset.
-export component PanelLink inherits Rectangle {
-    in property<string> label: "Action";
-    in property<bool> disabled: false;
-    in property<color> accent: Tokens.accent;
-    in property<int> label-weight: 600;
-    callback clicked();
-    height: 30px;
-    width: label-text.preferred-width + 8px;
-    background: transparent;
-    border-radius: 6px;
-    border-width: keys.has-focus ? ControlStyle.ring : 0px;
-    border-color: root.accent;
-    // Disabled links stay readable on smoked glass.
-    label-text := Text {
-        x: 4px;
-        height: parent.height;
-        text: root.label;
-        color: root.disabled ? PanelStyle.muted : (touch.has-hover ? root.accent.brighter(0.22) : root.accent.mix(Tokens.ink, 0.65));
-        font-family: "Nunito";
-        // Compact text keeps multiple header actions clear of the title.
-        font-size: 14px;
-        font-weight: root.label-weight;
-        vertical-alignment: center;
-    }
-    touch := TouchArea {
-        width: parent.width;
-        height: parent.height;
-        enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { keys.focus(); root.clicked(); }
-    }
-    keys := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
+        HorizontalLayout {
+            alignment: center;
+            PanelPill { label: "Retry"; filled: true; clicked => { root.retry(); } }
         }
     }
 }

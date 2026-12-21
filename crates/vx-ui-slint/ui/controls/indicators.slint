@@ -1,7 +1,6 @@
 import { ControlStyle } from "style.slint";
 import { Tokens } from "../tokens.slint";
 import { Icons } from "../icons/icons.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 
 import { Pop, Shimmer, Reveal, CountUp } from "../widgets/motion.slint";
 
@@ -47,8 +46,8 @@ export component Chip inherits Rectangle {
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 14px;
             background: root.selected ? #FFFFFF32 : ((root.hovered || label-area.has-hover) ? ControlStyle.hover : #FFFFFF1C);
-            border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 1px;
-            border-color: (root.selected || root.focused || kbd.has-focus) ? ControlStyle.accent : ControlStyle.edge;
+            border-width: (root.focused || kbd.has-focus) ? 2px : 0px;
+            border-color: ControlStyle.accent;
             animate background, border-color { duration: ControlStyle.normal; easing: ease-out; }
             // Keyed on the label: a new label builds a fresh Pop, so the text pops in again.
             for label-key in [root.label]: DelayedPop {
@@ -57,8 +56,7 @@ export component Chip inherits Rectangle {
                 Text {
                     x: 10px; width: parent.width - 10px; height: parent.height;
                     text: root.label; color: root.selected ? ControlStyle.accent : ControlStyle.text;
-                    font-size: 12px; vertical-alignment: center;
-
+                    font-size: 14px; vertical-alignment: center;
                 }
             }
             Rectangle {
@@ -108,14 +106,14 @@ export component Badge inherits Rectangle {
                 text: root.label;
                 color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
 
-                font-size: 11px; font-weight: 600;
+                font-size: 14px; font-weight: 600;
                 horizontal-alignment: center; vertical-alignment: center;
             }
             if root.numeric: CountUp {
                 x: 8px; width: parent.width - 16px; height: parent.height;
                 value: root.label.to-float();
                 color: root.tone == "success" ? ControlStyle.success : root.tone == "warning" ? ControlStyle.warning : root.tone == "danger" ? Tokens.error : ControlStyle.text;
-                font-size: 11px; font-weight: 600;
+                font-size: 14px; font-weight: 600;
                 horizontal-alignment: center; vertical-alignment: center;
             }
         }
@@ -144,7 +142,7 @@ export component ProgressBar inherits Rectangle {
             y: 0px;
             width: parent.width * 0.45;
             height: parent.height;
-            background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF59 50%, #FFFFFF00 100%);
+            background: #FFFFFF26;
             visible: (root.indeterminate || root.active) && !ControlStyle.reduced-motion && !root.disabled;
             x: !self.visible ? -self.width : (mod(animation-tick() / 1ms, 1800) / 1800) * (parent.width + self.width) - self.width;
         }
@@ -164,7 +162,7 @@ export component ProgressRing inherits Rectangle {
     width: root.diameter; height: root.diameter;
     Rectangle {
         x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
-        border-radius: parent.width / 2; border-width: 4px; border-color: #FFFFFF42; background: #00000000;
+        border-radius: parent.width / 2; background: Tokens.fill-2;
     }
     Path {
         width: root.diameter; height: root.diameter;
@@ -181,7 +179,7 @@ export component ProgressRing inherits Rectangle {
     Text {
         width: parent.width; height: parent.height;
         text: round(root.value * 100) + "%"; color: ControlStyle.text;
- font-size: 11px; font-weight: 600;
+ font-size: 14px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }
 }
@@ -246,14 +244,12 @@ export component EmptyState inherits Rectangle {
     // Soft accent halo behind the tile, breathing between 0.18 and 0.32 alpha.
     Rectangle {
         x: (parent.width - 96px) / 2; y: -8px; width: 96px; height: 96px; border-radius: 48px;
-        background: @radial-gradient(circle,
-            ControlStyle.accent.with-alpha(ControlStyle.reduced-motion || !root.running ? 0.2 : 0.18 + 0.14 * (0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 3000) / 3000 * 360deg)) ) 0%,
-            ControlStyle.accent.with-alpha(0) 70%);
+        background: ControlStyle.accent.with-alpha(ControlStyle.reduced-motion || !root.running ? 0.2 : 0.18 + 0.14 * (0.5 + 0.5 * sin(mod(animation-tick() / 1ms, 3000) / 3000 * 360deg)));
     }
-    FrostPanel {
+    Rectangle {
         x: (parent.width - 56px) / 2;
         y: 12px + (ControlStyle.reduced-motion || !root.running ? 0px : 4px * sin(mod(animation-tick() / 1ms, 3000) / 3000 * 360deg));
-        width: 56px; height: 56px; border-radius: 16px; grain: false;
+        width: 56px; height: 56px; border-radius: 18px; background: Tokens.glass;
         Image {
             width: 24px; height: 24px;
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
@@ -273,7 +269,7 @@ export component EmptyState inherits Rectangle {
         x: 0px; y: 108px; width: parent.width; height: 42px;
         Text {
             width: parent.width; height: parent.height; text: root.description; color: ControlStyle.muted;
-            font-size: 13px; horizontal-alignment: center; wrap: word-wrap;
+            font-size: 14px; horizontal-alignment: center; wrap: word-wrap;
         }
     }
     if root.action-label != "": DelayedPop {
@@ -285,7 +281,7 @@ export component EmptyState inherits Rectangle {
             animate background { duration: ControlStyle.fast; easing: ease-out; }
             Text {
                 width: parent.width; height: parent.height; text: root.action-label; color: ControlStyle.on-accent;
-                font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+                font-size: 14px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
             }
             action-area := TouchArea { mouse-cursor: pointer; clicked => { root.action(); } }
         }

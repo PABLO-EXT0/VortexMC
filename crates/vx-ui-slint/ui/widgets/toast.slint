@@ -1,4 +1,4 @@
-// Toast notifications: a stack of frosted cards at the bottom right, above the page and the header, under the
+// Toast notifications: a stack of glass cards at the bottom right, above the page and the header, under the
 // dialogs. Rust (vx-ui-shell/src/toasts.rs) fills Toasts.items, newest first (row 0 is the bottom card, at most
 // three are sent), and removes a card when its dismiss callback fires. A card slides in from the right with a
 // fade, moves up smoothly as newer toasts arrive, times out after 4.5 s (the timer pauses while hovered) and
@@ -6,7 +6,6 @@
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { Icons } from "../icons/icons.slint";
-import { FrostPanel } from "frost.slint";
 
 export struct ToastItem {
     id: int,
@@ -28,8 +27,8 @@ export global Toasts {
     callback action(int);
 }
 
-// One card: 340 x 76 px, a 4.5 s life counted in 32 ms ticks, a thin progress line along the bottom.
-component ToastCard inherits Rectangle {
+// One card: 360 x 80 px on glass, a 4.5 s life counted in 32 ms ticks, a thin progress line along the bottom.
+export component ToastCard inherits Rectangle {
     in property<ToastItem> item;
     in property<int> index: 0;
     // The stack's size (set by ToastStack): the card sits at its bottom right.
@@ -43,18 +42,18 @@ component ToastCard inherits Rectangle {
     property<color> tone: root.item.kind == "success" ? ControlStyle.success
         : root.item.kind == "warning" ? ControlStyle.warning
         : root.item.kind == "error" ? ControlStyle.error
-        : ControlStyle.accent;
+        : Tokens.accent;
     property<image> icon: root.item.kind == "success" ? Icons.circle-check
         : root.item.kind == "warning" ? Icons.triangle-exclamation-point
         : root.item.kind == "error" ? Icons.circle-x
         : Icons.info;
     init => { root.entered = true; }
 
-    width: 340px;
-    height: 76px;
+    width: 360px;
+    height: 80px;
     // Slides in 24 px from the right on a spring and leaves the same way, fading out. Newer toasts push the stack up (index).
     x: root.area-width - 24px - self.width + (root.entered && !root.closing ? 0px : 24px);
-    y: root.area-height - 24px - self.height - root.index * 86px;
+    y: root.area-height - 24px - self.height - root.index * 92px;
     opacity: root.entered && !root.closing ? 1 : 0;
     animate x {
         duration: root.closing ? ControlStyle.normal : ControlStyle.slow;
@@ -71,72 +70,71 @@ component ToastCard inherits Rectangle {
         clicked => { root.closing = true; }
     }
 
-    FrostPanel {
+    Rectangle {
         width: parent.width;
         height: parent.height;
-        border-radius: 16px;
-        tint-alpha: Tokens.frost-alpha-strong;
-        hovered: root.hovered;
-        grain: false;
+        border-radius: 22px;
+        background: root.hovered ? Tokens.lift2 : Tokens.glass;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
-        // Icon bubble tinted with the kind colour.
+        // Icon tile tinted with the kind colour.
         Rectangle {
             x: 16px;
-            y: (parent.height - 34px) / 2;
-            width: 34px;
-            height: 34px;
-            border-radius: 17px;
-            background: root.tone.with-alpha(0.22);
+            y: (parent.height - 40px) / 2;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: root.tone.with-alpha(0.2);
             Image {
-                x: (parent.width - 18px) / 2;
-                y: (parent.height - 18px) / 2;
-                width: 18px;
-                height: 18px;
+                x: (parent.width - 20px) / 2;
+                y: (parent.height - 20px) / 2;
+                width: 20px;
+                height: 20px;
                 source: root.icon;
                 colorize: root.tone;
             }
         }
 
         Text {
-            x: 62px;
-            y: 14px;
-            width: parent.width - 62px - 16px - (root.item.action != "" ? 84px : 0px);
-            height: 20px;
+            x: 70px;
+            y: 16px;
+            width: parent.width - 70px - 16px - (root.item.action != "" ? 92px : 0px);
+            height: 24px;
             text: root.item.title;
             color: Tokens.ink;
-            font-size: 14px;
-            font-weight: 700;
+            font-size: 17px;
+            font-weight: 750;
             overflow: elide;
             vertical-alignment: center;
         }
 
         Text {
-            x: 62px;
-            y: 36px;
-            width: parent.width - 62px - 16px;
-            height: 18px;
+            x: 70px;
+            y: 40px;
+            width: parent.width - 70px - 16px - (root.item.action != "" ? 92px : 0px);
+            height: 22px;
             text: root.item.body;
             color: Tokens.muted;
-            font-size: 12.5px;
+            font-size: 15px;
             overflow: elide;
             vertical-alignment: center;
         }
 
         if root.item.action != "": Rectangle {
             x: parent.width - 16px - self.width;
-            y: (parent.height - self.height) / 2 - 8px;
-            width: 68px;
-            height: 28px;
-            border-radius: 14px;
-            background: action-ta.has-hover ? root.tone.with-alpha(0.34) : root.tone.with-alpha(0.18);
+            y: (parent.height - self.height) / 2;
+            width: 76px;
+            height: 36px;
+            border-radius: 18px;
+            background: action-ta.has-hover ? Tokens.accent-hi : Tokens.accent;
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             Text {
                 width: parent.width;
                 height: parent.height;
                 text: root.item.action;
-                color: root.tone;
-                font-size: 12.5px;
-                font-weight: 600;
+                color: Tokens.accent-ink;
+                font-size: 15px;
+                font-weight: 750;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
@@ -151,12 +149,12 @@ component ToastCard inherits Rectangle {
 
         // Progress: the line shrinks from the full width to nothing over the 4.5 s life.
         Rectangle {
-            x: 16px;
-            y: parent.height - 4px;
-            height: 2px;
-            width: root.item.sticky ? parent.width - 32px : (parent.width - 32px) * max(0, 1 - root.elapsed / 4500);
-            border-radius: 1px;
-            background: root.tone.with-alpha(0.9);
+            x: 22px;
+            y: parent.height - 6px;
+            height: 3px;
+            width: root.item.sticky ? parent.width - 44px : (parent.width - 44px) * max(0, 1 - root.elapsed / 4500);
+            border-radius: 1.5px;
+            background: root.tone;
             visible: !root.item.sticky;
             // The timer ticks every 32 ms; easing the width between ticks keeps the bar shrinking smoothly.
             animate width { duration: ControlStyle.fast; easing: linear; }

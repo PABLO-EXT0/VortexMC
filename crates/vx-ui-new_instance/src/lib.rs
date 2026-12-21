@@ -32,10 +32,13 @@ thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
-/// The versions the dialog offers: releases only unless snapshots are shown. Order is kept.
-fn visible_versions(all: &[Version], snapshots: bool) -> Vec<String> {
+/// The versions the dialog offers: releases only unless snapshots are shown, and only those whose id contains the
+/// search text. Order is kept.
+fn visible_versions(all: &[Version], snapshots: bool, query: &str) -> Vec<String> {
+    let query = query.trim().to_lowercase();
     all.iter()
         .filter(|v| snapshots || v.release)
+        .filter(|v| query.is_empty() || v.id.to_lowercase().contains(&query))
         .map(|v| v.id.clone())
         .collect()
 }
@@ -56,6 +59,31 @@ fn loader_key(index: i32) -> &'static str {
         .and_then(|i| LOADER_KEYS.get(i))
         .copied()
         .unwrap_or("")
+}
+
+/// The loader names the island picker reads, in loader-index order.
+const LOADER_NAMES: [&str; 5] = ["vanilla", "fabric", "quilt", "forge", "neoforge"];
+
+/// The island the dialog shows. A copy shows the island of its source; a new instance shows the design its name and
+/// loader get (the pick a library makes), or "fresh" until a name is typed. Import has no island yet.
+fn preview_key(mode: i32, source_id: Option<String>, name: &str, loader_index: i32) -> String {
+    if mode == 2 {
+        return "fresh".to_string();
+    }
+    if mode == 1 {
+        return source_id.map_or_else(|| "fresh".to_string(), |id| format!("@{id}"));
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        return "fresh".to_string();
+    }
+    let loader = usize::try_from(loader_index)
+        .ok()
+        .and_then(|i| LOADER_NAMES.get(i))
+        .copied()
+        .unwrap_or("vanilla");
+    let (design, variant) = vx_world::pick::library(&[("new", name, loader)])[0];
+    format!("{design}~{variant}")
 }
 
 /// The `create_instance` spec. An empty name lets the backend pick its default.
@@ -148,15 +176,23 @@ fn refresh_hint(ui: &AppWindow) {
         source_name.as_deref(),
     );
     g.set_name_hint(hint.into());
+    let key = preview_key(
+        g.get_mode(),
+        source_id_at(g.get_source_index()),
+        g.get_name().as_str(),
+        g.get_loader_index(),
+    );
+    g.set_preview_isle(key.into());
 }
 
 /// Rebuilds the visible version list from the stored versions and the snapshot toggle, keeping `wanted` selected if it is still there.
 fn show_versions(ui: &AppWindow, wanted: Option<&str>) {
     let g = ui.global::<NewInstanceState>();
     let snapshots = g.get_show_snapshots();
+    let query = g.get_version_query();
     let (rows, index) = STATE.with(|s| {
         let mut s = s.borrow_mut();
-        s.visible = visible_versions(&s.versions, snapshots);
+        s.visible = visible_versions(&s.versions, snapshots, query.as_str());
         let index = pick_index(&s.visible, wanted, s.latest.as_deref());
         (shared(s.visible.clone()), index)
     });
@@ -278,6 +314,25 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
         }
     });
     let w = ui.as_weak();
+    g.on_name_edited(move |_| {
+        if let Some(ui) = w.upgrade() {
+            refresh_hint(&ui);
+        }
+    });
+    let w = ui.as_weak();
+    g.on_loader_changed(move |_| {
+        if let Some(ui) = w.upgrade() {
+            refresh_hint(&ui);
+        }
+    });
+    let w = ui.as_weak();
+    g.on_version_query_changed(move |_| {
+        if let Some(ui) = w.upgrade() {
+            let wanted = selected_version(&ui);
+            show_versions(&ui, wanted.as_deref());
+        }
+    });
+    let w = ui.as_weak();
     g.on_snapshots_changed(move |_| {
         if let Some(ui) = w.upgrade() {
             let wanted = selected_version(&ui);
@@ -322,11 +377,35 @@ mod tests {
     #[test]
     fn snapshots_are_hidden_unless_asked_for() {
         let all = [v("1.21.4", true), v("24w14a", false), v("1.21.3", true)];
-        assert_eq!(visible_versions(&all, false), ids(&["1.21.4", "1.21.3"]));
         assert_eq!(
-            visible_versions(&all, true),
+            visible_versions(&all, false, ""),
+            ids(&["1.21.4", "1.21.3"])
+        );
+        assert_eq!(
+            visible_versions(&all, true, ""),
             ids(&["1.21.4", "24w14a", "1.21.3"])
         );
+    }
+
+    #[test]
+    fn search_narrows_the_list_without_reordering_it() {
+        let all = [v("1.21.4", true), v("24w14a", false), v("1.21.3", true)];
+        assert_eq!(
+            visible_versions(&all, true, " 1.21 "),
+            ids(&["1.21.4", "1.21.3"])
+        );
+        assert_eq!(visible_versions(&all, true, "24W"), ids(&["24w14a"]));
+        assert!(visible_versions(&all, true, "1.8").is_empty());
+    }
+
+    #[test]
+    fn island_follows_the_name_and_loader() {
+        assert_eq!(preview_key(0, None, "  ", 1), "fresh");
+        let nether = preview_key(0, None, "Nether Rush", 2);
+        assert!(nether.starts_with("netherrush~"), "{nether}");
+        assert_eq!(preview_key(1, Some("i3".into()), "Anything", 1), "@i3");
+        assert_eq!(preview_key(1, None, "Anything", 1), "fresh");
+        assert_eq!(preview_key(2, Some("i3".into()), "Anything", 1), "fresh");
     }
 
     #[test]

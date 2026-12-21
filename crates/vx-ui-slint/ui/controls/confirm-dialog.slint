@@ -1,4 +1,4 @@
-import { ControlStyle } from "style.slint";
+import { Tokens } from "../tokens.slint";
 import { DialogFrame } from "surfaces.slint";
 import { Button } from "buttons.slint";
 
@@ -15,24 +15,23 @@ export component ConfirmDialog inherits Rectangle {
     dialog := DialogFrame {
         width: parent.width;
         height: parent.height;
-        title: "";
-        description: "";
+        title: root.title;
+        frame-width: 500px;
+        frame-height: 250px;
         close => { root.cancelled(); }
         Text {
-            x: 40px; y: 28px; width: dialog.card-width - 80px; height: 18px;
-            text: "C O N F I R M A T I O N"; color: ControlStyle.accent; font-size: 11px; font-weight: 700;
-            horizontal-alignment: center;
+            x: 36px; y: 80px; width: dialog.card-width - 72px; height: dialog.card-height - 80px - 112px;
+            text: root.message; color: Tokens.muted; font-size: 17px; wrap: word-wrap; vertical-alignment: top;
         }
-        Text {
-            x: 40px; y: 54px; width: dialog.card-width - 80px; height: 38px;
-            text: root.title; color: ControlStyle.text; font-size: 28px; font-weight: 700;
-            horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        Button {
+            x: dialog.card-width - 36px - 150px - 12px - 120px; y: dialog.card-height - 36px - 44px; width: 120px;
+            kind: "secondary"; label: "Cancel";
+            clicked => { root.cancelled(); }
         }
-        Text {
-            x: 32px; y: 110px; width: dialog.card-width - 64px; height: dialog.card-height - 190px;
-            text: root.message; color: ControlStyle.muted; font-size: 15px; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center;
+        Button {
+            x: dialog.card-width - 36px - 150px; y: dialog.card-height - 36px - 44px; width: 150px;
+            label: root.confirm-label;
+            clicked => { root.confirmed(); }
         }
-        Button { x: (dialog.card-width - 272px) / 2; y: dialog.card-height - 62px; width: 120px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
-        Button { x: (dialog.card-width - 272px) / 2 + 132px; y: dialog.card-height - 62px; width: 140px; label: root.confirm-label; clicked => { root.confirmed(); } }
     }
 }

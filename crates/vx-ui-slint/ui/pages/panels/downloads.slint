@@ -1,14 +1,13 @@
 import { Tokens } from "../../tokens.slint";
-import { PanelStyle } from "style.slint";
 import { PanelFrame } from "frame.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
-import { PanelButton, PanelIconButton, PanelTile, PanelState, PanelLink } from "parts.slint";
+import { PanelPill, PanelIconButton, PanelTile, PanelState } from "parts.slint";
 import { PanelLiveDownload, PanelStoppedGroup } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { Pressable } from "../../widgets/motion.slint";
+import { Fact } from "../../controls/kit.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
 
-// Downloads popover (mockup 05). Live rows show progress; stopped groups can resume or dismiss.
+// Downloads sheet under the pill. Live transfers show progress; stopped groups can resume or be dismissed.
 export component DownloadsPanel inherits PanelFrame {
     in property<[PanelLiveDownload]> live: [];
     in property<[PanelStoppedGroup]> stopped: [];
@@ -16,7 +15,6 @@ export component DownloadsPanel inherits PanelFrame {
     in property<int> failed-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: Tokens.accent;
     callback pause-all();
     callback resume-all();
     callback resume-group(string);
@@ -26,271 +24,128 @@ export component DownloadsPanel inherits PanelFrame {
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
     property<bool> has-rows: root.live.length + root.stopped.length > 0;
-    // The empty state (no rows, nothing loading or failed) shrinks the flyout to its one line.
+    // Nothing running and nothing failed: the sheet shrinks to its one line.
     property<bool> compact: root.ready && !root.has-rows;
-    width: 1000px;
-    height: root.compact ? 260px : 830px;
+    property<length> list-top: 190px;
+    width: 520px;
+    height: root.compact ? 176px : min(600px, root.list-top + 16px + (root.live.length * 96px) + (root.stopped.length * 80px) + 20px);
 
     Text {
-        y: 48px;
-        height: 38px;
-        width: parent.width - 80px;
-        x: (parent.width - self.width) / 2;
-        text: "Downloads";
-        color: PanelStyle.text;
-        font-size: 30px;
-        font-weight: 700;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        x: 28px; y: 24px; width: 220px; height: 36px;
+        text: "Downloads"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
     }
-    Text { x: 40px; y: 20px; width: parent.width - 80px; height: 18px;
-        text: "A C T I V I T Y"; color: root.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center; }
-    Text { x: 40px; y: 92px; width: parent.width - 80px; height: 24px;
-        text: "Transfer queue and installation progress."; color: PanelStyle.muted; font-size: 15px; horizontal-alignment: center; }
-    primary := PanelLink {
-        // The label's 4 px inset is cancelled so its text ends on the 32 px panel inset.
-        x: parent.width - 28px - self.width;
-        y: 52px;
+    primary := PanelPill {
+        x: parent.width - 24px - self.width; y: 24px;
         label: root.live.length > 0 ? "Pause all" : "Resume all";
-        label-weight: 500;
-        accent: root.accent;
-        // Shown only when there is something to pause or resume.
         visible: root.live.length > 0 || root.any-resumable;
         disabled: !root.ready;
         clicked => {
             if root.live.length > 0 { root.pause-all(); } else { root.resume-all(); }
         }
     }
-    // Sits to the left of the Pause/Resume link; shown only when some files failed.
-    PanelLink {
-        x: primary.x - 16px - self.width;
-        y: 52px;
+    PanelPill {
+        x: primary.visible ? primary.x - 8px - self.width : parent.width - 24px - self.width; y: 24px;
         label: "Retry failed";
-        accent: root.accent;
         visible: root.failed-count > 0;
         disabled: !root.ready;
         clicked => { root.retry-failed(""); }
     }
+    Text {
+        x: 28px; y: 62px; width: parent.width - 56px; height: 22px;
+        text: "Transfers and installs."; color: Tokens.muted; font-size: 16px; vertical-alignment: center;
+    }
     for stat[i] in 3: Rectangle {
         visible: !root.compact;
-        x: 30px + i * ((parent.width - 84px) / 3 + 12px); y: 132px;
-        width: (parent.width - 84px) / 3; height: 84px; border-radius: 12px;
-        background: Tokens.surface-2; border-width: 1px; border-color: Tokens.border;
-        Text { x: 18px; y: 14px; width: parent.width - 36px; height: 20px;
-            text: i == 0 ? "Active" : i == 1 ? "Stopped" : "Failed files";
-            color: PanelStyle.muted; font-size: 14px; }
-        Text { x: 18px; y: 36px; width: parent.width - 36px; height: 34px;
-            text: i == 0 ? "" + root.live.length : i == 1 ? "" + root.stopped.length : "" + root.failed-count;
-            color: PanelStyle.text; font-size: 24px; font-weight: 700; vertical-alignment: center; }
+        x: 16px + i * ((parent.width - 32px - 16px) / 3 + 8px); y: 100px;
+        width: (parent.width - 32px - 16px) / 3; height: 72px; border-radius: 18px;
+        background: Tokens.fill;
+        Fact {
+            x: 16px; y: 12px; width: parent.width - 32px; height: parent.height - 24px;
+            value: i == 0 ? "" + root.live.length : i == 1 ? "" + root.stopped.length : "" + root.failed-count;
+            name: i == 0 ? "Active" : i == 1 ? "Stopped" : "Failed files";
+            size: 22px;
+        }
     }
-    Rectangle { x: 30px; y: 232px; width: parent.width - 60px; height: 1px; background: PanelStyle.divider; visible: !root.compact; }
-    Text { x: 30px; y: 244px; width: parent.width - 60px; height: 18px; visible: !root.compact;
-        text: "T R A N S F E R S"; color: PanelStyle.muted; font-size: 11px; font-weight: 700; }
 
     if root.ready && root.has-rows: Flickable {
-        x: 0;
-        y: root.compact ? 78px : 270px;
+        x: 0px; y: root.compact ? 0px : root.list-top;
         width: root.width;
-        height: root.height - (root.compact ? 78px : 320px);
+        height: root.height - (root.compact ? 0px : root.list-top) - 12px;
+        content-height: (root.live.length * 96px) + (root.stopped.length * 80px) + 8px;
         content-width: root.width;
-        content-height: (root.live.length + root.stopped.length) * 112px + (root.stopped.length > 0 ? 30px : 0px);
         for item[i] in root.live: Rectangle {
-            x: 0;
-            width: root.width;
-            height: 112px;
-            background: transparent;
-            property<bool> shown: true;
-            init => { self.shown = true; }
-            y: i * 112px + (self.shown ? 0px : 6px);
-            opacity: self.shown ? 1 : 0;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(i, 10) * ControlStyle.stagger; }
-            live-hover := Pressable {
-                width: parent.width;
-                height: parent.height;
-                scale-down: 1.0;
+            x: 10px; y: i * 96px; width: parent.width - 20px; height: 92px; border-radius: ControlStyle.radius-control;
+            background: live-hover.has-hover ? Tokens.fill-2 : Tokens.fill;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            live-hover := TouchArea { }
+            ItemIcon { x: 14px; y: 12px; size: 44px; name: item.title; }
+            Text {
+                x: 72px; y: 12px; width: parent.width - 72px - 84px; height: 24px;
+                text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide;
+            }
+            Text {
+                x: parent.width - 16px - 64px; y: 12px; width: 64px; height: 24px;
+                text: item.percent; color: Tokens.ink; font-size: 16px; font-weight: 750;
+                horizontal-alignment: right; vertical-alignment: center;
+            }
+            Text {
+                x: 72px; y: 36px; width: parent.width - 88px; height: 22px;
+                text: item.detail; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
             }
             Rectangle {
-                x: 12px;
-                y: 4px;
-                width: parent.width - 24px;
-                height: parent.height - 8px;
-                border-radius: 10px;
-                background: live-hover.has-hover ? root.accent.with-alpha(0.14) : Tokens.surface-2;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            }
-            ItemIcon {
-                x: 30px;
-                y: 24px;
-                size: 44px;
-                name: item.title;
-            }
-            Text {
-                x: 90px;
-                y: 24px;
-                width: root.width - 90px - 80px - 80px;
-                height: 24px;
-                text: item.title;
-                color: PanelStyle.text;
-                font-size: 19px;
-                font-weight: 600;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            Text {
-                x: root.width - 32px - 60px;
-                y: 19px;
-                width: 60px;
-                height: 24px;
-                text: item.percent;
-                color: Tokens.cyan;
-                font-size: 17px;
-                font-weight: 600;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-            Text {
-                x: 90px;
-                y: 52px;
-                width: root.width - 124px;
-                height: 24px;
-                text: item.detail;
-                // Lighter than PanelStyle.muted, matching mockup 05's size line.
-                color: Tokens.muted;
-                font-size: 16px;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            Rectangle {
-                x: 90px;
-                y: 84px;
-                width: root.width - 124px;
-                height: 5px;
-                border-radius: 3px;
-                background: PanelStyle.track;
+                x: 72px; y: 66px; width: parent.width - 88px; height: 6px; border-radius: 3px;
+                background: Tokens.well;
                 Rectangle {
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width * max(0, min(1, item.fraction));
-                    // The panel refreshes every 2 s; ease between reports instead of jumping.
-                    height: parent.height;
-                    border-radius: 3px;
-                    background: Tokens.cyan;
-                    clip: true;
-                    // Sheen: a light band sweeps along the fill while the download is running.
+                    x: 0px; y: 0px; width: parent.width * max(0, min(1, item.fraction)); height: parent.height;
+                    border-radius: 3px; background: Tokens.accent; clip: true;
+                    // A light band sweeps along the fill while the transfer runs.
                     Rectangle {
-                        y: 0px;
-                        width: parent.width * 0.35;
-                        height: parent.height;
+                        y: 0px; width: parent.width * 0.35; height: parent.height;
                         background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF59 50%, #FFFFFF00 100%);
                         visible: !ControlStyle.reduced-motion && item.fraction > 0 && item.fraction < 1;
                         x: (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
                     }
                 }
             }
-            Rectangle {
-                x: 30px;
-                y: 108px;
-                width: root.width - 60px;
-                height: 1px;
-                visible: i < root.live.length - 1;
-                background: PanelStyle.divider;
-            }
         }
         for item[j] in root.stopped: Rectangle {
-            x: 0;
-            width: root.width;
-            height: 96px;
-            background: transparent;
-            property<bool> shown: true;
-            init => { self.shown = true; }
-            y: root.live.length * 112px + 30px + j * 112px + (self.shown ? 0px : 6px);
-            opacity: self.shown ? 1 : 0;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(j, 10) * ControlStyle.stagger; }
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(j, 10) * ControlStyle.stagger; }
-            stopped-hover := Pressable {
-                width: parent.width;
-                height: parent.height;
-                scale-down: 1.0;
-            }
-            Rectangle {
-                x: 12px;
-                y: 4px;
-                width: parent.width - 24px;
-                height: parent.height - 8px;
-                border-radius: 10px;
-                background: stopped-hover.has-hover ? root.accent.with-alpha(0.14) : Tokens.surface-2;
-                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            }
-            PanelTile {
-                x: 30px;
-                y: 24px;
-                name: "triangle-exclamation-point";
-                tint: PanelStyle.danger;
+            x: 10px; y: root.live.length * 96px + 8px + j * 80px; width: parent.width - 20px; height: 72px; border-radius: ControlStyle.radius-control;
+            background: stopped-hover.has-hover ? Tokens.fill-2 : Tokens.fill;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            stopped-hover := TouchArea { }
+            // The buttons sit right to left: dismiss, Retry failed, Resume. The text stops before the first of them.
+            property<length> text-end: 72px + ((item.resumable && item.failed-count > 0) ? 270px : (item.resumable || item.failed-count > 0 ? 132px : 60px));
+            PanelTile { x: 14px; y: 14px; icon: Icons.triangle-exclamation-point; tint: Tokens.warn; }
+            Text {
+                x: 72px; y: 10px; height: 24px; width: parent.width - self.x - text-end;
+                text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide;
             }
             Text {
-                x: 90px;
-                y: 24px;
-                // Narrower when Resume and Retry failed both sit on the row.
-                width: root.width - ((item.resumable && item.failed-count > 0) ? 300px : 180px);
-                height: 24px;
-                text: item.title;
-                color: PanelStyle.text;
-                font-size: 19px;
-                font-weight: 600;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            Text {
-                x: 90px;
-                y: 52px;
-                width: root.width - ((item.resumable && item.failed-count > 0) ? 300px : 180px);
-                height: 24px;
+                x: 72px; y: 36px; height: 22px; width: parent.width - self.x - text-end;
                 // A group with failed files names them in place of the state word.
                 text: item.failed-count > 0 ? item.failed-text : item.message;
-                color: PanelStyle.muted;
-                font-size: 17px;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            if item.resumable: PanelButton {
-                x: item.failed-count > 0 ? root.width - 278px : root.width - 124px;
-                y: 42px;
-                width: 80px;
-                label: "Resume";
-                accent: root.accent;
-                clicked => { root.resume-group(item.group); }
-            }
-            if item.failed-count > 0: PanelButton {
-                x: root.width - 186px;
-                y: 42px;
-                width: 100px;
-                label: "Retry failed";
-                accent: root.accent;
-                clicked => { root.retry-failed(item.group); }
+                color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
             }
             PanelIconButton {
-                x: root.width - 32px - 30px;
-                y: 41px;
+                x: parent.width - 50px; y: 18px;
                 icon: Icons.x;
-                tint: PanelStyle.muted;
                 clicked => { root.dismiss-group(item.group); }
             }
-            Rectangle {
-                x: 30px;
-                y: 108px;
-                width: root.width - 60px;
-                height: 1px;
-                visible: j < root.stopped.length - 1;
-                background: PanelStyle.divider;
+            if item.failed-count > 0: PanelPill {
+                x: parent.width - 58px - 116px; y: 18px; fixed-w: 116px;
+                label: "Retry failed";
+                clicked => { root.retry-failed(item.group); }
+            }
+            if item.resumable: PanelPill {
+                x: parent.width - 58px - (item.failed-count > 0 ? 116px + 8px + 84px : 84px) ; y: 18px; fixed-w: 84px;
+                label: "Resume"; filled: true;
+                clicked => { root.resume-group(item.group); }
             }
         }
     }
     PanelState {
-        x: 0;
-        y: root.compact ? 78px : 270px;
-        width: root.width;
-        height: root.height - (root.compact ? 78px : 320px);
+        x: 0px; y: root.compact ? 96px : root.list-top;
+        width: root.width; height: root.height - self.y;
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.has-rows ? "ok" : "empty"));
         empty-text: "No downloads running";
         error-text: root.error-message;

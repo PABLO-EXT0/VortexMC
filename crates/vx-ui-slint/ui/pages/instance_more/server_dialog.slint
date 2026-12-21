@@ -1,36 +1,6 @@
 import { Tokens } from "../../tokens.slint";
-import { ControlStyle } from "../../controls/style.slint";
-import { DialogFrame } from "../../controls/surfaces.slint";
+import { DialogFrame, SheetField } from "../../controls/surfaces.slint";
 import { Button } from "../../controls/buttons.slint";
-import { FocusRing } from "../../widgets/motion.slint";
-
-// One text line of the server dialog: a token-backed field with a placeholder. Enter calls submitted(); Escape calls cancelled().
-component ServerField inherits Rectangle {
-    in-out property<string> text: "";
-    in property<string> placeholder: "";
-    callback submitted();
-    callback cancelled();
-    height: 44px;
-    border-radius: 18px;
-    background: input.has-focus ? Tokens.fill-2 : Tokens.fill;
-    FocusRing { width: parent.width; height: parent.height; radius: 18px; active: input.has-focus; }
-    input := TextInput {
-        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
-        text <=> root.text;
-        color: Tokens.ink; font-size: 16px;
-        vertical-alignment: center;
-        single-line: true;
-        accepted => { root.submitted(); }
-        key-pressed(e) => {
-            if e.text == Key.Escape { root.cancelled(); return accept; }
-            reject
-        }
-    }
-    if root.text == "": Text {
-        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
-        text: root.placeholder; color: Tokens.muted; font-size: 16px; vertical-alignment: center;
-    }
-}
 
 // Add or edit a saved server: a name and an address. Save (or Enter in a field) calls `saved(name, address)`;
 // Cancel, the × and Escape call `cancelled()`. `error` shows a line under the fields. Show it with `if`.
@@ -47,32 +17,42 @@ export component ServerDialog inherits Rectangle {
         width: parent.width;
         height: parent.height;
         title: root.title;
+        frame-width: 520px;
+        frame-height: root.error != "" ? 332px : 306px;
         close => { root.cancelled(); }
         Text {
-            x: 22px; y: 58px; width: dialog.card-width - 44px; height: 20px;
-            text: "Name"; color: Tokens.muted; font-size: 15px;
+            x: 36px; y: 82px; width: dialog.card-width - 72px; height: 22px;
+            text: "Name"; color: Tokens.muted; font-size: 16px; font-weight: 650;
         }
-        name-field := ServerField {
-            x: 22px; y: 80px; width: dialog.card-width - 44px;
-            text: root.name; placeholder: "My server";
+        name-field := SheetField {
+            x: 36px; y: 110px; width: dialog.card-width - 72px;
+            text: root.name; placeholder: "My server"; disabled: root.busy;
             submitted => { if !root.busy { root.saved(name-field.text, address-field.text); } }
             cancelled => { root.cancelled(); }
         }
         Text {
-            x: 22px; y: 132px; width: dialog.card-width - 44px; height: 18px;
-            text: "Address"; color: Tokens.muted; font-size: 15px;
+            x: 36px; y: 178px; width: dialog.card-width - 72px; height: 22px;
+            text: "Address"; color: Tokens.muted; font-size: 16px; font-weight: 650;
         }
-        address-field := ServerField {
-            x: 22px; y: 154px; width: dialog.card-width - 44px;
-            text: root.address; placeholder: "play.example.net";
+        address-field := SheetField {
+            x: 36px; y: 206px; width: dialog.card-width - 72px;
+            text: root.address; placeholder: "play.example.net"; disabled: root.busy;
             submitted => { if !root.busy { root.saved(name-field.text, address-field.text); } }
             cancelled => { root.cancelled(); }
         }
         if root.error != "": Text {
-            x: 22px; y: 204px; width: dialog.card-width - 44px; height: 20px;
-            text: root.error; color: Tokens.error; font-size: 15px; overflow: elide;
+            x: 36px; y: 268px; width: dialog.card-width - 72px; height: 22px;
+            text: root.error; color: Tokens.error; font-size: 16px; overflow: elide;
         }
-        Button { x: dialog.card-width - 252px; y: dialog.card-height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
-        Button { x: dialog.card-width - 132px; y: dialog.card-height - 62px; width: 110px; label: "Save"; disabled: root.busy; clicked => { root.saved(name-field.text, address-field.text); } }
+        Button {
+            x: dialog.card-width - 36px - 128px - 12px - 130px; y: dialog.card-height - 36px - 44px; width: 130px;
+            kind: "secondary"; label: "Cancel";
+            clicked => { root.cancelled(); }
+        }
+        Button {
+            x: dialog.card-width - 36px - 128px; y: dialog.card-height - 36px - 44px; width: 128px;
+            label: "Save"; disabled: root.busy;
+            clicked => { root.saved(name-field.text, address-field.text); }
+        }
     }
 }
