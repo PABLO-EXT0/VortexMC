@@ -5,7 +5,6 @@ import { Dropdown, MenuLook } from "../../controls/menus.slint";
 import { InstanceStyle } from "style.slint";
 import { InstanceActionButton } from "action_button.slint";
 import { HorizonBar } from "horizon_bar.slint";
-import { SlidingTab } from "tabs.slint";
 import { ModTile } from "mod_tile.slint";
 import { ModMenuRow } from "mod_menu.slint";
 import { SearchField } from "../../controls/inputs.slint";
@@ -94,16 +93,15 @@ export component ContentPanel inherits Rectangle {
 
     background: transparent;
 
-    property<length> band-shift: root.is-horizon ? (root.width < 1150px ? -52px : 0px) : 96px;
     property<bool> mods: root.selected-content == "mods";
     property<bool> conflict-shown: root.conflict-text != "" && root.mods;
     property<bool> horizon-controls-open: false;
     property<bool> compact: root.width < 850px;
     property<int> card-cols: root.width >= 900px ? 3 : root.width >= 570px ? 2 : 1;
-    property<length> header-extra: root.width < 740px ? 44px : 0px;
-    property<length> filter-extra: root.compact ? 42px : 0px;
-    property<length> toolbar-y: (root.mods ? 106px : 60px) - root.band-shift + root.header-extra + (root.conflict-shown ? 80px : 0px);
-    property<length> grid-top: (root.mods ? 148px : 92px) - root.band-shift + root.header-extra + root.filter-extra + (root.conflict-shown ? 92px : 0px);
+    property<length> filter-extra: root.compact && root.mods ? 42px : 0px;
+    property<length> title-y: root.conflict-shown ? 126px : 20px;
+    property<length> toolbar-y: root.conflict-shown ? 186px : (root.mods ? 68px : 60px);
+    property<length> grid-top: (root.conflict-shown ? 230px : (root.mods ? 112px : 104px)) + root.filter-extra;
     property<int> filter: 0;
     property<string> sort: "Installed order";
     property<bool> sort-open: false;
@@ -154,32 +152,18 @@ export component ContentPanel inherits Rectangle {
     // One frosted panel behind the whole tab; rows and menus draw on top of it.
     FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: InstanceStyle.panel-radius; }
 
-    // Sub-tabs 18 px apart, each sized to its text. One underline springs under the selected one.
-    property<length> sub-x: root.selected-content == "resource-packs" ? sub-packs.x + 8px : root.selected-content == "shaders" ? sub-shaders.x + 8px : sub-mods.x + 8px;
-    property<length> sub-w: root.selected-content == "resource-packs" ? sub-packs.width - 16px : root.selected-content == "shaders" ? sub-shaders.width - 16px : sub-mods.width - 16px;
-    sub-mods := SlidingTab { visible: false; x: 22px; y: 8px; height: 34px; label: "Mods"; text-size: 16px; selected: root.selected-content == "mods"; clicked => { root.navigate-content("mods"); } }
-    sub-packs := SlidingTab { visible: false; x: sub-mods.x + sub-mods.width + 18px; y: 8px; height: 34px; label: "Resource packs"; text-size: 16px; selected: root.selected-content == "resource-packs"; clicked => { root.navigate-content("resource-packs"); } }
-    sub-shaders := SlidingTab { visible: false; x: sub-packs.x + sub-packs.width + 18px; y: 8px; height: 34px; label: "Shaders"; text-size: 16px; selected: root.selected-content == "shaders"; clicked => { root.navigate-content("shaders"); } }
-    Rectangle {
-        visible: false; x: root.sub-x; y: 42px; width: root.sub-w; height: 3px; border-radius: 1.5px; background: Tokens.violet;
-        animate x { duration: ControlStyle.slow; easing: ControlStyle.spring; }
-    }
-    InstanceActionButton { x: root.width - (root.is-nightly && root.mods ? 172px : 372px); y: 5px + root.header-extra; width: 150px; height: 40px; label: root.mods ? "Export pack" : "Open folder"; disabled: root.mods && (root.list-state != "ready" || root.operation-state != ""); clicked => { if root.mods { root.export-content(); } else { root.open-folder(); } } }
-    InstanceActionButton { x: root.width - 214px; y: 5px + root.header-extra; width: 192px; height: 40px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add content"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
-    if root.is-horizon: InstanceActionButton { x: 22px; y: 5px + root.header-extra; width: 148px; height: 40px; label: root.horizon-controls-open ? "Hide build controls" : "Build controls"; clicked => { root.horizon-controls-open = !root.horizon-controls-open; } }
+    if root.is-horizon: InstanceActionButton { x: 238px; y: root.title-y; width: 136px; height: 38px; label: root.horizon-controls-open ? "Hide build controls" : "Build controls"; clicked => { root.horizon-controls-open = !root.horizon-controls-open; } }
+    InstanceActionButton { x: root.width - 708px; y: root.title-y; width: 160px; height: 38px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } visible: root.mods; }
+    InstanceActionButton { x: root.width - 538px; y: root.title-y; width: 128px; height: 38px; label: "Open folder"; clicked => { root.open-folder(); } }
+    InstanceActionButton { x: root.width - 400px; y: root.title-y; width: 142px; height: 38px; label: "Export pack"; disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } visible: root.mods; }
+    InstanceActionButton { x: root.width - 246px; y: root.title-y; width: 222px; height: 38px; label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add content"; primary: true; disabled: root.operation-state != ""; visible: !(root.is-nightly && root.selected-content == "mods"); clicked => { root.add-content(); } }
 
-    // The rule under the sub-tabs. With the Horizon band it sits above the band's controls (HorizonBar, below).
-    Rectangle { x: 22px; y: 52px + root.header-extra; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: false; }
-
-    Rectangle { x: 22px; y: 48px; width: root.width - 44px; height: 1px; background: InstanceStyle.divider; visible: false; }
-    Text { x: 22px; y: root.mods && root.conflict-shown ? 140px : 64px; height: 40px; text: root.selected-content == "mods" ? "Installed mods" : root.selected-content == "shaders" ? "Installed shaders" : "Installed packs"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 19px; font-weight: 700; vertical-alignment: center; }
-    InstanceActionButton { x: root.width - 372px; y: root.mods && root.conflict-shown ? 140px : 64px; width: 190px; height: 40px; label: root.operation-state == "checking" ? "Checking…" : "Check for updates"; disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } visible: root.mods; }
-    InstanceActionButton { x: root.width - 174px; y: root.mods && root.conflict-shown ? 140px : 64px; width: 152px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } visible: root.mods; }
+    Text { x: 22px; y: root.title-y; width: root.is-horizon ? 204px : 350px; height: 40px; text: root.selected-content == "mods" ? "Installed mods" : root.selected-content == "shaders" ? "Installed shaders" : "Installed packs"; color: InstanceStyle.primary-text; font-family: "Inter"; font-size: 19px; font-weight: 700; vertical-alignment: center; }
 
     // Search uses the existing host callback. State and sort changes are local and never change the file IDs.
     SearchField {
-        x: root.mods ? 22px : root.width - 640px; y: root.toolbar-y;
-        width: root.mods ? (root.compact ? max(100px, root.width - 306px) : max(100px, root.width - 658px)) : max(220px, root.width - 1030px); height: 34px;
+        x: 22px; y: root.toolbar-y;
+        width: root.mods ? (root.compact ? max(100px, root.width - 306px) : max(100px, root.width - 658px)) : max(120px, root.width - 250px); height: 34px;
         placeholder: "Filter installed content"; text <=> root.item-query; edited(t) => { root.search-items(t); }
     }
     HorizontalLayout {
@@ -193,7 +177,7 @@ export component ContentPanel inherits Rectangle {
         }
     }
     InstanceActionButton {
-        x: root.width - 88px; y: root.toolbar-y; width: 66px; height: 34px; visible: root.mods;
+        x: root.width - 88px; y: root.toolbar-y + root.filter-extra; width: 66px; height: 34px; visible: root.mods;
         label: "Clear";
         clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); }
     }
@@ -263,11 +247,11 @@ export component ContentPanel inherits Rectangle {
         items := VerticalLayout {
             x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 8px;
             for group in [0, 1]: VerticalLayout {
-                spacing: 8px;
+                spacing: 0px;
                 for name[i] in root.item-names: entry := Rectangle {
                     property<bool> row-start: mod(i, root.card-cols) == 0;
                     property<bool> row-shown: root.row-has-items(i, group);
-                    height: self.row-start && self.row-shown ? 88px : 0px;
+                    height: self.row-start && self.row-shown ? 94px : 0px;
                     visible: self.row-start && self.row-shown;
                     if entry.row-start && entry.row-shown: HorizontalLayout {
                         width: parent.width; height: 86px; spacing: 10px;
@@ -372,7 +356,7 @@ export component ContentPanel inherits Rectangle {
 
     // Sort appears after the list and its dividers so its open menu stacks over both.
     Dropdown {
-        x: root.width - 268px; y: root.toolbar-y; width: 172px; height: 34px; value <=> root.sort; open <=> root.sort-open;
+        x: root.mods ? root.width - 268px : root.width - 220px; y: root.toolbar-y + root.filter-extra; width: 172px; height: 34px; value <=> root.sort; open <=> root.sort-open;
         options: root.mods ? ["Installed order", "Issues first", "Enabled first", "Disabled first"] : ["Installed order", "Enabled first", "Disabled first"];
         opened(opened) => { if opened { root.close-overlays(); } }
         z: root.sort-open ? 10 : 0;
@@ -382,7 +366,7 @@ export component ContentPanel inherits Rectangle {
     // grid below it. Rows and buttons only take clicks where they are drawn (HorizonBar is transparent).
     HorizonBar {
         visible: root.is-horizon && root.horizon-controls-open;
-        x: 0px; y: 48px + root.header-extra; width: parent.width; height: parent.height - self.y;
+        x: 0px; y: 48px; width: parent.width; height: parent.height - self.y;
         is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
         operation-state: root.operation-state;
         status-text: root.horizon-status-text; status-error: root.horizon-status-error;

@@ -53,7 +53,7 @@ component ReviewButton inherits Rectangle {
     animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Text {
         width: parent.width; height: parent.height; text: root.label;
-        color: root.primary ? (root.disabled ? Tokens.muted : #FFFFFFFF) : Tokens.ink;
+        color: root.primary ? (root.disabled ? Tokens.muted : Tokens.cyan-ink) : Tokens.ink;
         font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
     }
     area := TouchArea {

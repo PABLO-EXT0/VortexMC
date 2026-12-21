@@ -79,12 +79,12 @@ export component SkinPage inherits Rectangle {
 
         // Left Floating Figure Stage (~36%, 380-420px): open light-chrome portrait stage, unclipped 3D figure.
         SkinPreview {
-            visible: !root.browse-all;
+            visible: !root.browse-all && root.active-tab != 3;
             x: root.preview-x;
             y: root.pad-y;
             width: root.preview-w;
             height: root.preview-h;
-            figure-scale: root.section == "" ? 0.58 : 0.92;
+            figure-scale: 0.62;
             player-name: SkinState.player-name;
             arm-model: SkinState.arm-model;
             preview-image: SkinState.preview-image;
@@ -181,11 +181,14 @@ export component SkinPage inherits Rectangle {
         SkinOrbit {
             visible: !root.browse-all;
             x: 0px; y: root.pad-y; width: root.col-w; height: root.stage-h;
+            capes: root.active-tab == 3;
+            saved: root.active-tab == 1;
+            active: SkinState.card-active;
             names: SkinState.card-names;
             images: SkinState.card-images;
             saved-names: SkinState.recent-names;
             saved-images: SkinState.recent-heads;
-            use-saved: SkinState.card-names.length == 0 && SkinState.recent-names.length > 0;
+            use-saved: root.active-tab != 3 && SkinState.card-names.length == 0 && SkinState.recent-names.length > 0;
             busy: SkinState.busy;
             account-ready: SkinState.account-ready;
             apply-catalog(index) => { SkinState.apply-card(index); }

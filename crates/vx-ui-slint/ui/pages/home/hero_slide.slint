@@ -59,7 +59,13 @@ export component HomeHeroSlide inherits Rectangle {
         glyph: root.picker-open ? "switch-up" : "switch"; label: "Choose another instance";
         clicked => { root.open-picker(); }
     }
-    Text {
+    Rectangle {
+        visible: SettingsState.scenery;
+        width: min(parent.width, metadata.preferred-width + 32px); height: 38px;
+        x: (parent.width - self.width) / 2; y: 170px; border-radius: self.height / 2;
+        background: #070D19A8;
+    }
+    metadata := Text {
         x: 12px; y: 176px; width: parent.width - 24px; height: 26px;
         text: root.loader + "   ·   Minecraft " + root.version + "   ·   " + root.played;
         color: root.hero-muted; font-size: 20px; font-weight: 500;
@@ -97,7 +103,13 @@ export component HomeHeroSlide inherits Rectangle {
         HomeIconAction { x: 46px; y: 58px; width: 50px; height: 50px; glyph: "settings"; label: "Instance settings"; clicked => { root.settings(root.instance-id); } }
         HomeIconAction { x: 268px; y: 58px; width: 50px; height: 50px; glyph: "folder"; label: "Open folder"; clicked => { root.open-folder(root.instance-id); } }
     }
-    Text {
+    Rectangle {
+        visible: SettingsState.scenery;
+        width: min(parent.width, last-played.preferred-width + 32px); height: 36px;
+        x: (parent.width - self.width) / 2; y: 440px; border-radius: self.height / 2;
+        background: #070D19A8;
+    }
+    last-played := Text {
         x: 12px; y: 446px; width: parent.width - 24px; height: 24px;
         text: root.play-kind == "running" ? "Game is running" : root.busy ? "Preparing your world…" : root.played == "" ? "Ready for your next adventure" : "Last played " + root.played;
         color: root.hero-muted; font-size: 15px; horizontal-alignment: center; vertical-alignment: center; overflow: elide;

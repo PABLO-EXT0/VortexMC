@@ -53,6 +53,8 @@ export component LeftRail inherits Rectangle {
     background: #00000000;
     clip: true;
     Image {
+        // Rectangular software clipping would expose the bright blur outside rounded corners.
+        visible: !root.floating;
         x: Backdrop.wall-x - root.absolute-position.x;
         y: Backdrop.wall-y - root.absolute-position.y;
         width: Backdrop.wall-w;
@@ -80,7 +82,7 @@ export component LeftRail inherits Rectangle {
     }
     property<string> active-instance: Nav.route == "instance" ? Nav.instance-id : HomeState.selected-id;
     property<length> instances-top: (60px + Nav.header-tabs.length * 44px) * root.ui-scale;
-    Rectangle { x: parent.width - 1px; width: 1px; height: parent.height; background: #FFFFFF1A; }
+    Rectangle { visible: !root.floating; x: parent.width - 1px; width: 1px; height: parent.height; background: #FFFFFF1A; }
     Text {
         visible: !root.collapsed; x: 20px * root.ui-scale; y: 18px * root.ui-scale;
         text: "WORKSPACE"; color: Tokens.muted; font-size: 11px * root.ui-scale; font-weight: 700;

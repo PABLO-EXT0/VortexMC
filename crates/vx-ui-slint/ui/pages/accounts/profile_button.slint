@@ -53,7 +53,7 @@ export component ProfileButton inherits Pressable {
     spinner := BusySpinner {
         x: (parent.width - label-text.width - 22px) / 2;
         y: (parent.height - self.height) / 2;
-        ink: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #FFFFFFFF : Tokens.ink);
+        ink: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? Tokens.cyan-ink : Tokens.ink);
         opacity: root.busy ? 1 : 0;
         animate opacity { duration: ControlStyle.normal; easing: ease-out; }
     }
@@ -64,7 +64,7 @@ export component ProfileButton inherits Pressable {
         x: (parent.width - self.width - self.lead) / 2 + self.lead;
         animate x { duration: ControlStyle.normal; easing: ease-out; }
         text: root.label;
-        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? #FFFFFFFF : root.danger ? Tokens.error : Tokens.ink);
+        color: root.disabled ? ButtonStyle.disabled-ink : (root.primary ? Tokens.cyan-ink : root.danger ? Tokens.error : Tokens.ink);
 
         font-size: 13px;
         font-weight: root.label-weight;

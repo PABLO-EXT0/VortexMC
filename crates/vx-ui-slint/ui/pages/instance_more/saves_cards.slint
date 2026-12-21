@@ -26,7 +26,7 @@ export component SaveButton inherits Pressable {
             : (root.pressed ? Tokens.well : (root.has-hover ? Tokens.surface-3 : Tokens.surface-2));
     }
     Text { width: parent.width; height: parent.height; text: root.label;
-        color: !root.enabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
+        color: !root.enabled ? Tokens.muted : root.primary ? Tokens.cyan-ink : Tokens.ink;
         font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     FocusRing { width: parent.width; height: parent.height; radius: ControlStyle.radius-control; active: root.has-focus; }
 }

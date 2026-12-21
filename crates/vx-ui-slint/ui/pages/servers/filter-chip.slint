@@ -68,7 +68,7 @@ export component ServerAction inherits Pressable {
         action-text := Text {
             x: 10px; width: max(0px, parent.width - 20px); height: parent.height;
             text: root.label;
-            color: root.disabled ? Tokens.muted : root.primary ? #FFFFFFFF : Tokens.ink;
+            color: root.disabled ? Tokens.muted : root.primary ? Tokens.cyan-ink : Tokens.ink;
             font-family: "Inter"; font-size: 13px; font-weight: 600;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }

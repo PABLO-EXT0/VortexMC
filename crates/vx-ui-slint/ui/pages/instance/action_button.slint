@@ -25,7 +25,7 @@ export component InstanceActionButton inherits Rectangle {
     Text {
         text: root.label; width: parent.width - 16px; height: parent.height;
         x: 8px;
-        color: root.disabled ? ButtonStyle.disabled-ink : root.danger ? InstanceStyle.danger : root.primary ? #FFFFFFFF : Tokens.ink;
+        color: root.disabled ? ButtonStyle.disabled-ink : root.danger ? InstanceStyle.danger : root.primary ? Tokens.cyan-ink : Tokens.ink;
         font-size: 14px; font-weight: root.primary ? 700 : 500;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }

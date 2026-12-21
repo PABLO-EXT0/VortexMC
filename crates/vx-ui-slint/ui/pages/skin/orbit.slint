@@ -1,3 +1,5 @@
+import { CapeGlyph } from "skin-card.slint";
+import { SkinButton } from "button.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 
@@ -9,6 +11,11 @@ export component SkinOrbit inherits Rectangle {
     in property<[string]> saved-names: [];
     in property<[image]> saved-images: [];
     in property<bool> use-saved: false;
+    in property<bool> capes: false;
+    in property<bool> saved: false;
+    in property<[bool]> active: [];
+    property<int> selection: 0;
+    changed names => { root.selection = 0; }
     in property<bool> busy: false;
     in property<bool> account-ready: false;
     callback apply-catalog(int);
@@ -31,6 +38,30 @@ export component SkinOrbit inherits Rectangle {
         border-color: Tokens.accent.with-alpha(0.24);
     }
 
+    if root.capes && root.names.length > 0: cape-stage := Rectangle {
+        x: (parent.width - 300px) / 2; y: 134px; width: 300px; height: 460px;
+        property<int> selected: min(root.selection, root.names.length - 1);
+        property<bool> has-art: root.images.length > self.selected && root.images[self.selected].width > 0;
+        property<bool> equipped: root.active.length > self.selected && root.active[self.selected];
+        if cape-stage.has-art: Image {
+            x: 38px; y: 0px; width: 224px; height: 326px;
+            source: root.images[parent.selected]; image-fit: contain; image-rendering: pixelated;
+        }
+        if !cape-stage.has-art: CapeGlyph {
+            x: 50px; y: 12px; width: 200px; height: 300px; title: root.names[parent.selected];
+        }
+        Rectangle {
+            x: 0px; y: 342px; width: 300px; height: 104px; border-radius: 16px; background: #080E1BE3;
+            Text { y: 10px; width: parent.width; height: 28px; text: root.names[min(root.selection, root.names.length - 1)];
+                font-size: 20px; font-weight: 700; color: Tokens.ink; horizontal-alignment: center; overflow: elide; }
+            SkinButton {
+                x: 24px; y: 48px; width: parent.width - 48px; height: 40px;
+                enabled: root.account-ready && !root.busy && !cape-stage.equipped;
+                label: cape-stage.equipped ? "Equipped" : "Apply cape"; kind: "primary";
+                clicked => { root.apply-catalog(cape-stage.selected); }
+            }
+        }
+    }
     for slot[i] in [0, 1, 2, 3, 4, 5]: Rectangle {
         property<int> orbit-row: floor(i / 2);
         property<bool> left: mod(i, 2) == 0;
@@ -61,23 +92,31 @@ export component SkinOrbit inherits Rectangle {
                 x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
                 source: root.images[i]; image-fit: ImageFit.contain; image-rendering: pixelated;
             }
-            if (root.use-saved && (root.saved-images.length <= i || root.saved-images[i].width == 0))
-                || (!root.use-saved && (root.images.length <= i || root.images[i].width == 0)): Text {
+            if root.capes && i < root.names.length && (root.images.length <= i || root.images[i].width == 0): CapeGlyph {
+                x: 17px; y: 8px; width: 38px; height: 56px; title: root.names[i];
+            }
+            if !root.capes && ((root.use-saved && (root.saved-images.length <= i || root.saved-images[i].width == 0))
+                || (!root.use-saved && (root.images.length <= i || root.images[i].width == 0))): Text {
                 width: parent.width; height: parent.height;
                 text: "✧";
                 color: Tokens.accent.brighter(0.34); font-size: 26px; font-weight: 700;
                 horizontal-alignment: center; vertical-alignment: center;
             }
         }
+        Rectangle {
+            x: 10px; y: 78px; width: parent.width - 20px; height: 48px; border-radius: 13px;
+            background: #080E1BC9; border-width: 1px;
+            border-color: root.capes && root.selection == i ? Tokens.accent : Tokens.border;
+        }
         Text {
-            x: 0px; y: 80px; width: parent.width; height: 24px;
+            x: 14px; y: 80px; width: parent.width - 28px; height: 24px;
             text: root.use-saved ? root.saved-names[i] : root.names[i];
             color: Tokens.ink; font-size: 14px; font-weight: 650;
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
         Text {
             x: 0px; y: 105px; width: parent.width; height: 18px;
-            text: root.use-saved ? "Saved look" : "Skin catalog";
+            text: root.capes ? "Cape" : root.saved || root.use-saved ? "Saved look" : "Skin catalog";
             color: Tokens.muted; font-size: 11px;
             horizontal-alignment: center; vertical-alignment: center;
         }
@@ -85,9 +124,9 @@ export component SkinOrbit inherits Rectangle {
             enabled: root.account-ready && !root.busy;
             mouse-cursor: pointer;
             accessible-role: button;
-            accessible-label: "Apply " + (root.use-saved ? root.saved-names[i] : root.names[i]);
-            accessible-action-default => { if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
-            clicked => { if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
+            accessible-label: (root.capes ? "Preview " : "Apply ") + (root.use-saved ? root.saved-names[i] : root.names[i]);
+            accessible-action-default => { if root.capes { root.selection = i; } else if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
+            clicked => { if root.capes { root.selection = i; } else if root.use-saved { root.apply-recent(i); } else { root.apply-catalog(i); } }
         }
     }
 
@@ -95,6 +134,6 @@ export component SkinOrbit inherits Rectangle {
         x: (parent.width - 300px) / 2; y: parent.height - 206px;
         width: 300px; height: 38px; border-radius: 12px;
         background: #101725D9; border-width: 1px; border-color: Tokens.border-strong;
-        Text { width: parent.width; height: parent.height; text: "No looks loaded yet — import a PNG or browse the catalog"; color: Tokens.ink; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+        Text { width: parent.width; height: parent.height; text: root.capes ? "No capes loaded yet" : "Import a PNG or browse the catalog"; color: Tokens.ink; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
     }
 }

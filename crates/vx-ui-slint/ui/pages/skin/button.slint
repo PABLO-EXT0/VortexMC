@@ -57,7 +57,7 @@ export component SkinButton inherits Rectangle {
             Text {
                 width: parent.width; height: parent.height;
                 text: root.label;
-                color: !root.enabled ? ButtonStyle.disabled-ink : root.kind == "primary" ? #FFFFFFFF : Tokens.ink;
+                color: !root.enabled ? ButtonStyle.disabled-ink : root.kind == "primary" ? Tokens.cyan-ink : Tokens.ink;
 
                 font-size: 13px; font-weight: root.kind == "primary" ? 600 : 500;
                 horizontal-alignment: center; vertical-alignment: center;

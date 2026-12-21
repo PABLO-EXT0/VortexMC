@@ -45,13 +45,13 @@ export component DiscoverButton inherits Rectangle {
             spacing: (root.icon.width > 0 || root.busy) ? 6px : 0px;
             if root.busy: Rectangle {
                 width: 14px;
-                DiscoverBusyMark { y: (parent.height - self.height) / 2; ink: root.accent ? #FFFFFFFF : Style.text; }
+                DiscoverBusyMark { y: (parent.height - self.height) / 2; ink: root.accent ? Tokens.cyan-ink : Style.text; }
             }
             Rectangle {
                 width: root.icon.width > 0 ? 18px : 0px;
-                Image { width: 18px; height: 18px; x: root.icon-dx; y: (parent.height - self.height) / 2 + root.icon-nudge; source: root.icon; colorize: root.disabled ? ControlStyle.disabled-text : (root.accent ? #FFFFFFFF : Style.text); }
+                Image { width: 18px; height: 18px; x: root.icon-dx; y: (parent.height - self.height) / 2 + root.icon-nudge; source: root.icon; colorize: root.disabled ? ControlStyle.disabled-text : (root.accent ? Tokens.cyan-ink : Style.text); }
             }
-            Text { text: root.label; color: root.disabled ? ControlStyle.disabled-text : (root.accent ? #FFFFFFFF : Style.text); font-size: 13.5px; font-weight: root.accent ? 700 : 600; vertical-alignment: center; }
+            Text { text: root.label; color: root.disabled ? ControlStyle.disabled-text : (root.accent ? Tokens.cyan-ink : Style.text); font-size: 13.5px; font-weight: root.accent ? 700 : 600; vertical-alignment: center; }
         }
         if focus-ring.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
     }
