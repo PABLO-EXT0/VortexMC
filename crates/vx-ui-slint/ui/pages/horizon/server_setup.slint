@@ -70,12 +70,12 @@ export component HorizonServerSetupSheet inherits Rectangle {
 
                     Text {
                         x: 22px; y: 62px; width: parent.width - 44px; height: 18px;
-                        text: "World name"; color: ControlStyle.text; font-size: 13px; font-weight: 600; vertical-alignment: center;
+                        text: "World name"; color: ControlStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center;
                     }
                     TextField { x: 22px; y: 84px; width: parent.width - 44px; text <=> root.world; placeholder: "world"; }
                     Text {
                         x: 22px; y: 132px; width: parent.width - 44px; height: 18px;
-                        text: "Port"; color: ControlStyle.text; font-size: 13px; font-weight: 600; vertical-alignment: center;
+                        text: "Port"; color: ControlStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center;
                     }
                     TextField { x: 22px; y: 154px; width: parent.width - 44px; text <=> root.port; placeholder: "25565"; }
 
@@ -86,7 +86,7 @@ export component HorizonServerSetupSheet inherits Rectangle {
                     }
                     Text {
                         x: 84px; y: 228px; width: parent.width - 106px; height: 18px;
-                        text: "Off: players sign in with Microsoft. Recommended."; color: ControlStyle.muted; font-size: 12px;
+                        text: "Off: players sign in with Microsoft. Recommended."; color: ControlStyle.muted; font-size: 14px;
                         vertical-alignment: center; overflow: elide;
                     }
                     if root.offline: Rectangle {
@@ -95,7 +95,7 @@ export component HorizonServerSetupSheet inherits Rectangle {
                         Text {
                             x: 14px; y: 6px; width: parent.width - 28px; height: parent.height - 12px;
                             text: "Anyone who can reach this port can join under any name, including yours. Use it only on a private network, with a whitelist.";
-                            color: ControlStyle.warning; font-size: 13px; wrap: word-wrap; vertical-alignment: center;
+                            color: ControlStyle.warning; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
                         }
                     }
 
@@ -108,14 +108,14 @@ export component HorizonServerSetupSheet inherits Rectangle {
                         x: 22px; y: root.offline ? 362px : 298px; width: 130px; height: 24px; radius: 4px;
                         clicked => { root.open-eula(); }
                         Text {
-                            width: parent.width; height: parent.height; text: "Read the EULA"; color: ControlStyle.accent;
-                            font-size: 13px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center;
+                            width: parent.width; height: parent.height; text: "Read the EULA"; color: ControlStyle.text;
+                            font-size: 14px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center;
                         }
                     }
 
                     if root.error-text != "": Text {
                         x: 22px; y: parent.height - 104px; width: parent.width - 44px; height: 20px;
-                        text: root.error-text; color: ControlStyle.error; font-size: 13px; overflow: elide; vertical-alignment: center;
+                        text: root.error-text; color: ControlStyle.error; font-size: 14px; overflow: elide; vertical-alignment: center;
                     }
                     Button { x: parent.width - 252px; y: parent.height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancel(); } }
                     Button {

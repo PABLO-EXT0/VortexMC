@@ -38,6 +38,8 @@ export global HorizonState {
     in-out property<bool> server-can-console: false;
     in-out property<bool> server-setup-open: false;
     in-out property<bool> server-setup-eula: false;
+    in-out property<string> server-port: "25565";
+    in-out property<string> server-world: "world";
     in-out property<string> server-setup-world: "world";
     in-out property<string> server-setup-port: "25565";
     in-out property<bool> server-setup-offline: false;
@@ -62,6 +64,7 @@ export global HorizonState {
     callback setup-step(int);
     callback open-instance(string);
     callback remove-build(string);
+    callback use-build(string);
     callback retry-step();
     callback server-open-setup();
     callback server-submit-setup();
@@ -108,6 +111,8 @@ export component HorizonHost inherits HorizonPage {
     server-configured: HorizonState.server-configured;
     server-can-setup: HorizonState.server-can-setup;
     server-can-console: HorizonState.server-can-console;
+    server-port: HorizonState.server-port;
+    server-world: HorizonState.server-world;
     subtitle: HorizonState.subtitle;
     disk-used-fraction: HorizonState.disk-used-fraction;
     build-progress: HorizonState.build-progress;
@@ -121,6 +126,7 @@ export component HorizonHost inherits HorizonPage {
     open-instances => { Nav.go("instances"); }
     open-instance(id) => { HorizonState.open-instance(id); }
     remove-build(id) => { HorizonState.remove-build(id); }
+    use-build(id) => { HorizonState.use-build(id); }
     retry-step => { HorizonState.retry-step(); }
     server-open-setup => { HorizonState.server-open-setup(); }
     server-open-console => { HorizonState.server-open-console(); }

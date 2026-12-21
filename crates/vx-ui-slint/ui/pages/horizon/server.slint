@@ -1,16 +1,18 @@
 import { Tokens } from "../../tokens.slint";
-import { ControlStyle } from "../../controls/style.slint";
-import { ActionButton } from "./action_button.slint";
-import { HorizonPill } from "./pill.slint";
+import { Fact } from "../../controls/kit.slint";
+import { Button } from "../../controls/buttons.slint";
 
-// Horizon Local Server drawer body: status pill, address/hint, offline warning, and clean action row.
+// Local server: its state, the address players join, what is set up, and the controls. Setup and console open
+// their own sheets, so every value that the sheets change is shown here too.
 export component HorizonServerCard inherits Rectangle {
-    in property<string> server-label;
+    in property<string> server-label: "";
     in property<bool> server-offline: false;
     in property<string> server-address: "";
+    in property<string> server-port: "25565";
+    in property<string> server-world: "world";
+    in property<bool> configured: false;
     in property<bool> can-start: false;
     in property<bool> can-stop: false;
-    in property<bool> configured: false;
     in property<bool> can-setup: false;
     in property<bool> can-console: false;
     callback start();
@@ -19,58 +21,60 @@ export component HorizonServerCard inherits Rectangle {
     callback open-console();
 
     background: transparent;
-    property<bool> wide: root.width >= 600px;
-    property<length> gap: 10px;
-    property<length> btn-w: root.wide ? (root.width - 40px - 3 * root.gap) / 4 : (root.width - 40px - root.gap) / 2;
+    property<length> col-w: max(0px, (root.width - 48px) / 4);
 
-    // Address / subtitle + status pill
+    // The state, with a dot in its colour: green running, red crashed, grey otherwise.
+    Rectangle {
+        x: 24px; y: 86px; width: 12px; height: 12px; border-radius: 6px;
+        background: root.server-label == "Running" ? Tokens.success : (root.server-label == "Crashed" ? Tokens.error : Tokens.muted);
+    }
     Text {
-        x: 20px; y: 14px; width: max(0px, root.width - 148px); height: 26px;
-        text: root.server-address == "" ? "Keeps Horizon online for players, even after the launcher closes." : root.server-address;
-        color: Tokens.muted; font-family: "Nunito"; font-size: 12px; overflow: elide; vertical-alignment: center;
+        x: 46px; y: 78px; width: max(0px, root.width - 70px); height: 36px;
+        text: root.server-label == "" ? "Unknown" : root.server-label;
+        color: Tokens.ink; font-size: 26px; font-weight: 800; overflow: elide; vertical-alignment: center;
     }
-    HorizonPill {
-        x: root.width - self.width - 20px; y: 15px;
-        label: root.server-label == "" ? "Unknown" : root.server-label;
-        tone: root.server-label == "Running" ? "success" : (root.server-label == "Crashed" ? "danger" : "muted");
+    Text {
+        x: 24px; y: 122px; width: max(0px, root.width - 48px); height: 24px;
+        text: root.server-address == "" ? "Set up the server to get an address for players." : root.server-address;
+        color: Tokens.muted; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center;
     }
-
-    // Offline warning banner when applicable
-    if root.server-offline: Rectangle {
-        x: 20px; y: 48px; width: root.width - 40px; height: 28px; border-radius: 8px;
-        background: ControlStyle.warning.with-alpha(0.10);
-        border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.35);
-        Text {
-            x: 10px; width: parent.width - 20px; height: parent.height;
-            text: "Offline mode is on: anyone can join with any name.";
-            color: ControlStyle.warning; font-family: "Nunito"; font-size: 12px; overflow: elide; vertical-alignment: center;
-        }
+    if root.server-offline: Text {
+        x: 24px; y: 148px; width: max(0px, root.width - 48px); height: 24px;
+        text: "Offline mode is on. Keep it off unless this is a private network."; color: Tokens.warn;
+        font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center;
     }
 
-    // Clean single-row (wide) or 2x2 (narrow) action buttons
-    ActionButton {
-        x: 20px; y: root.wide ? root.height - 54px : root.height - 102px; width: root.btn-w; height: 38px;
-        label: "Start"; primary: true;
-        disabled: !root.can-start; label-size: 13px;
-        clicked => { root.start(); }
+    Rectangle {
+        x: 24px; y: 196px; width: root.width - 48px; height: 1px; background: Tokens.hairline;
     }
-    ActionButton {
-        x: 20px + root.btn-w + root.gap; y: root.wide ? root.height - 54px : root.height - 102px; width: root.btn-w; height: 38px;
-        label: "Stop";
-        disabled: !root.can-stop; label-size: 13px;
-        clicked => { root.stop(); }
-    }
-    ActionButton {
-        x: root.wide ? 20px + 2 * (root.btn-w + root.gap) : 20px; y: root.height - 54px; width: root.btn-w; height: 38px;
-        label: root.configured ? "Change setup" : "Set up";
-        primary: !root.configured;
-        disabled: !root.can-setup; label-size: 13px;
+
+    Fact { x: 24px; y: 218px; width: root.col-w; height: 60px; value: root.configured ? "Accepted" : "Not yet"; name: "EULA"; size: 20px; }
+    Fact { x: 24px + root.col-w; y: 218px; width: root.col-w; height: 60px; value: root.server-port; name: "Port"; size: 20px; }
+    Fact { x: 24px + root.col-w * 2; y: 218px; width: root.col-w; height: 60px; value: root.server-world; name: "World"; size: 20px; }
+    Fact { x: 24px + root.col-w * 3; y: 218px; width: root.col-w; height: 60px; value: root.server-offline ? "On" : "Off"; name: "Offline mode"; size: 20px; }
+
+    Button {
+        x: 24px; y: 318px; width: 170px; height: 48px;
+        label: root.configured ? "Change setup" : "Set up server";
+        kind: root.configured ? "secondary" : "primary";
+        disabled: !root.can-setup;
         clicked => { root.open-setup(); }
     }
-    ActionButton {
-        x: root.wide ? 20px + 3 * (root.btn-w + root.gap) : 20px + root.btn-w + root.gap; y: root.height - 54px; width: root.btn-w; height: 38px;
-        label: "Console";
-        disabled: !root.can-console; label-size: 13px;
+    Button {
+        x: 206px; y: 318px; width: 150px; height: 48px;
+        label: "Console"; kind: "secondary";
+        disabled: !root.can-console;
         clicked => { root.open-console(); }
+    }
+    if root.can-stop: Button {
+        x: parent.width - 170px - 24px; y: 318px; width: 170px; height: 48px;
+        label: "Stop"; kind: "secondary";
+        clicked => { root.stop(); }
+    }
+    if !root.can-stop: Button {
+        x: parent.width - 170px - 24px; y: 318px; width: 170px; height: 48px;
+        label: "Start"; kind: "primary";
+        disabled: !root.can-start;
+        clicked => { root.start(); }
     }
 }

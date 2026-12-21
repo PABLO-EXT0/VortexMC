@@ -117,6 +117,8 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
 fn apply_server(ui: &AppWindow, server: ServerPanel) {
     let s = ui.global::<HorizonState>();
     s.set_server_label(server.label.into());
+    s.set_server_port(server.port.into());
+    s.set_server_world(server.world.into());
     s.set_server_offline(server.offline);
     s.set_server_address(server.address.into());
     s.set_server_can_start(server.can_start);
@@ -387,6 +389,18 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         } else {
             cc.prepare(None, done);
         }
+    });
+    let (w, cc) = (ui.as_weak(), c.clone());
+    // Use: prepare the game with this build, so the instance runs it.
+    s.on_use_build(move |id| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<HorizonState>().set_busy(true);
+        }
+        let (w, ctl) = (w.clone(), cc.clone());
+        let done = move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result));
+        };
+        cc.prepare(Some(id.to_string()), done);
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_remove_build(move |id| {

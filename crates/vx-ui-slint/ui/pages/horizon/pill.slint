@@ -12,7 +12,7 @@ export component HorizonPill inherits Rectangle {
         : root.tone == "danger" ? Tokens.error
         : ControlStyle.muted;
     height: 24px;
-    width: caption.preferred-width + 20px;
+    width: caption.preferred-width + 24px;
     border-radius: 12px;
     border-width: 1px;
     background: Tokens.surface-2.mix(root.ink, 0.88);
@@ -21,6 +21,6 @@ export component HorizonPill inherits Rectangle {
 
     caption := Text {
         x: 10px; height: parent.height; text: root.label; color: root.ink;
-        font-family: "Nunito"; font-size: 12px; font-weight: 600; vertical-alignment: center;
+        font-family: "Nunito"; font-size: 14px; font-weight: 600; vertical-alignment: center;
     }
 }
