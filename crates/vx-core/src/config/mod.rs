@@ -46,6 +46,8 @@ const UI: &[(&str, Node)] = &[
     ("lite", V(Bool)),
     ("title_bar", V(Bool)),
     ("palette_recent", V(PaletteRecent)),
+    ("sidebar_order", V(InstanceIds)),
+    ("sidebar_hidden", V(InstanceIds)),
     ("instances_view", V(Enum(&["grid", "list"]))),
     ("instances_sort", V(Enum(&["recent", "name", "played"]))),
     ("track_outside", V(Bool)),
@@ -162,7 +164,8 @@ pub const SCHEMA: &[(&str, Node)] = &[
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let ui = json!({
         "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "motion_style": "lively", "language": "en", "splash": true, "lite": false,
-        "title_bar": true, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "title_bar": true, "palette_recent": [], "sidebar_order": [], "sidebar_hidden": [],
+        "instances_view": "grid", "instances_sort": "recent",
         "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
         "instances": {"filter_tab": "all", "last_install_to": ""}
     });

@@ -112,11 +112,14 @@ export component TrashPage inherits Rectangle {
         }
         HorizontalLayout {
             x: 0px; y: 0px; width: parent.width - 20px; height: parent.height; alignment: end; spacing: 10px;
-            Chip { text: "Empty trash"; danger: true; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.empty(); } }
-            Chip { text: "Delete now"; icon: Icons.trash; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.purge(TrashState.selected.id); } }
-            Deed {
-                text: "Restore"; icon: Icons.arrow-up; size: 26px; enabled: !TrashState.busy && TrashState.selected.can-restore;
-                clicked => { root.leaving-id = TrashState.selected.id; }
+            VerticalLayout { alignment: center; Chip { text: "Empty trash"; danger: true; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.empty(); } } }
+            VerticalLayout { alignment: center; Chip { text: "Delete now"; icon: Icons.trash; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.purge(TrashState.selected.id); } } }
+            VerticalLayout {
+                alignment: center;
+                Deed {
+                    text: "Restore"; icon: Icons.arrow-up; size: 26px; enabled: !TrashState.busy && TrashState.selected.can-restore;
+                    clicked => { root.leaving-id = TrashState.selected.id; }
+                }
             }
         }
     }

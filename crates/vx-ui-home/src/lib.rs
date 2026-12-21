@@ -19,7 +19,10 @@ pub struct HomeViewModel {
     pub account_id: String,
     pub selected_id: String,
     pub recent: Vec<InstanceViewModel>,
+    /// In the order the user gave them in the sidebar; ones they never placed come first, latest played on top.
     pub instances: Vec<InstanceViewModel>,
+    /// Ids the sidebar leaves out.
+    pub hidden: Vec<String>,
     pub launch_state: String,
     pub picker_open: bool,
     pub carousel_page: i32,
@@ -324,6 +327,28 @@ pub fn persist_selection(
     );
 }
 
+fn ids(list: &Value) -> Vec<String> {
+    let rows = list.as_array().into_iter().flatten();
+    rows.filter_map(|id| id.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Puts the rows in the saved order. A row it does not name keeps its place before all named ones.
+fn arrange(rows: &mut [InstanceViewModel], order: &[String]) {
+    rows.sort_by_key(|row| {
+        order
+            .iter()
+            .position(|id| *id == row.id)
+            .map_or(0, |i| i + 1)
+    });
+}
+
+/// Saves which instances the sidebar shows, and in which order.
+pub fn persist_sidebar(bridge: &Bridge, order: &[String], hidden: &[String]) {
+    let patch = json!({"ui": {"sidebar_order": order, "sidebar_hidden": hidden}});
+    bridge.spawn("set_config", vec![patch], |_| {});
+}
+
 fn combine(
     instances: Result<Value, ApiError>,
     accounts: Result<Value, ApiError>,
@@ -357,6 +382,8 @@ fn combine(
             vm.recent.insert(0, selected);
         }
     }
+    vm.hidden = ids(&config["ui"]["sidebar_hidden"]);
+    arrange(&mut vm.instances, &ids(&config["ui"]["sidebar_order"]));
     vm.account_id = active.to_owned();
     if let Some(account) = account {
         vm.account_name = account["name"].as_str().unwrap_or("Player").to_owned();

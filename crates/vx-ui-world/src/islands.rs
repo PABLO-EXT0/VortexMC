@@ -2,6 +2,7 @@
 //! ready is drawn on a worker and `World.rev` goes up when it is, which makes the binding ask again.
 //!
 //! Keys: `@<instance id>`, `?<server name>`, or a design from `vx_world::islands`, with `~<n>` for a variant.
+//! `/left` or `/right` at the end asks for that half of the island torn in two.
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -62,6 +63,14 @@ pub fn set_library(ui: &AppWindow, rows: &[(&str, &str, &str)]) {
 }
 
 fn resolve(key: &str) -> String {
+    if let Some((whole, half)) = key.rsplit_once('/') {
+        let design = resolve(whole);
+        return if design.is_empty() {
+            design
+        } else {
+            format!("{design}/{half}")
+        };
+    }
     if let Some(id) = key.strip_prefix('@') {
         return LIBRARY
             .with_borrow(|l| l.get(id).cloned())
@@ -99,8 +108,12 @@ fn premultiply(picture: &vx_world::Rgba) -> SharedPixelBuffer<Rgba8Pixel> {
 
 /// Draws an island. The middle of the block a figure stands on comes with it.
 fn draw((design, width): &Key) -> Drawn {
+    let (design, half) = design.split_once('/').unwrap_or((design, ""));
     let (name, variant) = split(design);
-    let island = iso::island(name, variant, *width);
+    let mut island = iso::island(name, variant, *width);
+    if !half.is_empty() {
+        iso::tear(&mut island.picture, half == "left");
+    }
     let buffer = premultiply(&island.picture);
     Drawn {
         buffer,
@@ -224,6 +237,7 @@ pub fn attach(ui: &AppWindow) {
             rise(&ui, &key, width.max(0) as u32);
         }
     });
+    world.on_design(|key, _| split(&resolve(&key)).0.into());
     world.on_stand(|key, width, _| {
         let (at, _) = find(&(resolve(&key), width.max(0) as u32), |e| e.stand);
         at.map_or(

@@ -85,7 +85,7 @@ export component SidebarView inherits Rectangle {
         }
     }
     SetRow {
-        y: 92px; width: parent.width; label: "Pages and instances"; hint: "Drag to reorder, and hide what you do not use"; last: true;
+        y: 92px; width: parent.width; label: "Pages and instances"; hint: "Move them with the arrows, and hide what you do not use"; last: true;
     }
     for label[index] in SettingsState.tab-labels: tab := Rectangle {
         property<bool> first: index == 0;

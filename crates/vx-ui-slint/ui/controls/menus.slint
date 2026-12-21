@@ -36,13 +36,15 @@ export component Dropdown inherits Rectangle {
     in property<bool> disabled: false;
     in property<bool> focused: false;
     in property<bool> hovered: false;
+    // Stands on the open world instead of inside a card.
+    in property<bool> solid: false;
     in-out property<int> highlight-index: -1;
     callback selected(string);
     callback opened(bool);
     property<int> shown-rows: min(root.options.length, MenuLook.max-rows);
 
     height: 36px;
-    background: (root.open || root.hovered || trigger.has-hover || kbd.has-focus) ? MenuLook.trigger-hover : MenuLook.trigger;
+    background: (root.open || root.hovered || trigger.has-hover || kbd.has-focus) ? (root.solid ? Tokens.sheet : MenuLook.trigger-hover) : root.solid ? Tokens.glass : MenuLook.trigger;
     border-radius: root.height / 2;
     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;

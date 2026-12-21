@@ -41,7 +41,7 @@ export component LogViewerSheet inherits Rectangle {
     TouchArea { }
 
     card := Rectangle {
-        background: Tokens.glass; border-radius: 30px;
+        background: Tokens.sheet; border-radius: 30px;
         width: min(root.width - 96px, 1000px); height: min(root.height - 120px, 780px);
         x: (root.width - self.width) / 2; y: (root.height - self.height) / 2 + (root.entered ? 0px : 16px);
         opacity: root.entered ? 1 : 0;

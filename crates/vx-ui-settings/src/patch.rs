@@ -192,6 +192,20 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
                 SettingPatch::Skip
             }
         }
+        // Dropped at a place in the list, counted from the top.
+        "place" => {
+            let mut order = SettingsModel {
+                config: config.clone(),
+                ..Default::default()
+            }
+            .tab_order();
+            let Ok(to) = value.parse::<usize>() else {
+                return SettingPatch::Skip;
+            };
+            order.retain(|entry| entry != id);
+            order.insert(to.min(order.len()), id.to_owned());
+            nest("ui.tabs_order", json!(order))
+        }
         "visibility" => {
             let hidden = SettingsModel::hidden_tabs(
                 &strings(&config["ui"]["tabs_hidden"]),

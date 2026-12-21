@@ -353,16 +353,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     s.set_sound_enabled(flag(&ap["sound_enabled"], true));
     s.set_sound_volume(int(&ap["sound_volume"], 45));
 
-    let order = m.tab_order();
-    s.set_tab_labels(strings(
-        order.iter().map(|id| crate::tab_label(id).to_owned()),
-    ));
-    s.set_tab_visible(ModelRc::new(VecModel::from(
-        order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>(),
-    )));
-    // The header row follows the same saved order and hidden list (applied at startup and after each change).
-    ui.global::<Nav>()
-        .set_header_tabs(crate::header_tab_model(&m.config));
+    show_tabs(ui, m);
 
     let selected = selected_wallpaper_id(m);
     s.set_wallpaper_selected(selected.as_str().into());
@@ -416,6 +407,32 @@ fn run(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>, 
                 refresh(&ui, &b);
             }
         });
+    });
+}
+
+/// The pages in their saved order: the rows that arrange them, and the sidebar itself.
+fn show_tabs(ui: &AppWindow, m: &SettingsModel) {
+    let s = ui.global::<SettingsState>();
+    let order = m.tab_order();
+    s.set_tab_labels(strings(
+        order.iter().map(|id| crate::tab_label(id).to_owned()),
+    ));
+    s.set_tab_visible(ModelRc::new(VecModel::from(
+        order.iter().map(|id| !m.tab_hidden(id)).collect::<Vec<_>>(),
+    )));
+    ui.global::<Nav>()
+        .set_header_tabs(crate::header_tab_model(&m.config));
+}
+
+/// Shows a new page order at once, so a dropped row does not jump back while the setting is being saved.
+fn arrange_now(ui: &AppWindow, patch: &SettingPatch) {
+    let SettingPatch::Supported(patch) = patch else {
+        return;
+    };
+    MODEL.with(|m| {
+        let mut model = m.borrow_mut();
+        model.config["ui"]["tabs_order"] = patch["ui"]["tabs_order"].clone();
+        show_tabs(ui, &model);
     });
 }
 
@@ -527,6 +544,19 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
                         MODEL.with(|m| tab_patch(&m.borrow().config, "move", tab, dir))
                     });
                 save(&ui, &b, patch, true);
+            }
+            "place_tab" => {
+                let patch = value
+                    .split_once(':')
+                    .map_or(SettingPatch::Skip, |(tab, to)| {
+                        MODEL.with(|m| tab_patch(&m.borrow().config, "place", tab, to))
+                    });
+                arrange_now(&ui, &patch);
+                save(&ui, &b, patch, true);
+            }
+            "reset_tabs" => {
+                let patch = json!({"ui": {"tabs_order": [], "tabs_hidden": []}});
+                save(&ui, &b, SettingPatch::Supported(patch), true);
             }
             "navigate" => ui.global::<Nav>().invoke_go(value.to_lowercase().into()),
             _ => ui

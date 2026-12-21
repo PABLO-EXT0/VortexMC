@@ -6,7 +6,7 @@ use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::{model, upgrade_in_event_loop};
-use vx_ui_slint::{AppWindow, Nav, NewInstanceState};
+use vx_ui_slint::{AppWindow, HomeState, Nav, NewInstanceState};
 
 /// Loader keys for loader-index 1.. (index 0 is Vanilla, which has no loader).
 const LOADER_KEYS: [&str; 4] = ["fabric", "quilt", "forge", "neoforge"];
@@ -291,8 +291,9 @@ fn on_done(ui: &AppWindow, result: Result<Value, ApiError>) {
         Ok(value) => {
             g.set_open(false);
             if let Some(id) = value["id"].as_str() {
-                ui.global::<Nav>()
-                    .invoke_open_instance(id.into(), "overview".into());
+                // Home builds the new island up and shows how its download goes.
+                ui.global::<HomeState>().set_fresh_id(id.into());
+                ui.global::<Nav>().invoke_go("home".into());
             }
         }
         Err(e) => g.set_error(e.message.into()),

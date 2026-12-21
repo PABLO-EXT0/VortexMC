@@ -26,6 +26,18 @@ export global HomeState {
     callback prev-wallpaper();
     callback next-wallpaper();
     callback retry();
+    // The selected instance's last run crashed, and there is a known fix for it.
+    in-out property<bool> crashed: false;
+    in-out property<bool> can-fix: false;
+    callback fix-crash(string);
+    callback dismiss-crash(string);
+    // An instance that was just made: Home goes to it and builds its island up.
+    in-out property<string> fresh-id: "";
+    // How many instances the sidebar shows, and arranging them there.
+    in-out property<int> listed: 0;
+    callback place-instance(string, int);
+    callback hide-instance(string, bool);
+    callback reset-order();
     callback open-folder(string);
     callback play-world(string, string);
     callback join-friend(string);
@@ -40,6 +52,10 @@ export component HomeHost inherits HomePage {
     loading: HomeState.loading;
     error-text: HomeState.error-text;
     notice-text: HomeState.notice-text;
+    crashed: HomeState.crashed;
+    can-fix: HomeState.can-fix;
+    fix-crash(id) => { HomeState.fix-crash(id); }
+    dismiss-crash(id) => { HomeState.dismiss-crash(id); }
     friend-server: HomeState.friend-server;
     friend-detail: HomeState.friend-detail;
     select-instance(id) => { HomeState.select-instance(id); }

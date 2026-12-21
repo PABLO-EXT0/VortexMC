@@ -8,7 +8,7 @@ export component PanelFrame inherits Rectangle {
     in property<bool> closing: false;
     property<bool> entered: false;
     init => { root.entered = true; }
-    background: Tokens.glass;
+    background: Tokens.sheet;
     border-radius: PanelStyle.radius;
     y: (root.entered && !root.closing) ? PanelStyle.top : PanelStyle.top - 10px;
     opacity: (root.entered && !root.closing) ? 1 : 0;

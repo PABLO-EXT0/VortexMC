@@ -17,6 +17,8 @@ export global Tokens {
     in-out property<float> glass-strength: 1.0;
     // Panels over the world. They are plain translucent fills: nothing is blurred, so they cost nothing to move.
     out property<color> glass: base.with-alpha(clamp(0.90 * root.glass-strength, 0.55, 1.0));
+    // Sheets that open over a page: nearly solid, so what is under them does not disturb the text.
+    out property<color> sheet: base.with-alpha(0.98);
     // Text and symbols on the accent: near black on a light accent, white on a dark one.
     out property<bool> accent-light: accent.red * 0.299 + accent.green * 0.587 + accent.blue * 0.114 > 112;
     out property<color> accent-ink: root.accent-light ? accent.mix(#0A0400FF, 0.14) : #FFFFFFFF;

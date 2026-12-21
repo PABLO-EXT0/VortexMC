@@ -53,8 +53,11 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     }
     // A crash of the selected instance shows its reason under the Play button.
     let selected = state.get_selected_id();
-    if let Some(crash) = play_flow::crash_line_for(selected.as_str()) {
-        state.set_notice_text(crash.into());
+    let crash = play_flow::crash_for(selected.as_str());
+    state.set_crashed(crash.is_some());
+    state.set_can_fix(crash.as_ref().is_some_and(|c| c.has_fix));
+    if let Some(crash) = crash {
+        state.set_notice_text(crash.line.into());
     }
 }
 
@@ -71,7 +74,37 @@ fn row(vm: &InstanceViewModel) -> HomeInstance {
         downloading: vm.downloading,
         play_kind: play_kind.into(),
         play_label: play_label.into(),
+        slot: 0,
+        hidden: false,
     }
+}
+
+/// Counts the sidebar's rows again after the list, its order or what is hidden changed.
+fn number_rows(state: &HomeState, mut rows: Vec<HomeInstance>) {
+    let mut slot = 0;
+    for row in &mut rows {
+        row.slot = slot;
+        slot += i32::from(!row.hidden);
+    }
+    state.set_listed(slot);
+    state.set_instances(model(rows));
+    let selected = state.get_selected_id();
+    state.set_selected(place_of(state, &selected));
+}
+
+/// Applies a change made while arranging the sidebar and saves it.
+fn arrange(ui: &AppWindow, bridge: &Bridge, change: impl FnOnce(&mut Vec<HomeInstance>)) {
+    let state = ui.global::<HomeState>();
+    let mut rows: Vec<HomeInstance> = state.get_instances().iter().collect();
+    change(&mut rows);
+    let order: Vec<String> = rows.iter().map(|r| r.id.to_string()).collect();
+    let hidden: Vec<String> = rows
+        .iter()
+        .filter(|r| r.hidden)
+        .map(|r| r.id.to_string())
+        .collect();
+    number_rows(&state, rows);
+    vx_ui_home::persist_sidebar(bridge, &order, &hidden);
 }
 
 fn place_of(state: &HomeState, id: &str) -> i32 {
@@ -90,16 +123,25 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     state.set_account_name(vm.account_name.clone().into());
     state.set_account_type(vm.account_type.clone().into());
     state.set_launch_state(vm.launch_state.clone().into());
-    state.set_instances(model(vm.instances.iter().map(row).collect()));
+    let rows = vm.instances.iter().map(|i| HomeInstance {
+        hidden: vm.hidden.contains(&i.id),
+        ..row(i)
+    });
+    number_rows(&state, rows.collect());
     // A new launcher has never played anything: the first instance is the one to show.
-    let selected = Some(vm.selected_id.clone())
+    let fresh = state.get_fresh_id().to_string();
+    let made = !fresh.is_empty() && vm.instances.iter().any(|i| i.id == fresh);
+    let selected = Some(if made { fresh } else { vm.selected_id.clone() })
         .filter(|id| !id.is_empty())
         .or_else(|| vm.instances.first().map(|i| i.id.clone()))
         .unwrap_or_default();
     state.set_selected_id(selected.as_str().into());
     state.set_selected(place_of(&state, &selected));
     let world = ui.global::<World>();
-    if !world.get_arrived() && world.get_building().is_empty() {
+    if made {
+        state.set_fresh_id("".into());
+    }
+    if (made || !world.get_arrived()) && world.get_building().is_empty() {
         if selected.is_empty() {
             world.invoke_risen();
         } else {
@@ -350,6 +392,47 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             load_signs(&ui, &b);
         }
         vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_place_instance(move |id, to| {
+        let Some(ui) = w.upgrade() else { return };
+        arrange(&ui, &b, |rows| {
+            let Some(from) = rows.iter().position(|r| r.id == id) else {
+                return;
+            };
+            let row = rows.remove(from);
+            rows.insert(usize::try_from(to).unwrap_or(0).min(rows.len()), row);
+        });
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_hide_instance(move |id, hidden| {
+        let Some(ui) = w.upgrade() else { return };
+        arrange(&ui, &b, |rows| {
+            for row in rows.iter_mut().filter(|r| r.id == id) {
+                row.hidden = hidden;
+            }
+        });
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_reset_order(move || {
+        vx_ui_home::persist_sidebar(&b, &[], &[]);
+        if let Some(ui) = w.upgrade() {
+            reload(&ui, &b);
+        }
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_fix_crash(move |id| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<HomeState>().set_notice_text("".into());
+            play_flow::fix_crash(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let w = ui.as_weak();
+    state.on_dismiss_crash(move |id| {
+        if let Some(ui) = w.upgrade() {
+            play_flow::dismiss_crash(&ui, id.as_str());
+            ui.global::<HomeState>().set_notice_text("".into());
+        }
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_launch_instance(move |id| {

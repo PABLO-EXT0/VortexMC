@@ -36,13 +36,7 @@ export component InstanceCell inherits Rectangle {
     animate press { duration: ControlStyle.press; easing: ControlStyle.ease; }
     background: transparent;
 
-    plate := Plate {
-        x: (root.width - self.width) / 2; y: root.height - self.height + root.press;
-        title: root.title; detail: root.detail; state: root.state; state-color: root.state-color;
-        on: root.chosen; hovered: root.hovered; most: root.width - 20px;
-        opacity: root.fade;
-    }
-    // The island sits on the plate, its base 22 px under the plate's top edge.
+    // The island's tip hides behind its plate.
     isle-box := Floating {
         phase: root.phase; period: 7; reach: 6.5px; still: root.still;
         width: root.isle-size; height: isle.height;
@@ -50,6 +44,12 @@ export component InstanceCell inherits Rectangle {
         y: plate.y + 22px - self.height + self.lift - root.hover-lift + root.press + root.rise;
         opacity: root.fade;
         isle := Isle { key: root.key; size: root.isle-size; dim: 1; }
+    }
+    plate := Plate {
+        x: (root.width - self.width) / 2; y: root.height - self.height + root.press;
+        title: root.title; detail: root.detail; state: root.state; state-color: root.state-color;
+        on: root.chosen; hovered: root.hovered; most: root.width - 20px;
+        opacity: root.fade;
     }
     if keys.has-focus: Rectangle {
         x: plate.x - 3px; y: plate.y - 3px; width: plate.width + 6px; height: plate.height + 6px;

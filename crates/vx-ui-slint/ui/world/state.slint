@@ -23,6 +23,8 @@ export global World {
     in-out property<int> rev: 0;
     pure callback isle(string, int, int) -> image;
     pure callback stand(string, int, int) -> Spot;
+    // The design behind a key, such as `northstar`.
+    pure callback design(string, int) -> string;
 
     // Building an island up on screen: at start-up, and when an instance has just been made. `building` is the key of
     // the island; Rust answers `build` with its slices, the page plays them and calls `risen`.

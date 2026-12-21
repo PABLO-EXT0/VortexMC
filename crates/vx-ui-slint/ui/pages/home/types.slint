@@ -10,6 +10,9 @@ export struct HomeInstance {
     downloading: bool,
     play-kind: string,
     play-label: string,
+    // Its row in the sidebar, counted without the hidden ones.
+    slot: int,
+    hidden: bool,
 }
 
 // The signs on the selected instance's island. Empty strings hide a sign.

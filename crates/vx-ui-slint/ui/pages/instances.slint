@@ -222,7 +222,7 @@ export component InstancesPage inherits Rectangle {
             clicked => { root.sort-open = false; root.compact = !root.compact; root.view-changed(root.compact); }
         }
         sort-dd := Dropdown {
-            width: 188px; height: 47px;
+            width: 188px; height: 47px; solid: true;
             options: ["Recently played", "Name A to Z", "Most played"];
             value: root.sort-label(root.sort-key);
             selected-index: root.sort-index(root.sort-key);

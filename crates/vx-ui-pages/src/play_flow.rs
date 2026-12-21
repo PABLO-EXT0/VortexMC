@@ -203,9 +203,15 @@ pub fn cached_fields(id: &str) -> (String, String) {
     read(|s| s.fields(id))
 }
 
-/// Crash line for an instance if its last game event was a crash.
-pub fn crash_line_for(id: &str) -> Option<String> {
-    read(|s| s.crashes.get(id).map(|c| c.line.clone()))
+/// The crash of an instance if its last game event was one.
+pub fn crash_for(id: &str) -> Option<Crash> {
+    read(|s| s.crashes.get(id).cloned())
+}
+
+/// Forgets the crash of an instance; its pages go back to normal.
+pub fn dismiss_crash(ui: &AppWindow, id: &str) {
+    with(|s| s.clear_crash(id));
+    refresh_all(ui);
 }
 
 pub fn remember(id: &str, base: Base) {

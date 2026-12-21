@@ -1,9 +1,9 @@
 import { HomeInstance, HomeSigns } from "home/types.slint";
-import { Sign, FarIsle, PlayPill, Petals } from "home/parts.slint";
+import { Sign, FarIsle, PlayPill, Petals, Smoke } from "home/parts.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { IconTap } from "../controls/icon.slint";
-import { Chip, Scene } from "../controls/kit.slint";
+import { Chip, Deed, Scene } from "../controls/kit.slint";
 import { Icons } from "../icons/icons.slint";
 import { World, Spot } from "../world/state.slint";
 import { Isle, Floating, SkyText } from "../world/isle.slint";
@@ -20,6 +20,10 @@ export component HomePage inherits Rectangle {
     in property<bool> loading: false;
     in property<string> error-text: "";
     in property<string> notice-text: "";
+    in property<bool> crashed: false;
+    in property<bool> can-fix: false;
+    callback fix-crash(string);
+    callback dismiss-crash(string);
     in property<string> friend-server: "";
     in property<string> friend-detail: "";
     callback select-instance(string);
@@ -70,6 +74,9 @@ export component HomePage inherits Rectangle {
         }
     }
 
+    property<float> torn: root.crashed && root.some && !root.rising ? 1 : 0;
+    animate torn { duration: ControlStyle.slow * 2; easing: ease-in-out; }
+
     // The selected island is being built (start-up, or a new instance).
     property<bool> rising: World.building != "";
     property<bool> playing: World.bands.length > 0;
@@ -100,7 +107,7 @@ export component HomePage inherits Rectangle {
     hub := Floating {
         property<length> size: round(730px * min(root.wx, root.wy) / 1phx) * 1phx;
         property<string> kind: root.here.play-kind;
-        property<bool> beaming: self.kind == "launching" || self.kind == "running" || self.kind == "downloading";
+        property<bool> beaming: !root.crashed && (self.kind == "launching" || self.kind == "running" || self.kind == "downloading");
         visible: root.some;
         still: root.still;
         width: self.size; height: isle.height;
@@ -116,7 +123,13 @@ export component HomePage inherits Rectangle {
             background: @linear-gradient(90deg, Tokens.accent-hi.with-alpha(0) 0%, Tokens.accent-hi.with-alpha(0.75) 30%, Tokens.accent-hi.with-alpha(0.75) 70%, Tokens.accent-hi.with-alpha(0) 100%);
         }
         if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
-        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; dim: root.rising ? 0 : 1 - root.shift * 0.85; }
+        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; dim: root.rising || root.torn > 0.001 ? 0 : 1 - root.shift * 0.85; }
+        // After a crash the island breaks in two and smokes; it closes again when the crash is dealt with.
+        if root.torn > 0.001: Rectangle {
+            Isle { key: isle.key + "/left"; size: hub.size; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }
+            Isle { key: isle.key + "/right"; size: hub.size; x: round(26px * root.torn / 1phx) * 1phx; y: round(-8px * root.torn / 1phx) * 1phx; }
+            Smoke { x: hub.width * 0.36; y: 0px; width: hub.width * 0.28; height: hub.height * 0.55; still: root.still; }
+        }
         // Being built: each slice drops the last bit into place.
         for band[i] in World.bands: Image {
             property<float> t: clamp((root.rise * (World.bands.length + 2) - i) / 3, 0, 1);
@@ -125,7 +138,7 @@ export component HomePage inherits Rectangle {
             x: band.x * 1phx; y: band.y * 1phx - round((1 - self.t) * (1 - self.t) * 46px / 1phx) * 1phx;
             opacity: min(1, self.t * 3);
         }
-        if SettingsState.player-model && World.idle.length > 0 && !root.rising: me := Rectangle {
+        if SettingsState.player-model && World.idle.length > 0 && !root.rising && root.torn < 0.001: me := Rectangle {
             property<Spot> spot: World.stand(isle.key, isle.px, World.rev);
             property<image> frame: World.idle[root.still ? 0 : mod(floor(World.clock * 7), World.idle.length)];
             visible: self.spot.ready;
@@ -138,21 +151,22 @@ export component HomePage inherits Rectangle {
                 tag := Text { text: root.account-name; color: #FFFFFFFF; font-size: 16px; font-weight: 750; }
             }
         }
-        if !root.still && isle.drawn && World.stand(isle.key, isle.px, World.rev).ready && root.shift < 0.01: Petals {
-            x: hub.width * 0.5; y: hub.height * 0.34; width: hub.width * 0.4; height: hub.height * 0.5; count: 0;
+        // The cherry tree loses its petals.
+        if !root.still && root.shift < 0.01 && root.torn < 0.001 && !root.rising && World.design(isle.key, World.rev) == "northstar": Petals {
+            x: hub.width * 0.42; y: hub.height * 0.36; width: hub.width * 0.5; height: hub.height * 0.42; count: 7;
         }
-        if root.settled && root.signs.world != "": Sign {
+        if root.settled && !root.crashed && root.signs.world != "": Sign {
             x: hub.width * 0.08; y: hub.height * 0.06; post: 52px;
             isle: "block:ice"; title: root.signs.world; detail: "Continue, " + root.signs.world-when;
             clicked => { root.play-world(root.here.id, root.signs.world-folder); }
         }
-        if root.settled && root.signs.mods-kind != "": Sign {
+        if root.settled && !root.crashed && root.signs.mods-kind != "": Sign {
             x: hub.width * 0.71; y: hub.height * 0.01; post: 68px;
             icon: root.signs.mods-kind == "clash" ? Icons.triangle-exclamation-point : root.signs.mods-kind == "add" ? Icons.plus : Icons.boxes;
             alert: root.signs.mods-kind == "clash"; title: root.signs.mods-title; detail: root.signs.mods-detail;
             clicked => { root.open-tab(root.here.id, root.signs.mods-kind == "clash" ? "diagnostics" : "content"); }
         }
-        if root.settled && root.signs.shots != "" && root.signs.shots != "0": Sign {
+        if root.settled && !root.crashed && root.signs.shots != "" && root.signs.shots != "0": Sign {
             x: hub.width * 0.77; y: hub.height * 0.45; post: 47px;
             icon: Icons.image; title: root.signs.shots; detail: root.signs.shots == "1" ? "screenshot" : "screenshots";
             clicked => { root.open-tab(root.here.id, "saves"); }
@@ -171,17 +185,20 @@ export component HomePage inherits Rectangle {
         }
         SkyText {
             y: parent.height - 234px + info.fall; x: 3px; width: parent.width; height: 28px; size: 21px;
-            text: root.here.loader + " " + root.here.version + (root.here.total != "" ? ", " + root.here.total + " played" : ", not played yet");
+            text: root.crashed ? "Closed with an error" : root.here.loader + " " + root.here.version + (root.here.total != "" ? ", " + root.here.total + " played" : ", not played yet");
         }
         HorizontalLayout {
             y: parent.height - 184px; height: 92px; spacing: 11px; alignment: start;
-            PlayPill {
+            if root.crashed && root.can-fix: Deed { height: 92px; width: 314px; size: 34px; text: "Fix it"; icon: Icons.wrench; clicked => { root.fix-crash(root.here.id); } }
+            if !(root.crashed && root.can-fix): PlayPill {
                 width: 314px; kind: root.here.play-kind; label: root.here.play-label; progress: root.progress;
                 play => { root.launch-instance(root.here.id); }
                 stop => { root.stop-instance(root.here.id); }
             }
-            VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.sliders-horizontal; label: "Manage this instance"; tip-above: true; clicked => { root.open-tab(root.here.id, "overview"); } } }
-            VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.folder-open; label: "Open folder"; tip-above: true; clicked => { root.open-folder(root.here.id); } } }
+            if root.crashed: VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.terminal; label: "Read the log"; tip-above: true; clicked => { root.open-tab(root.here.id, "diagnostics"); } } }
+            if root.crashed: VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.x; label: "Dismiss"; tip-above: true; clicked => { root.dismiss-crash(root.here.id); } } }
+            if !root.crashed: VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.sliders-horizontal; label: "Manage this instance"; tip-above: true; clicked => { root.open-tab(root.here.id, "overview"); } } }
+            if !root.crashed: VerticalLayout { alignment: center; IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.folder-open; label: "Open folder"; tip-above: true; clicked => { root.open-folder(root.here.id); } } }
         }
         // One line at the bottom: what went wrong when something did, or a server to join.
         if root.notice-text != "": Rectangle {

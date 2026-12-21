@@ -443,6 +443,40 @@ pub fn bands(name: &str, variant: u32, width: u32, count: usize) -> Vec<Band> {
         .collect()
 }
 
+/// Where a broken island is torn, from top to bottom: height and place, as parts of the picture.
+const TEAR: [(f32, f32); 7] = [
+    (0.0, 0.54),
+    (0.22, 0.47),
+    (0.38, 0.56),
+    (0.58, 0.46),
+    (0.78, 0.53),
+    (0.9, 0.5),
+    (1.0, 0.47),
+];
+
+/// Leaves only the left or right half of a torn island. The edge follows blocky steps, like everything else here.
+pub fn tear(picture: &mut Rgba, left: bool) {
+    let (width, height) = (picture.width as usize, picture.height as usize);
+    let step = (height / 90).max(1);
+    for (y, row) in picture.data.chunks_exact_mut(width * 4).enumerate() {
+        let at = (y / step * step) as f32 / height as f32;
+        let i = TEAR.iter().rposition(|p| p.0 <= at).unwrap_or(0);
+        let (from, to) = (TEAR[i], TEAR[(i + 1).min(TEAR.len() - 1)]);
+        let part = if to.0 > from.0 {
+            (at - from.0) / (to.0 - from.0)
+        } else {
+            0.0
+        };
+        let edge = ((from.1 + (to.1 - from.1) * part) * width as f32) as usize / step * step;
+        let gone = if left {
+            edge * 4..width * 4
+        } else {
+            0..edge * 4
+        };
+        row[gone].fill(0);
+    }
+}
+
 fn lay(under: &mut Rgba, over: &Rgba) {
     for (a, b) in under
         .data
@@ -499,6 +533,17 @@ fn trim(src: &Rgba) -> Band {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_halves_of_a_torn_island_add_up_to_it() {
+        let whole = island("netherrush", 0, 120).picture;
+        let (mut left, mut right) = (whole.clone(), whole.clone());
+        tear(&mut left, true);
+        tear(&mut right, false);
+        assert!(left.data != whole.data && right.data != whole.data);
+        lay(&mut left, &right);
+        assert_eq!(left.data, whole.data);
+    }
 
     #[test]
     fn the_bands_of_an_island_add_up_to_it() {

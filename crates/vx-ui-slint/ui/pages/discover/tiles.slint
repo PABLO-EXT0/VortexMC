@@ -33,7 +33,7 @@ export component DiscoverTile inherits Rectangle {
             width: parent.width;
             height: parent.height;
             y: area.has-hover ? -3px : 0px;
-            border-radius: 8px;
+            border-radius: 14px;
             background: area.has-hover ? root.fill.mix(#FFFFFFFF, 0.86) : root.fill;
             animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -101,7 +101,7 @@ export component DiscoverTile inherits Rectangle {
             if root.selected: Rectangle {
                 width: parent.width;
                 height: parent.height;
-                border-radius: 8px;
+                border-radius: 14px;
                 border-width: 4px;
                 border-color: Tokens.ink;
                 background: transparent;
@@ -157,19 +157,20 @@ export component DiscoverWall inherits Rectangle {
     }
 
     scroll := BouncyScroll {
+        // The first row starts a little lower, so a tile that lifts is not cut off at the top.
         x: 0px;
-        y: 0px;
+        y: -6px;
         width: root.width;
-        height: root.height;
+        height: root.height + 6px;
         content-width: root.width;
-        content-height: max(root.height, root.blocks * 4 * root.pitch - root.gap);
+        content-height: max(root.height, root.blocks * 4 * root.pitch - root.gap) + 6px;
         changed content-y => {
             if root.more && -self.content-y + self.height >= self.content-height - 160px { root.reached-end(); }
         }
 
         for item[i] in root.results: DiscoverTile {
             x: root.tile-x(i);
-            y: root.tile-y(i);
+            y: 6px + root.tile-y(i);
             width: root.tile-w(i);
             height: root.tile-h(i);
             item: item;

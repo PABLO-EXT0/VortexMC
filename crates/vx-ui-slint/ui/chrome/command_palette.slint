@@ -92,7 +92,7 @@ export component CommandPalette inherits Rectangle {
         y: (root.shown ? 110px * root.ui-scale : 126px * root.ui-scale);
         opacity: root.shown ? 1 : 0;
         animate y, opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        background: Tokens.glass;
+        background: Tokens.sheet;
         border-radius: 30px;
         TouchArea { }
         search-box := Rectangle {

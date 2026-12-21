@@ -107,13 +107,14 @@ export component DiscoverPage inherits Rectangle {
     }
 
     if root.chrome: DiscoverSearch {
-        x: 38px; y: 86px; width: root.grid-w - 130px; height: 60px;
+        x: 38px; y: 86px; width: root.grid-w - type-chip.width - 12px; height: 60px;
         text: root.search-text;
         placeholder: root.content-value == "Mods" ? "Search mods" : "Search " + root.content-value.to-lowercase();
         edited(value) => { root.search-text = value; }
         search-request(query) => { root.result-state = "loading"; DiscoverState.search-request(query); }
     }
-    if root.chrome: Chip {
+    type-chip := Chip {
+        visible: root.chrome;
         x: root.grid-right - self.width; y: 84px; height: 62px; size: 20px;
         text: root.content-value; chevron: true; on: true;
         clicked => {

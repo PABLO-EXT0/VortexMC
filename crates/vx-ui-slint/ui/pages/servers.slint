@@ -37,14 +37,14 @@ export component ServersPage inherits Rectangle {
 
     // The saved servers: islands in rows of three, scrolled when there are more.
     grid := Flickable {
-        x: 38px; y: 112px; width: root.left-w; height: max(0px, root.height - 112px - 136px);
+        x: 38px; y: 78px; width: root.left-w; height: max(0px, root.height - 78px - 136px);
         content-width: self.width;
-        content-height: max(self.height, ceil(root.shown-count / 3.0) * 420px + 20px);
+        content-height: max(self.height, ceil(root.shown-count / 3.0) * 420px + 54px);
         for server[i] in ServersState.saved-shown : SavedIsle {
             property<float> r: floor(i / 3);
             property<float> k: self.r == root.last-row ? root.last-n : 3;
             x: root.left-w / 2 - 157.5px + (mod(i, 3) - (self.k - 1) / 2) * 315px;
-            y: self.r * 420px;
+            y: 34px + self.r * 420px;
             server: server; index: i;
             chosen: root.has-chosen && server.id == ServersState.saved[ServersState.saved-selected].id;
             still: ControlStyle.reduced-motion;
