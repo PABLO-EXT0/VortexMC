@@ -106,13 +106,11 @@ export component LaunchBlockedDialog inherits DialogFrame {
     // Height of the findings list: 68 px pitch per row (64 px row + 4 px gap), four rows at most.
     property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 116px - 4px;
     description: root.message;
-    frame-height: 418px + root.list-h;
+    frame-height: 228px + root.list-h;
 
-    // Children of an inheriting component attach to the full-window frame, not the card. Wrap the body in a
-    // box at the card's position so the x/y values below (card-relative) land inside the card.
+    // DialogFrame supplies a card-relative child slot.
     Rectangle {
-        x: (root.width - root.card-width) / 2;
-        y: (root.height - root.card-height) / 2;
+        x: 0px; y: 0px;
         width: root.card-width;
         height: root.card-height;
 
@@ -120,7 +118,7 @@ export component LaunchBlockedDialog inherits DialogFrame {
             x: 22px; y: 116px;
             width: root.card-width - 44px;
             height: root.list-h;
-            content-height: root.list-h;
+            content-height: max(root.list-h, root.findings.length * 116px - 4px);
 
             VerticalLayout {
                 width: parent.width;

@@ -258,12 +258,6 @@ export component InstancePage inherits Rectangle {
             open-diagnostics() => { root.navigate-tab("diagnostics"); }
         }
     }
-    // Off in every tab: the Saves, Diagnostics and Settings bodies are drawn by InstanceMoreHost at the window
-    // root, on top of this page's header. Kept so the extension slot below still compiles.
-    Rectangle {
-        visible: false;
-        x: 0px; y: root.body-top; width: root.width; height: max(0px, root.height - root.body-top);
-        background: Tokens.surface; border-color: Tokens.border; border-width: 1px; border-radius: 10px;
-        @children
-    }
+    // InstanceHost mounts the version picker, confirmations and modpack actions here.
+    @children
 }
