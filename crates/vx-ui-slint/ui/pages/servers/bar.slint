@@ -1,0 +1,110 @@
+import { SavedServer } from "types.slint";
+import { ServersState } from "state.slint";
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip, Deed } from "../../controls/kit.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Four bars of signal, filled up to `bars`.
+component Signal inherits Rectangle {
+    in property<int> bars: 0;
+    width: 22px; height: 18px;
+    background: transparent;
+    for h[k] in [6px, 10px, 14px, 18px] : Rectangle {
+        x: k * 6px; y: parent.height - h; width: 4px; height: h; border-radius: 2px;
+        background: k < root.bars ? Tokens.success : Tokens.ink.with-alpha(0.25);
+    }
+}
+
+// The chosen saved server: its name, message of the day, address and ping, then the actions and Join.
+export component ServerBar inherits Rectangle {
+    property<SavedServer> item: ServersState.saved[ServersState.saved-selected];
+    property<bool> has-instance: ServersState.join-index >= 0 && ServersState.join-index < ServersState.join-instances.length;
+    property<bool> picking: false;
+    border-radius: 30px;
+    background: Tokens.glass;
+
+    Text {
+        x: 33px; y: 17px; width: 490px; height: 36px;
+        text: root.item.name; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: 33px; y: 53px; width: 490px; height: 22px;
+        text: root.item.motd; color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+    }
+    addr := Text {
+        x: 33px; y: 77px; width: min(self.preferred-width, 440px); height: 22px;
+        text: root.item.address + (root.item.version == "" ? "" : ", Minecraft " + root.item.version);
+        color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+    }
+    Signal {
+        visible: root.item.latency-ms > 0;
+        x: addr.x + addr.width + 14px; y: 79px; bars: root.item.bars;
+    }
+    Text {
+        visible: root.item.latency-ms > 0;
+        x: addr.x + addr.width + 42px; y: 77px; width: 80px; height: 22px;
+        text: root.item.latency-ms + " ms"; color: Tokens.ink; font-size: 16px; font-weight: 700; vertical-alignment: center;
+    }
+    Text {
+        visible: root.item.latency-ms == 0;
+        x: addr.x + addr.width + 14px; y: 77px; width: 120px; height: 22px;
+        text: root.item.status == "checking" ? "Checking..." : ""; color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center;
+    }
+
+    IconTap {
+        x: 545px; y: 32px; size: 47px; mark: 21px; icon: Icons.trash; label: "Remove from saved servers";
+        clicked => { ServersState.saved-remove(root.item.id); }
+    }
+    Text {
+        x: 596px; y: 32px; width: 50px; height: 47px;
+        text: "with"; color: Tokens.muted; font-size: 17px; font-weight: 650;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    chip := Chip {
+        x: 652px; y: 32px; width: 152px; height: 47px; chevron: true; size: 16px;
+        text: root.has-instance ? ServersState.join-instances[ServersState.join-index].name : "No instances";
+        enabled: ServersState.join-instances.length > 0;
+        clicked => { root.picking = !root.picking; }
+    }
+    // Closes the list when the bar is pressed away from it.
+    if root.picking : TouchArea {
+        x: -4000px; y: -4000px; width: 8000px; height: 8000px;
+        clicked => { root.picking = false; }
+    }
+    if root.picking : Rectangle {
+        x: chip.x; y: -(min(ServersState.join-instances.length, 6) * 40px + 12px) - 8px;
+        width: max(chip.width, 200px); height: min(ServersState.join-instances.length, 6) * 40px + 12px;
+        border-radius: 18px; background: Tokens.lift2; clip: true;
+        Flickable {
+            x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
+            content-height: picks.preferred-height;
+            picks := VerticalLayout {
+                width: parent.width; spacing: 0px;
+                for inst[i] in ServersState.join-instances : Rectangle {
+                    height: 40px; border-radius: 13px;
+                    background: i == ServersState.join-index ? Tokens.fill-2 : pick.has-hover ? Tokens.fill : #00000000;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    Text {
+                        x: 14px; width: parent.width - 28px; height: parent.height;
+                        text: inst.name; color: Tokens.ink; font-size: 16px; font-weight: i == ServersState.join-index ? 800 : 650;
+                        vertical-alignment: center; overflow: elide;
+                    }
+                    pick := TouchArea {
+                        width: parent.width; height: parent.height; mouse-cursor: pointer;
+                        clicked => { ServersState.join-index = i; root.picking = false; }
+                    }
+                }
+            }
+        }
+    }
+
+    Deed {
+        x: root.width - 17px - self.width; y: 21px; width: 124px; height: 71px;
+        text: "Join"; size: 26px; enabled: root.has-instance;
+        clicked => {
+            ServersState.join-requested(root.item.address, ServersState.join-instances[ServersState.join-index].id);
+        }
+    }
+}

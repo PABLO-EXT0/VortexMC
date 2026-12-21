@@ -146,6 +146,12 @@ fn server_card(row: &ServerRow) -> ServerCard {
             String::new()
         }
         .into(),
+        online: if live {
+            row.players.len().to_string()
+        } else {
+            "0".to_string()
+        }
+        .into(),
         uptime: uptime_label(row.uptime).into(),
         ram: ram_label(row.ram_mb).into(),
         live,
@@ -163,7 +169,6 @@ pub(super) fn show_list(ui: &AppWindow) {
     }
     let cards = with(|p| p.servers.iter().map(server_card).collect::<Vec<_>>());
     let state = ui.global::<ServersState>();
-    state.set_hosted_focus(with(|p| saved::focus_index(&p.servers)));
     let same_length = CARDS.with(|c| {
         let c = c.borrow();
         c.as_ref()
@@ -182,6 +187,7 @@ pub(super) fn show_list(ui: &AppWindow) {
             state.set_servers(ModelRc::from(vm));
         }
     }
+    state.set_hosted_focus(with(|p| saved::focus_index(&p.servers)));
 }
 
 /// Shows the selected server's header, or returns to the list when it is gone.
@@ -309,7 +315,6 @@ fn poll_status(ui: &AppWindow, bridge: &Bridge) {
     for id in live {
         refresh_status(ui, bridge, id);
     }
-    saved::poll_snippet(ui, bridge);
 }
 
 /// Every 500 ms, while the console tab of an open server shows: the lines after the last one seen.

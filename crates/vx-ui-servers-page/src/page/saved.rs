@@ -1,32 +1,52 @@
-//! The board's saved servers (home_servers.json: the ones added for quick joining), their pings, the instances a
-//! server can be joined with, Join itself, and the console snippet of the hosted server the board features.
+//! The board's saved servers (home_servers.json: the ones added for quick joining): their pings, the search and the
+//! filter over them, the instances a server can be joined with, and Join itself.
 
-use super::with;
 use serde_json::{json, Value};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use vx_ui_bridge::Bridge;
 use vx_ui_servers::{glue, ServerRow};
 use vx_ui_slint::{AppWindow, JoinInstance, SavedServer, ServersState};
 
-/// The console lines the hosted server's snippet keeps.
-const SNIPPET_LINES: usize = 4;
-
-/// The snippet's own cursor: the server it follows, the sequence it has read to, and the last lines.
-#[derive(Default)]
-struct Snippet {
-    server: String,
-    since: u64,
-    lines: Vec<String>,
-    busy: bool,
-}
-
-thread_local! {
-    static SNIPPET: RefCell<Snippet> = RefCell::new(Snippet::default());
-}
-
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(rows))
+}
+
+/// Fills the grid: the saved servers that match the search and the filter, in their order.
+pub(super) fn shown(ui: &AppWindow) {
+    let s = ui.global::<ServersState>();
+    let query = s.get_roster_query().trim().to_lowercase();
+    let filter = s.get_roster_filter();
+    let rows: Vec<SavedServer> = s
+        .get_saved()
+        .iter()
+        .filter(|row| matches(row, &query, filter.as_str()))
+        .collect();
+    s.set_saved_shown(model(rows));
+}
+
+/// Whether a saved server passes the filter (All, Online, Offline or Checking) and the search text.
+fn matches(row: &SavedServer, query: &str, filter: &str) -> bool {
+    let status = match filter {
+        "Online" => "online",
+        "Offline" => "offline",
+        "Checking" => "checking",
+        _ => "",
+    };
+    if !status.is_empty() && row.status.as_str() != status {
+        return false;
+    }
+    query.is_empty()
+        || [&row.name, &row.address, &row.version, &row.motd]
+            .iter()
+            .any(|text| text.to_lowercase().contains(query))
+}
+
+/// Makes the saved server with this id the chosen one (the bar and Join).
+fn choose(ui: &AppWindow, id: &str) {
+    let s = ui.global::<ServersState>();
+    if let Some(index) = s.get_saved().iter().position(|row| row.id.as_str() == id) {
+        s.set_saved_selected(index as i32);
+    }
 }
 
 /// The index of the server the board features: the first live one, else the first, else -1 (none hosted).
@@ -102,6 +122,7 @@ pub(super) fn reload(ui: &AppWindow, bridge: &Bridge) {
             let s = ui.global::<ServersState>();
             let n = rows.len() as i32;
             s.set_saved(model(rows));
+            shown(&ui);
             let sel = s.get_saved_selected();
             if n == 0 {
                 s.set_saved_selected(-1);
@@ -184,6 +205,7 @@ pub(super) fn ping(ui: &AppWindow, bridge: &Bridge) {
                     .into();
             }
             s.set_saved(model(rows));
+            shown(&ui);
         },
     );
 }
@@ -222,79 +244,7 @@ pub(super) fn remove(ui: &AppWindow, bridge: &Bridge, id: String) {
     );
 }
 
-/// Every 2 seconds on the list: the last lines of the first live hosted server's console, for its board tile.
-pub(super) fn poll_snippet(ui: &AppWindow, bridge: &Bridge) {
-    let target = with(|p| {
-        p.servers
-            .iter()
-            .find(|r| r.state.is_live())
-            .map(|r| r.id.clone())
-    });
-    let Some(id) = target else {
-        SNIPPET.with(|s| *s.borrow_mut() = Snippet::default());
-        ui.global::<ServersState>()
-            .set_hosted_snippet(model(Vec::<SharedString>::new()));
-        return;
-    };
-    let since = SNIPPET.with(|s| {
-        let mut s = s.borrow_mut();
-        if s.server != id {
-            *s = Snippet {
-                server: id.clone(),
-                ..Snippet::default()
-            };
-        }
-        if s.busy {
-            return None;
-        }
-        s.busy = true;
-        Some(s.since)
-    });
-    let Some(since) = since else {
-        return;
-    };
-    let key = id.clone();
-    glue::call(
-        bridge,
-        "server_console",
-        vec![json!(id), json!(since)],
-        ui.as_weak(),
-        move |ui, result| {
-            let Ok(reply) = result else {
-                SNIPPET.with(|s| s.borrow_mut().busy = false);
-                return;
-            };
-            let seq = reply["seq"].as_u64().unwrap_or(since);
-            let lines: Vec<String> = reply["lines"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|l| l["text"].as_str().map(str::to_string))
-                .collect();
-            let shown = SNIPPET.with(|s| {
-                let mut s = s.borrow_mut();
-                s.busy = false;
-                if s.server != key {
-                    return None;
-                }
-                if seq < s.since {
-                    s.lines.clear();
-                }
-                s.since = seq;
-                s.lines.extend(lines);
-                let keep = s.lines.len().saturating_sub(SNIPPET_LINES);
-                s.lines.drain(..keep);
-                Some(s.lines.clone())
-            });
-            if let Some(shown) = shown {
-                let rows: Vec<SharedString> = shown.into_iter().map(SharedString::from).collect();
-                ui.global::<ServersState>().set_hosted_snippet(model(rows));
-            }
-        },
-    );
-}
-
-/// Wires the board's callbacks: ping, add and remove. `join_requested` is wired in
+/// Wires the board's callbacks: ping, add, remove, the search and the choice. `join_requested` is wired in
 /// `vx_ui_pages::play_flow` so joining a server runs pre-launch checks and `LaunchBlockedDialog`.
 pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<ServersState>();
@@ -314,6 +264,18 @@ pub(super) fn attach(ui: &AppWindow, bridge: &Bridge) {
     s.on_saved_remove(move |id| {
         if let Some(ui) = w.upgrade() {
             remove(&ui, &b, id.to_string());
+        }
+    });
+    let w = ui.as_weak();
+    s.on_saved_choose(move |id| {
+        if let Some(ui) = w.upgrade() {
+            choose(&ui, id.as_str());
+        }
+    });
+    let w = ui.as_weak();
+    s.on_roster_changed(move || {
+        if let Some(ui) = w.upgrade() {
+            shown(&ui);
         }
     });
 }

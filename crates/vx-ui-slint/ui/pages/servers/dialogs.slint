@@ -1,0 +1,101 @@
+import { ServersState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Chip } from "../../controls/kit.slint";
+import { TextField } from "../../controls/inputs.slint";
+
+// Add a saved server: a name and an address. It is kept for joining and shows on the sky once pinged.
+export component AddSavedServerDialog inherits Rectangle {
+    in-out property<bool> open: false;
+    in-out property<string> name-value: "";
+    in-out property<string> address-value: "";
+    visible: root.open;
+    background: transparent;
+    if root.open : Rectangle {
+        width: parent.width; height: parent.height; background: ControlStyle.scrim;
+        TouchArea { width: parent.width; height: parent.height; clicked => { root.open = false; } }
+        Rectangle {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            width: min(520px, parent.width - 40px); height: 370px;
+            border-radius: 30px; background: Tokens.lift;
+            TouchArea { width: parent.width; height: parent.height; }
+            Text {
+                x: 32px; y: 28px; width: parent.width - 64px; height: 36px;
+                text: "Add a server"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
+            }
+            Text {
+                x: 32px; y: 66px; width: parent.width - 64px; height: 22px;
+                text: "Save an address to join it from here."; color: Tokens.muted; font-size: 16px; font-weight: 600;
+            }
+            Text { x: 32px; y: 104px; width: parent.width - 64px; height: 20px; text: "Name"; color: Tokens.muted; font-size: 15px; font-weight: 650; }
+            TextField { x: 32px; y: 128px; width: parent.width - 64px; height: 44px; placeholder: "My server"; text <=> root.name-value; }
+            Text { x: 32px; y: 186px; width: parent.width - 64px; height: 20px; text: "Address"; color: Tokens.muted; font-size: 15px; font-weight: 650; }
+            TextField { x: 32px; y: 210px; width: parent.width - 64px; height: 44px; placeholder: "play.example.net"; text <=> root.address-value; }
+            Text {
+                x: 32px; y: 262px; width: parent.width - 64px; height: 20px;
+                text: "Include a port if the server uses one other than 25565."; color: Tokens.muted; font-size: 14px; font-weight: 600;
+            }
+            Chip {
+                x: parent.width - 252px; y: parent.height - 72px; width: 110px; height: 44px; size: 16px;
+                text: "Cancel"; quiet: true;
+                clicked => { root.open = false; }
+            }
+            Chip {
+                x: parent.width - 130px; y: parent.height - 72px; width: 110px; height: 44px; size: 16px;
+                text: "Save"; accent: true;
+                enabled: root.name-value != "" && root.address-value != "";
+                clicked => {
+                    ServersState.saved-add(root.name-value, root.address-value);
+                    root.name-value = ""; root.address-value = ""; root.open = false;
+                }
+            }
+        }
+    }
+}
+
+// Deleting a hosted server moves it to the trash. A server too big for the trash is deleted for good after a second
+// confirmation.
+export component DeleteServerDialog inherits Rectangle {
+    visible: ServersState.delete-open;
+    background: transparent;
+    if ServersState.delete-open : Rectangle {
+        width: parent.width; height: parent.height; background: ControlStyle.scrim;
+        delete-keys := FocusScope {
+            focus-on-click: false;
+            init => { delete-keys.focus(); }
+            key-pressed(e) => {
+                if e.text == Key.Escape { ServersState.delete-cancel(); return accept; }
+                reject
+            }
+        }
+        TouchArea { width: parent.width; height: parent.height; clicked => { ServersState.delete-cancel(); } }
+        Rectangle {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            width: min(520px, parent.width - 40px); height: 250px;
+            border-radius: 30px; background: Tokens.lift;
+            TouchArea { width: parent.width; height: parent.height; }
+            Text {
+                x: 32px; y: 28px; width: parent.width - 64px; height: 36px;
+                text: "Delete " + ServersState.detail-name + "?"; color: Tokens.ink; font-size: 26px; font-weight: 800;
+                vertical-alignment: center; overflow: elide;
+            }
+            Text {
+                x: 32px; y: 74px; width: parent.width - 64px; height: 70px;
+                text: ServersState.delete-permanent
+                    ? ServersState.detail-name + " is too big for the trash. Delete it for good? This cannot be undone."
+                    : "Its folder, worlds and add-ons move to the trash. You can restore it from the trash page.";
+                color: Tokens.muted; font-size: 16px; font-weight: 600; wrap: word-wrap;
+            }
+            Chip {
+                x: parent.width - 252px; y: parent.height - 72px; width: 110px; height: 44px; size: 16px;
+                text: "Cancel"; quiet: true;
+                clicked => { ServersState.delete-cancel(); }
+            }
+            Chip {
+                x: parent.width - 130px; y: parent.height - 72px; width: 110px; height: 44px; size: 16px;
+                text: ServersState.delete-permanent ? "Delete for good" : "Delete"; danger: true;
+                clicked => { ServersState.delete-confirm(); }
+            }
+        }
+    }
+}

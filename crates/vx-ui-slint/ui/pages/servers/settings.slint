@@ -1,104 +1,87 @@
 import { ServersState } from "state.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Button } from "../../controls/buttons.slint";
+import { Chip } from "../../controls/kit.slint";
 import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
 
 component SettingLabel inherits Text {
-    font-family: "Nunito"; font-size: 15px; font-weight: 500; color: Tokens.muted; height: 18px; overflow: elide;
+    font-size: 15px; font-weight: 650; color: Tokens.muted; height: 20px; overflow: elide;
 }
 component SettingError inherits Text {
-    font-family: "Nunito"; font-size: 13px; color: Tokens.error; height: 16px; overflow: elide;
+    font-size: 14px; font-weight: 650; color: Tokens.error; height: 18px; overflow: elide;
 }
 
-// The Settings tab. Every field is read only while the server runs: its properties are read at start.
+// The Settings tab. Every field is read only while the server runs: its values are read at start.
 export component SettingsPanel inherits Rectangle {
     in property<bool> live: false;
     in property<bool> eula-accepted: false;
     background: transparent;
 
-    property<length> half-w: max(0px, (root.width - 16px) / 2);
-    property<length> col2-x: root.half-w + 16px;
+    property<length> half-w: max(0px, (root.width - 18px) / 2);
+    property<length> col2-x: root.half-w + 18px;
 
     Text {
         x: 0px; y: 0px; width: parent.width; height: 24px;
-        text: root.live ? "Stop the server to change these settings." : "Server configuration";
-        color: root.live ? Tokens.warn : Tokens.ink;
-        font-family: "Nunito"; font-size: 17px; font-weight: 600; vertical-alignment: center;
+        text: root.live ? "Stop the server to change these settings." : "Change how the server runs. Takes effect at the next start.";
+        color: root.live ? Tokens.warn : Tokens.muted;
+        font-size: 16px; font-weight: 650; vertical-alignment: center;
     }
 
-    SettingLabel { x: 0px; y: 36px; width: root.half-w; text: "Port"; }
-    SettingLabel { x: root.col2-x; y: 36px; width: root.half-w; text: "Memory (MB)"; }
-    TextField {
-        x: 0px; y: 58px; width: root.half-w; height: 36px;
-        text <=> ServersState.set-port; disabled: root.live;
-    }
-    TextField {
-        x: root.col2-x; y: 58px; width: root.half-w; height: 36px;
-        text <=> ServersState.set-ram; disabled: root.live;
-    }
-    SettingError { x: 0px; y: 98px; width: root.half-w; text: ServersState.set-port-error; }
-    SettingError { x: root.col2-x; y: 98px; width: root.half-w; text: ServersState.set-ram-error; }
+    SettingLabel { x: 0px; y: 38px; width: root.half-w; text: "Port"; }
+    SettingLabel { x: root.col2-x; y: 38px; width: root.half-w; text: "Memory (MB)"; }
+    TextField { x: 0px; y: 62px; width: root.half-w; height: 44px; text <=> ServersState.set-port; disabled: root.live; }
+    TextField { x: root.col2-x; y: 62px; width: root.half-w; height: 44px; text <=> ServersState.set-ram; disabled: root.live; }
+    SettingError { x: 0px; y: 108px; width: root.half-w; text: ServersState.set-port-error; }
+    SettingError { x: root.col2-x; y: 108px; width: root.half-w; text: ServersState.set-ram-error; }
 
-    SettingLabel { x: 0px; y: 122px; width: root.half-w; text: "Message of the day"; }
-    SettingLabel { x: root.col2-x; y: 122px; width: root.half-w; text: "Player limit"; }
+    SettingLabel { x: 0px; y: 134px; width: root.half-w; text: "Message of the day"; }
+    SettingLabel { x: root.col2-x; y: 134px; width: root.half-w; text: "Player limit"; }
     TextField {
-        x: 0px; y: 144px; width: root.half-w; height: 36px;
+        x: 0px; y: 158px; width: root.half-w; height: 44px;
         text <=> ServersState.set-motd; placeholder: "Keep the current message"; disabled: root.live;
     }
     TextField {
-        x: root.col2-x; y: 144px; width: root.half-w; height: 36px;
+        x: root.col2-x; y: 158px; width: root.half-w; height: 44px;
         text <=> ServersState.set-max-players; placeholder: "Keep the current limit"; disabled: root.live;
     }
-    SettingError { x: 0px; y: 184px; width: root.half-w; text: ServersState.set-motd-error; }
-    SettingError { x: root.col2-x; y: 184px; width: root.half-w; text: ServersState.set-max-error; }
+    SettingError { x: 0px; y: 204px; width: root.half-w; text: ServersState.set-motd-error; }
+    SettingError { x: root.col2-x; y: 204px; width: root.half-w; text: ServersState.set-max-error; }
 
-    Rectangle {
-        x: 0px; y: 208px; width: parent.width; height: 56px;
-        border-radius: 10px; background: Tokens.surface-2;
-        border-width: 1px; border-color: Tokens.border;
-        ToggleSwitch { x: 14px; y: 15px; checked <=> ServersState.set-offline; disabled: root.live; }
-        Text {
-            x: 72px; y: 0px; width: max(0px, parent.width - 88px); height: parent.height;
-            text: "Offline mode (players without a premium account can join)";
-            color: root.live ? Tokens.muted : Tokens.ink; font-family: "Nunito"; font-size: 14px;
-            vertical-alignment: center; overflow: elide;
-        }
+    ToggleSwitch { x: 0px; y: 240px; checked <=> ServersState.set-offline; disabled: root.live; }
+    Text {
+        x: 64px; y: 236px; width: max(0px, parent.width - 64px); height: 30px;
+        text: "Offline mode, so players without a premium account can join";
+        color: root.live ? Tokens.muted : Tokens.ink; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
     }
 
-    Button {
-        x: parent.width - 150px; y: 280px; width: 150px; height: 40px;
-        label: "Save settings"; kind: "primary"; disabled: root.live;
+    Chip {
+        x: parent.width - self.width; y: 286px; height: 44px; size: 16px;
+        text: "Save settings"; accent: true; enabled: !root.live;
         clicked => { ServersState.settings-save(); }
     }
     Text {
-        x: 0px; y: 280px; width: max(0px, parent.width - 166px); height: 40px;
-        text: ServersState.settings-message; color: Tokens.muted; font-family: "Nunito"; font-size: 14px;
+        x: 0px; y: 286px; width: max(0px, parent.width - 170px); height: 44px;
+        text: ServersState.settings-message; color: Tokens.muted; font-size: 15px; font-weight: 600;
         vertical-alignment: center; overflow: elide;
     }
 
-    // The EULA: the server will not start until it is accepted. Accepting writes eula.txt in the server folder.
-    Rectangle {
-        x: 0px; y: 336px; width: parent.width; height: 1px; background: Tokens.hairline;
+    // The EULA: the server does not start until it is accepted. Accepting writes eula.txt in the server folder.
+    Text {
+        x: 0px; y: 366px; width: parent.width; height: 26px;
+        text: "Minecraft EULA"; color: Tokens.ink; font-size: 20px; font-weight: 800;
     }
     Text {
-        x: 0px; y: 352px; width: parent.width; height: 24px;
-        text: "Minecraft EULA"; color: Tokens.ink; font-family: "Nunito"; font-size: 17px; font-weight: 600;
-    }
-    Text {
-        x: 0px; y: 380px; width: max(0px, parent.width - 190px); height: 44px;
+        x: 0px; y: 396px; width: max(0px, parent.width - 200px); height: 44px;
         text: "Accepting the Minecraft EULA lets this server start. Read it first at https://aka.ms/MinecraftEULA";
-        color: Tokens.muted; font-family: "Nunito"; font-size: 14px; wrap: word-wrap;
+        color: Tokens.muted; font-size: 15px; font-weight: 600; wrap: word-wrap;
     }
-    // Once eula.txt accepts it, the button is replaced by a status line (UI-HSS-20).
     if root.eula-accepted : Text {
-        x: parent.width - 170px; y: 380px; width: 170px; height: 40px;
-        text: "EULA accepted"; color: Tokens.success; font-family: "Nunito"; font-size: 14px; font-weight: 600;
+        x: parent.width - 180px; y: 396px; width: 180px; height: 44px;
+        text: "EULA accepted"; color: Tokens.success; font-size: 16px; font-weight: 700;
         horizontal-alignment: right; vertical-alignment: center;
     }
-    if !root.eula-accepted : Button {
-        x: parent.width - 170px; y: 380px; width: 170px; height: 40px;
-        label: "Accept EULA"; kind: "secondary"; disabled: root.live;
+    if !root.eula-accepted : Chip {
+        x: parent.width - self.width; y: 396px; height: 44px; size: 16px;
+        text: "Accept EULA"; quiet: true; enabled: !root.live;
         clicked => { ServersState.accept-eula(ServersState.selected-id); }
     }
 }
