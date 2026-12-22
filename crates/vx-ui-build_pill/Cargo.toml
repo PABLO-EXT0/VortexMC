@@ -1,0 +1,13 @@
+[package]
+name = "vx-ui-build_pill"
+description = "VortexMC build pill: the progress line at the top of every page while Horizon builds and tasks run"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+slint = { workspace = true }
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+vx-ui-slint.workspace = true

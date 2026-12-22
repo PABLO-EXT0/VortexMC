@@ -3434,6 +3434,31 @@
   }
  },
  {
+  "id": "api/horizon_use_build",
+  "kind": "api",
+  "source": "none (Rust-only; the Horizon builds page calls it)",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bridge.rs",
+  "test": "crates/vx-horizon/tests/channels.rs",
+  "notes": "Makes a build the instance runs on (Nightly pins it, Native moves its base); runs as a task. Added with the build picker.",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "instance_id",
+    "build_id"
+   ],
+   "defaults": {
+    "build_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
   "id": "api/horizon_convert_instance",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:160",

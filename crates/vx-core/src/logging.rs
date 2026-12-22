@@ -116,6 +116,16 @@ impl Visit for Msg {
 /// started other threads, so reading it per line would silently fall back to UTC.
 static LOCAL_OFFSET: OnceLock<Option<time::UtcOffset>> = OnceLock::new();
 
+/// The local UTC offset that `setup_logging` read, or UTC when it could not be read. Other crates use this rather
+/// than `time::UtcOffset::current_local_offset`, which fails once the process has more than one thread.
+pub fn local_offset() -> time::UtcOffset {
+    LOCAL_OFFSET
+        .get()
+        .copied()
+        .flatten()
+        .unwrap_or(time::UtcOffset::UTC)
+}
+
 fn asctime() -> String {
     let utc = time::OffsetDateTime::now_utc();
     let (now, zone) = match LOCAL_OFFSET.get().copied().flatten() {

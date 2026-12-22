@@ -182,6 +182,26 @@ impl HorizonNative {
             .map(|n| self.builder.at.versions().join(n))
     }
 
+    /// The base build of the modded game a Native instance plays now. Reads only: no mod is toggled, nothing runs.
+    pub fn playing_base(&self, instance_id: &str) -> Option<String> {
+        let instance = self.instances.get(instance_id).ok()?;
+        let store = ModStore::new(self.instances.game_dir(instance_id).ok()?);
+        let chosen = if vx_core::bridge::truthy(&instance["horizon_build"]) {
+            instance["horizon_build"].clone()
+        } else {
+            read_state(&store)
+                .get("version")
+                .cloned()
+                .unwrap_or(Value::Null)
+        };
+        let dir = self.version_dir(&chosen)?;
+        let record = read_record(&dir)?;
+        record["base"]
+            .as_str()
+            .filter(|b| !b.is_empty())
+            .map(str::to_string)
+    }
+
     /// A commit's full id and date. Kept, so a rebuild needs no network.
     pub fn commit_fact(&self, repo: &str, r: &str) -> VxResult<Value> {
         let path = self.root.join(COMMITS);
@@ -411,7 +431,13 @@ impl HorizonNative {
             Err(e) if crate::is_validation(&e) => json!({"state": "failed", "error": e.message}),
             Err(e) => return Err(e),
         };
-        let base_title = match self.base(&instance, &store) {
+        // A Nightly instance shows the build it is pinned to, not the newest one.
+        let picked = if instance["horizon_channel"] == "nightly" {
+            self.horizon.build(&crate::runtime::chosen(&instance))
+        } else {
+            self.base(&instance, &store)
+        };
+        let base_title = match picked {
             Ok(b) => b.get("title").cloned().unwrap_or(json!("")),
             Err(_) => json!(""),
         };
@@ -567,6 +593,7 @@ impl HorizonNative {
             return Err(VxError::validation("Turn on a native mod first"));
         };
         let (me, iid) = (self.clone(), instance_id.to_string());
+        let name = crate::pystr(&instance["name"]);
         let guard = BuildingGuard(Some(self.clone()));
         let task = tasks.try_start_instance(
             instance_id.to_string(),
@@ -574,7 +601,10 @@ impl HorizonNative {
             "Preparing the modded game",
             true,
             None,
-            move |t| me.run(&iid, &store, &plan, base, t, guard),
+            move |t| {
+                t.set_public(json!({"instance_id": iid, "instance_name": name}));
+                me.run(&iid, &store, &plan, base, t, guard)
+            },
         )?;
         Ok(task.to_value())
     }
@@ -809,13 +839,13 @@ impl HorizonNative {
         });
         Ok(found
             .into_iter()
-            .map(|(_, name, r)| {
+            .map(|(built, name, r)| {
                 let base = if vx_core::bridge::truthy(&r["base_title"]) { crate::pystr(&r["base_title"]) } else { crate::pystr(&r["base"]) };
                 let profile = match clean_profile(&r["profile"]) {
                     p if p.is_empty() => DEFAULT_PROFILE.to_string(),
                     p => p,
                 };
-                json!({"value": name, "label": format!("Built on {base}"), "version": name, "commit": crate::cutv(&r["horizon"], 7), "prepared": true, "profile": profile})
+                json!({"value": name, "label": format!("Built on {base}"), "base_title": base, "built": built as i64, "version": name, "commit": crate::cutv(&r["horizon"], 7), "prepared": true, "profile": profile})
             })
             .collect())
     }

@@ -1,5 +1,6 @@
 import { SideBar } from "chrome/side.slint";
 import { ControlPill } from "chrome/ctl.slint";
+import { BuildPill, BuildProgressPill } from "chrome/build_pill.slint";
 import { World } from "world/state.slint";
 import { WorldView } from "world/view.slint";
 import { CommandPalette } from "chrome/command_palette.slint";
@@ -42,6 +43,7 @@ import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
 export { World, Spot, Band } from "world/state.slint";
 export { Toasts, ToastItem } from "widgets/toast.slint";
+export { BuildPill } from "chrome/build_pill.slint";
 export { LogViewerState } from "pages/logs/state.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
@@ -93,6 +95,8 @@ export component AppWindow inherits Window {
     property<length> top-strip: 82px;
 
     property<bool> palette-open: false;
+    // The screenshot tour shows the build pill from fixed data (`Home@building`, `Home@build-done`).
+    property<bool> build-demo: root.screenshot-state == "building" || root.screenshot-state == "build-done";
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
     in property<bool> still: false;
     // The one "may not start" dialog for every Play button. Rust fills these and wires the callbacks (play_flow.rs).
@@ -183,11 +187,29 @@ export component AppWindow inherits Window {
             }
         }
         SideBar { x: World.arrived ? 16px : -290px; animate x { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } y: 16px; width: 266px; height: root.height - 32px; travel: World.travel; }
-        ControlPill {
+        control := ControlPill {
             x: root.width - self.width - 16px; y: World.arrived ? 16px : -80px; animate y { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } maximized: root.window-maximized;
             navigate(name) => { if Nav.active-panel == name { Nav.active-panel = ""; } else { Nav.open-panel(name); } }
             quick-jump => { Nav.active-panel = ""; root.palette-open = !root.palette-open; }
             window-action(action) => { if action == "refresh" { Nav.refresh-page(); } else { root.window-action(action); } }
+        }
+        // The build pill sits left of the control pill and never reaches the sidebar. It is up while a build runs and
+        // for a while after it ends.
+        if BuildPill.state != "" && !root.build-demo: BuildProgressPill {
+            pill-state: BuildPill.state; instance-id: BuildPill.instance-id; title: BuildPill.title; detail: BuildPill.detail;
+            progress: BuildPill.progress; playable: BuildPill.playable;
+            left: root.side-width + 12px; right: control.x - 12px;
+            play => { BuildPill.play(); }
+            open => { BuildPill.open(); }
+            dismiss => { BuildPill.dismiss(); }
+        }
+        if root.build-demo: BuildProgressPill {
+            pill-state: root.screenshot-state == "building" ? "running" : "done";
+            instance-id: "horizon-7f3a21";
+            title: root.screenshot-state == "building" ? "Building Northstar" : "Northstar is ready";
+            detail: root.screenshot-state == "building" ? "Compiling horizon-render (205 of 540), 6 min" : "The build is finished. You can play now.";
+            progress: 0.38; playable: root.screenshot-state == "build-done";
+            left: root.side-width + 12px; right: control.x - 12px;
         }
         ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
         PanelsHost {

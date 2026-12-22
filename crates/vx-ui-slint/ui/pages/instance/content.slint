@@ -39,7 +39,7 @@ export component ContentPanel inherits Rectangle {
     in property<bool> downloading: false;
     in property<[string]> base-build-ids: [];
     in property<[string]> base-build-names: [];
-    in property<[string]> base-build-versions: [];
+    in property<[string]> base-build-details: [];
     in property<string> base-build-current: "";
     in property<string> horizon-status-text: "";
     in property<bool> horizon-status-error: false;
@@ -174,22 +174,6 @@ export component ContentPanel inherits Rectangle {
             clicked => { root.open-diagnostics(); } }
     }
 
-    // Build controls, under row two, while they are open.
-    if root.is-horizon && root.horizon-controls-open: HorizonBar {
-        x: 0px; y: 112px; width: parent.width; height: root.horizon-h;
-        is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
-        operation-state: root.operation-state;
-        status-text: root.horizon-status-text; status-error: root.horizon-status-error;
-        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
-        base-build-versions: root.base-build-versions; base-build-current: root.base-build-current;
-        load-base-builds => { root.load-base-builds(); }
-        select-base-build(id) => { root.select-base-build(id); }
-        select-profile(profile) => { root.select-profile(profile); }
-        check-base => { root.check-base(); }
-        prepare-game => { root.prepare-game(); }
-        build-mods => { root.build-mods(); }
-    }
-
     // --- the list: one row per item, grouped by the sort; hidden rows take no room -----------------------------------
     grid := BouncyScroll {
         x: 0px; y: root.grid-top; width: parent.width; height: max(0px, parent.height - self.y);
@@ -246,6 +230,23 @@ export component ContentPanel inherits Rectangle {
                 else { root.add-content(); }
             }
         }
+    }
+
+    // Build controls, under row two, while they are open. Declared after the list and its empty-state
+    // elements so the open base build menu paints over them; the menus below still come after it.
+    if root.is-horizon && root.horizon-controls-open: HorizonBar {
+        x: 0px; y: 112px; width: parent.width; height: root.horizon-h;
+        is-horizon: root.is-horizon; is-nightly: root.is-nightly; build-profile: root.build-profile; base-build: root.base-build; loader: root.loader;
+        operation-state: root.operation-state;
+        status-text: root.horizon-status-text; status-error: root.horizon-status-error;
+        base-build-ids: root.base-build-ids; base-build-names: root.base-build-names;
+        base-build-details: root.base-build-details; base-build-current: root.base-build-current;
+        load-base-builds => { root.load-base-builds(); }
+        select-base-build(id) => { root.select-base-build(id); }
+        select-profile(profile) => { root.select-profile(profile); }
+        check-base => { root.check-base(); }
+        prepare-game => { root.prepare-game(); }
+        build-mods => { root.build-mods(); }
     }
 
     // Menus live outside the list's clip and stay inside the panel.

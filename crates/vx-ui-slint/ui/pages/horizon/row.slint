@@ -11,13 +11,15 @@ export component HorizonRow inherits Rectangle {
     in property<int> slot: 0;
     // Room the children take on the right, so the text stops before them.
     in property<length> reserve: 120px;
+    // The row of the build the chosen instance runs: a soft fill behind it.
+    in property<bool> marked: false;
     callback clicked();
 
     property<bool> shown: false;
     init => { root.shown = true; }
 
     height: 66px; border-radius: 18px;
-    background: area.has-hover ? Tokens.fill : #00000000;
+    background: root.marked ? Tokens.fill : (area.has-hover ? Tokens.fill : #00000000);
     animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
 
     area := TouchArea {

@@ -5,28 +5,48 @@ import { Button } from "../../controls/buttons.slint";
 import { IconTap } from "../../controls/icon.slint";
 import { Icons } from "../../icons/icons.slint";
 import { BouncyScroll } from "../../widgets/scroll.slint";
+import { BuildPill } from "../../chrome/build_pill.slint";
 import { HorizonPill } from "pill.slint";
 import { HorizonRow } from "row.slint";
-import { HorizonBuild } from "types.slint";
+import { HorizonBuild, HorizonInstance } from "types.slint";
 
-// Managed builds: one row each, with Use and Remove, or the In use tag on the build the game runs.
-// Remove asks first, in place, so a click cannot delete a build by accident.
+// Managed builds. Each Horizon instance runs on its own build. The chosen instance (a chip, when there are several)
+// decides what the Use and Prepare actions and the Selected or In use tag mean. Remove asks first, in place.
 export component HorizonBuildsCard inherits Rectangle {
     in property<[HorizonBuild]> builds: [];
+    in property<[HorizonInstance]> instances: [];
     in property<bool> loading: false;
+    in property<bool> busy: false;
+    in property<string> notice: "";
     in property<float> disk-used-fraction: 0;
     in property<string> free-space: "";
     in-out property<string> pending-id: "";
+    in-out property<int> chosen-instance: 0;
     callback remove(string);
     callback install();
-    callback use(string);
+    callback use(string, string);
 
     background: transparent;
     property<int> used-pct: round(max(0, min(1, root.disk-used-fraction)) * 100.0);
 
+    // The chosen instance, kept inside the list when the list shrinks.
+    property<int> chosen-ix: max(0, min(root.chosen-instance, root.instances.length - 1));
+    property<bool> several: root.instances.length > 1;
+    property<bool> none: root.instances.length == 0;
+    property<string> chosen-id: root.none ? "" : root.instances[root.chosen-ix].id;
+    property<string> chosen-build-id: root.none ? "" : root.instances[root.chosen-ix].build-id;
+    property<bool> locked: root.busy || BuildPill.state == "running";
+    property<string> explain: root.none ? "Each instance runs on its own build. Attach one to choose its build."
+        : root.several ? "Choose a build for"
+        : "Each instance runs on its own build. " + root.instances[0].name + " uses "
+          + (root.instances[0].build-title == "" ? "no build yet" : root.instances[0].build-title) + ".";
+    property<length> head-h: root.notice != "" ? 44px : 24px;
+    property<length> chips-y: 80px + root.head-h + 8px;
+    property<length> list-y: root.several ? root.chips-y + 52px : root.chips-y + 8px;
+
     for placeholder[index] in [0, 1]: Ghost {
         visible: root.loading; phase: index * 0.4;
-        x: 24px; y: 79px + index * 77px; width: root.width - 48px; height: 66px;
+        x: 24px; y: root.list-y + 7px + index * 77px; width: root.width - 48px; height: 66px;
     }
 
     if root.builds.length == 0 && !root.loading: Text {
@@ -43,26 +63,56 @@ export component HorizonBuildsCard inherits Rectangle {
         clicked => { root.install(); }
     }
 
+    // One line in plain words: the notice after a change, else what the instances run on.
+    if root.builds.length > 0 && !root.loading: Text {
+        x: 24px; y: 80px; width: max(0px, root.width - 48px); height: root.head-h;
+        text: root.notice != "" ? root.notice : root.explain;
+        color: root.notice != "" ? Tokens.ink : Tokens.muted; font-size: 15px; font-weight: 600;
+        wrap: word-wrap; overflow: elide; vertical-alignment: center;
+    }
+
+    // With several instances, a chip per instance, scrollable sideways when they do not fit.
+    if root.several && root.builds.length > 0 && !root.loading: Flickable {
+        x: 24px; y: root.chips-y; width: max(0px, root.width - 48px); height: 40px;
+        content-width: chips.preferred-width; content-height: 40px;
+        chips := HorizontalLayout {
+            x: 0px; y: 0px; height: 40px; spacing: 8px; alignment: start;
+            for inst[i] in root.instances: Chip {
+                text: inst.name; on: i == root.chosen-ix; height: 40px; enabled: !root.locked;
+                clicked => { root.chosen-instance = i; }
+            }
+        }
+    }
+
     BouncyScroll {
         visible: root.builds.length > 0 && !root.loading;
-        x: 0px; y: 72px; width: root.width; height: max(0px, root.height - 72px - 64px);
+        x: 0px; y: root.list-y; width: root.width; height: max(0px, root.height - root.list-y - 64px);
         content-width: root.width;
         content-height: max(1px, root.builds.length * 77px + 14px);
         for build[index] in root.builds: HorizonRow {
             x: 24px; y: 7px + index * 77px; width: parent.width - 48px;
             isle: "block:obsidian";
             title: build.name;
-            detail: build.version + (build.size == "" ? "" : ", " + build.size);
+            detail: build.used-by
+                + (build.version == "" || build.version == "—" ? "" : ", Minecraft " + build.version)
+                + (build.size == "" ? "" : ", " + build.size);
             slot: index;
-            reserve: build.in-use ? 150px : 210px;
-            if build.in-use: HorizonPill {
-                x: parent.width - self.width - 19px; y: 21px;
-                label: "In use"; tone: "success";
+            marked: build.id == root.chosen-build-id;
+            reserve: root.pending-id == build.id ? 250px
+                : 19px + (!build.in-use ? 58px : 0px) + (root.none ? 0px : 108px) + 16px;
+            if build.id == root.chosen-build-id && build.prepared: HorizonPill {
+                x: parent.width - self.width - (build.in-use ? 19px : 70px); y: 21px;
+                label: root.several ? "Selected" : "In use"; tone: "success";
             }
-            if !build.in-use && root.pending-id != build.id: Chip {
-                x: parent.width - 137px; y: 13px; width: 76px; height: 40px;
-                text: "Use"; quiet: true;
-                clicked => { root.use(build.id); }
+            if build.id == root.chosen-build-id && !build.prepared && root.pending-id != build.id: Chip {
+                x: parent.width - (build.in-use ? 19px : 70px) - 96px; y: 13px; width: 96px; height: 40px;
+                text: "Prepare"; accent: true; enabled: !root.locked;
+                clicked => { root.use(root.chosen-id, build.id); }
+            }
+            if build.id != root.chosen-build-id && !root.none && root.pending-id != build.id: Chip {
+                x: parent.width - (build.in-use ? 19px : 70px) - 96px; y: 13px; width: 96px; height: 40px;
+                text: "Use"; quiet: true; enabled: !root.locked;
+                clicked => { root.use(root.chosen-id, build.id); }
             }
             if !build.in-use && root.pending-id != build.id: IconTap {
                 x: parent.width - 58px; y: 9px; label: "Remove build";

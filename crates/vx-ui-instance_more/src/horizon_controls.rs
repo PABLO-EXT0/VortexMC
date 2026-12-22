@@ -19,41 +19,107 @@ use vx_ui_slint::{AppWindow, InstanceState};
 /// The mods the build confirmation lists by name; the rest are counted.
 const MODS_SHOWN: usize = 6;
 
-/// One row of the base build menu: the build's id, its name and its version.
+/// One row of the base build menu: the build's id, its name and a second line of detail.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildRow {
     pub id: String,
     pub name: String,
-    pub version: String,
+    pub detail: String,
 }
 
 /// The rows of a `horizon_instance_builds` reply, in the backend's order. A row without an id is left out.
+/// A Native row is named by its base build and told by its profile and time; a Nightly row by its label.
 pub fn build_rows(reply: &Value) -> Vec<BuildRow> {
+    let native = reply["channel"].as_str() == Some("native");
     reply["options"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|o| {
             let id = o["value"].as_str().filter(|v| !v.is_empty())?;
+            let (name, detail) = if native {
+                (text_or(o["base_title"].as_str(), id), native_detail(o))
+            } else {
+                (text_or(o["label"].as_str(), id), nightly_detail(o))
+            };
             Some(BuildRow {
                 id: id.to_owned(),
-                name: o["label"]
-                    .as_str()
-                    .filter(|l| !l.is_empty())
-                    .unwrap_or(id)
-                    .to_owned(),
-                version: o["version"].as_str().unwrap_or("").to_owned(),
+                name,
+                detail,
             })
         })
         .collect()
 }
 
-/// The build the menu checks: the one the instance is set to, else the newest (the first row).
+fn text_or(text: Option<&str>, fallback: &str) -> String {
+    text.filter(|t| !t.is_empty())
+        .unwrap_or(fallback)
+        .to_owned()
+}
+
+/// "Dev build, made 22 Dec 09:41": the profile of a Native build, and when it was made.
+fn native_detail(row: &Value) -> String {
+    let profile = row["profile"]
+        .as_str()
+        .filter(|p| !p.is_empty())
+        .unwrap_or("performance");
+    let mut text = format!("{} build", capitalize(profile));
+    if let Some(built) = row["built"].as_i64().filter(|b| *b > 0) {
+        text.push_str(&format!(
+            ", made {}",
+            local_date(built, vx_core::logging::local_offset())
+        ));
+    }
+    text
+}
+
+/// "Horizon 1.21.4", with ", not prepared yet" until the build is prepared.
+fn nightly_detail(row: &Value) -> String {
+    let mut text = match row["version"].as_str().filter(|v| !v.is_empty()) {
+        Some(version) => format!("Horizon {version}"),
+        None => "Horizon".to_owned(),
+    };
+    if row["prepared"] != true {
+        text.push_str(", not prepared yet");
+    }
+    text
+}
+
+fn capitalize(word: &str) -> String {
+    let mut chars = word.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+/// "22 Dec 09:41" in the given local offset, from epoch seconds. The offset comes from `vx_core::logging::local_offset`.
+fn local_date(epoch: i64, offset: time::UtcOffset) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let Ok(at) = time::OffsetDateTime::from_unix_timestamp(epoch) else {
+        return String::new();
+    };
+    let at = at.to_offset(offset);
+    let month = MONTHS[usize::from(u8::from(at.month())) - 1];
+    format!("{} {month} {:02}:{:02}", at.day(), at.hour(), at.minute())
+}
+
+/// The build the menu checks: the one the instance is set to, else the one it is playing (when it is among the
+/// rows), else the newest (the first row).
 pub fn current_build(reply: &Value, rows: &[BuildRow]) -> String {
+    let among = |id: &str| rows.iter().any(|r| r.id == id);
     reply["value"]
         .as_str()
         .filter(|v| !v.is_empty())
         .map(str::to_owned)
+        .or_else(|| {
+            reply["playing"]
+                .as_str()
+                .filter(|p| !p.is_empty() && among(p))
+                .map(str::to_owned)
+        })
         .or_else(|| rows.first().map(|r| r.id.clone()))
         .unwrap_or_default()
 }
@@ -212,7 +278,7 @@ fn show_builds(ui: &AppWindow, reply: &Value) {
     };
     s.set_base_build_ids(model(strings(|r| r.id.as_str())));
     s.set_base_build_names(model(strings(|r| r.name.as_str())));
-    s.set_base_build_versions(model(strings(|r| r.version.as_str())));
+    s.set_base_build_details(model(strings(|r| r.detail.as_str())));
     s.set_base_build_current(current.as_str().into());
 }
 
@@ -496,7 +562,7 @@ mod tests {
     #[test]
     fn build_rows_keep_the_backend_order_and_skip_rows_without_an_id() {
         let reply = json!({"value": "", "options": [
-            {"value": "nightly-184", "label": "Nightly 184", "version": "1.21.4"},
+            {"value": "nightly-184", "label": "Nightly 184", "version": "1.21.4", "prepared": true},
             {"value": "", "label": "broken"},
             {"value": "nightly-183", "label": "", "version": ""}
         ]});
@@ -505,10 +571,43 @@ mod tests {
         assert_eq!(rows[0].id, "nightly-184");
         assert_eq!(rows[0].name, "Nightly 184");
         assert_eq!(rows[1].name, "nightly-183");
+        assert_eq!(rows[0].detail, "Horizon 1.21.4");
     }
 
     #[test]
-    fn the_checked_build_is_the_instance_setting_or_else_the_newest() {
+    fn nightly_rows_say_when_a_build_is_not_prepared_yet() {
+        let reply = json!({"channel": "nightly", "options": [
+            {"value": "nightly-184", "label": "Nightly 184", "version": "1.21.4", "prepared": true},
+            {"value": "nightly-183", "label": "Nightly 183", "version": "1.21.1", "prepared": false}
+        ]});
+        let rows = build_rows(&reply);
+        assert_eq!(rows[0].detail, "Horizon 1.21.4");
+        assert_eq!(rows[1].detail, "Horizon 1.21.1, not prepared yet");
+    }
+
+    #[test]
+    fn native_rows_are_named_by_base_build_and_told_by_profile_and_time() {
+        let reply = json!({"channel": "native", "options": [
+            {"value": "1.21.4-7", "label": "Built on Build 1", "base_title": "Build 1",
+             "profile": "dev", "built": 1_797_525_720_i64, "prepared": true},
+            {"value": "1.21.4-6", "base_title": "", "profile": "release", "built": 0}
+        ]});
+        let rows = build_rows(&reply);
+        assert_eq!(rows[0].id, "1.21.4-7");
+        assert_eq!(rows[0].name, "Build 1");
+        assert!(rows[0].detail.starts_with("Dev build, made "));
+        let when = rows[0].detail.trim_start_matches("Dev build, made ");
+        let (_, clock) = when
+            .split_once(' ')
+            .and_then(|(_, rest)| rest.split_once(' '))
+            .unwrap();
+        assert_eq!(clock.len(), 5);
+        assert_eq!(rows[1].name, "1.21.4-6");
+        assert_eq!(rows[1].detail, "Release build");
+    }
+
+    #[test]
+    fn the_checked_build_is_the_instance_setting_else_the_playing_one_else_the_newest() {
         let reply = json!({"value": "nightly-183", "options": [
             {"value": "nightly-184"}, {"value": "nightly-183"}
         ]});
@@ -516,6 +615,23 @@ mod tests {
         assert_eq!(current_build(&reply, &rows), "nightly-183");
         let unset = json!({"value": "", "options": [{"value": "nightly-184"}]});
         assert_eq!(current_build(&unset, &build_rows(&unset)), "nightly-184");
+        let playing = json!({"value": "", "playing": "1.21.4-6", "options": [
+            {"value": "1.21.4-7"}, {"value": "1.21.4-6"}
+        ]});
+        assert_eq!(current_build(&playing, &build_rows(&playing)), "1.21.4-6");
+        let gone = json!({"value": "", "playing": "1.21.4-5", "options": [
+            {"value": "1.21.4-7"}, {"value": "1.21.4-6"}
+        ]});
+        assert_eq!(current_build(&gone, &build_rows(&gone)), "1.21.4-7");
+    }
+
+    #[test]
+    fn local_date_is_in_the_given_offset() {
+        // 22 Dec 2026 07:41 UTC is 09:41 in Cairo (UTC+2 in winter).
+        let epoch = 1_797_925_260_i64;
+        let cairo = time::UtcOffset::from_hms(2, 0, 0).unwrap();
+        assert_eq!(local_date(epoch, cairo), "22 Dec 09:41");
+        assert_eq!(local_date(epoch, time::UtcOffset::UTC), "22 Dec 07:41");
     }
 
     #[test]

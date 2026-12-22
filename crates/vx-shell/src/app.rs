@@ -225,6 +225,62 @@ impl App {
             }
             hz
         };
+        // A mod build that ends is announced once per task: done, or failed with its error.
+        {
+            let n = content.notifications.clone();
+            let told = Mutex::new(std::collections::HashSet::<String>::new());
+            let _ = ctx.bus.subscribe(
+                move |_, d| {
+                    if d["name"] != "Preparing the modded game" {
+                        return;
+                    }
+                    let finished = match d["state"].as_str() {
+                        Some(state @ ("done" | "error")) => state == "done",
+                        _ => return,
+                    };
+                    let Some(id) = d["id"].as_str() else { return };
+                    if !told.lock().unwrap().insert(id.to_owned()) {
+                        return;
+                    }
+                    let name = d["public"]["instance_name"]
+                        .as_str()
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("Your instance");
+                    let action = serde_json::json!({
+                        "type": "open_instance",
+                        "instance_id": d["public"]["instance_id"].as_str().unwrap_or(""),
+                    });
+                    if finished {
+                        n.add(
+                            "build",
+                            &format!("{name} is built"),
+                            "The build finished. You can play now.",
+                            vx_content::notifications::Add {
+                                tone: "success",
+                                action,
+                                ..Default::default()
+                            },
+                        );
+                    } else {
+                        let error = d["error"]
+                            .as_str()
+                            .filter(|e| !e.is_empty())
+                            .unwrap_or("The build stopped before it finished.");
+                        n.add(
+                            "build",
+                            &format!("{name} did not build"),
+                            error,
+                            vx_content::notifications::Add {
+                                tone: "danger",
+                                action,
+                                ..Default::default()
+                            },
+                        );
+                    }
+                },
+                Some("task"),
+            );
+        }
         let presence = {
             let (c1, c2) = (ctx.clone(), ctx.clone());
             let inst = launch.instances.clone();

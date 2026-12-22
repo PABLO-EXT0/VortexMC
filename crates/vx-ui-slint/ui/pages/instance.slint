@@ -79,7 +79,7 @@ export component InstancePage inherits Rectangle {
     // Horizon base build menu and status line (filled by horizon_controls.rs).
     in property<[string]> base-build-ids: [];
     in property<[string]> base-build-names: [];
-    in property<[string]> base-build-versions: [];
+    in property<[string]> base-build-details: [];
     in property<string> base-build-current: "";
     in property<string> horizon-status-text: "";
     in property<bool> horizon-status-error: false;
@@ -318,7 +318,7 @@ export component InstancePage inherits Rectangle {
             item-warning-peers: root.item-warning-peers; item-warning-reasons: root.item-warning-reasons;
             conflict-text: root.conflict-text;
             item-switchable: root.item-switchable; downloading: root.downloading;
-            base-build-ids: root.base-build-ids; base-build-names: root.base-build-names; base-build-versions: root.base-build-versions;
+            base-build-ids: root.base-build-ids; base-build-names: root.base-build-names; base-build-details: root.base-build-details;
             base-build-current: root.base-build-current; horizon-status-text: root.horizon-status-text; horizon-status-error: root.horizon-status-error;
             navigate-content(tab) => { root.navigate-content(tab); }
             change-version(path) => { root.change-version(path); }

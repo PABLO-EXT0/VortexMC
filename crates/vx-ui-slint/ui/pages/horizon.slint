@@ -71,6 +71,9 @@ export component HorizonPage inherits Rectangle {
     in property<bool> server-can-setup: false;
     in property<bool> server-can-console: false;
     in property<string> subtitle: "";
+    in property<string> base-build-title: "";
+    in property<string> base-build-version: "";
+    in property<string> notice: "";
     in property<float> disk-used-fraction: 0;
     in property<float> build-progress: -1;
     in property<string> build-message: "";
@@ -85,7 +88,7 @@ export component HorizonPage inherits Rectangle {
     callback open-instances();
     callback open-instance(string);
     callback remove-build(string);
-    callback use-build(string);
+    callback use-build(string, string);
     callback retry-step();
     callback server-open-setup();
     callback server-open-console();
@@ -151,7 +154,8 @@ export component HorizonPage inherits Rectangle {
         : root.bar-state == "build" ? "The base build is what every Horizon instance runs on."
         : root.bar-state == "instance" ? "Attach one to launch Minecraft with Horizon."
         : root.bar-state == "prepare" ? "Prepare the game files before you launch."
-        : "Runtime, mods and game files are prepared";
+        : root.base-build-title == "" ? "Runtime, mods and game files are prepared"
+        : "Plays " + root.base-build-title + ". Everything is prepared.";
     property<string> bar-action: root.bar-state == "loading" ? "Loading"
         : root.bar-state == "busy" ? "Working…"
         : root.bar-state == "error" ? "Try again"
@@ -172,7 +176,7 @@ export component HorizonPage inherits Rectangle {
             return root.step-0-done ? "Account and tools ready" : (!root.player-done ? "Sign in to your account" : "Install the tools Horizon needs");
         }
         if i == 1 {
-            if root.step-1-done { return root.builds[0].name + " for " + root.builds[0].version; }
+            if root.step-1-done { return root.base-build-version == "" ? root.base-build-title : root.base-build-title + " for " + root.base-build-version; }
             return "Install a managed build";
         }
         if i == 2 {
@@ -293,12 +297,13 @@ export component HorizonPage inherits Rectangle {
         HorizonBuildsCard {
             visible: root.active-view == "builds";
             x: 0px; y: 0px; width: parent.width; height: parent.height;
-            builds: root.builds; loading: root.loading; disk-used-fraction: root.disk-used-fraction;
+            builds: root.builds; instances: root.instances; loading: root.loading; busy: root.busy;
+            notice: root.notice; disk-used-fraction: root.disk-used-fraction;
             free-space: root.free-space;
             pending-id <=> root.pending-remove-build-id;
             remove(id) => { root.remove-build(id); }
             install => { root.install-update(); }
-            use(id) => { root.use-build(id); }
+            use(instance, build) => { root.use-build(instance, build); }
         }
         HorizonInstancesCard {
             visible: root.active-view == "instances";

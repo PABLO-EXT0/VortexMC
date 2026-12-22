@@ -37,6 +37,9 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
                 version: r.version.clone().into(),
                 build: r.build.clone().into(),
                 ready: r.ready,
+                build_id: r.build_id.clone().into(),
+                build_title: r.build_title.clone().into(),
+                native: r.native,
                 has_cover: cover.is_some(),
                 cover: cover.unwrap_or_default(),
             }
@@ -61,17 +64,27 @@ fn apply(ui: &AppWindow, vm: HorizonViewModel) {
                 version: b.version.clone().into(),
                 in_use: b.in_use,
                 size: b.size.clone().into(),
+                used_by: b.used_by.clone().into(),
+                prepared: b.prepared,
             })
             .collect(),
     ));
-    // Header subtitle: the build the instances use, with its Minecraft version when it is known.
-    let subtitle = match vm.builds.iter().find(|b| b.in_use) {
+    // Header subtitle and the base build the steps name: the first instance's build, else the newest.
+    let base = crate::view_model::base_build(&vm);
+    let subtitle = match base {
         Some(b) if b.version == "—" || b.version.is_empty() => b.name.clone(),
         Some(b) => format!("{} · Minecraft {}", b.name, b.version),
         None if vm.builds.is_empty() => "No build installed yet".to_string(),
         None => "No build in use".to_string(),
     };
+    let base_title = base.map(|b| b.name.clone()).unwrap_or_default();
+    let base_version = base
+        .map(|b| b.version.clone())
+        .filter(|v| v != "—")
+        .unwrap_or_default();
     s.set_subtitle(subtitle.into());
+    s.set_base_build_title(base_title.into());
+    s.set_base_build_version(base_version.into());
     s.set_disk_used_fraction(vm.disk_used_fraction);
     s.set_disk_rows(model(
         vm.disk
@@ -149,9 +162,17 @@ impl Drop for InFlight {
 }
 
 pub(crate) fn reload(ui: &AppWindow, c: &Controller) {
+    reload_then(ui, c, |_| {});
+}
+
+/// Reloads the page, then runs `after` on the UI thread once the fresh state is applied (so what it sets stays).
+fn reload_then(ui: &AppWindow, c: &Controller, after: impl FnOnce(&AppWindow) + Send + 'static) {
     ui.global::<HorizonState>().set_loading(true);
-    c.refresh_in_event_loop(ui.as_weak(), |ui, result| match result {
-        Ok(vm) => apply(&ui, vm),
+    c.refresh_in_event_loop(ui.as_weak(), move |ui, result| match result {
+        Ok(vm) => {
+            apply(&ui, vm);
+            after(&ui);
+        }
         Err(e) => {
             let s = ui.global::<HorizonState>();
             s.set_loading(false);
@@ -160,8 +181,14 @@ pub(crate) fn reload(ui: &AppWindow, c: &Controller) {
     });
 }
 
-/// After install or prepare returns a task, show busy until the task ends, then reload.
-fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiError>) {
+/// After install or prepare returns a task, show busy until the task ends, then reload. A `notice` is shown once the
+/// task is done (not when it fails); a failed task's error is shown after the reload.
+fn follow(
+    ui: &AppWindow,
+    c: &Controller,
+    result: Result<serde_json::Value, ApiError>,
+    notice: Option<String>,
+) {
     let s = ui.global::<HorizonState>();
     let task = match result {
         Ok(v) => v["id"].as_str().map(str::to_owned),
@@ -182,15 +209,60 @@ fn follow(ui: &AppWindow, c: &Controller, result: Result<serde_json::Value, ApiE
     let log = c.on_task_in_event_loop(ui.as_weak(), id.clone(), apply_task_event);
     keep_task(log_key.clone(), log);
     let (c2, key) = (c.clone(), id.clone());
-    let sub = c.on_task_end(ui.as_weak(), id.clone(), move |ui: AppWindow| {
-        drop_task(&key);
-        drop_task(&log_key);
-        // the build changed, so the last check is stale (BE-HZN-04)
-        LAST_CHECK.with(|c| *c.borrow_mut() = None);
-        ui.global::<HorizonState>().set_busy(false);
-        reload(&ui, &c2);
-    });
+    // The end is judged here, not by a separate subscription: a task that ended before one existed still gets its
+    // notice (done) or error (failed) shown.
+    let sub = c.on_task_end(
+        ui.as_weak(),
+        id.clone(),
+        move |ui: AppWindow, done: bool, error: String| {
+            drop_task(&key);
+            drop_task(&log_key);
+            // the build changed, so the last check is stale (BE-HZN-04)
+            LAST_CHECK.with(|c| *c.borrow_mut() = None);
+            ui.global::<HorizonState>().set_busy(false);
+            let note = notice.clone().filter(|_| done);
+            if let Some(text) = &note {
+                ui.global::<HorizonState>().set_notice(text.clone().into());
+            }
+            reload_then(&ui, &c2, move |ui| {
+                if !done && !error.is_empty() {
+                    ui.global::<HorizonState>().set_error_text(error.into());
+                }
+            });
+        },
+    );
     keep_task(id, sub);
+}
+
+/// The first instance's build, which setup and the bar prepare ("" or no instance means none).
+fn first_build_id(ui: &AppWindow) -> Option<String> {
+    ui.global::<HorizonState>()
+        .get_instances()
+        .row_data(0)
+        .map(|row| row.build_id.to_string())
+        .filter(|id| !id.is_empty())
+}
+
+/// The note after a Native instance's build changes: its mods have to be built again before it plays the build.
+fn native_notice(ui: &AppWindow, id: &str) -> Option<String> {
+    let row = ui
+        .global::<HorizonState>()
+        .get_instances()
+        .iter()
+        .find(|r| r.id == id)?;
+    row.native.then(|| {
+        format!(
+            "{} will use this build after you build its mods again. Open the instance, then Mods, then Build mods.",
+            row.name
+        )
+    })
+}
+
+/// The note under the builds clears on the user's next action.
+fn clear_notice(w: &slint::Weak<AppWindow>) {
+    if let Some(ui) = w.upgrade() {
+        ui.global::<HorizonState>().set_notice("".into());
+    }
 }
 
 /// Clears the live log for a task that is starting, then shows its progress and messages as they arrive.
@@ -245,11 +317,15 @@ fn follow_server(ui: &AppWindow, c: &Controller, result: Result<serde_json::Valu
         return;
     };
     let (c2, key) = (c.clone(), id.clone());
-    let sub = c.on_task_end(ui.as_weak(), id.clone(), move |ui: AppWindow| {
-        drop_task(&key);
-        ui.global::<HorizonState>().set_server_busy(false);
-        reload(&ui, &c2);
-    });
+    let sub = c.on_task_end(
+        ui.as_weak(),
+        id.clone(),
+        move |ui: AppWindow, _done, _error| {
+            drop_task(&key);
+            ui.global::<HorizonState>().set_server_busy(false);
+            reload(&ui, &c2);
+        },
+    );
     keep_task(id, sub);
 }
 
@@ -326,11 +402,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_retry_step(move || {
         if let Some(ui) = w.upgrade() {
+            ui.global::<HorizonState>().set_notice("".into());
             reload(&ui, &cc);
         }
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_check_update(move || {
+        clear_notice(&w);
         let (w, ctl) = (w.clone(), cc.clone());
         cc.check_update(move |result| {
             let outcome = match result {
@@ -346,12 +424,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_install_update(move || {
+        clear_notice(&w);
         if let Some(ui) = w.upgrade() {
             ui.global::<HorizonState>().set_busy(true);
         }
         let (w, ctl) = (w.clone(), cc.clone());
         cc.install(move |result| {
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result));
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result, None));
         });
     });
     let (w, cc) = (ui.as_weak(), c.clone());
@@ -377,33 +456,39 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         if !(1..=2).contains(&step) {
             return;
         }
+        clear_notice(&w);
+        // Step 2 prepares the first instance's build; with no instance, the newest one.
+        let build = w.upgrade().and_then(|ui| first_build_id(&ui));
         if let Some(ui) = w.upgrade() {
             ui.global::<HorizonState>().set_busy(true);
         }
         let (w, ctl) = (w.clone(), cc.clone());
         let done = move |result| {
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result));
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result, None));
         };
         if step < 2 {
             cc.install(done);
         } else {
-            cc.prepare(None, done);
+            cc.prepare(build, done);
         }
     });
     let (w, cc) = (ui.as_weak(), c.clone());
-    // Use: prepare the game with this build, so the instance runs it.
-    s.on_use_build(move |id| {
+    // Use: the instance runs this build (horizon_use_build prepares it as a task).
+    s.on_use_build(move |instance, build| {
+        let mut notice = None;
         if let Some(ui) = w.upgrade() {
+            clear_notice(&w);
             ui.global::<HorizonState>().set_busy(true);
+            notice = native_notice(&ui, instance.as_str());
         }
         let (w, ctl) = (w.clone(), cc.clone());
-        let done = move |result| {
-            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result));
-        };
-        cc.prepare(Some(id.to_string()), done);
+        cc.use_build(instance.to_string(), build.to_string(), move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| follow(&ui, &ctl, result, notice));
+        });
     });
     let (w, cc) = (ui.as_weak(), c.clone());
     s.on_remove_build(move |id| {
+        clear_notice(&w);
         let (w, ctl) = (w.clone(), cc.clone());
         cc.remove_build(id.to_string(), move |result| {
             vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
