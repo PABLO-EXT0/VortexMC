@@ -4,7 +4,7 @@ import { Chip } from "../controls/kit.slint";
 import { InstancePage } from "../pages/instance.slint";
 import { VersionPickerPanel } from "../pages/instance/versions.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { DialogFrame } from "../controls/surfaces.slint";
+import { DialogFrame, ScrollArea } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
 import { Nav, Chrome } from "nav.slint";
@@ -273,11 +273,20 @@ export component InstanceHost inherits InstancePage {
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
         frame-width: 640px;
-        frame-height: 230px + min(3, InstanceState.confirm-problems.length) * 30px;
+        // Every problem shows and wraps; the list scrolls past 300 px or the room left in the window.
+        frame-height: confirm-frame.body-top + confirm-scroll.height + 28px + 44px + 36px;
         close => { InstanceState.cancel-switch(); }
-        for problem[i] in InstanceState.confirm-problems: Text {
-            x: 36px; y: 140px + i * 30px; width: confirm-frame.card-width - 72px; height: 24px;
-            text: "•  " + problem; color: ControlStyle.text; font-size: 16px; overflow: elide;
+        confirm-scroll := ScrollArea {
+            x: 36px; y: confirm-frame.body-top; width: confirm-frame.card-width - 72px;
+            height: min(confirm-list.preferred-height, 300px, root.height - 48px - confirm-frame.body-top - 108px);
+            content-height: confirm-list.preferred-height;
+            confirm-list := VerticalLayout {
+                x: 0px; y: 0px; width: parent.width; spacing: 8px;
+                for problem[i] in InstanceState.confirm-problems: Text {
+                    x: 0px; horizontal-stretch: 1; horizontal-alignment: left;
+                    text: "•  " + problem; color: ControlStyle.text; font-size: 16px; wrap: word-wrap;
+                }
+            }
         }
         Chip { x: confirm-frame.card-width - 36px - 288px; y: confirm-frame.card-height - 36px - 44px; width: 120px; height: 44px; text: "Cancel"; quiet: true; clicked => { InstanceState.cancel-switch(); } }
         Chip { x: confirm-frame.card-width - 36px - 156px; y: confirm-frame.card-height - 36px - 44px; width: 156px; height: 44px; text: "Switch anyway"; accent: true; clicked => { InstanceState.confirm-switch(); } }

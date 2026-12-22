@@ -46,14 +46,15 @@ export component CloseDialog inherits Rectangle {
         height: parent.height;
         title: root.title-text;
         frame-width: root.card-w;
-        frame-height: 340px;
+        // The message sets the height: 274 px of card and buttons sit under it, with 340 px as the least.
+        frame-height: max(340px, close-msg.height + 274px);
         close => { CloseState.open = false; }
-        Text {
-            x: 36px; y: 80px; width: dialog.card-width - 72px; height: 66px;
+        close-msg := Text {
+            x: 36px; y: 80px; width: dialog.card-width - 72px; height: self.preferred-height;
             text: root.message-text; color: Tokens.muted; font-size: 16px; wrap: word-wrap;
         }
         Rectangle {
-            x: 36px; y: 160px; width: dialog.card-width - 72px; height: 76px; border-radius: 18px;
+            x: 36px; y: 80px + close-msg.height + 14px; width: dialog.card-width - 72px; height: 76px; border-radius: 18px;
             background: Tokens.fill;
             Rectangle {
                 x: 16px; y: 16px; width: 44px; height: 44px; border-radius: 22px;

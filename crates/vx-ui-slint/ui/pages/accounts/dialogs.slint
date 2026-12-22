@@ -33,14 +33,17 @@ component Sheet inherits Rectangle {
     }
 }
 
-// A line of text on a sheet, with a close button in the corner.
+// A line of text on a sheet, with a close button in the corner. The detail wraps; the title grows with it, and each
+// sheet grows by head-grow so its content keeps the same gap below the title.
 component SheetTitle inherits Rectangle {
     in property<string> title;
     in property<string> detail;
     callback close();
-    height: 110px;
-    Text { x: 40px; y: 34px; width: parent.width - 120px; height: 40px; text: root.title; color: Tokens.ink; font-size: 30px; font-weight: 800; vertical-alignment: center; overflow: elide; }
-    Text { x: 40px; y: 76px; width: parent.width - 80px; height: 24px; text: root.detail; color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; wrap: word-wrap; }
+    out property<length> head-h: max(110px, 76px + detail-text.height + 10px);
+    out property<length> head-grow: max(0px, root.head-h - 110px);
+    height: root.head-h;
+    Text { x: 36px; y: 34px; width: parent.width - 120px; height: 40px; text: root.title; color: Tokens.ink; font-size: 30px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+    detail-text := Text { x: 36px; y: 76px; width: parent.width - 72px; height: self.preferred-height; text: root.detail; color: Tokens.muted; font-size: 16px; font-weight: 600; wrap: word-wrap; }
     IconTap { x: parent.width - 66px; y: 30px; size: 40px; mark: 18px; solid: true; icon: Icons.x; label: "Close"; clicked => { root.close(); } }
 }
 
@@ -91,10 +94,10 @@ export component AddAccountDialog inherits Sheet {
     callback sign-in-microsoft();
     callback open-elyby();
     callback open-offline();
-    sheet-w: 560px; sheet-h: 420px;
-    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Add account"; detail: "Choose how to sign in."; close => { root.close(); } }
+    sheet-w: 560px; sheet-h: 420px + head.head-grow;
+    head := SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Add account"; detail: "Choose how to sign in."; close => { root.close(); } }
     VerticalLayout {
-        x: 26px; y: 118px; width: root.card-w - 52px; spacing: 10px;
+        x: 36px; y: head.head-h + 8px; width: root.card-w - 72px; spacing: 10px;
         OptionRow { title: "Microsoft account"; detail: "Sign in with a licensed account"; action: "Sign in"; primary: true; busy: root.ms-busy; clicked => { root.sign-in-microsoft(); } }
         OptionRow { title: "Ely.by"; detail: "Sign in with an Ely.by account"; action: "Sign in"; clicked => { root.open-elyby(); } }
         OptionRow { title: "Offline"; detail: "A local player profile on this computer"; action: "Create"; clicked => { root.open-offline(); } }
@@ -105,15 +108,15 @@ export component AddAccountDialog inherits Sheet {
 export component OfflineAccountDialog inherits Sheet {
     in-out property<string> username: "";
     callback submit();
-    sheet-w: 520px; sheet-h: 320px;
-    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Offline account"; detail: "A local player profile. Use 3 to 16 letters, numbers or underscores."; close => { root.close(); } }
-    Field { x: 26px; y: 130px; width: root.card-w - 52px; text <=> root.username; placeholder: "Player name"; submitted => { root.submit(); } }
-    Chip {
-        x: root.card-w - self.width - 26px; y: 230px; height: 47px; accent: true; text: "Add account";
+    sheet-w: 520px; sheet-h: 320px + head.head-grow;
+    head := SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Offline account"; detail: "A local player profile. Use 3 to 16 letters, numbers or underscores."; close => { root.close(); } }
+    Field { x: 36px; y: head.head-h + 20px; width: root.card-w - 72px; text <=> root.username; placeholder: "Player name"; submitted => { root.submit(); } }
+    ok := Chip {
+        x: root.card-w - self.width - 36px; y: head.head-h + 120px; height: 47px; accent: true; text: "Add account";
         enabled: root.username != "";
         clicked => { root.submit(); }
     }
-    Chip { x: 26px; y: 230px; height: 47px; text: "Cancel"; clicked => { root.close(); } }
+    Chip { x: ok.x - 12px - self.width; y: head.head-h + 120px; height: 47px; text: "Cancel"; quiet: true; clicked => { root.close(); } }
 }
 
 // Ely.by: user name or email, password, and the authenticator code when the account has one.
@@ -124,10 +127,11 @@ export component ElybyDialog inherits Sheet {
     in property<string> error: "";
     in property<bool> busy: false;
     callback submit();
-    sheet-w: 520px; sheet-h: 520px;
-    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Ely.by"; detail: "Your Ely.by account."; close => { root.close(); } }
+    // The error sits under the fields; the sheet grows to hold it above the footer.
+    sheet-w: 520px; sheet-h: max(520px + head.head-grow, head.head-h + 361px + err.height);
+    head := SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Ely.by"; detail: "Your Ely.by account."; close => { root.close(); } }
     VerticalLayout {
-        x: 26px; y: 118px; width: root.card-w - 52px; spacing: 8px;
+        x: 36px; y: head.head-h + 8px; width: root.card-w - 72px; spacing: 8px;
         Text { height: 24px; text: "User name or email"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
         Field { text <=> root.username; placeholder: "Name or email"; disabled: root.busy; submitted => { root.submit(); } }
         Text { height: 24px; text: "Password"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
@@ -135,19 +139,20 @@ export component ElybyDialog inherits Sheet {
         Text { height: 24px; text: "Authenticator code (optional)"; color: Tokens.muted; font-size: 15px; font-weight: 650; vertical-alignment: center; }
         Field { text <=> root.code; placeholder: "6-digit code"; disabled: root.busy; submitted => { root.submit(); } }
     }
-    Text {
-        x: 26px; y: 386px; width: root.card-w - 52px; height: 44px;
+    err := Text {
+        x: 36px; y: head.head-h + 276px; width: root.card-w - 72px;
+        height: (root.busy || root.error != "") ? self.preferred-height : 0px;
         text: root.busy ? "Signing in to Ely.by…" : root.error;
         color: root.busy ? Tokens.muted : Tokens.error;
-        font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: center;
+        font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: top;
     }
-    Chip { x: 26px; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; clicked => { root.close(); } }
-    Chip {
-        x: root.card-w - self.width - 26px; y: root.sheet-h - 73px; height: 47px; accent: true;
+    ok := Chip {
+        x: root.card-w - self.width - 36px; y: root.sheet-h - 73px; height: 47px; accent: true;
         text: root.busy ? "Signing in…" : "Sign in";
         enabled: !root.busy && root.username != "" && root.password != "";
         clicked => { root.submit(); }
     }
+    Chip { x: ok.x - 12px - self.width; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; quiet: true; clicked => { root.close(); } }
 }
 
 // Microsoft: the code to type on the sign-in page, and the page to open.
@@ -155,17 +160,18 @@ export component MicrosoftDialog inherits Sheet {
     in property<string> user-code: "";
     callback open-login();
     callback cancel();
-    sheet-w: 520px; sheet-h: 430px;
-    SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Microsoft"; detail: "Open the sign-in page and enter this code."; close => { root.cancel(); } }
+    // The waiting text sets how tall the sheet is; its footer stays at the bottom.
+    sheet-w: 520px; sheet-h: max(430px + head.head-grow, head.head-h + 219px + wait.height);
+    head := SheetTitle { x: 0px; y: 0px; width: root.card-w; title: "Sign in with Microsoft"; detail: "Open the sign-in page and enter this code."; close => { root.cancel(); } }
     Rectangle {
-        x: 26px; y: 124px; width: root.card-w - 52px; height: 92px; border-radius: 22px; background: Tokens.well;
+        x: 36px; y: head.head-h + 14px; width: root.card-w - 72px; height: 92px; border-radius: 22px; background: Tokens.well;
         Text { width: parent.width; height: parent.height; text: root.user-code; color: Tokens.ink; font-size: 36px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
     }
-    Text {
-        x: 26px; y: 232px; width: root.card-w - 52px; height: 60px;
+    wait := Text {
+        x: 36px; y: head.head-h + 122px; width: root.card-w - 72px; height: self.preferred-height;
         text: "Waiting for you to finish in the browser. This closes by itself when the sign-in completes.";
-        color: Tokens.muted; font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: center;
+        color: Tokens.muted; font-size: 15px; font-weight: 650; wrap: word-wrap; vertical-alignment: top;
     }
-    Chip { x: 26px; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; clicked => { root.cancel(); } }
-    Chip { x: root.card-w - self.width - 26px; y: root.sheet-h - 73px; height: 47px; accent: true; text: "Open sign-in page"; clicked => { root.open-login(); } }
+    ok := Chip { x: root.card-w - self.width - 36px; y: root.sheet-h - 73px; height: 47px; accent: true; text: "Open sign-in page"; clicked => { root.open-login(); } }
+    Chip { x: ok.x - 12px - self.width; y: root.sheet-h - 73px; height: 47px; text: "Cancel"; quiet: true; clicked => { root.cancel(); } }
 }

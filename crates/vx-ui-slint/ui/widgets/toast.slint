@@ -1,7 +1,7 @@
 // Toast notifications: a stack of glass cards at the bottom right, above the page and the header, under the
 // dialogs. Rust (vx-ui-shell/src/toasts.rs) fills Toasts.items, newest first (row 0 is the bottom card, at most
 // three are sent), and removes a card when its dismiss callback fires. A card slides in from the right with a
-// fade, moves up smoothly as newer toasts arrive, times out after 4.5 s (the timer pauses while hovered) and
+// fade, moves up smoothly as newer toasts arrive, times out after 6 s (the timer pauses while hovered) and
 // slides out when clicked, when its action is pressed, or when it times out.
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
@@ -11,6 +11,8 @@ export struct ToastItem {
     id: int,
     // info | success | warning | error
     kind: string,
+    // The instance or source the toast is about, on a small line above the title. Empty hides the line.
+    source: string,
     title: string,
     body: string,
     // Button label on the right; empty for no action.
@@ -27,7 +29,8 @@ export global Toasts {
     callback action(int);
 }
 
-// One card: 360 x 80 px on glass, a 4.5 s life counted in 32 ms ticks, a thin progress line along the bottom.
+// One card: 440 x 112 px on glass (every card has the same height, so the stack never overlaps), a 6 s life
+// counted in 32 ms ticks, a thin progress line along the bottom.
 export component ToastCard inherits Rectangle {
     in property<ToastItem> item;
     in property<int> index: 0;
@@ -39,6 +42,9 @@ export component ToastCard inherits Rectangle {
     property<bool> closing: false;
     property<bool> removed: false;
     property<bool> hovered: ta.has-hover;
+    // Height of the source line (0 when there is none) and of the whole text block, which is centred vertically.
+    property<length> src-h: root.item.source != "" ? 18px : 0px;
+    property<length> text-h: root.src-h + 24px + 2px + body-text.height;
     property<color> tone: root.item.kind == "success" ? ControlStyle.success
         : root.item.kind == "warning" ? ControlStyle.warning
         : root.item.kind == "error" ? ControlStyle.error
@@ -49,11 +55,11 @@ export component ToastCard inherits Rectangle {
         : Icons.info;
     init => { root.entered = true; }
 
-    width: 360px;
-    height: 80px;
+    width: 440px;
+    height: 112px;
     // Slides in 24 px from the right on a spring and leaves the same way, fading out. Newer toasts push the stack up (index).
     x: root.area-width - 24px - self.width + (root.entered && !root.closing ? 0px : 24px);
-    y: root.area-height - 24px - self.height - root.index * 92px;
+    y: root.area-height - 24px - self.height - root.index * 120px;
     opacity: root.entered && !root.closing ? 1 : 0;
     animate x {
         duration: root.closing ? ControlStyle.normal : ControlStyle.slow;
@@ -97,7 +103,20 @@ export component ToastCard inherits Rectangle {
 
         Text {
             x: 70px;
-            y: 16px;
+            y: (parent.height - root.text-h) / 2;
+            width: parent.width - 70px - 16px - (root.item.action != "" ? 92px : 0px);
+            height: root.src-h;
+            visible: root.item.source != "";
+            text: root.item.source;
+            color: Tokens.muted;
+            font-size: 13px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+
+        title-text := Text {
+            x: 70px;
+            y: (parent.height - root.text-h) / 2 + root.src-h;
             width: parent.width - 70px - 16px - (root.item.action != "" ? 92px : 0px);
             height: 24px;
             text: root.item.title;
@@ -108,16 +127,17 @@ export component ToastCard inherits Rectangle {
             vertical-alignment: center;
         }
 
-        Text {
+        // Two lines at most; a longer body is cut with an ellipsis.
+        body-text := Text {
             x: 70px;
-            y: 40px;
+            y: title-text.y + 26px;
             width: parent.width - 70px - 16px - (root.item.action != "" ? 92px : 0px);
-            height: 22px;
+            height: min(self.preferred-height, 40px);
             text: root.item.body;
             color: Tokens.muted;
             font-size: 15px;
+            wrap: word-wrap;
             overflow: elide;
-            vertical-alignment: center;
         }
 
         if root.item.action != "": Rectangle {
@@ -152,7 +172,7 @@ export component ToastCard inherits Rectangle {
             x: 22px;
             y: parent.height - 6px;
             height: 3px;
-            width: root.item.sticky ? parent.width - 44px : (parent.width - 44px) * max(0, 1 - root.elapsed / 4500);
+            width: root.item.sticky ? parent.width - 44px : (parent.width - 44px) * max(0, 1 - root.elapsed / 6000);
             border-radius: 1.5px;
             background: root.tone;
             visible: !root.item.sticky;
@@ -167,7 +187,7 @@ export component ToastCard inherits Rectangle {
         running: !root.hovered && !root.closing && !root.item.sticky;
         triggered => {
             root.elapsed += 32;
-            if (root.elapsed >= 4500) {
+            if (root.elapsed >= 6000) {
                 root.closing = true;
             }
         }
@@ -197,19 +217,19 @@ export component ToastStack inherits Rectangle {
         area-height: root.height;
     }
     if root.demo: ToastCard {
-        item: { id: -1, kind: "info", title: "Download finished", body: "Fabric API 0.100.0", action: "", sticky: true };
+        item: { id: -1, kind: "success", source: "Northstar", title: "Installed Fabric API 0.100.0", body: "Took 42 s", action: "", sticky: true };
         index: 2;
         area-width: root.width;
         area-height: root.height;
     }
     if root.demo: ToastCard {
-        item: { id: -2, kind: "warning", title: "Java 17 is older than this build", body: "Northstar may not start", action: "Fix", sticky: true };
+        item: { id: -2, kind: "warning", source: "Java", title: "Java 17 is older than this build", body: "Northstar may not start", action: "Fix", sticky: true };
         index: 1;
         area-width: root.width;
         area-height: root.height;
     }
     if root.demo: ToastCard {
-        item: { id: -3, kind: "error", title: "Northstar crashed", body: "Exited with code 1 after 42 s", action: "", sticky: true };
+        item: { id: -3, kind: "error", source: "Northstar", title: "Northstar crashed", body: "Exited with code 1 after 42 s", action: "", sticky: true };
         index: 0;
         area-width: root.width;
         area-height: root.height;
