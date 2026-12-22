@@ -5,6 +5,8 @@ export struct HorizonBuild {
     version: string,
     in-use: bool,
     size: string,
+    used-by: string,
+    prepared: bool,
 }
 
 export struct HorizonDiskRow {
@@ -18,6 +20,9 @@ export struct HorizonInstance {
     version: string,
     build: string,
     ready: bool,
+    build-id: string,
+    build-title: string,
+    native: bool,
     cover: image,
     has-cover: bool,
 }

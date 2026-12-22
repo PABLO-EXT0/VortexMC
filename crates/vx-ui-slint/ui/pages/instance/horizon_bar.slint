@@ -47,6 +47,45 @@ component MenuRow inherits Rectangle {
     row-area := TouchArea { width: parent.width; height: parent.height; enabled: root.active; mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
+// Row of the base build menu: the build's name (15 px) over a muted detail line (13 px). 54 px tall.
+component BuildMenuRow inherits Rectangle {
+    in property<string> label: "";
+    in property<string> detail: "";
+    in property<bool> checked: false;
+    in property<bool> active: true;
+    in property<bool> shown: true;
+    in property<int> order: 0;
+    callback clicked();
+    height: 54px;
+    border-radius: 8px;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: root.shown ? ControlStyle.normal : ControlStyle.fast; easing: ControlStyle.ease; delay: root.shown ? ControlStyle.stagger * 0.7 * min(root.order, 8) : 0ms; }
+    background: row-area.pressed && root.active ? MenuLook.item-pressed
+        : root.checked ? MenuLook.item-selected
+        : row-area.has-hover && root.active ? MenuLook.item-hover : #00000000;
+    Rectangle {
+        x: 2px; y: 10px; width: 2px; height: parent.height - 20px;
+        border-radius: 1px; background: Tokens.violet;
+        opacity: root.checked ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; }
+    }
+    Text {
+        x: 12px; y: 8px; width: max(0px, parent.width - 44px); height: 22px;
+        text: root.label; color: root.checked ? ControlStyle.accent : Tokens.ink; font-family: "Nunito"; font-size: 15px; font-weight: 600;
+        vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: 12px; y: 30px; width: max(0px, parent.width - 44px); height: 18px; visible: root.detail != "";
+        text: root.detail; color: Tokens.muted; font-family: "Nunito"; font-size: 13px; font-weight: 500;
+        vertical-alignment: center; overflow: elide;
+    }
+    if root.checked: Image {
+        x: parent.width - 26px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+        source: Icons.check; colorize: ControlStyle.accent;
+    }
+    row-area := TouchArea { width: parent.width; height: parent.height; enabled: root.active; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
 // Popover surface with 10 px corners and a crisp edge. It slides down 6 px and
 // fades in when `open`, and fades out faster. Once closed it is hidden, so it takes no clicks. z lifts it above
 // the content around it; clip keeps its rows inside the rounded corners.
@@ -79,7 +118,7 @@ export component HorizonBar inherits Rectangle {
     in property<bool> status-error: false;
     in property<[string]> base-build-ids: [];
     in property<[string]> base-build-names: [];
-    in property<[string]> base-build-versions: [];
+    in property<[string]> base-build-details: [];
     in property<string> base-build-current: "";
     callback load-base-builds();
     callback select-base-build(string);
@@ -114,9 +153,9 @@ export component HorizonBar inherits Rectangle {
     property<length> control-gap: 12px;
     property<length> action-y: root.width < 1150px ? 144px : 92px;
     property<float> field-scale: min(1.0,
-        max(0px, root.available-width - root.control-gap * (root.is-nightly ? 1 : 2)) / (root.is-nightly ? 370px : 550px));
+        max(0px, root.available-width - root.control-gap * (root.is-nightly ? 1 : 2)) / (root.is-nightly ? 480px : 660px));
     property<length> runtime-width: 200px * root.field-scale;
-    property<length> base-width: 170px * root.field-scale;
+    property<length> base-width: 280px * root.field-scale;
     property<length> profile-width: 180px * root.field-scale;
     property<length> base-x: 22px + root.runtime-width + root.control-gap;
     property<length> profile-x: root.base-x + root.base-width + root.control-gap;
@@ -156,14 +195,14 @@ export component HorizonBar inherits Rectangle {
 
     // Base build menu: the builds this instance can use. None installed: a note and a way to Horizon.
     Popover {
-        x: min(root.base-x, root.width - 22px - self.width); width: min(300px, root.available-width); height: min(root.base-rows * 38px, 228px) + 12px; rest-y: 138px; open: root.menu == "base";
+        x: min(root.base-x, root.width - 22px - self.width); width: min(400px, root.available-width); height: min(root.base-rows * 54px, 270px) + 12px; rest-y: 138px; open: root.menu == "base";
         Flickable {
             x: 0px; y: 6px; width: parent.width; height: parent.height - 12px;
-            content-width: parent.width; content-height: root.base-rows * 38px;
-            for name[i] in root.base-build-names: MenuRow {
-                x: 6px; y: i * 38px; width: parent.width - 12px;
+            content-width: parent.width; content-height: root.base-rows * 54px;
+            for name[i] in root.base-build-names: BuildMenuRow {
+                x: 6px; y: i * 54px; width: parent.width - 12px;
                 label: name;
-                detail: i < root.base-build-versions.length ? root.base-build-versions[i] : "";
+                detail: i < root.base-build-details.length ? root.base-build-details[i] : "";
                 checked: i < root.base-build-ids.length && root.base-build-ids[i] == root.base-build-current;
                 active: root.menu == "base";
                 shown: root.menu == "base";
@@ -174,11 +213,11 @@ export component HorizonBar inherits Rectangle {
                 }
             }
             if root.base-build-names.length == 0: Text {
-                x: 12px; y: 0px; width: parent.width - 24px; height: 38px;
+                x: 12px; y: 0px; width: parent.width - 24px; height: 54px;
                 text: "No builds installed"; color: Tokens.muted; font-family: "Nunito"; font-size: 14px; vertical-alignment: center;
             }
-            if root.base-build-names.length == 0: MenuRow {
-                x: 6px; y: 38px; width: parent.width - 12px; label: "Open Horizon"; active: root.menu == "base"; shown: root.menu == "base"; order: 1;
+            if root.base-build-names.length == 0: BuildMenuRow {
+                x: 6px; y: 54px; width: parent.width - 12px; label: "Open Horizon"; active: root.menu == "base"; shown: root.menu == "base"; order: 1;
                 clicked => { root.menu = ""; Nav.go("horizon"); }
             }
         }

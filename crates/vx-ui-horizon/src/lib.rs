@@ -22,6 +22,7 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "mockup-linux",
         "scrolled-bottom",
         "20-builds",
+        "two-instances",
         "update-available",
         "server-setup",
         "server-console",

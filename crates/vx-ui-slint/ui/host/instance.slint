@@ -123,7 +123,7 @@ export global InstanceState {
     // Horizon controls on the Content tab (horizon_controls.rs runs them).
     in-out property<[string]> base-build-ids: [];
     in-out property<[string]> base-build-names: [];
-    in-out property<[string]> base-build-versions: [];
+    in-out property<[string]> base-build-details: [];
     in-out property<string> base-build-current: "";
     in-out property<string> horizon-status-text: "";
     in-out property<bool> horizon-status-error: false;
@@ -245,7 +245,7 @@ export component InstanceHost inherits InstancePage {
     close-mod-information => { InstanceState.close-mod-information(); }
     base-build-ids: InstanceState.base-build-ids;
     base-build-names: InstanceState.base-build-names;
-    base-build-versions: InstanceState.base-build-versions;
+    base-build-details: InstanceState.base-build-details;
     base-build-current: InstanceState.base-build-current;
     horizon-status-text: InstanceState.horizon-status-text;
     horizon-status-error: InstanceState.horizon-status-error;

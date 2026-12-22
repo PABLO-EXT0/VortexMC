@@ -12,3 +12,4 @@ serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 slint = { workspace = true }
+time = "0.3"

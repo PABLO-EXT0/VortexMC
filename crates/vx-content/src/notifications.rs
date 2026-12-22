@@ -10,13 +10,14 @@ use vx_core::events::EventBus;
 use vx_core::fsutil::{read_json, write_json};
 
 pub const MAX_ITEMS: usize = 50;
-pub const KINDS: [&str; 6] = [
+pub const KINDS: [&str; 7] = [
     "download",
     "update",
     "crash",
     "repair",
     "trash",
     "duplicate",
+    "build",
 ];
 pub const TONES: [&str; 4] = ["info", "success", "warning", "danger"];
 pub const ACTIONS: [&str; 6] = [

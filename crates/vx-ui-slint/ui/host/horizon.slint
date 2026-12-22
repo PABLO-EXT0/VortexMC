@@ -50,6 +50,9 @@ export global HorizonState {
     in-out property<string> server-console-error: "";
     in-out property<bool> server-console-busy: false;
     in-out property<string> subtitle: "";
+    in-out property<string> base-build-title: "";
+    in-out property<string> base-build-version: "";
+    in-out property<string> notice: "";
     in-out property<float> disk-used-fraction: 0;
     in-out property<float> build-progress: -1;
     in-out property<string> build-message: "";
@@ -64,7 +67,7 @@ export global HorizonState {
     callback setup-step(int);
     callback open-instance(string);
     callback remove-build(string);
-    callback use-build(string);
+    callback use-build(string, string);
     callback retry-step();
     callback server-open-setup();
     callback server-submit-setup();
@@ -114,6 +117,9 @@ export component HorizonHost inherits HorizonPage {
     server-port: HorizonState.server-port;
     server-world: HorizonState.server-world;
     subtitle: HorizonState.subtitle;
+    base-build-title: HorizonState.base-build-title;
+    base-build-version: HorizonState.base-build-version;
+    notice: HorizonState.notice;
     disk-used-fraction: HorizonState.disk-used-fraction;
     build-progress: HorizonState.build-progress;
     build-message: HorizonState.build-message;
@@ -126,7 +132,7 @@ export component HorizonHost inherits HorizonPage {
     open-instances => { Nav.go("instances"); }
     open-instance(id) => { HorizonState.open-instance(id); }
     remove-build(id) => { HorizonState.remove-build(id); }
-    use-build(id) => { HorizonState.use-build(id); }
+    use-build(instance, build) => { HorizonState.use-build(instance, build); }
     retry-step => { HorizonState.retry-step(); }
     server-open-setup => { HorizonState.server-open-setup(); }
     server-open-console => { HorizonState.server-open-console(); }

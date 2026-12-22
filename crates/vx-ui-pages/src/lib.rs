@@ -57,6 +57,7 @@ pub fn attach(
     // registers the single `Nav.route-changed` handler below.
     let mut routes = route::RouteDispatch::default();
     play_flow::attach(ui, &bridge);
+    vx_ui_build_pill::attach(ui, &bridge, play_flow::play);
     home::attach(ui, &bridge, &mut routes);
     vx_ui_accounts::page::attach(ui, &bridge, &mut routes);
     vx_ui_horizon::page::attach(ui, &bridge, &mut routes);
