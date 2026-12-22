@@ -4,5 +4,10 @@
   "vortexclient.speedtest.title": "Speed test",
   "vortexclient.button.done": "Done",
   "vortexclient.button.cancel": "Cancel",
-  "vortexclient.button.reset": "Reset"
+  "vortexclient.button.reset": "Reset",
+  "vortexclient.title.brand": "Vortex",
+  "vortexclient.title.realms": "Realms",
+  "vortexclient.title.options": "Options",
+  "vortexclient.title.move_hud": "Move HUD",
+  "vortexclient.title.speed_test": "Speed test"
 }

@@ -1,6 +1,6 @@
 package space.vortexmc.client.title;
 
-/** Title screen feature: the Vortex title screen look. Stub until the title work lands. */
+/** Title screen feature: swaps in {@link VortexTitleScreen} through the mixin in this package. */
 public final class TitleFeature {
     private TitleFeature() {
     }
