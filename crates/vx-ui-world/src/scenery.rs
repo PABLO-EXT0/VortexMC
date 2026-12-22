@@ -69,10 +69,9 @@ pub fn color(rgb: u32) -> Color {
     Color::from_argb_encoded(0xFF00_0000 | rgb)
 }
 
-/// Shows the scenery and recolours the window. The accent is the caller's: the user may have picked their own.
-pub fn show(ui: &AppWindow, scenery: Scenery) {
+/// Recolours the window. The accent is the caller's: the user may have picked their own.
+pub fn recolor(ui: &AppWindow, p: &Palette) {
     let tokens = ui.global::<Tokens>();
-    let p = scenery.palette;
     tokens.set_deep(color(p.deep));
     tokens.set_base(color(p.base));
     tokens.set_lift(color(p.lift));
@@ -81,6 +80,11 @@ pub fn show(ui: &AppWindow, scenery: Scenery) {
     tokens.set_field2(color(p.field2));
     tokens.set_ink(color(p.ink));
     tokens.set_muted(color(p.muted));
+}
+
+/// Shows the scenery in its colours.
+pub fn show(ui: &AppWindow, scenery: Scenery) {
+    recolor(ui, &scenery.palette);
     let world = ui.global::<World>();
     world.set_wallpaper_name(scenery.name.into());
     world.set_sky(Image::from_rgb8(scenery.strip));

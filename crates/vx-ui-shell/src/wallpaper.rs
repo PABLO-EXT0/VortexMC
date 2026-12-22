@@ -95,8 +95,22 @@ pub(crate) fn paint(key: &str, bytes: &[u8], target: (u32, u32)) -> Option<Scene
 
 /// Shows a painted world. The accent follows the wallpaper unless the user picked their own in Settings.
 pub(crate) fn show(ui: &AppWindow, scenery: Scenery) {
-    let accent = vx_ui_world::color(scenery.palette.accent);
+    let accent = scenery.palette.accent;
     vx_ui_world::show(ui, scenery);
+    show_accent(ui, accent);
+}
+
+/// The colours of a bundled wallpaper are known before it is painted: the window opens in them.
+pub(crate) fn show_colors_early(ui: &AppWindow, path: Option<&std::path::Path>) {
+    let key = path.map_or(DEFAULT_WALLPAPER.into(), std::path::Path::to_string_lossy);
+    if let Some(palette) = vx_ui_world::known_palette(&key) {
+        vx_ui_world::recolor(ui, &palette);
+        show_accent(ui, palette.accent);
+    }
+}
+
+fn show_accent(ui: &AppWindow, accent: u32) {
+    let accent = vx_ui_world::color(accent);
     // Stored for the settings side, which may load after this or be switched on later.
     let settings = ui.global::<SettingsState>();
     settings.set_wallpaper_accent(accent);

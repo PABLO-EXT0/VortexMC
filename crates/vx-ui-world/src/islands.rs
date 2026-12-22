@@ -41,6 +41,8 @@ thread_local! {
     static CLOCK: Cell<u64> = const { Cell::new(0) };
     /// `CLOCK` when the bindings were last told to ask again. What they asked for since then is on screen.
     static ASKED_AGAIN: Cell<u64> = const { Cell::new(0) };
+    /// Counts the calls of `rise`: slices cut for an older one are dropped.
+    static RISE: Cell<u64> = const { Cell::new(0) };
     static BUMP: Cell<bool> = const { Cell::new(false) };
     /// The island of every instance: `design~variant` by instance id.
     static LIBRARY: RefCell<HashMap<String, String>> = RefCell::default();
@@ -266,6 +268,8 @@ fn rise(ui: &AppWindow, key: &str, width: u32) {
     if design.is_empty() {
         return ui.global::<World>().invoke_risen();
     }
+    let turn = RISE.get() + 1;
+    RISE.set(turn);
     let weak = ui.as_weak();
     let spawned = std::thread::Builder::new()
         .name("vx-island-rise".into())
@@ -276,6 +280,10 @@ fn rise(ui: &AppWindow, key: &str, width: u32) {
                 .map(|b| (premultiply(&b.picture), b.x, b.y))
                 .collect();
             vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+                // The window has another size by now, or the island stands already.
+                if RISE.get() != turn || ui.global::<World>().get_building().is_empty() {
+                    return;
+                }
                 let bands = bands.into_iter().map(|(buffer, x, y)| Band {
                     picture: Image::from_rgba8_premultiplied(buffer),
                     x: x as i32,

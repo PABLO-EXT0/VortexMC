@@ -153,6 +153,7 @@ pub fn run(
     ));
     // Off: the saved accent is applied by the settings controller and must not be overwritten here.
     let custom_wallpaper = wallpaper;
+    wallpaper::show_colors_early(&ui, custom_wallpaper.as_deref());
     // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
     if placement.maximized {
         ui.window().set_maximized(true);

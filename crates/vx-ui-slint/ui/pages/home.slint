@@ -85,8 +85,17 @@ export component HomePage inherits Rectangle {
     animate rise { duration: root.playing ? 1100ms : 0ms; easing: linear; }
     changed playing => { root.rise = root.playing ? 1 : 0; }
     property<bool> settled: !root.rising && World.arrived && root.shift < 0.2;
-    changed rising => { if root.rising { World.build(World.building, isle.px); } }
-    Timer { interval: 1240ms; running: root.playing; triggered => { World.risen(); } }
+    changed rising => { root.finishing = false; if root.rising { World.build(World.building, isle.px); } }
+    // At launch the window gets its real size while the island is being built: the slices are cut again to fit.
+    property<int> hub-px: isle.px;
+    changed hub-px => { if root.rising { World.build(World.building, root.hub-px); } }
+    // The slices stay a moment longer while the finished island, with its shadows and the player, fades in over them.
+    property<bool> finishing: false;
+    property<bool> stands: !root.rising || root.finishing;
+    property<float> solid: root.stands ? 1 : 0;
+    animate solid { duration: root.stands ? ControlStyle.normal : 0ms; easing: ease-out; }
+    Timer { interval: 1120ms; running: root.playing && !root.finishing; triggered => { root.finishing = true; } }
+    Timer { interval: 1360ms; running: root.playing; triggered => { World.risen(); } }
 
     // --- the islands ------------------------------------------------------------------------------------------------
     if root.some && SettingsState.scenery && World.arrived: Rectangle {
@@ -125,13 +134,6 @@ export component HomePage inherits Rectangle {
             background: @linear-gradient(90deg, Tokens.accent-hi.with-alpha(0) 0%, Tokens.accent-hi.with-alpha(0.75) 30%, Tokens.accent-hi.with-alpha(0.75) 70%, Tokens.accent-hi.with-alpha(0) 100%);
         }
         if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; prompt: true; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
-        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; prompt: true; dim: root.rising || root.torn > 0.001 ? 0 : 1 - root.shift * 0.85; }
-        // After a crash the island breaks in two and smokes; it closes again when the crash is dealt with.
-        if root.torn > 0.001: Rectangle {
-            Isle { key: isle.key + "/left"; size: hub.size; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }
-            Isle { key: isle.key + "/right"; size: hub.size; x: round(26px * root.torn / 1phx) * 1phx; y: round(-8px * root.torn / 1phx) * 1phx; }
-            Smoke { x: hub.width * 0.36; y: 0px; width: hub.width * 0.28; height: hub.height * 0.55; still: root.still; }
-        }
         // Being built: each slice drops the last bit into place.
         for band[i] in World.bands: Image {
             property<float> t: clamp((root.rise * (World.bands.length + 2) - i) / 3, 0, 1);
@@ -140,7 +142,15 @@ export component HomePage inherits Rectangle {
             x: band.x * 1phx; y: band.y * 1phx - round((1 - self.t) * (1 - self.t) * 46px / 1phx) * 1phx;
             opacity: min(1, self.t * 3);
         }
-        if SettingsState.player-model && World.idle.length > 0 && !root.rising && root.torn < 0.001: me := Rectangle {
+        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; prompt: true; dim: root.torn > 0.001 ? 0 : root.solid * (1 - root.shift * 0.85); }
+        // After a crash the island breaks in two and smokes; it closes again when the crash is dealt with.
+        if root.torn > 0.001: Rectangle {
+            Isle { key: isle.key + "/left"; size: hub.size; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }
+            Isle { key: isle.key + "/right"; size: hub.size; x: round(26px * root.torn / 1phx) * 1phx; y: round(-8px * root.torn / 1phx) * 1phx; }
+            Smoke { x: hub.width * 0.36; y: 0px; width: hub.width * 0.28; height: hub.height * 0.55; still: root.still; }
+        }
+        if SettingsState.player-model && World.idle.length > 0 && root.stands && root.torn < 0.001: me := Rectangle {
+            opacity: root.solid;
             property<Spot> spot: World.stand(isle.key, isle.px, World.rev);
             property<image> frame: World.idle[root.still ? 0 : mod(floor(World.clock * 7), World.idle.length)];
             visible: self.spot.ready;
