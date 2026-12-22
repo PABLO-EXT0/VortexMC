@@ -6830,15 +6830,25 @@ dependencies = [
 name = "vx-ui-discover"
 version = "1.3.3"
 dependencies = [
- "chrono",
  "serde",
  "serde_json",
  "slint",
  "vx-core",
  "vx-ui-bridge",
  "vx-ui-core",
+ "vx-ui-discover-model",
  "vx-ui-skin",
  "vx-ui-slint",
+]
+
+[[package]]
+name = "vx-ui-discover-model"
+version = "1.3.3"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "vx-ui-core",
 ]
 
 [[package]]

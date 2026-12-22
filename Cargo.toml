@@ -40,6 +40,7 @@ vx-ui-slint = { path = "crates/vx-ui-slint" }
 vx-ui-shell = { path = "crates/vx-ui-shell" }
 vx-ui-home = { path = "crates/vx-ui-home" }
 vx-ui-discover = { path = "crates/vx-ui-discover" }
+vx-ui-discover-model = { path = "crates/vx-ui-discover-model" }
 vx-ui-instances = { path = "crates/vx-ui-instances" }
 vx-ui-servers = { path = "crates/vx-ui-servers" }
 vx-ui-servers-page = { path = "crates/vx-ui-servers-page" }

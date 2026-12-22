@@ -8,7 +8,7 @@ pub mod controller;
 pub mod filters;
 pub mod fixtures;
 pub mod install_confirm;
-pub mod model;
+pub use vx_ui_discover_model as model;
 mod project_page;
 pub mod review;
 mod tint;

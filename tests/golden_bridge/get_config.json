@@ -16,6 +16,8 @@
      "lite": false,
      "title_bar": true,
      "palette_recent": [],
+     "sidebar_order": [],
+     "sidebar_hidden": [],
      "instances_view": "grid",
      "instances_sort": "recent",
      "track_outside": false,

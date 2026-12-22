@@ -182,10 +182,6 @@ impl DiscoverViewModel {
                 Some(message.unwrap_or_else(|| "Install failed. Try again.".into()));
         }
     }
-
-    pub fn next_page_call(&mut self) -> Option<(&'static str, Vec<serde_json::Value>)> {
-        crate::advance_page(&mut self.filters)
-    }
 }
 
 #[cfg(test)]

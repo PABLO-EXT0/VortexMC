@@ -1,3 +1,4 @@
+//! Discover data model: parses search, instance and version responses into rows. Pure data, no UI.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

@@ -68,10 +68,6 @@ impl Job {
     }
 }
 
-/// Body yaw and zoom of the Home hero (the visible side face is on the viewer's left).
-pub const HERO_YAW: f64 = 0.9;
-pub const HERO_ZOOM: f64 = 0.82;
-const HERO_HEAD: f64 = -0.7;
 
 pub struct Figure {
     /// A `Job` holds the pixel buffer.
@@ -282,15 +278,6 @@ impl Figure {
         self.look.pitch.x = pitch;
     }
 
-    /// Draw a soft ground shadow under the feet of every frame made by `render`.
-    /// The Home hero pose: head facing the viewer over a turned body, arms flared, a wider hat brim.
-    /// Build the figure with `HERO_YAW` and `HERO_ZOOM`.
-    pub fn set_hero_pose(&mut self) {
-        self.set_head(HERO_HEAD, 0.0);
-        self.set_splay(0.26);
-        self.set_hat_grow(1.35);
-    }
-
     /// Look at the figure from `yaw` and from above by `pitch` (radians).
     pub fn set_view(&mut self, yaw: f64, pitch: f64) {
         self.yaw = yaw;
@@ -303,16 +290,7 @@ impl Figure {
         self.phase = phase;
     }
 
-    /// Flare both arms out from the body by `radians` (the Home hero pose); the default is 0.
-    pub fn set_splay(&mut self, radians: f64) {
-        self.splay = radians;
-    }
-
-    /// Grow the hat layer by `grow` skin pixels (default 1.0) so a brim reads wider than the head.
-    pub fn set_hat_grow(&mut self, grow: f64) {
-        self.faces = build_faces_with(&self.skin, self.slim, self.cape.as_ref(), grow);
-    }
-
+    /// Draw a soft ground shadow under the feet of every frame made by `render`.
     pub fn set_shadow(&mut self, on: bool) {
         self.shadow = on;
     }

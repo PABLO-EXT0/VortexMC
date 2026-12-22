@@ -1,10 +1,10 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, RgbaImage};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
-/// The sharp backdrop of `load_backdrop` / `decode_backdrop` never needs more than a 1920x1080 picture.
+/// The sharp backdrop of `decode_backdrop` never needs more than a 1920x1080 picture.
 const SHARP_MAX: (u32, u32) = (1920, 1080);
 /// The blurred copy of `decode_backdrop` is made at quarter scale and stretched back up when Slint draws it.
 const BLUR_SCALE: u32 = 4;
@@ -93,15 +93,6 @@ fn decode_limited(bytes: &[u8]) -> Option<DynamicImage> {
     reader.decode().ok()
 }
 
-/// Reads a wallpaper file that is a regular file and within the size limit. `None` otherwise.
-fn read_limited(path: &Path) -> Option<Vec<u8>> {
-    let metadata = std::fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES {
-        return None;
-    }
-    std::fs::read(path).ok()
-}
-
 /// Cover-fits `image` to exactly `width` x `height` (aspect kept, centre crop). Smaller sources are
 /// upscaled with the same filter: Slint's software renderer scales images with nearest-neighbour,
 /// so the copy must already be at its drawn pixel size to stay smooth.
@@ -113,11 +104,6 @@ fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> R
 fn sharpen_if_bundled(cache_key: &str, rgba: RgbaImage) -> RgbaImage {
     let _ = cache_key;
     rgba
-}
-
-/// Load a wallpaper file once into a backdrop. Call from a worker thread.
-pub fn load_backdrop(path: &Path) -> Option<Backdrop> {
-    decode_backdrop(&read_limited(path)?)
 }
 
 /// Decode bundled or downloaded image bytes once into a backdrop. Call from a worker thread.
@@ -149,13 +135,6 @@ pub fn decode_backdrop(bytes: &[u8]) -> Option<Backdrop> {
             rgba: blurred.into_raw(),
         },
     })
-}
-
-/// Decode a wallpaper path and pre-blur it for glass panels. Call from a worker thread.
-/// `target` is the window's physical size (see `capped_target`); `radius` 0 gives the sharp copy.
-pub fn load_blurred(path: &Path, target: (u32, u32), radius: u32) -> Option<Pixels> {
-    let bytes = read_limited(path)?;
-    load_blurred_bytes(&path.to_string_lossy(), &bytes, target, radius)
 }
 
 /// Drops the cached picture (several MB), once the caller has made what it needs from it.

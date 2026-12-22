@@ -3,7 +3,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use vx_ui_skin_motion::look::*;
 use vx_ui_skin_motion::matrix::*;
 pub use vx_ui_skin_motion::motion;
-use vx_ui_skin_motion::swap;
 
 pub const ROUTE_ID: &str = "skin";
 pub const ROUTE_TITLE: &str = "Skin";
@@ -25,6 +24,7 @@ pub mod cover;
 mod fixtures;
 pub mod head;
 pub mod page;
+pub mod preview;
 pub mod tour;
 pub use vx_ui_skin_file as upload;
 include!("renderer_geometry.inc.rs");
