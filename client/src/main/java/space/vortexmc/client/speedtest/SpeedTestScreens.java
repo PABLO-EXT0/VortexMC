@@ -251,8 +251,13 @@ final class SpeedTestScreens {
      * the space above the heading's glyphs; the title lines advance by their glyph height plus a small gap.
      */
     private record Spacing(int top, int heading, int big, int line, int block, int change, int buttonGap, int bottom) {
-        static final Spacing NORMAL = new Spacing(14, 22, 26, 12, 6, 12, 10, 10);
-        static final Spacing TIGHT = new Spacing(10, 20, 23, 11, 4, 10, 8, 8);
+        /*
+         * Title glyphs are about 19-20 px tall, and the heading's descenders reach about 23 px below its top. Measured at
+         * GUI scale 3: a 30 px heading advance left 6.7 px between the heading's descenders and the big line, so NORMAL
+         * uses 32 (about 8.7 px). A 30 px big advance left about 8.7 px above the gain line. TIGHT keeps at least 4 px.
+         */
+        static final Spacing NORMAL = new Spacing(14, 32, 30, 12, 6, 12, 10, 10);
+        static final Spacing TIGHT = new Spacing(10, 28, 26, 11, 4, 10, 8, 8);
     }
 
     /**

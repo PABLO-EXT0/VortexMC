@@ -41,6 +41,14 @@ public final class SpeedTestFeature {
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> addPauseMenuButton(screen, h));
     }
 
+    /** True while the speed test's intro, running panel or result is the open screen. */
+    public static boolean isOnScreen() {
+        Screen screen = Minecraft.getInstance().gui.screen();
+        return screen instanceof SpeedTestScreens.Intro
+            || screen instanceof SpeedTestScreens.Run
+            || screen instanceof SpeedTestScreens.ResultScreen;
+    }
+
     /** Opens the speed test intro on top of {@code parent}. Ignored while a run is active. */
     public static void open(Screen parent) {
         Minecraft mc = Minecraft.getInstance();

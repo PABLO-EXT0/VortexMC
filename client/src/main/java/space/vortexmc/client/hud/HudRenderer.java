@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import space.vortexmc.client.config.HudElementSettings;
 import space.vortexmc.client.feature.FeatureGroup;
 import space.vortexmc.client.hud.HudPlacement.Box;
+import space.vortexmc.client.speedtest.SpeedTestFeature;
 import space.vortexmc.client.ui.VxDraw;
 
 /** Draws HUD parts in the game through Fabric's HUD registry, and places them the same way the editor does. */
@@ -21,11 +22,15 @@ public final class HudRenderer {
         }
     }
 
-    /** True while the HUD must not draw: F1 hides the GUI, the F3 overlay is open, or the editor is on screen. */
+    /**
+     * True while the HUD must not draw: F1 hides the GUI, the F3 overlay is open, the editor is on screen, or a speed
+     * test screen is open (the panels are see-through, so the HUD would show through them).
+     */
     static boolean suppressed(Minecraft mc) {
         return mc.gui.hud.isHidden()
             || mc.getDebugOverlay().showDebugScreen()
-            || mc.gui.screen() instanceof HudEditorScreen;
+            || mc.gui.screen() instanceof HudEditorScreen
+            || SpeedTestFeature.isOnScreen();
     }
 
     /** Draws one element in the game if it is enabled and allowed here. */
