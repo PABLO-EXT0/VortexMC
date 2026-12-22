@@ -18,7 +18,7 @@ thread_local! {
 }
 
 /// Runs what a notification is about: opens the instance (diagnostics for a crash or a repair), the Updates section,
-/// or Storage for a trashed world. A "Keep newest" action has its own button, so a click here does nothing for it.
+/// or the Trash page for a trashed world. A "Keep newest" action has its own button, so a click here does nothing for it.
 pub fn open_notification(ui: &AppWindow, action: &Value) {
     let Some(intent) = crate::notification_intent(action) else {
         return;
@@ -39,7 +39,7 @@ pub fn open_notification(ui: &AppWindow, action: &Value) {
         }
         crate::NotificationIntent::OpenInstance(id) => open(&id, "overview"),
         crate::NotificationIntent::ViewUpdate => settings("Updates"),
-        crate::NotificationIntent::OpenWorldTrash => settings("Storage"),
+        crate::NotificationIntent::OpenWorldTrash => nav.invoke_go("trash".into()),
         crate::NotificationIntent::KeepNewest(_) => return,
     }
     nav.set_active_panel("".into());
@@ -90,12 +90,14 @@ fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
         .map(|r| PanelNotification {
             id: r.id.into(),
             title: r.title.into(),
+            meta: r.meta.into(),
             when: r.when.into(),
             icon: r.icon.into(),
             tone: r.tone.into(),
             body: r.body.into(),
             unread: r.unread,
             action_label: r.action_label.into(),
+            keep_newest: r.keep_newest,
             instance_id: r.instance_id.into(),
         })
         .collect();

@@ -18,6 +18,8 @@ export struct PanelStoppedGroup {
 
 export struct PanelNotification {
     id: string,
+    // "Download, Skyblock": the kind and the source, above the title. Empty when there is nothing to name.
+    meta: string,
     title: string,
     when: string,
     icon: string,
@@ -25,6 +27,8 @@ export struct PanelNotification {
     body: string,
     unread: bool,
     action-label: string,
+    // True for a "Keep newest" button: it calls keep-newest instead of activating the row.
+    keep-newest: bool,
     instance-id: string,
 }
 

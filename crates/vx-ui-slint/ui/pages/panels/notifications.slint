@@ -4,8 +4,10 @@ import { PanelPill, PanelIconButton, PanelTile, PanelState } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
 
-// Notifications sheet under the pill. Row click activates; the x dismisses one row.
+// Notifications sheet under the pill. Row click activates; the pill runs the row's action (Keep newest has its own
+// call); the x dismisses one row. Rows are as tall as their text: the title wraps to two lines, the body to four.
 export component NotificationsPanel inherits PanelFrame {
     in property<[PanelNotification]> rows: [];
     in property<int> unread-count: 0;
@@ -13,6 +15,8 @@ export component NotificationsPanel inherits PanelFrame {
     in property<string> error-message: "";
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
+    // The most the sheet may be tall (the window's room under the header). The sheet never takes more than 640 px.
+    in property<length> room: 640px;
     callback mark-all-read();
     // Removes the read notifications; the unread ones stay. Fired once the read rows have faded out.
     callback clear-read();
@@ -23,8 +27,10 @@ export component NotificationsPanel inherits PanelFrame {
     property<bool> ready: !root.loading && root.error-message == "";
     // True from "Clear read" until the list is rebuilt: the read rows fade out meanwhile.
     property<bool> clearing: false;
-    property<length> list-top: 150px;
-    property<length> row-h: 100px;
+    property<length> list-top: 84px;
+    property<length> notice-h: root.notice == "" ? 0px : 60px;
+    // The list's room: the sheet's height minus the header, the notice and the bottom margin.
+    property<length> list-room: min(640px, root.room) - root.list-top - 16px - root.notice-h;
     // The kind icon for a notification's `icon` name (the names from vx-ui-panels `notification_icon_name`).
     pure function kind-icon(name: string) -> image {
         return name == "download" ? Icons.download
@@ -42,27 +48,24 @@ export component NotificationsPanel inherits PanelFrame {
             : tone == "danger" ? Tokens.error
             : Tokens.accent;
     }
-    width: 480px;
+    width: 520px;
 
-    height: root.list-top + (root.rows.length == 0 ? 140px : min(5, root.rows.length) * root.row-h + 8px) + 16px + (root.notice == "" ? 0px : 60px);
+    height: root.list-top + (root.rows.length == 0 ? 140px : min(root.list-room, list.preferred-height)) + 16px + root.notice-h;
 
     Text {
         x: 28px; y: 24px; width: 240px; height: 36px;
         text: "Notifications"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
     }
-    Text {
-        x: 28px; y: 62px; width: parent.width - 56px; height: 22px;
-        text: "Recent launcher activity."; color: Tokens.muted; font-size: 16px; vertical-alignment: center;
-    }
+    // Both pills sit on the title's row, centred on it (the title is 36 px tall at y 24 px).
     mark-link := PanelPill {
-        x: parent.width - 24px - self.width; y: 98px;
+        x: parent.width - 24px - self.width; y: 24px;
         label: "Mark all read";
         disabled: !root.ready || root.unread-count == 0;
         clicked => { root.mark-all-read(); }
     }
     // Sits left of "Mark all read". Dimmed when no notification is read yet.
     PanelPill {
-        x: mark-link.x - 8px - self.width; y: 98px;
+        x: mark-link.x - 8px - self.width; y: 24px;
         label: "Clear read";
         disabled: !root.ready || root.rows.length - root.unread-count <= 0 || root.clearing;
         clicked => {
@@ -80,67 +83,97 @@ export component NotificationsPanel inherits PanelFrame {
         }
     }
 
-    if root.ready && root.rows.length > 0: Flickable {
+    // The list. It is always there (hidden when there is nothing to show) so the sheet can size itself to it.
+    scroll := ScrollArea {
         x: 0px; y: root.list-top;
         width: root.width;
-        height: root.height - root.list-top - 16px - (root.notice == "" ? 0px : 60px);
-        content-width: root.width;
-        content-height: root.rows.length * root.row-h + 8px;
-        for item[i] in root.rows: Rectangle {
-            y: 4px + i * root.row-h; width: parent.width - 20px; height: root.row-h - 4px;
-            border-radius: ControlStyle.radius-control;
-            property<bool> shown: true;
-            init => { self.shown = true; }
-            // Read rows fade out and slide left while "Clear read" runs; unread rows stay put.
-            property<bool> leaving: root.clearing && !item.unread;
-            x: self.shown ? (self.leaving ? -14px : 10px) : 26px;
-            opacity: self.shown && !self.leaving ? 1 : 0;
-            animate x, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
-            // Hover covers the whole row, the dismiss x included.
-            property<bool> hot: row.has-hover || dismiss-btn.has-hover;
-            background: hot ? Tokens.fill-2 : Tokens.fill;
-            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
-            row := TouchArea { clicked => { root.activate(item.id); } }
-            // The kind icon on a tile tinted by the notification's tone.
-            PanelTile { x: 14px; y: 14px; icon: root.kind-icon(item.icon); tint: root.tone-color(item.tone); }
-            // Unread dot: fades in when a row turns unread and fades out on Mark all read.
-            Rectangle {
-                x: 6px; y: 8px; width: 8px; height: 8px; border-radius: 4px;
-                background: Tokens.accent;
-                opacity: item.unread ? 1 : 0;
-                animate opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
-            }
-            Text {
-                x: 72px; y: 10px; height: 26px;
-                width: parent.width - 72px - when-text.width - 64px;
-                text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide;
-            }
-            when-text := Text {
-                x: parent.width - 64px - self.width; y: 12px; height: 22px;
-                text: item.when; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
-            }
-            // The detail line (e.g. "Exited with code 1 after 42 s"), one line, elided.
-            Text {
-                x: 72px; y: 36px; width: parent.width - 72px - 64px; height: 22px;
-                text: item.body; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
-            }
-            if item.action-label != "": PanelPill {
-                // Only duplicate-mod rows carry a button; it sits under the detail line, clear of the row click.
-                x: 72px; y: 60px; label: item.action-label;
-                clicked => { root.keep-newest(item.id, item.instance-id); }
-            }
-            // Declared after the row so it sits on top and takes its own clicks.
-            dismiss-btn := PanelIconButton {
-                x: parent.width - 46px; y: parent.height / 2 - 18px;
-                icon: Icons.x;
-                visible: parent.hot;
-                clicked => { root.dismiss(item.id); }
+        height: root.height - root.list-top - 16px - root.notice-h;
+        visible: root.ready && root.rows.length > 0;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            x: 10px; y: 0px;
+            width: parent.width - 20px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 8px;
+            for item[i] in root.rows: Rectangle {
+                // The slot takes the card's height; the card slides and fades inside it.
+                height: card.height;
+                card := Rectangle {
+                    width: parent.width;
+                    // As tall as its text: meta, title, body and the button, with a 72 px minimum for the tile.
+                    height: max(72px, body-text.y + body-text.height + (item.action-label != "" ? 54px : 14px));
+                    border-radius: ControlStyle.radius-control;
+                    property<bool> shown: true;
+                    init => { self.shown = true; }
+                    // Read rows fade out and slide left while "Clear read" runs; unread rows stay put.
+                    property<bool> leaving: root.clearing && !item.unread;
+                    x: self.shown ? (self.leaving ? -14px : 0px) : 16px;
+                    opacity: self.shown && !self.leaving ? 1 : 0;
+                    animate x, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
+                    // Hover covers the whole row, the dismiss x included.
+                    property<bool> hot: row.has-hover || dismiss-btn.has-hover;
+                    background: hot ? Tokens.fill-2 : Tokens.fill;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    row := TouchArea { clicked => { root.activate(item.id); } }
+                    // The kind icon on a tile tinted by the notification's tone.
+                    PanelTile { x: 14px; y: 14px; icon: root.kind-icon(item.icon); tint: root.tone-color(item.tone); }
+                    // Unread dot: fades in when a row turns unread and fades out on Mark all read.
+                    Rectangle {
+                        x: 4px; y: 8px; width: 8px; height: 8px; border-radius: 4px;
+                        background: Tokens.accent;
+                        opacity: item.unread ? 1 : 0;
+                        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
+                    }
+                    // The text column leaves 56 px on the right for the dismiss x.
+                    meta := Text {
+                        x: 72px; y: 10px; height: 20px;
+                        width: parent.width - 72px - 56px - when-text.width - 8px;
+                        text: item.meta; color: Tokens.muted; font-size: 14px; vertical-alignment: center; overflow: elide;
+                    }
+                    when-text := Text {
+                        x: parent.width - 56px - self.width; y: 10px; height: 20px;
+                        text: item.when; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
+                    }
+                    title-text := Text {
+                        x: 72px; y: 34px;
+                        width: parent.width - 72px - 56px;
+                        height: min(self.preferred-height, 52px);
+                        text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750;
+                        wrap: word-wrap; overflow: elide;
+                    }
+                    body-text := Text {
+                        x: 72px; y: title-text.y + title-text.height + 4px;
+                        width: parent.width - 72px - 56px;
+                        height: min(self.preferred-height, 84px);
+                        text: item.body; color: Tokens.muted; font-size: 15px;
+                        wrap: word-wrap; overflow: elide;
+                    }
+                    if item.action-label != "": PanelPill {
+                        x: 72px; y: body-text.y + body-text.height + 10px; height: 32px;
+                        label: item.action-label;
+                        clicked => {
+                            if (item.keep-newest) {
+                                root.keep-newest(item.id, item.instance-id);
+                            } else {
+                                root.activate(item.id);
+                            }
+                        }
+                    }
+                    // Declared after the row so it sits on top and takes its own clicks.
+                    dismiss-btn := PanelIconButton {
+                        x: parent.width - 46px; y: parent.height / 2 - 18px;
+                        icon: Icons.x;
+                        visible: parent.hot;
+                        clicked => { root.dismiss(item.id); }
+                    }
+                }
             }
         }
     }
     PanelState {
         x: 0px; y: root.list-top;
-        width: root.width; height: root.height - root.list-top - 16px;
+        width: root.width; height: root.height - root.list-top - 16px - root.notice-h;
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
         empty-text: "You're all caught up";
         error-text: root.error-message;

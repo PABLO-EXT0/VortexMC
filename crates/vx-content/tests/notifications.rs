@@ -225,6 +225,13 @@ fn task(state: &str, name: &str, id: &str, error: Value) -> Value {
     json!({"id": id, "name": name, "state": state, "error": error})
 }
 
+/// A lookup that knows one instance, "abc", as "Skyblock".
+fn named(n: &Notifications) {
+    *n.instance_name.lock().unwrap() = Some(Arc::new(|id: &str| {
+        (id == "abc").then(|| "Skyblock".to_string())
+    }));
+}
+
 #[test]
 fn finished_downloads_are_recorded_once_and_other_tasks_are_ignored() {
     let d = tempfile::tempdir().unwrap();
@@ -249,10 +256,197 @@ fn finished_downloads_are_recorded_once_and_other_tasks_are_ignored() {
             )
         })
         .collect();
-    assert_eq!(
-        got,
-        [("Download finished", "Installing Java 21", "success")]
+    assert_eq!(got, [("Installed Java 21", "", "success")]);
+}
+
+#[test]
+fn each_task_verb_reads_as_done_and_as_failed() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    let cases = [
+        (
+            "Installing Java 21",
+            "Installed Java 21",
+            "Could not install Java 21",
+        ),
+        (
+            "Adding to Skyblock",
+            "Added to Skyblock",
+            "Could not add to Skyblock",
+        ),
+        (
+            "Downloading the modpack",
+            "Downloaded the modpack",
+            "Could not download the modpack",
+        ),
+        (
+            "Setting up Skyblock",
+            "Set up Skyblock",
+            "Could not set up Skyblock",
+        ),
+        (
+            "Changing version...",
+            "Changed version...",
+            "Could not change version...",
+        ),
+        (
+            "Reinstalling the loader",
+            "Reinstalled the loader",
+            "Could not reinstall the loader",
+        ),
+        (
+            "Updating Horizon mods",
+            "Updated Horizon mods",
+            "Could not update Horizon mods",
+        ),
+        (
+            "Preparing Horizon",
+            "Horizon is ready",
+            "Could not prepare Horizon",
+        ),
+    ];
+    for (i, (name, _, _)) in cases.iter().enumerate() {
+        bus.emit("task", task("done", name, &format!("ok{i}"), Value::Null));
+        bus.emit(
+            "task",
+            task("error", name, &format!("bad{i}"), json!("Nope")),
+        );
+    }
+    let titles: Vec<String> = n.view()["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .map(|i| i["title"].as_str().unwrap().to_string())
+        .collect();
+    let want: Vec<String> = cases
+        .iter()
+        .flat_map(|(_, done, failed)| [done.to_string(), failed.to_string()])
+        .collect();
+    assert_eq!(titles, want);
+}
+
+#[test]
+fn a_finished_task_says_how_long_it_took() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    let timed = |id: &str, start: f64, end: f64| {
+        let mut t = task("done", "Installing Java 21", id, Value::Null);
+        t["started"] = json!(start);
+        t["finished"] = json!(end);
+        t
+    };
+    bus.emit("task", timed("a", 1000.0, 1042.4)); // 42 s
+    bus.emit("task", timed("b", 1000.0, 1185.0)); // 3 min 5 s
+    bus.emit("task", timed("c", 1000.0, 1180.0)); // exactly 3 min
+    let bodies: Vec<String> = n.view()["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .map(|i| i["body"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(bodies, ["Took 42 s", "Took 3 min 5 s", "Took 3 min"]);
+}
+
+#[test]
+fn a_failed_task_gives_its_error_or_says_none_was_given() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    n.attach();
+    bus.emit(
+        "task",
+        task(
+            "error",
+            "Adding to Skyblock",
+            "t9",
+            json!("Could not reach Modrinth"),
+        ),
     );
+    let item = n.view()["items"][0].clone();
+    assert!(
+        item["title"] == "Could not add to Skyblock"
+            && item["body"] == "Could not reach Modrinth"
+            && item["tone"] == "danger"
+    );
+    bus.emit(
+        "task",
+        task("error", "Installing Java 21", "t10", json!("  ")),
+    );
+    let item = n.view()["items"][0].clone();
+    assert_eq!(
+        item["body"],
+        "No reason was given. The launcher log may say more."
+    );
+}
+
+#[test]
+fn a_task_names_its_instance_and_opens_it() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, bus) = make(d.path());
+    named(&n);
+    n.attach();
+    let mut known = task("done", "Installing Java 21", "t1", Value::Null);
+    known["instance_id"] = json!("abc");
+    let mut unknown = task("done", "Installing Java 21", "t2", Value::Null);
+    unknown["instance_id"] = json!("gone");
+    bus.emit("task", known);
+    bus.emit("task", unknown);
+    let items = n.view()["items"].as_array().unwrap().clone();
+    assert_eq!(items[0]["source"], "");
+    assert_eq!(items[0]["action"], Value::Null);
+    assert_eq!(items[1]["source"], "Skyblock");
+    assert_eq!(
+        items[1]["action"],
+        json!({"type": "open_instance", "instance_id": "abc"})
+    );
+}
+
+#[test]
+fn source_comes_from_the_lookup_for_actions_and_is_capped() {
+    let d = tempfile::tempdir().unwrap();
+    let (n, _) = make(d.path());
+    named(&n);
+    let known = n
+        .add(
+            "crash",
+            "t",
+            "",
+            Add {
+                action: json!({"type": "analyze", "instance_id": "abc"}),
+                ..plain()
+            },
+        )
+        .unwrap();
+    let plain_item = n.add("update", "u", "", plain()).unwrap();
+    assert_eq!(known["source"], "Skyblock");
+    assert_eq!(plain_item["source"], "");
+    // a crash or repair carries its own name; the lookup is only the fallback
+    n.crash("abc", &"N".repeat(90), &json!({}));
+    let crash = n.view()["items"][0].clone();
+    assert_eq!(crash["source"].as_str().unwrap().chars().count(), 60);
+    assert_eq!(crash["title"], format!("{} crashed", "N".repeat(60)));
+    n.repair_suggested("abc", "", &json!({"title": "Missing libraries"}));
+    let repair = n.view()["items"][0].clone();
+    assert_eq!(repair["source"], "Skyblock");
+    assert_eq!(repair["title"], "Repair suggested for Skyblock");
+}
+
+#[test]
+fn old_items_without_a_source_load_with_an_empty_one() {
+    let d = tempfile::tempdir().unwrap();
+    let path = d.path().join("n.json");
+    std::fs::write(
+        &path,
+        json!({"items": [{"id": "old", "kind": "download", "title": "Download finished",
+            "body": "Installing Java 21", "time": 5.0}]})
+        .to_string(),
+    )
+    .unwrap();
+    let n = Notifications::new(&path, EventBus::new());
+    assert_eq!(n.view()["items"][0]["source"], "");
 }
 
 #[test]
@@ -271,7 +465,7 @@ fn a_failed_download_says_why() {
     );
     let item = n.view()["items"][0].clone();
     assert!(
-        item["title"] == "Download failed"
+        item["title"] == "Could not add to Skyblock"
             && item["body"]
                 .as_str()
                 .unwrap()

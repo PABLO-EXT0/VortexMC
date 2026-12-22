@@ -74,7 +74,8 @@ pub fn clean_meta(raw: &Value, item_id: &str) -> Value {
         "source_pending": if m["source_pending"].is_object() { m["source_pending"].clone() } else { Value::Null }})
 }
 
-type Notify = Box<dyn Fn(&str, &str, &str, &str) + Send + Sync>;
+/// title, body, tone, key, and the instance the world came from ("" when several or none).
+type Notify = Box<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
 
 pub struct WorldTrash {
     _paths: Arc<Paths>,
@@ -536,7 +537,7 @@ impl WorldTrash {
     /// Startup and hourly: finish interrupted work, purge what is due, warn a day ahead and when over the cap.
     pub fn tick(&self) -> Value {
         self.recover();
-        let (now, mut purged, mut warned) = ((self.clock)(), Vec::<String>::new(), 0);
+        let (now, mut purged, mut warned) = ((self.clock)(), Vec::<(String, String)>::new(), 0);
         let stats;
         {
             let _g = self.lock.lock().unwrap();
@@ -561,16 +562,17 @@ impl WorldTrash {
                             ("reason", json!("expired")),
                         ],
                     );
-                    purged.push(label);
+                    purged.push((label, m["instance_id"].as_str().unwrap_or("").to_string()));
                     continue;
                 }
                 if (num(&m["purge_at"]) - due).abs() > 1.0 {
                     self.patch(&id, &[("purge_at", json!(due))]);
                 }
                 if due - now <= SOON && m["notified_soon"] != true {
+                    let from = m["instance_id"].as_str().unwrap_or("");
                     self.say(&format!("{label} will be deleted tomorrow"),
                         "It has been in the world trash for a while. Restore it from Trash > Worlds to keep it.",
-                        "warning", &format!("world_trash_soon:{}", id.as_str().unwrap()));
+                        "warning", &format!("world_trash_soon:{}", id.as_str().unwrap()), from);
                     self.patch(&id, &[("notified_soon", json!(true))]);
                     warned += 1;
                 }
@@ -579,9 +581,15 @@ impl WorldTrash {
         }
         if !purged.is_empty() {
             let one = purged.len() == 1;
+            // Only one instance's worlds get its name; a mixed batch names none.
+            let from = if purged.iter().all(|p| p.1 == purged[0].1) {
+                purged[0].1.as_str()
+            } else {
+                ""
+            };
             self.say(
                 &if one {
-                    format!("{} was permanently deleted", purged[0])
+                    format!("{} was permanently deleted", purged[0].0)
                 } else {
                     format!("{} worlds were permanently deleted", purged.len())
                 },
@@ -592,13 +600,14 @@ impl WorldTrash {
                 },
                 "info",
                 "",
+                from,
             );
             self.changed();
         }
         if stats["over_by"].as_i64().unwrap_or(0) > 0 {
             self.say("The world trash is over its size limit",
                 "Nothing is deleted early. Open Trash > Worlds to choose what goes, or raise the limit in Settings.",
-                "warning", &format!("world_trash_over:{}", stats["count"]));
+                "warning", &format!("world_trash_over:{}", stats["count"]), "");
         }
         json!({"purged": purged.len(), "warned": warned, "over_by": stats["over_by"]})
     }
@@ -630,9 +639,9 @@ impl WorldTrash {
         }
     }
 
-    fn say(&self, title: &str, body: &str, tone: &str, key: &str) {
+    fn say(&self, title: &str, body: &str, tone: &str, key: &str, from: &str) {
         if let Some(f) = self.notify.lock().unwrap().as_ref() {
-            f(title, body, tone, key);
+            f(title, body, tone, key, from);
         }
     }
 
