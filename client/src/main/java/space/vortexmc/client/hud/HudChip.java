@@ -9,8 +9,14 @@ import net.minecraft.network.chat.Component;
 import space.vortexmc.client.ui.VxDraw;
 import space.vortexmc.client.ui.VxTheme;
 
-/** A pill toggle: accent fill when on, dim glass when off. */
+/**
+ * An on/off toggle in the editor. On: an accent outline over a light accent fill, with ink text. Off: the glass
+ * fill of a secondary button, with muted text. The solid accent is kept for the one primary button, Done.
+ */
 final class HudChip extends AbstractButton {
+    /** Share of the accent in the fill of an on chip. */
+    static final float LIT_FILL_ALPHA = 0.22F;
+
     private final int accent;
     private final BooleanSupplier on;
     private final Runnable toggle;
@@ -30,14 +36,23 @@ final class HudChip extends AbstractButton {
     @Override
     protected void extractContents(GuiGraphicsExtractor g) {
         boolean lit = on.getAsBoolean();
-        int fill = lit
-            ? VxDraw.withAlpha(accent, this.active ? 0.95F : 0.85F)
-            : VxDraw.withAlpha(VxTheme.DEEP, this.active ? 0.70F : 0.55F);
-        int text = lit ? VxTheme.accentInk(accent) : VxTheme.MUTED;
-        VxDraw.pill(g, getX(), getY(), getWidth(), getHeight(), VxDraw.scaleAlpha(fill, this.alpha));
+        int x = getX();
+        int y = getY();
+        int w = getWidth();
+        int h = getHeight();
+        int text;
+        if (lit) {
+            VxDraw.panel(g, x, y, w, h, VxDraw.scaleAlpha(VxDraw.withAlpha(accent, LIT_FILL_ALPHA), this.alpha));
+            VxDraw.outline(g, x, y, w, h, VxDraw.scaleAlpha(VxDraw.withAlpha(accent, 0.9F), this.alpha));
+            text = VxTheme.INK;
+        } else {
+            VxDraw.panel(g, x, y, w, h, VxDraw.scaleAlpha(VxDraw.withAlpha(VxTheme.DEEP, this.active ? 0.70F : 0.55F), this.alpha));
+            VxDraw.outline(g, x, y, w, h, VxDraw.scaleAlpha(VxDraw.withAlpha(VxTheme.INK, 0.10F), this.alpha));
+            text = VxTheme.MUTED;
+        }
         String label = getMessage().getString();
-        int labelX = getX() + (getWidth() - VxDraw.width(label)) / 2;
-        int labelY = getY() + (getHeight() - VxDraw.UI_LINE_HEIGHT) / 2 + 1;
+        int labelX = x + (w - VxDraw.width(label)) / 2;
+        int labelY = y + (h - VxDraw.UI_LINE_HEIGHT) / 2 + 1;
         VxDraw.text(g, label, labelX, labelY, VxDraw.scaleAlpha(text, this.alpha));
     }
 

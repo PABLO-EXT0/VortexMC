@@ -11,8 +11,9 @@ import java.util.List;
  * <p>Order: warm-up (discarded), baseline sweep, then each candidate: apply, settle, sweep, and keep it only if
  * the average FPS is at least {@link #MIN_GAIN} times the best so far, otherwise revert it. Stops early once the
  * best 1% low reaches the target. Then, if anything was kept: tuned (T1), original (O), tuned again (T2), each a
- * full sweep. The tuned result is the average of T1 and T2 and only counts as an improvement when it is at least
- * {@link #MIN_GAIN} times O. Any cancel at any point ends in {@link Outcome#CANCELLED}.
+ * full sweep. The tuned result is an improvement only when T1 and T2 are each at least {@link #MIN_GAIN} times O,
+ * so one lucky sweep cannot carry it. The "after" figures shown are the lower of T1 and T2, for the average and for
+ * the 1% low each. Any cancel at any point ends in {@link Outcome#CANCELLED}.
  */
 public final class SpeedTestSequence {
     /** Required relative gain: 3 percent. */
@@ -23,7 +24,7 @@ public final class SpeedTestSequence {
 
     /** Why a run was stopped before it finished. */
     public enum StopReason {
-        ESCAPE, LEFT_WORLD, DISCONNECTED, DIED, ERROR, WINDOW_FOCUS, MINIMISED, SCREEN_CHANGED, THROTTLED,
+        ESCAPE, LEFT_WORLD, DISCONNECTED, DIED, ERROR, WINDOW_FOCUS, MINIMISED, SCREEN_CHANGED,
         SAVING_OPTIONS, GAME_CLOSING
     }
 
@@ -75,14 +76,14 @@ public final class SpeedTestSequence {
         double targetFps,
         int candidateCount
     ) {
-        /** Average FPS before tuning, measured again with the original settings after tuning (O). Null if not run. */
+        /** Average FPS with the original settings, measured again after tuning (O). Null if not run. */
         public Double beforeAverage() {
             return original == null ? null : original.averageFps();
         }
 
-        /** Average of T1 and T2, or null if the tuned settings were not measured twice. */
+        /** The lower of the two tuned averages (min of T1 and T2), or null if the tuned settings were not measured twice. */
         public Double afterAverage() {
-            return tunedFirst == null || tunedSecond == null ? null : (tunedFirst.averageFps() + tunedSecond.averageFps()) / 2.0;
+            return tunedFirst == null || tunedSecond == null ? null : Math.min(tunedFirst.averageFps(), tunedSecond.averageFps());
         }
 
         /** 1% low of the original settings (O), or null. */
@@ -90,9 +91,9 @@ public final class SpeedTestSequence {
             return original == null ? null : original.onePercentLowFps();
         }
 
-        /** Average of the two tuned 1% lows, or null. */
+        /** The lower of the two tuned 1% lows (min of T1 and T2), or null. */
         public Double afterLow() {
-            return tunedFirst == null || tunedSecond == null ? null : (tunedFirst.onePercentLowFps() + tunedSecond.onePercentLowFps()) / 2.0;
+            return tunedFirst == null || tunedSecond == null ? null : Math.min(tunedFirst.onePercentLowFps(), tunedSecond.onePercentLowFps());
         }
     }
 
@@ -220,8 +221,8 @@ public final class SpeedTestSequence {
             }
             case MEASURE_TUNED_AGAIN -> {
                 tunedSecond = measurement;
-                double after = (tunedFirst.averageFps() + tunedSecond.averageFps()) / 2.0;
-                boolean improved = after >= original.averageFps() * MIN_GAIN;
+                double needed = original.averageFps() * MIN_GAIN;
+                boolean improved = tunedFirst.averageFps() >= needed && tunedSecond.averageFps() >= needed;
                 return finish(improved ? Outcome.IMPROVED : Outcome.NO_CHANGE, null);
             }
             default -> {

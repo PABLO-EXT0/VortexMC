@@ -1,6 +1,5 @@
 package space.vortexmc.client.ui;
 
-import java.time.LocalDate;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -32,6 +31,7 @@ public final class VxButton extends AbstractButton {
     private static final int LIFT_PX = 2;
     private static final int PAD_X = 10;
     private static final int FOCUS_GAP = 2;
+    private static final float QUIET_INK_ALPHA = 0.85F;
 
     private final Style style;
     private final OnPress action;
@@ -49,7 +49,7 @@ public final class VxButton extends AbstractButton {
 
     /** A primary button in the accent of today's wallpaper. */
     public static VxButton primary(int x, int y, int width, int height, Component message, OnPress action) {
-        return new VxButton(x, y, width, height, message, Style.PRIMARY, VxTheme.forDay(LocalDate.now().toEpochDay()).accent(), action);
+        return new VxButton(x, y, width, height, message, Style.PRIMARY, VxTheme.today().accent(), action);
     }
 
     /** Aligns the label to the left edge instead of centring it. Returns this. */
@@ -93,7 +93,8 @@ public final class VxButton extends AbstractButton {
                 VxDraw.outline(g, x, y, w, h, VxDraw.scaleAlpha(VxDraw.withAlpha(VxTheme.INK, 0.10F + 0.10F * eased), this.alpha));
             }
             default -> {
-                text = this.active ? VxDraw.mix(VxTheme.MUTED, VxTheme.INK, eased) : VxDraw.withAlpha(VxTheme.MUTED, 0.5F);
+                // Ink at 85% so the text reads on bright wallpapers; full ink on hover.
+                text = VxDraw.mix(VxDraw.withAlpha(VxTheme.INK, QUIET_INK_ALPHA), VxTheme.INK, this.active ? eased : 0F);
             }
         }
 

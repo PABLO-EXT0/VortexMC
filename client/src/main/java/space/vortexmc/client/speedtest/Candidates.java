@@ -9,10 +9,14 @@ import java.util.Map;
  * Plans which settings to try, least visible first, given the current levels. Pure: no game classes.
  *
  * <p>A candidate is only planned when it is cheaper than the current level, so nothing is ever raised.
- * Render distance steps down by two chunks at a time and never goes under {@link #MIN_DISTANCE}.
+ * Render distance steps down to the next lower value in {@link #RENDER_STEPS} (24, 16, 12, then 8) and never goes
+ * under {@link #MIN_DISTANCE}. Ambient occlusion is last: it is the most visible of the candidates.
  */
 public final class Candidates {
     public static final int MIN_DISTANCE = 8;
+
+    /** Render distances the test steps down through, highest first. */
+    static final int[] RENDER_STEPS = {24, 16, 12, MIN_DISTANCE};
 
     /** Levels: clouds fast (fancy is 2), particles decreased (all is 0), entity distance 0.5x in quarters. */
     static final int CLOUDS_FAST = 1;
@@ -44,10 +48,6 @@ public final class Candidates {
         if (particles < PARTICLES_DECREASED) {
             out.add(new Change(Knob.PARTICLES, particles, PARTICLES_DECREASED));
         }
-        int ao = level(current, Knob.AMBIENT_OCCLUSION, 0);
-        if (ao > 0) {
-            out.add(new Change(Knob.AMBIENT_OCCLUSION, ao, 0));
-        }
         int entityDistance = level(current, Knob.ENTITY_DISTANCE, 0);
         if (entityDistance > ENTITY_DISTANCE_MIN) {
             out.add(new Change(Knob.ENTITY_DISTANCE, entityDistance, ENTITY_DISTANCE_MIN));
@@ -57,10 +57,15 @@ public final class Candidates {
             out.add(new Change(Knob.SIMULATION_DISTANCE, simulation, MIN_DISTANCE));
         }
         int render = level(current, Knob.RENDER_DISTANCE, 0);
-        while (render > MIN_DISTANCE) {
-            int next = Math.max(MIN_DISTANCE, render - 2);
-            out.add(new Change(Knob.RENDER_DISTANCE, render, next));
-            render = next;
+        for (int step : RENDER_STEPS) {
+            if (step < render) {
+                out.add(new Change(Knob.RENDER_DISTANCE, render, step));
+                render = step;
+            }
+        }
+        int ao = level(current, Knob.AMBIENT_OCCLUSION, 0);
+        if (ao > 0) {
+            out.add(new Change(Knob.AMBIENT_OCCLUSION, ao, 0));
         }
         return out;
     }

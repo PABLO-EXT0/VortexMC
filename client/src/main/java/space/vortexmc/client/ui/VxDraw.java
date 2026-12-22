@@ -1,6 +1,5 @@
 package space.vortexmc.client.ui;
 
-import java.time.LocalDate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -88,7 +87,7 @@ public final class VxDraw {
 
     /** Today's wallpaper, cover-fitted to the screen. See {@link #wallpaper(GuiGraphicsExtractor, VxTheme.Wallpaper, int, int, float, float, float)}. */
     public static void wallpaper(GuiGraphicsExtractor g, int screenW, int screenH, float zoom, float driftX, float driftY) {
-        wallpaper(g, VxTheme.forDay(LocalDate.now().toEpochDay()), screenW, screenH, zoom, driftX, driftY);
+        wallpaper(g, VxTheme.today(), screenW, screenH, zoom, driftX, driftY);
     }
 
     /**

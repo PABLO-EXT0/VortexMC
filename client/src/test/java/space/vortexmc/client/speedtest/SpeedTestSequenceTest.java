@@ -148,7 +148,8 @@ class SpeedTestSequenceTest {
         SpeedTestSequence.Result r = seq.result();
         assertEquals(List.of(SHADOWS, CLOUDS), r.kept());
         assertEquals(50.0, r.beforeAverage(), EPS);
-        assertEquals(56.2, r.afterAverage(), EPS);
+        // After is the lower of T1 (56) and T2 (56.4), not their average.
+        assertEquals(56.0, r.afterAverage(), EPS);
         assertEquals(25.0, r.beforeLow(), EPS);
         assertFalse(r.reachedTarget());
     }
@@ -164,6 +165,37 @@ class SpeedTestSequenceTest {
         assertEquals(List.of(SHADOWS), r.kept());
         assertEquals(51.5, r.beforeAverage(), EPS);
         assertEquals(52.0, r.afterAverage(), EPS);
+    }
+
+    @Test
+    void tunedFirstBelowOriginalWithHighSecondIsNoChange() {
+        SpeedTestSequence seq = new SpeedTestSequence(List.of(SHADOWS), 60);
+        // Shadows 52 is kept. T1 is 49, below O (50), but T2 is 60: the average would pass, both must.
+        Driver d = new Driver(seq, m(50), m(52), m(49), m(50), m(60));
+        d.run();
+        assertEquals(Outcome.NO_CHANGE, d.finish().outcome());
+        SpeedTestSequence.Result r = seq.result();
+        assertEquals(49.0, r.afterAverage(), EPS);
+        assertEquals(List.of(SHADOWS), r.kept());
+    }
+
+    @Test
+    void tunedSecondBelowOriginalWithHighFirstIsNoChange() {
+        SpeedTestSequence seq = new SpeedTestSequence(List.of(SHADOWS), 60);
+        Driver d = new Driver(seq, m(50), m(52), m(60), m(50), m(49));
+        d.run();
+        assertEquals(Outcome.NO_CHANGE, d.finish().outcome());
+        assertEquals(49.0, seq.result().afterAverage(), EPS);
+    }
+
+    @Test
+    void afterLowIsTheLowerTunedOneLow() {
+        SpeedTestSequence seq = new SpeedTestSequence(List.of(SHADOWS), 90);
+        Driver d = new Driver(seq, m(50, 40), m(55, 45), m(55, 45), m(50, 40), m(56, 47));
+        d.run();
+        assertEquals(Outcome.IMPROVED, d.finish().outcome());
+        assertEquals(45.0, seq.result().afterLow(), EPS);
+        assertEquals(55.0, seq.result().afterAverage(), EPS);
     }
 
     @Test

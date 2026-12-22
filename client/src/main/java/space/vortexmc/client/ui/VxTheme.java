@@ -1,5 +1,8 @@
 package space.vortexmc.client.ui;
 
+import java.time.LocalDate;
+import java.util.function.LongSupplier;
+
 /** Today's scenery and the fixed colour tokens of the Vortex look. Pure Java, no game classes. */
 public final class VxTheme {
     // Colour tokens from the launcher.
@@ -18,8 +21,51 @@ public final class VxTheme {
     public static final int INK_LIGHT = 0xFFFFFFFF;
 
     private static final double LIGHT_ACCENT_LUMINANCE = 0.32;
+    private static final long TODAY_RECHECK_MILLIS = 60_000L;
+
+    private static final TodayCache TODAY = new TodayCache(
+        System::currentTimeMillis, () -> LocalDate.now().toEpochDay());
 
     private VxTheme() {
+    }
+
+    /**
+     * The wallpaper of today, cached. The date is rechecked at most once a minute, so this is cheap enough to call
+     * every frame.
+     */
+    public static Wallpaper today() {
+        return TODAY.get();
+    }
+
+    /** Caches the day's wallpaper and rechecks the date at most once per {@link #TODAY_RECHECK_MILLIS}. */
+    static final class TodayCache {
+        private final LongSupplier clockMillis;
+        private final LongSupplier epochDay;
+        private long lastCheckMillis;
+        private long cachedDay;
+        private Wallpaper cached;
+
+        /**
+         * @param clockMillis wall clock in milliseconds
+         * @param epochDay    today's date as {@code LocalDate.toEpochDay()}
+         */
+        TodayCache(LongSupplier clockMillis, LongSupplier epochDay) {
+            this.clockMillis = clockMillis;
+            this.epochDay = epochDay;
+        }
+
+        synchronized Wallpaper get() {
+            long now = clockMillis.getAsLong();
+            if (cached == null || now - lastCheckMillis >= TODAY_RECHECK_MILLIS) {
+                lastCheckMillis = now;
+                long day = epochDay.getAsLong();
+                if (cached == null || day != cachedDay) {
+                    cachedDay = day;
+                    cached = forDay(day);
+                }
+            }
+            return cached;
+        }
     }
 
     /** The wallpaper of the day with its accent colour. */

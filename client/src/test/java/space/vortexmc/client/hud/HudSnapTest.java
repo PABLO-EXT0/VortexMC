@@ -64,6 +64,17 @@ class HudSnapTest {
     }
 
     @Test
+    void screenCentreGuideRunsTheWholeHeight() {
+        HudSnap.Result r = HudSnap.snap(new Box(W / 2 - 24 + 3, 60, 50, 15), List.of(), W, H, true);
+        assertEquals(1, r.guides().size());
+        HudSnap.Guide g = r.guides().get(0);
+        assertTrue(g.vertical());
+        assertEquals(W / 2, g.position());
+        assertEquals(0, g.from());
+        assertEquals(H, g.to());
+    }
+
+    @Test
     void disabledSnappingOnlyClamps() {
         HudSnap.Result r = HudSnap.snap(new Box(2, 300, 50, 15), List.of(), W, H, false);
         assertEquals(2, r.x());

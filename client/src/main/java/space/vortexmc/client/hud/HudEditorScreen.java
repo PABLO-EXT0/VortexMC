@@ -23,7 +23,8 @@ import space.vortexmc.client.ui.VxTheme;
 /**
  * Drag editor for the HUD. Does not pause the game: over a world it shows the world under a light dim, without
  * a world it shows the wallpaper. Drag to move (snapping unless Shift is held), scroll over a part to resize it,
- * arrow keys nudge the selected part by 1 px. The layout is saved when the editor closes.
+ * arrow keys nudge the selected part by 1 px. The layout is saved whenever the editor is left, by Done, Escape or
+ * the Speed test button, from {@link #removed()}.
  */
 public final class HudEditorScreen extends Screen {
     private static final Logger LOGGER = LoggerFactory.getLogger("VortexClient/HudEditor");
@@ -273,9 +274,15 @@ public final class HudEditorScreen extends Screen {
         return super.keyPressed(event);
     }
 
-    /** Saves the layout and returns to the parent screen. A failed save is logged and shown as a toast. */
+    /** Returns to the parent screen. The layout is saved in {@link #removed()}, once, however the editor is left. */
     @Override
     public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+
+    /** Called whenever the editor leaves the screen: saves the layout once. A failed save is logged and shown as a toast. */
+    @Override
+    public void removed() {
         try {
             VortexClient.config().save();
         } catch (IOException | RuntimeException e) {
@@ -283,7 +290,7 @@ public final class HudEditorScreen extends Screen {
             SystemToast.addOrUpdate(minecraft.gui.toastManager(), SAVE_FAILED,
                 Component.translatable("vortexclient.hud.editor.save_failed"), null);
         }
-        minecraft.gui.setScreen(parent);
+        super.removed();
     }
 
     private void resetAll() {

@@ -51,4 +51,34 @@ class VxThemeTest {
         assertEquals(0.0, VxTheme.relativeLuminance(0xFF000000), 1e-9);
         assertTrue(VxTheme.relativeLuminance(0xFF6FB5FF) > VxTheme.relativeLuminance(0xFF1F3A8A));
     }
+
+    @Test
+    void todayRechecksTheDateAtMostOncePerMinute() {
+        long[] clock = {0L};
+        long[] day = {100L};
+        VxTheme.TodayCache cache = new VxTheme.TodayCache(() -> clock[0], () -> day[0]);
+        assertEquals(VxTheme.forDay(100), cache.get());
+        day[0] = 101;
+        clock[0] = 59_999L;
+        assertEquals(VxTheme.forDay(100), cache.get(), "not rechecked within a minute");
+        clock[0] = 60_000L;
+        assertEquals(VxTheme.forDay(101), cache.get(), "rechecked after a minute");
+    }
+
+    @Test
+    void todayDoesNotReadTheDateOnEveryCall() {
+        int[] reads = {0};
+        long[] clock = {0L};
+        VxTheme.TodayCache cache = new VxTheme.TodayCache(() -> clock[0], () -> {
+            reads[0]++;
+            return 7L;
+        });
+        for (int i = 0; i < 1000; i++) {
+            cache.get();
+        }
+        assertEquals(1, reads[0]);
+        clock[0] = 60_000L;
+        cache.get();
+        assertEquals(2, reads[0]);
+    }
 }

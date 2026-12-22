@@ -1,9 +1,9 @@
 package space.vortexmc.client.title;
 
 import com.mojang.authlib.minecraft.BanDetails;
+import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
-import java.time.LocalDate;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -89,6 +89,8 @@ public final class VortexTitleScreen extends TitleScreen {
 
     private final VxTheme.Wallpaper wallpaper;
     private final int accent;
+    /** The line under the brand, "Client trial" and this client's version from its mod metadata. */
+    private final String trialLine;
     private int columnX;
     private int bottomReserve;
     private int versionY;
@@ -116,6 +118,14 @@ public final class VortexTitleScreen extends TitleScreen {
         this.introFading = fading;
         this.wallpaper = chosenWallpaper();
         this.accent = wallpaper.accent();
+        this.trialLine = Component.translatable("vortexclient.title.client_trial", clientVersion()).getString();
+    }
+
+    /** This client's version as written in its fabric.mod.json, or an empty string if the mod is not found. */
+    private static String clientVersion() {
+        return FabricLoader.getInstance().getModContainer(VxDraw.NAMESPACE)
+            .map(container -> container.getMetadata().getVersion().getFriendlyString())
+            .orElse("");
     }
 
     /**
@@ -142,7 +152,7 @@ public final class VortexTitleScreen extends TitleScreen {
                 }
             }
         }
-        return VxTheme.forDay(LocalDate.now().toEpochDay());
+        return VxTheme.today();
     }
 
     // ---- lifecycle -------------------------------------------------------------------------------
@@ -361,7 +371,7 @@ public final class VortexTitleScreen extends TitleScreen {
 
     /** Deep shade on the left, 80% at the edge fading to nothing, so the menu text reads on every wallpaper. */
     private void extractLeftShade(GuiGraphicsExtractor graphics) {
-        int shadeW = Math.min(this.width, Math.max(COLUMN_X + COLUMN_MAX_WIDTH + 60, Math.round(this.width * 0.7F)));
+        int shadeW = Math.min(this.width, Math.max(COLUMN_X + COLUMN_MAX_WIDTH + 100, Math.round(this.width * 0.8F)));
         for (int x = 0; x < shadeW; x += GRADIENT_STRIP) {
             float t = (x + GRADIENT_STRIP / 2F) / shadeW;
             float alpha = 0.8F * (1F - VxDraw.smoothstep(t));
@@ -427,8 +437,7 @@ public final class VortexTitleScreen extends TitleScreen {
             VxDraw.scaleAlpha(VxTheme.INK, brandAlpha));
 
         int sublineY = this.baseY[SLOT_SUBLINE] + Math.round((1F - sublineAlpha) * ENTRANCE_SLIDE_PX);
-        String version = "Minecraft " + SharedConstants.getCurrentVersion().name();
-        VxDraw.text(graphics, version, x, sublineY, VxDraw.scaleAlpha(VxTheme.MUTED, sublineAlpha));
+        VxDraw.text(graphics, this.trialLine, x, sublineY, VxDraw.scaleAlpha(VxTheme.MUTED, sublineAlpha));
     }
 
     private void extractVersion(GuiGraphicsExtractor graphics, float widgetFade) {

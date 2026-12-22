@@ -30,12 +30,19 @@ class CandidatesTest {
             new Change(Knob.BIOME_BLEND, 2, 0),
             new Change(Knob.CLOUDS, 2, 1),
             new Change(Knob.PARTICLES, 0, 1),
-            new Change(Knob.AMBIENT_OCCLUSION, 1, 0),
             new Change(Knob.ENTITY_DISTANCE, 4, 2),
             new Change(Knob.SIMULATION_DISTANCE, 12, 8),
-            new Change(Knob.RENDER_DISTANCE, 12, 10),
-            new Change(Knob.RENDER_DISTANCE, 10, 8)
+            new Change(Knob.RENDER_DISTANCE, 12, 8),
+            new Change(Knob.AMBIENT_OCCLUSION, 1, 0)
         ), plan);
+    }
+
+    @Test
+    void ambientOcclusionIsTheLastCandidate() {
+        List<Change> plan = Candidates.plan(vanilla());
+        assertEquals(Knob.AMBIENT_OCCLUSION, plan.get(plan.size() - 1).knob());
+        assertTrue(Candidates.plan(vanilla()).indexOf(new Change(Knob.AMBIENT_OCCLUSION, 1, 0))
+            > Candidates.plan(vanilla()).indexOf(new Change(Knob.RENDER_DISTANCE, 12, 8)));
     }
 
     @Test
@@ -53,19 +60,51 @@ class CandidatesTest {
     }
 
     @Test
-    void renderDistanceStepsDownAndNeverGoesUnderEight() {
+    void renderDistanceStepsToTheNextLowerOfTwentyFourSixteenTwelveEight() {
         Map<Knob, Integer> levels = new EnumMap<>(Knob.class);
+        levels.put(Knob.RENDER_DISTANCE, 32);
+        assertEquals(List.of(
+            new Change(Knob.RENDER_DISTANCE, 32, 24),
+            new Change(Knob.RENDER_DISTANCE, 24, 16),
+            new Change(Knob.RENDER_DISTANCE, 16, 12),
+            new Change(Knob.RENDER_DISTANCE, 12, 8)), Candidates.plan(levels));
+    }
+
+    @Test
+    void renderDistanceBetweenStepsStartsAtTheNextStepBelow() {
+        Map<Knob, Integer> levels = new EnumMap<>(Knob.class);
+        levels.put(Knob.RENDER_DISTANCE, 20);
+        assertEquals(List.of(
+            new Change(Knob.RENDER_DISTANCE, 20, 16),
+            new Change(Knob.RENDER_DISTANCE, 16, 12),
+            new Change(Knob.RENDER_DISTANCE, 12, 8)), Candidates.plan(levels));
+        levels.put(Knob.RENDER_DISTANCE, 10);
+        assertEquals(List.of(new Change(Knob.RENDER_DISTANCE, 10, 8)), Candidates.plan(levels));
         levels.put(Knob.RENDER_DISTANCE, 9);
         assertEquals(List.of(new Change(Knob.RENDER_DISTANCE, 9, 8)), Candidates.plan(levels));
+    }
+
+    @Test
+    void renderDistanceNeverGoesUnderEightOrRises() {
+        Map<Knob, Integer> levels = new EnumMap<>(Knob.class);
+        levels.put(Knob.RENDER_DISTANCE, 8);
+        assertTrue(Candidates.plan(levels).isEmpty());
+        levels.put(Knob.RENDER_DISTANCE, 2);
+        assertTrue(Candidates.plan(levels).isEmpty());
         levels.put(Knob.RENDER_DISTANCE, 32);
-        List<Change> steps = Candidates.plan(levels);
-        assertEquals(12, steps.size());
-        assertEquals(new Change(Knob.RENDER_DISTANCE, 32, 30), steps.get(0));
-        assertEquals(8, steps.get(steps.size() - 1).to());
-        for (Change step : steps) {
+        for (Change step : Candidates.plan(levels)) {
             assertTrue(step.to() >= Candidates.MIN_DISTANCE);
             assertTrue(step.to() < step.from());
         }
+    }
+
+    @Test
+    void everyKnobUsesVanillaOptionNames() {
+        for (Knob knob : Knob.values()) {
+            assertTrue(knob.key().startsWith("options."), knob + " should use a vanilla option key");
+        }
+        assertEquals("options.renderDistance", Knob.RENDER_DISTANCE.key());
+        assertEquals("options.ao", Knob.AMBIENT_OCCLUSION.key());
     }
 
     @Test

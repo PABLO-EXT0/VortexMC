@@ -37,12 +37,16 @@ public final class HudSnap {
         Box box = HudPlacement.clamp(new Box(snappedX, snappedY, moving.width(), moving.height()), screenW, screenH);
 
         List<Guide> guides = new ArrayList<>();
+        // A screen line runs the whole height or width of the screen; a line to another part spans both parts.
         if (hitX != null) {
             int from = box.y();
             int to = box.bottom();
             if (hitX.other() != null) {
                 from = Math.min(from, hitX.other().y());
                 to = Math.max(to, hitX.other().bottom());
+            } else {
+                from = 0;
+                to = screenH;
             }
             guides.add(new Guide(true, hitX.value(), from, to));
         }
@@ -52,6 +56,9 @@ public final class HudSnap {
             if (hitY.other() != null) {
                 from = Math.min(from, hitY.other().x());
                 to = Math.max(to, hitY.other().right());
+            } else {
+                from = 0;
+                to = screenW;
             }
             guides.add(new Guide(false, hitY.value(), from, to));
         }

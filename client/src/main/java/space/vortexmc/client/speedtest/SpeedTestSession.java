@@ -43,11 +43,16 @@ final class SpeedTestSession {
     static final Logger LOGGER = LoggerFactory.getLogger("VortexClient/SpeedTest");
     static final long WARMUP_NANOS = 5_000_000_000L;
     static final long SWEEP_NANOS = 4_000_000_000L;
-    static final long SETTLE_QUIET_NANOS = 500_000_000L;
-    static final long SETTLE_MAX_NANOS = 6_000_000_000L;
+    /** Every settle waits at least this long, even when the chunks look quiet at once. */
+    static final long SETTLE_MIN_NANOS = 1_000_000_000L;
+    /** A settle ends once the compile queue and the loaded chunk count have both stayed still this long. */
+    static final long SETTLE_QUIET_NANOS = 1_000_000_000L;
+    /** Longest a settle may take; after this the change is measured anyway and a warning is logged. */
+    static final long SETTLE_MAX_NANOS = 15_000_000_000L;
     /** One full turn per sweep. */
     static final double TURN_DEGREES_PER_SECOND = 360.0 / (SWEEP_NANOS / 1e9);
-    static final int FRAME_CAPACITY = 4096;
+    /** Frames kept per sweep: 32768 covers 8000 FPS over the 4 s sweep, so fast PCs never drop frames. */
+    static final int FRAME_CAPACITY = 32_768;
     static final int UNLIMITED_FPS = 260;
     private static final long LIVE_FPS_NANOS = 500_000_000L;
 
@@ -68,6 +73,7 @@ final class SpeedTestSession {
     private long startNanos;
     private long phaseStartNanos;
     private long quietSinceNanos;
+    private int lastChunkCount;
     private int tryIndex;
     private String stepLabel = "";
     private Measure currentMeasure;
@@ -178,8 +184,8 @@ final class SpeedTestSession {
                 if (nowNanos - phaseStartNanos >= SWEEP_NANOS) {
                     wait = Wait.NONE;
                     Measurement sweep = recorder.end(nowNanos);
-                    LOGGER.info("Speed test sweep {} {}: {} frames in {} s, average {} FPS, 1% low {} FPS",
-                        currentMeasure.step(), describeChange(currentMeasure.change()),
+                    LOGGER.info("Speed test sweep {} {}: {} chunks loaded, {} frames in {} s, average {} FPS, 1% low {} FPS",
+                        currentMeasure.step(), describeChange(currentMeasure.change()), loadedChunks(),
                         sweep.frames(), String.format(Locale.ROOT, "%.2f", sweep.seconds()),
                         String.format(Locale.ROOT, "%.2f", sweep.averageFps()),
                         String.format(Locale.ROOT, "%.2f", sweep.onePercentLowFps()));
@@ -187,12 +193,22 @@ final class SpeedTestSession {
                 }
             }
             case SETTLE -> {
-                if (chunksBusy()) {
+                // Busy means chunks are still being compiled or the loaded chunk count moved since the last frame.
+                int chunks = loadedChunks();
+                if (chunksBusy() || chunks != lastChunkCount) {
                     quietSinceNanos = nowNanos;
                 }
-                boolean quiet = nowNanos - quietSinceNanos >= SETTLE_QUIET_NANOS;
-                boolean timedOut = nowNanos - phaseStartNanos >= SETTLE_MAX_NANOS;
-                if (quiet || timedOut) {
+                lastChunkCount = chunks;
+                long elapsed = nowNanos - phaseStartNanos;
+                boolean quiet = elapsed >= SETTLE_MIN_NANOS && nowNanos - quietSinceNanos >= SETTLE_QUIET_NANOS;
+                if (quiet) {
+                    LOGGER.info("Speed test settled after {} s, {} chunks loaded, compile queue empty",
+                        String.format(Locale.ROOT, "%.2f", elapsed / 1e9), chunks);
+                    wait = Wait.NONE;
+                    advance(sequence.onReady());
+                } else if (elapsed >= SETTLE_MAX_NANOS) {
+                    LOGGER.warn("Chunks did not settle within {} s, measuring anyway",
+                        SETTLE_MAX_NANOS / 1_000_000_000L);
                     wait = Wait.NONE;
                     advance(sequence.onReady());
                 }
@@ -314,6 +330,7 @@ final class SpeedTestSession {
         wait = next;
         phaseStartNanos = now;
         quietSinceNanos = now;
+        lastChunkCount = loadedChunks();
     }
 
     private void finish(Finish finish) {
@@ -385,6 +402,12 @@ final class SpeedTestSession {
     private boolean chunksBusy() {
         SectionRenderDispatcher dispatcher = mc.levelRenderer.sectionRenderDispatcher();
         return dispatcher != null && dispatcher.getCompileQueueSize() > 0;
+    }
+
+    /** Chunks the client has loaded right now, from the integrated server's view distance. */
+    private int loadedChunks() {
+        ClientLevel level = mc.level;
+        return level == null ? 0 : level.getChunkSource().getLoadedChunksCount();
     }
 
     private static String describeChange(Change change) {

@@ -13,7 +13,6 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import java.time.LocalDate;
 import space.vortexmc.client.feature.FeatureGroup;
 import space.vortexmc.client.speedtest.SpeedTestSequence.Outcome;
 import space.vortexmc.client.speedtest.SpeedTestSequence.StopReason;
@@ -119,7 +118,7 @@ public final class SpeedTestFeature {
 
     private static boolean showsScreenWhenStopped(StopReason reason) {
         return reason == StopReason.ESCAPE || reason == StopReason.WINDOW_FOCUS
-            || reason == StopReason.MINIMISED || reason == StopReason.ERROR || reason == StopReason.THROTTLED;
+            || reason == StopReason.MINIMISED || reason == StopReason.ERROR;
     }
 
     private static void showResult(Minecraft mc, SpeedTestSession finished) {
@@ -195,7 +194,7 @@ public final class SpeedTestFeature {
         }
         VxButton button = new VxButton(8, height - 30, 120, 22,
             Component.translatable("vortexclient.speedtest.title"), VxButton.Style.GLASS,
-            VxTheme.forDay(LocalDate.now().toEpochDay()).accent(),
+            VxTheme.today().accent(),
             b -> open(screen));
         Screens.getWidgets(screen).add(button);
     }
