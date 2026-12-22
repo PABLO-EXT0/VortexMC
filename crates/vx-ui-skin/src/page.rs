@@ -605,13 +605,48 @@ impl IdlePreview {
     pub fn set_active(&mut self, now_ms: f64, active: bool) {
         self.figure.set_active(now_ms, active);
     }
+    /// Follows the window's scale, so the picture is shown pixel for pixel.
+    pub fn set_dpr(&mut self, dpr: f64) {
+        self.figure.set_dpr(dpr);
+    }
+    /// A frame of this figure is being drawn on the worker.
+    pub fn drawing(&self) -> bool {
+        self.figure.drawing()
+    }
+    /// The pose at `now_ms` as a frame for a worker, with the key `finish` asks for.
+    pub fn job(&mut self, now_ms: f64) -> (u64, crate::Job) {
+        self.begin_fade(now_ms);
+        (self.key, self.figure.job(now_ms))
+    }
+    /// The picture of a drawn `job`. None when another figure took over since.
+    pub fn finish(&mut self, key: u64, now_ms: f64, frame: crate::Buffer) -> Option<slint::Image> {
+        if key != self.key {
+            return None;
+        }
+        let picture =
+            slint::SharedPixelBuffer::clone_from_slice(&frame.px, frame.w as u32, frame.h as u32);
+        self.figure
+            .give_back(frame)
+            .then(|| self.show(now_ms, picture))
+    }
     pub fn render(&mut self, now_ms: f64) -> slint::Image {
+        self.begin_fade(now_ms);
+        let (rgba, w, h) = self.figure.render(now_ms);
+        let picture = slint::SharedPixelBuffer::clone_from_slice(rgba, w as u32, h as u32);
+        self.show(now_ms, picture)
+    }
+    /// A changed skin fades in and waves once.
+    fn begin_fade(&mut self, now_ms: f64) {
         if self.fade_from.is_some() && self.fade_start.is_none() {
             self.fade_start = Some(now_ms);
             self.figure.do_wave(now_ms);
         }
-        let (rgba, w, h) = self.figure.render(now_ms);
-        let mut picture = slint::SharedPixelBuffer::clone_from_slice(rgba, w as u32, h as u32);
+    }
+    fn show(
+        &mut self,
+        now_ms: f64,
+        mut picture: slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+    ) -> slint::Image {
         let finished = match (self.fade_start, self.fade_from.as_ref()) {
             (Some(start), Some(old)) => {
                 let t = (now_ms - start) / crate::motion::FADE_MS;

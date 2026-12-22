@@ -2,7 +2,7 @@ import { Tokens } from "../../tokens.slint";
 import { BusySpinner } from "../../controls/busy-spinner.slint";
 import { Segmented } from "../../controls/buttons.slint";
 import { SkyText } from "../../world/isle.slint";
-import { SkinPlinth } from "plinth.slint";
+import { World } from "../../world/state.slint";
 
 // The 3D figure, drag to turn it, standing on the amethyst block. The picture is drawn by the skin renderer at the
 // size of the figure frame below (crates/vx-ui-pages/src/skin.rs), so it is never scaled.
@@ -22,12 +22,14 @@ export component SkinFigure inherits Rectangle {
     callback drag-end();
     callback hover-changed(bool);
 
-    property<length> fig-w: 344px;
-    property<length> fig-h: 688px;
+    property<length> fig-w: 460px;
+    property<length> fig-h: 760px;
     background: transparent;
 
-    SkinPlinth {
+    // The block, three texel-sharp amethyst cubes seen from the front.
+    Image {
         x: root.center-x - 172px; y: root.floor-y; width: 344px; height: 115px;
+        source: World.plinth; image-fit: fill; image-rendering: pixelated;
     }
 
     Segmented {
@@ -41,13 +43,12 @@ export component SkinFigure inherits Rectangle {
     // Standing on the block: the feet sit a little into its top edge.
     figure := Rectangle {
         x: root.center-x - root.fig-w / 2;
-        y: root.floor-y - root.fig-h + 10px;
+        y: root.floor-y - root.fig-h + 27px;
         width: root.fig-w; height: root.fig-h;
         background: transparent;
         Image {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             source: root.preview-image; visible: root.has-preview;
-            image-fit: contain;
         }
         drag-area := TouchArea {
             width: parent.width; height: parent.height;

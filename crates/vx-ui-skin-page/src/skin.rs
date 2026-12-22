@@ -6,26 +6,27 @@ use super::tour;
 use serde_json::Value;
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 use std::cell::{Cell, RefCell};
+use std::sync::mpsc::{channel, Sender};
 use std::time::{Duration, Instant};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::content::Kind;
-use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::head::head_pixels;
 use vx_ui_skin::page::{spawn_intent, tidy_error, Card, IdlePreview, Intent, Model, View};
 use vx_ui_skin::upload::{self, PickedSkin};
+use vx_ui_skin::{decode_png_b64, Job};
 
 mod capes;
 mod dressing;
 
 /// Tour only: the bundled skin of the tour account, used as the pending file.
 const TOUR_PENDING_SKIN: &[u8] = include_bytes!("../../vx-ui-skin/fixtures/skin-endman.png");
-use vx_ui_slint::{AppWindow, Nav, SkinState};
+use vx_ui_slint::{AppWindow, Nav, SkinState, World};
 
 /// Accent used to rim-light the figure; matches Tokens.accent.
 const ACCENT: &str = "#FFBC79";
-/// Figure size in logical pixels; matches the figure frame in skin/figure.slint (344x688, the figure frame).
-const FIGURE_W: f64 = 344.0;
-const FIGURE_H: f64 = 688.0;
+/// Figure size in logical pixels; matches the figure frame in skin/figure.slint (460x760, the figure frame).
+const FIGURE_W: f64 = 460.0;
+const FIGURE_H: f64 = 760.0;
 /// Head pictures for the skin cards are drawn at this size and scaled by Slint.
 const FACE_PX: u32 = 128;
 const FRAME: Duration = Duration::from_millis(16);
@@ -287,7 +288,9 @@ fn with_figure(f: impl FnOnce(&mut IdlePreview, f64)) {
 fn push_figure(ui: &AppWindow) {
     let now = now_ms();
     FIGURE.with(|f| {
-        if let Some(figure) = f.borrow_mut().as_mut() {
+        // With a frame on its way from the worker, that one shows in a moment.
+        if let Some(figure) = f.borrow_mut().as_mut().filter(|f| !f.drawing()) {
+            figure.set_dpr(f64::from(ui.window().scale_factor()));
             ui.global::<SkinState>()
                 .set_preview_image(figure.render(now));
         }
@@ -479,21 +482,50 @@ fn toggle_saved(ui: &AppWindow, bridge: &Bridge, index: i32) {
     }
 }
 
+/// The thread that draws the moving figure, so that a frame of it never holds up the window.
+fn figure_worker(ui: &AppWindow) -> Sender<(u64, Job)> {
+    let (jobs, queue) = channel::<(u64, Job)>();
+    let weak = ui.as_weak();
+    let started = std::thread::Builder::new()
+        .name("vx-figure".into())
+        .spawn(move || {
+            for (key, job) in queue {
+                let frame = job.draw();
+                vx_ui_core::upgrade_in_event_loop(weak.clone(), move |ui| {
+                    let picture = FIGURE.with(|f| {
+                        let mut figure = f.borrow_mut();
+                        figure.as_mut()?.finish(key, now_ms(), frame)
+                    });
+                    if let Some(picture) = picture {
+                        ui.global::<SkinState>().set_preview_image(picture);
+                    }
+                });
+            }
+        });
+    if let Err(e) = started {
+        eprintln!("The skin figure can't move: {e}");
+    }
+    jobs
+}
+
 /// Starts the 60 Hz figure clock. It draws only while the Skin route is open.
 fn start_figure(ui: &AppWindow) {
+    let jobs = figure_worker(ui);
     let weak = ui.as_weak();
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, FRAME, move || {
         let Some(ui) = weak.upgrade() else { return };
-        if ui.global::<Nav>().get_route() != "skin" {
+        if ui.global::<Nav>().get_route() != "skin" || !ui.global::<World>().get_awake() {
             return;
         }
         let now = now_ms();
+        let scale = f64::from(ui.window().scale_factor());
         FIGURE.with(|f| {
             if let Some(figure) = f.borrow_mut().as_mut() {
-                if figure.tick(now) {
-                    ui.global::<SkinState>()
-                        .set_preview_image(figure.render(now));
+                // One frame at a time: a slow computer shows fewer frames, and the page stays quick.
+                if !figure.drawing() && figure.tick(now) {
+                    figure.set_dpr(scale);
+                    let _ = jobs.send(figure.job(now));
                 }
             }
         });

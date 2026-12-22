@@ -84,9 +84,9 @@ export component AccountsPage inherits Rectangle {
     }
 
     if root.message != "" || root.token-warning != "": Text {
-        x: 4px; y: 1010px; width: root.width - 8px; height: 22px;
+        x: 4px; y: 1006px; width: root.width - 8px; height: 40px; wrap: word-wrap;
         text: root.message != "" ? root.message : root.token-warning;
         color: root.message != "" ? Tokens.error : Tokens.warn;
-        font-size: 15px; font-weight: 650; overflow: elide; vertical-alignment: center;
+        font-size: 15px; font-weight: 650; overflow: elide; vertical-alignment: top;
     }
 }

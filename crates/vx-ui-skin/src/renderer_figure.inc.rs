@@ -257,6 +257,10 @@ impl Figure {
     /// Draw the current pose now; returns the RGBA bytes and their size.
     pub fn render(&mut self, now: f64) -> (&[u8], usize, usize) {
         let pose = self.pose(now);
+        if self.shadow {
+            // The shadow lies outside the figure's own pixels, which are all `draw_frame` wipes.
+            self.buf.px.fill(0);
+        }
         draw_frame(
             &mut self.buf,
             &self.faces,

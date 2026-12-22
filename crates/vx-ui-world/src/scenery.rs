@@ -90,6 +90,7 @@ pub fn show(ui: &AppWindow, scenery: Scenery) {
     world.set_map(Image::from_rgba8(scenery.map));
     if world.get_abyss().size().width == 0 {
         world.set_abyss(Image::from_rgb8(opaque(&sky::void())));
+        world.set_plinth(Image::from_rgb8(opaque(&ground::plinth())));
     }
     world.set_ready(true);
 }

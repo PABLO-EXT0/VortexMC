@@ -7,7 +7,7 @@ import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { ScrollView } from "std-widgets.slint";
 
-// The void under the world: deleted things hang on a depth line and sink as their days run out, 30 days at the top
+// The void under the world: deleted things hang on a depth line and sink as their days run out, the full time at the top
 // and gone at the bottom. Kind chips and a search sit at the top; the glass bar at the bottom acts on the chosen one.
 export component TrashPage inherits Rectangle {
     width: 100%;
@@ -27,8 +27,10 @@ export component TrashPage inherits Rectangle {
     property<bool> busy: TrashState.busy;
     changed busy => { if !root.busy { root.leaving-id = ""; } }
 
+    // The days at the top of the line: as long as a deleted thing is kept.
+    property<int> span: max(1, TrashState.keep-days);
     pure function y-of(days: int) -> length {
-        root.top-y + (30 - days) / 30.0 * (root.bottom-y - root.top-y)
+        root.top-y + clamp((root.span - days) / root.span, 0, 1) * (root.bottom-y - root.top-y)
     }
     pure function ago-text(days: int, keep: int) -> string {
         let ago = max(0, keep - days);
@@ -62,8 +64,8 @@ export component TrashPage inherits Rectangle {
 
     // The depth line: dashed, with its labels at the left.
     for i in 60: Rectangle { x: 56px; y: root.top-y + i * 9.5px; width: 2px; height: 5px; background: Tokens.muted.with-alpha(0.55); }
-    Text { x: 40px; y: root.top-y - 36px; width: 200px; height: 24px; text: "30 days left"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
-    Text { x: 40px; y: (root.top-y + root.bottom-y) / 2 - 12px; width: 200px; height: 24px; text: "15 days"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
+    Text { x: 40px; y: root.top-y - 36px; width: 200px; height: 24px; text: root.span + (root.span == 1 ? " day left" : " days left"); color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
+    Text { x: 40px; y: (root.top-y + root.bottom-y) / 2 - 12px; width: 200px; height: 24px; visible: root.span > 1; text: round(root.span / 2) == 1 ? "1 day" : round(root.span / 2) + " days"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
     Text { x: 40px; y: root.bottom-y - 12px; width: 200px; height: 24px; text: "Gone"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
 
     if !TrashState.loaded: Text { x: 40px; y: 300px; width: root.width - 58px; height: 28px; text: "Loading trash…"; color: Tokens.muted; font-size: 17px; font-weight: 650; horizontal-alignment: center; }

@@ -10,7 +10,7 @@ component Cloud inherits Isle {
     // Slow: a full crossing takes a few minutes.
     property<float> at: mod(root.start * (root.span / 1px) + World.clock * 7, root.span / 1px);
     x: round((root.at * 1px - 340px) / 1phx) * 1phx;
-    dim: 0.42;
+    dim: 0.26;
 }
 
 // The world itself, behind everything. `cam` is the screen at the top of the window, in screens from the top one.

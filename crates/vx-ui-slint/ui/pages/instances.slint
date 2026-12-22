@@ -231,7 +231,7 @@ export component InstancesPage inherits Rectangle {
         }
         Chip { text: "Import"; icon: Icons.download; clicked => { root.sort-open = false; root.import-requested(); } }
         Chip {
-            text: "New island"; icon: Icons.plus; accent: true; enabled: !root.loading;
+            text: "New instance"; icon: Icons.plus; accent: true; enabled: !root.loading;
             clicked => { root.sort-open = false; root.create-requested(); }
         }
     }
@@ -254,7 +254,7 @@ export component InstancesPage inherits Rectangle {
     if !root.loading && root.instances.length == 0 && root.error-message == "" && root.query == "" && root.filter-index == 0: Scene {
         x: root.left; y: 0px; width: root.content-w; height: root.grid-h;
         isle: "fresh"; title: "No instances yet"; detail: "Create an instance to get started.";
-        Chip { text: "New island"; icon: Icons.plus; accent: true; clicked => { root.create-requested(); } }
+        Chip { text: "New instance"; icon: Icons.plus; accent: true; clicked => { root.create-requested(); } }
     }
     if !root.loading && root.instances.length == 0 && root.error-message == "" && (root.query != "" || root.filter-index != 0): Scene {
         x: root.left; y: 0px; width: root.content-w; height: root.grid-h;

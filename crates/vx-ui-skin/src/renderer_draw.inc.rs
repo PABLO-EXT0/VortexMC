@@ -10,6 +10,9 @@ pub struct Buffer {
     z: Vec<f32>,
     col: Vec<[u8; 4]>,
     ss: usize,
+    /// Working rows and columns the last frame drew on (first, past the last): only these are cleared and averaged.
+    rows: (usize, usize),
+    cols: (usize, usize),
 }
 
 /// Above this many output pixels the figure is drawn without supersampling (keeps the working planes small).
@@ -26,6 +29,28 @@ impl Buffer {
         self.px = vec![0; w * h * 4];
         self.z = vec![0.0; w * h * self.ss * self.ss];
         self.col = vec![[0; 4]; w * h * self.ss * self.ss];
+        self.forget();
+    }
+    fn forget(&mut self) {
+        (self.rows, self.cols) = ((usize::MAX, 0), (usize::MAX, 0));
+    }
+    /// Wipes what the last frame drew.
+    fn clear(&mut self) {
+        if self.rows.0 >= self.rows.1 || self.cols.0 >= self.cols.1 {
+            return self.forget();
+        }
+        let s = self.ss.max(1);
+        let ws = self.w * s;
+        for y in self.rows.0..self.rows.1 {
+            let row = y * ws;
+            self.col[row + self.cols.0..row + self.cols.1].fill([0; 4]);
+            self.z[row + self.cols.0..row + self.cols.1].fill(0.0);
+        }
+        for y in self.rows.0 / s..self.rows.1.div_ceil(s) {
+            let row = y * self.w;
+            self.px[(row + self.cols.0 / s) * 4..(row + self.cols.1.div_ceil(s)) * 4].fill(0);
+        }
+        self.forget();
     }
     /// Release the arrays (the viewer was closed).
     pub fn free(&mut self) {
@@ -40,8 +65,23 @@ impl Buffer {
         let s = self.ss.max(1);
         let ws = self.w * s;
         let n = (s * s) as u32;
-        for y in 0..self.h {
-            for x in 0..self.w {
+        if self.rows.0 >= self.rows.1 || self.cols.0 >= self.cols.1 {
+            return;
+        }
+        for y in self.rows.0 / s..self.rows.1.div_ceil(s) {
+            for x in self.cols.0 / s..self.cols.1.div_ceil(s) {
+                let at = y * s * ws + x * s;
+                let first = self.col[at];
+                // Most of the figure is flat texels: four equal samples need no averaging.
+                if s == 2
+                    && first == self.col[at + 1]
+                    && first == self.col[at + ws]
+                    && first == self.col[at + ws + 1]
+                {
+                    let o = (y * self.w + x) * 4;
+                    self.px[o..o + 4].copy_from_slice(&first);
+                    continue;
+                }
                 let (mut r, mut g, mut b, mut c) = (0u32, 0u32, 0u32, 0u32);
                 for sy in 0..s {
                     let row = (y * s + sy) * ws + x * s;
@@ -91,6 +131,21 @@ fn top_left(a: &Vtx, b: &Vtx) -> bool {
     dy < 0.0 || (dy == 0.0 && dx > 0.0)
 }
 
+/// Narrows `span` (sample columns) to where `edge(a, b, ..)` can be positive on the row at `py`, with a sample to spare on
+/// each side: the exact test runs on what is left.
+fn narrow(a: &Vtx, b: &Vtx, py: f64, span: &mut (f64, f64)) {
+    let dy = b[1] - a[1];
+    if dy.abs() < 1e-9 {
+        return;
+    }
+    let x = a[0] + (b[0] - a[0]) * (py - a[1]) / dy;
+    if dy > 0.0 {
+        span.1 = span.1.min(x + 1.0);
+    } else {
+        span.0 = span.0.max(x - 2.0);
+    }
+}
+
 /// One triangle of a face: samples taken at pixel centres, the top-left fill rule (neighbouring triangles never
 /// overlap or leave a gap), perspective-correct texel lookup (nearest), depth test on 1/z.
 fn tri(b: &mut Buffer, v: [Vtx; 3], f: &Face, tex: &Texture, m: [f64; 3]) {
@@ -112,10 +167,22 @@ fn tri(b: &mut Buffer, v: [Vtx; 3], f: &Face, tex: &Texture, m: [f64; 3]) {
     let max_y = (a[1].max(bb[1]).max(c[1]).ceil().max(0.0) as usize).min(hs.saturating_sub(1));
     let tl = [top_left(&bb, &c), top_left(&c, &a), top_left(&a, &bb)];
     let ia = 1.0 / area;
+    if max_x < min_x || max_y < min_y {
+        return;
+    }
+    b.rows = (b.rows.0.min(min_y), b.rows.1.max(max_y + 1));
+    b.cols = (b.cols.0.min(min_x), b.cols.1.max(max_x + 1));
     let mul8 = |c: u8, k: f64| (c as f64 * k).min(255.0) as u8;
     for y in min_y..=max_y {
         let py = y as f64 + 0.5;
-        for x in min_x..=max_x {
+        let mut span = (min_x as f64, max_x as f64);
+        for (from, to) in [(&bb, &c), (&c, &a), (&a, &bb)] {
+            narrow(from, to, py, &mut span);
+        }
+        if span.0 > span.1 {
+            continue;
+        }
+        for x in span.0 as usize..=span.1 as usize {
             let px = x as f64 + 0.5;
             let w = [edge(&bb, &c, px, py), edge(&c, &a, px, py), edge(&a, &bb, px, py)];
             if (0..3).any(|k| w[k] < 0.0 || (w[k] == 0.0 && !tl[k])) {
@@ -162,8 +229,7 @@ pub fn draw_frame(
     // One soft key light from the upper left in front, plus ambient: top brightest, sides darker, nothing black.
     let key = norm([-0.35, -0.8, 0.5]);
     let rim_dir = norm([0.8, -0.3, -0.5]); // right, from behind
-    b.col.fill([0; 4]);
-    b.z.fill(0.0);
+    b.clear();
     const DIST: f64 = 100.0;
     let cam = mul(&rx(pose.pitch), &ry(pose.yaw));
     let ss = b.ss.max(1) as f64;

@@ -124,7 +124,7 @@ export component Dropdown inherits Rectangle {
                     : (self.chosen-row ? MenuLook.item-selected
                     : ((choose.has-hover || root.highlight-index == index) ? MenuLook.item-hover : #00000000));
                 Rectangle {
-                    x: 2px; y: 8px; width: 2px; height: parent.height - 16px;
+                    x: 2px; y: 10px; width: 3px; height: parent.height - 20px;
                     border-radius: 1px; background: Tokens.accent;
                     opacity: parent.chosen-row ? 1 : 0;
                     animate opacity { duration: ControlStyle.fast; }
@@ -226,8 +226,8 @@ export component ContextMenu inherits Rectangle {
     // Set true on the first frame so the menu fades in and rises when it is created.
     property<bool> entered: false;
     init => { self.entered = true; }
-    width: 190px;
-    height: root.items.length * 32px + 12px;
+    width: 204px;
+    height: root.items.length * 38px + 12px;
     opacity: (root.shown && root.entered) ? 1 : 0;
     animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
     panel := Rectangle {
@@ -238,12 +238,12 @@ export component ContextMenu inherits Rectangle {
         background: MenuLook.surface;
         border-radius: 18px;
         for item[index] in root.items: Rectangle {
-            x: 6px; y: 6px + index * 32px; width: parent.width - 12px; height: 32px; border-radius: 10px;
+            x: 6px; y: 6px + index * 38px; width: parent.width - 12px; height: 38px; border-radius: 12px;
             background: index == root.disabled-index ? #00000000
                 : (root.selected-index == index ? MenuLook.item-selected
                 : (choose.has-hover ? MenuLook.item-hover : #00000000));
             Rectangle {
-                x: 2px; y: 8px; width: 2px; height: parent.height - 16px;
+                x: 2px; y: 10px; width: 3px; height: parent.height - 20px;
                 border-radius: 1px; background: Tokens.accent;
                 opacity: root.selected-index == index && index != root.disabled-index ? 1 : 0;
                 animate opacity { duration: ControlStyle.fast; }
@@ -251,7 +251,7 @@ export component ContextMenu inherits Rectangle {
             Text {
                 x: 12px; width: parent.width - 24px; height: parent.height;
                 text: item; color: index == root.disabled-index ? ControlStyle.disabled-text : (root.selected-index == index ? Tokens.accent : ControlStyle.text);
-                font-size: 14px; vertical-alignment: center; overflow: elide;
+                font-size: 16px; font-weight: 700; vertical-alignment: center; overflow: elide;
             }
             choose := TouchArea {
                 width: parent.width; height: parent.height;

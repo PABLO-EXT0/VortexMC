@@ -112,6 +112,28 @@ impl Sheet {
     }
 }
 
+/// The block the player's figure stands on: three amethyst blocks side by side, lit from above.
+pub fn plinth() -> Rgb {
+    let block = texture("amethyst");
+    let mut data = Vec::with_capacity(TILE * TILE * 9);
+    for y in 0..TILE {
+        let light = if y == 0 {
+            1.3
+        } else {
+            1.06 - 0.36 * y as f64 / TILE as f64
+        };
+        for x in 0..TILE * 3 {
+            let texel = block[y * TILE + x % TILE];
+            data.extend(texel.map(|c| (f64::from(c) * light).min(255.0) as u8));
+        }
+    }
+    Rgb {
+        data,
+        width: TILE as u32 * 3,
+        height: TILE as u32,
+    }
+}
+
 /// Paints the ground, `columns` blocks wide (34 fill a 16:9 window).
 pub fn ground(palette: &Palette, columns: usize) -> Ground {
     let columns = columns.clamp(24, 96);

@@ -1,7 +1,7 @@
 //! Pure helpers for the Trash page: rows built from the bridge's JSON, the summary line and the "deleted for good in"
 //! text. Nothing here touches Slint or the bridge, so the tests run on plain values.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 
 const HOUR: f64 = 3_600.0;
@@ -33,6 +33,7 @@ pub struct Loaded {
     pub worlds: Vec<Row>,
     /// How many days an entry is kept before it is gone for good.
     pub keep_days: i64,
+    pub all_summary: String,
     pub item_summary: String,
     pub world_summary: String,
 }
@@ -114,6 +115,17 @@ pub fn summary(stats: &Value, one: &str, many: &str) -> String {
         ));
     }
     out
+}
+
+/// The stats of both trashes as one, for the Everything list. Each has its own cap, so none is named.
+pub fn both(items: &Value, worlds: &Value) -> Value {
+    let sum = |key: &str| items[key].as_i64().unwrap_or(0) + worlds[key].as_i64().unwrap_or(0);
+    let keep = &items["keep_days"];
+    json!({
+        "count": sum("count"),
+        "size": sum("size"),
+        "keep_days": if *keep == worlds["keep_days"] { keep.clone() } else { json!(0) },
+    })
 }
 
 /// The instance names by id, from `list_instances`.
@@ -253,7 +265,6 @@ pub fn world_rows(list: &Value) -> Vec<Row> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn sizes_read_in_binary_units() {
@@ -284,6 +295,14 @@ mod tests {
             "3 items, 1.2 GB of 2 GB. Items are kept 7 days."
         );
         let one = json!({"count": 1, "size": 0, "max_bytes": 0, "keep_days": 1});
+        assert_eq!(
+            summary(
+                &both(&stats, &json!({"count": 2, "keep_days": 7})),
+                "item",
+                "items"
+            ),
+            "5 items, 1.2 GB. Items are kept 7 days."
+        );
         assert_eq!(
             summary(&one, "world", "worlds"),
             "1 world, 0 B. Worlds are kept 1 day."

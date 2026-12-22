@@ -122,6 +122,8 @@ fn show(ui: &AppWindow) {
         p.selected = chosen.map(|r| r.id.clone());
         let summary = if p.kind == "Worlds" {
             p.loaded.world_summary.clone()
+        } else if p.kind.is_empty() || p.kind == "Everything" {
+            p.loaded.all_summary.clone()
         } else {
             p.loaded.item_summary.clone()
         };
@@ -174,6 +176,11 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
                 items: model::item_rows(&items, &names, now),
                 worlds: model::world_rows(&worlds),
                 keep_days: items["stats"]["keep_days"].as_i64().unwrap_or(30),
+                all_summary: model::summary(
+                    &model::both(&items["stats"], &worlds["stats"]),
+                    "item",
+                    "items",
+                ),
                 item_summary: model::summary(&items["stats"], "item", "items"),
                 world_summary: model::summary(&worlds["stats"], "world", "worlds"),
             }),
