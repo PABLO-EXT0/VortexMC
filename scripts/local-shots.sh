@@ -26,7 +26,7 @@ if [ $# -lt 1 ]; then echo "usage: $0 <out-dir> [all | route@state,...]" >&2; ex
 out=$1
 
 # Every Linux mockup (01..54), in mockup order. 08 (close button hover) is not a tour state: the tour
-# has no hover control, so it is left out and listed as skipped in docs/ui-handoff notes.
+# has no hover control, so it is left out.
 ALL_STATES="Home@01-home-bookshelf,Home@02-home-lakeside,Home@03-home-aurora,Home@04-home-choose-instance,\
 Downloads@05-downloads,Notifications@06-notifications,Home@07-home-maximized,\
 Discover@09-discover,Discover@10-discover-content,Discover@11-discover-loader,Discover@12-discover-minecraft,\

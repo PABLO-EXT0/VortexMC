@@ -32,7 +32,7 @@ These are the owner's standing rules, collected from earlier sessions (Dec 2026)
 
 - `xtask lint-size`: `vx-ui-pages` max 4000 lines, 800 lines per file. Page modules were split into `vx-ui-accounts`, `vx-ui-horizon`, `vx-ui-panels`, `vx-ui-instance_more`, `vx-ui-settings_more` (`page.rs`). Add new page code there.
 - New native-only bridge methods must be listed in `NATIVE_ONLY` (`crates/vx-content/src/content/bridge.rs`) or the ledger check fails.
-- UI symbols must come from bundled Inter or `ui/icons` SVGs. Windows and minimal Linux lack fallback glyphs (for example ⬡, ⓘ, ⌄ can draw blank).
+- UI symbols must come from bundled Nunito (`crates/vx-ui-slint/assets/fonts/Nunito.ttf`) or `ui/icons` SVGs. Windows and minimal Linux lack fallback glyphs (for example ⬡, ⓘ, ⌄ can draw blank).
 
 ## Design decisions already made (do not change)
 

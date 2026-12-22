@@ -836,7 +836,7 @@
  {
   "id": "config/appearance.theme",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -851,7 +851,7 @@
  {
   "id": "config/appearance.theme_name",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -866,7 +866,7 @@
  {
   "id": "config/appearance.accent",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -881,7 +881,7 @@
  {
   "id": "config/appearance.glass",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -899,7 +899,7 @@
  {
   "id": "config/appearance.blur",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -919,7 +919,7 @@
  {
   "id": "config/appearance.reduce_transparency",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -933,7 +933,7 @@
  {
   "id": "config/appearance.wallpaper",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -948,7 +948,7 @@
  {
   "id": "config/appearance.wallpaper_rotate",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -968,7 +968,7 @@
  {
   "id": "config/appearance.wallpaper_match_accent",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -982,7 +982,7 @@
  {
   "id": "config/appearance.wallpaper_dimming",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1000,7 +1000,7 @@
  {
   "id": "config/appearance.layout",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1018,7 +1018,7 @@
  {
   "id": "config/appearance.navigation",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1036,7 +1036,7 @@
  {
   "id": "config/appearance.density",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1054,7 +1054,7 @@
  {
   "id": "config/appearance.font",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1072,7 +1072,7 @@
  {
   "id": "config/appearance.corner_radius",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1090,7 +1090,7 @@
  {
   "id": "config/appearance.scenery",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1104,7 +1104,7 @@
  {
   "id": "config/appearance.player_model",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1118,7 +1118,7 @@
  {
   "id": "config/appearance.home_greeting",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1132,7 +1132,7 @@
  {
   "id": "config/appearance.skin_source",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1150,7 +1150,7 @@
  {
   "id": "config/appearance.sound_enabled",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1164,7 +1164,7 @@
  {
   "id": "config/appearance.sound_volume",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
@@ -1182,7 +1182,7 @@
  {
   "id": "config/migrate.v7_to_v8",
   "kind": "config",
-  "source": ".agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
+  "source": "removed working notes: .agent-notes/ui-spec/05-settings.md (screens 37-42, 51)",
   "phase": "7",
   "status": "done",
   "rust_path": "crates/vx-core/src/config",
