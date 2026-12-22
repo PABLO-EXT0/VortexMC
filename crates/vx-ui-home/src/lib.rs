@@ -241,10 +241,30 @@ impl Player {
     pub fn draw(texture: &vx_ui_skin::Texture, slim: bool, dpr: f64) -> Self {
         let dpr = dpr.clamp(0.5, 4.0);
         Self {
-            idle: figure_loop(texture, slim, (112.0 * dpr, 178.0 * dpr), 12, 0.0),
+            idle: with_blank_row(figure_loop(
+                texture,
+                slim,
+                (112.0 * dpr, 178.0 * dpr),
+                12,
+                0.0,
+            )),
             walk: figure_loop(texture, slim, (200.0 * dpr, 294.0 * dpr), 8, 1.0),
         }
     }
+}
+
+/// One transparent row under each picture, so a shift down (`World.glide`) has room to move into.
+fn with_blank_row(frames: Vec<Frame>) -> Vec<Frame> {
+    frames
+        .into_iter()
+        .map(|f| {
+            let (w, h) = (f.width(), f.height());
+            let mut out = Frame::new(w, h + 1);
+            let n = (w * h * 4) as usize;
+            out.make_mut_bytes()[..n].copy_from_slice(&f.as_bytes()[..n]);
+            out
+        })
+        .collect()
 }
 
 /// `count` pictures of one round of the idle sway (`stride` 0) or the walk (1).

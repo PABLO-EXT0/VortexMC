@@ -176,15 +176,16 @@ export component InstancePage inherits Rectangle {
         x: round((root.hero-cx - self.size / 2) / 1phx) * 1phx;
         y: round((665px * root.wy - isle.height) / 1phx) * 1phx + self.lift;
         phase: 0; period: 7; still: root.still; reach: 5px;
-        isle := Isle { key: root.instance-id == "" ? "" : "@" + root.instance-id; size: hub.size; }
+        isle := Isle { key: root.instance-id == "" ? "" : "@" + root.instance-id; size: hub.size; down: hub.down; }
         if SettingsState.player-model && World.idle.length > 0 && World.building == "": me := Rectangle {
             property<Spot> spot: World.stand(isle.key, isle.px, World.rev);
             property<image> frame: World.idle[root.still ? 0 : mod(floor(World.clock * 7), World.idle.length)];
             visible: self.spot.ready;
             width: self.frame.width * 1phx; height: self.frame.height * 1phx;
             x: round((hub.width * self.spot.x - self.width / 2) / 1phx) * 1phx;
-            y: round((hub.height * self.spot.y - self.height * 0.955) / 1phx) * 1phx;
-            Image { source: me.frame; width: parent.width; height: parent.height; image-rendering: pixelated; }
+            // The figure stands where it did before its blank bottom row (see `vx-ui-home`).
+            y: round((hub.height * self.spot.y - (self.height - 1phx) * 0.955) / 1phx) * 1phx;
+            Image { source: hub.down == 0 ? me.frame : World.glide(me.frame, 0, hub.down); width: parent.width; height: parent.height; image-rendering: pixelated; }
             Rectangle {
                 y: -14px; width: tag.preferred-width + 20px; height: 25px; border-radius: 6px; background: #0000008C;
                 tag := Text { text: root.account-name; color: #FFFFFFFF; font-size: 16px; font-weight: 750; }

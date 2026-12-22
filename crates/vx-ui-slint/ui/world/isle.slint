@@ -9,23 +9,33 @@ export component Isle inherits Image {
     in property<float> dim: 1;
     // Follows `dim` at once instead of easing after it, for a page that moves `dim` itself.
     in property<bool> prompt: false;
+    // Eighths of a pixel (0 to 7) to shift the picture right and down, for a float between whole pixels.
+    in property<int> right: 0;
+    in property<int> down: 0;
     out property<int> px: round(root.size / 1phx);
-    out property<bool> drawn: self.source.width > 0;
-    source: World.isle(root.key, root.px, World.rev);
+    private property<image> whole: World.isle(root.key, root.px, World.rev);
+    out property<bool> drawn: root.whole.width > 0;
+    source: root.right == 0 && root.down == 0 ? root.whole : World.glide(root.whole, root.right, root.down);
     width: root.px * 1phx;
-    height: self.source.width > 0 ? self.width * (self.source.height / self.source.width) : self.width;
+    height: root.whole.width > 0 ? self.width * (root.whole.height / root.whole.width) : self.width;
     image-rendering: pixelated;
     opacity: root.drawn ? root.dim : 0;
     animate opacity { duration: root.prompt ? 0ms : ControlStyle.normal; easing: ease-out; }
 }
 
-// Holds things that float: they rise and sink by `reach`, in whole pixels so nothing blurs or repaints for nothing.
+// Holds things that float: they rise and sink by `reach`. Pictures are drawn on whole pixels, so the rest of each
+// rise is shown by shifting them: `lift` is whole pixels and `down` the remaining eighths (0 to 7), for an `Isle`
+// with `down` set. Text and signs stay on whole pixels.
 export component Floating inherits Rectangle {
     in property<float> phase: 0;
     in property<float> period: 7;
     in property<length> reach: 6.5px;
     in property<bool> still: false;
-    out property<length> lift: root.still ? 0px : round(World.sway(root.phase, root.period) * (root.reach / 1phx)) * 1phx;
+    // Distant: follows World.far-clock, which moves on half the ticks.
+    in property<bool> far: false;
+    private property<int> eighths: root.still ? 0 : round((root.far ? World.far-sway(root.phase, root.period) : World.sway(root.phase, root.period)) * (root.reach / 1phx) * 8);
+    out property<length> lift: floor(root.eighths / 8) * 1phx;
+    out property<int> down: root.eighths - floor(root.eighths / 8) * 8;
     background: transparent;
 }
 

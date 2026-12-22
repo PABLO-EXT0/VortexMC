@@ -27,6 +27,8 @@ export global World {
     pure callback stand(string, int, int) -> Spot;
     // The design behind a key, such as `northstar`.
     pure callback design(string, int) -> string;
+    // The picture moved right and down by that many eighths of a pixel (0 to 7).
+    pure callback glide(image, int, int) -> image;
 
     // Building an island up on screen: at start-up, and when an instance has just been made. `building` is the key of
     // the island; Rust answers `build` with its slices, the page plays them and calls `risen`.
@@ -44,6 +46,9 @@ export global World {
 
     // Seconds, ticking while something may drift by itself. Rust turns `awake` off while the window is not seen.
     in-out property<float> clock: 0;
+    // The clock of distant things (clouds, small islands on Home): moves on every second tick only, so half the
+    // ticks repaint just the near things.
+    in-out property<float> far-clock: 0;
     in-out property<bool> awake: true;
 
     public pure function screen(route: string) -> float {
@@ -54,5 +59,9 @@ export global World {
     // Up and down in -1 to 1, one round every `period` seconds.
     public pure function sway(phase: float, period: float) -> float {
         sin((root.clock + phase) / period * 360deg)
+    }
+    // The same, on the far clock.
+    public pure function far-sway(phase: float, period: float) -> float {
+        sin((root.far-clock + phase) / period * 360deg)
     }
 }

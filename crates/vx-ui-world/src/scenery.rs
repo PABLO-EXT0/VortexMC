@@ -37,6 +37,23 @@ fn title(key: &str) -> String {
         .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
+/// Repeats the strip's columns out to `width`, nearest neighbour: the picture the renderer used to stretch.
+fn widen(strip: &Rgb, width: u32) -> Rgb {
+    let (w, out) = (strip.width as usize, width.max(1) as usize);
+    let mut data = Vec::with_capacity(out * strip.height as usize * 3);
+    for row in strip.data.chunks_exact(w * 3) {
+        for x in 0..out {
+            let s = x * w / out * 3;
+            data.extend_from_slice(&row[s..s + 3]);
+        }
+    }
+    Rgb {
+        data,
+        width: out as u32,
+        height: strip.height,
+    }
+}
+
 /// Paints the scenery for a window of `size` physical pixels from its sharp and blurred wallpaper. `key` is the
 /// wallpaper's path or bundled name. Slow (about 0.1 s): call it on a worker.
 pub fn paint(key: &str, sharp: &Rgba, blurred: &Rgba, size: (u32, u32)) -> Scenery {
@@ -52,12 +69,14 @@ pub fn paint(key: &str, sharp: &Rgba, blurred: &Rgba, size: (u32, u32)) -> Scene
         )
     });
     let sky = sky::sky(sharp, blurred, palette.field2, size);
+    // The renderer copies rows straight only when the strip is as wide as the window, so its columns are repeated.
+    let strip = widen(&sky.strip, size.0);
     let tiles = f64::from(size.0) * ground::ROWS as f64 / f64::from(size.1.max(1));
     let ground = ground::ground(&palette, (tiles.round() as usize).clamp(26, 96));
     Scenery {
         palette,
         name: title(key),
-        strip: opaque(&sky.strip),
+        strip: opaque(&strip),
         shore: opaque(&sky.shore),
         earth: opaque(&ground.earth),
         flora: clear(&ground.flora),
@@ -101,7 +120,22 @@ pub fn show(ui: &AppWindow, scenery: Scenery) {
 
 #[cfg(test)]
 mod tests {
-    use super::title;
+    use super::{title, widen};
+    use vx_world::Rgb;
+
+    #[test]
+    fn the_strip_repeats_its_columns_to_the_window_width() {
+        let strip = Rgb {
+            data: vec![1, 2, 3, 4, 5, 6],
+            width: 2,
+            height: 1,
+        };
+        let wide = widen(&strip, 4);
+        assert_eq!((wide.width, wide.height), (4, 1));
+        assert_eq!(wide.data, vec![1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6]);
+        let odd = widen(&strip, 3);
+        assert_eq!(odd.data, vec![1, 2, 3, 1, 2, 3, 4, 5, 6]);
+    }
 
     #[test]
     fn a_wallpaper_is_named_after_its_file() {

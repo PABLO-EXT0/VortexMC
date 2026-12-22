@@ -8,8 +8,10 @@ component Cloud inherits Isle {
     in property<float> start;
     in property<length> span;
     // Slow: a full crossing takes a few minutes.
-    property<float> at: mod(root.start * (root.span / 1px) + World.clock * 7, root.span / 1px);
-    x: round((root.at * 1px - 340px) / 1phx) * 1phx;
+    property<float> at: mod(root.start * (root.span / 1px) + World.far-clock * 7, root.span / 1px);
+    private property<int> eighths: round((root.at * 1px - 340px) / 1phx * 8);
+    x: floor(root.eighths / 8) * 1phx;
+    right: root.eighths - floor(root.eighths / 8) * 8;
     dim: 0.26;
 }
 

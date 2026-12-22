@@ -43,7 +43,7 @@ export component InstanceCell inherits Rectangle {
         x: (root.width - self.width) / 2;
         y: plate.y + 22px - self.height + self.lift - root.hover-lift + root.press + root.rise;
         opacity: root.fade;
-        isle := Isle { key: root.key; size: root.isle-size; dim: 1; }
+        isle := Isle { key: root.key; size: root.isle-size; dim: 1; down: isle-box.down; }
     }
     plate := Plate {
         x: (root.width - self.width) / 2; y: root.height - self.height + root.press;
@@ -92,11 +92,11 @@ export component SilhouetteCell inherits Rectangle {
         Rectangle { x: 44px; y: 16px; width: 88px; height: 13px; border-radius: 6.5px; background: Tokens.ink.with-alpha(0.14); }
         Rectangle { x: 56px; y: 36px; width: 64px; height: 10px; border-radius: 5px; background: Tokens.ink.with-alpha(0.09); }
     }
-    Floating {
+    bob := Floating {
         phase: root.phase; period: 7; reach: 6.5px; still: root.still;
         width: root.isle-size; height: isle.height;
         x: (root.width - self.width) / 2;
         y: root.height - 62px + 22px - self.height + self.lift;
-        isle := Isle { key: root.design; size: root.isle-size; dim: root.still ? 0.18 : 0.18 + 0.04 * World.sway(root.phase, 2.6); }
+        isle := Isle { key: root.design; size: root.isle-size; dim: root.still ? 0.18 : 0.18 + 0.04 * World.sway(root.phase, 2.6); down: bob.down; }
     }
 }

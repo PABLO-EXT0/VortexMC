@@ -46,15 +46,18 @@ export component FarIsle inherits Rectangle {
     in property<length> size;
     in property<float> phase;
     in property<bool> still;
+    in property<int> down: 0;
+    // The float's whole pixels: the name is held still by taking them back off.
+    in property<length> lift: 0px;
     callback clicked();
     width: max(root.size, 130px); height: isle.height + 34px;
     isle := Isle {
         x: (parent.width - self.width) / 2; y: area.has-hover ? -5px : 0px;
         animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
-        key: root.key; size: root.size;
+        key: root.key; size: root.size; down: root.down;
         dim: area.has-hover ? 1 : root.size < 130px ? 0.62 : root.size < 176px ? 0.78 : 0.92;
     }
-    SkyText { y: isle.height + 6px; width: parent.width; height: 24px; text: root.name; align: center; size: 17px; weight: 750; }
+    SkyText { y: isle.height + 6px - root.lift; width: parent.width; height: 24px; text: root.name; align: center; size: 17px; weight: 750; }
     area := TouchArea {
         mouse-cursor: pointer; accessible-role: button; accessible-label: root.name;
         accessible-action-default => { root.clicked(); }

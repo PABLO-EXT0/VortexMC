@@ -79,7 +79,7 @@ pub(crate) fn paint(key: &str, bytes: &[u8], target: (u32, u32)) -> Option<Scene
         width: p.width,
         height: p.height,
     };
-    // The blurred sky is shown at half size, so it is made at half size.
+    // The blurred sky is half size: its columns are repeated to the window width, its rows are not.
     let half = ((target.0 / 2).max(1), (target.1 / 2).max(1));
     let blurred =
         vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, half, (blur::radius() / 2).max(1))?;

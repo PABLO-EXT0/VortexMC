@@ -102,15 +102,17 @@ export component HomePage inherits Rectangle {
         for spot[k] in [
             { x: 1308px, y: 470px, size: 253px }, { x: 1412px, y: 153px, size: 165px }, { x: 1273px, y: 108px, size: 108px },
             { x: 1124px, y: 786px, size: 141px }, { x: 343px, y: 395px, size: 113px }, { x: 278px, y: 99px, size: 162px }, { x: 26px, y: 176px, size: 224px }
-        ]: Floating {
+        ]: fl := Floating {
             property<int> i: mod(root.selected + 1 + k, max(1, root.count));
             visible: k < root.count - 1;
             phase: k * 1.7; period: 8; still: root.still;
+            // Distant islands move less, so half the ticks are enough for a smooth float.
+            far: true; reach: 3.5px;
             x: spot.x * root.wx + root.shift * root.side * (spot.size / 253px) * 90px;
             y: spot.y * root.wy + self.lift;
-            width: far.width; height: far.height;
-            far := FarIsle {
-                key: "@" + root.instances[i].id; name: root.instances[i].name; size: spot.size; still: root.still;
+            width: distant.width; height: distant.height;
+            distant := FarIsle {
+                key: "@" + root.instances[i].id; name: root.instances[i].name; size: spot.size; still: root.still; down: fl.down; lift: fl.lift;
                 clicked => { root.select-instance(root.instances[i].id); }
             }
         }
@@ -133,7 +135,7 @@ export component HomePage inherits Rectangle {
             y: -hub.y - 20px; height: (hub.y + 20px + hub.size * 0.5) * self.reach;
             background: @linear-gradient(90deg, Tokens.accent-hi.with-alpha(0) 0%, Tokens.accent-hi.with-alpha(0.75) 30%, Tokens.accent-hi.with-alpha(0.75) 70%, Tokens.accent-hi.with-alpha(0) 100%);
         }
-        if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; prompt: true; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
+        if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; prompt: true; dim: root.shift; down: hub.down; x: -root.side * (260px + (1 - root.shift) * 160px); }
         // Being built: each slice drops the last bit into place.
         for band[i] in World.bands: Image {
             property<float> t: clamp((root.rise * (World.bands.length + 2) - i) / 3, 0, 1);
@@ -142,11 +144,11 @@ export component HomePage inherits Rectangle {
             x: band.x * 1phx; y: band.y * 1phx - round((1 - self.t) * (1 - self.t) * 46px / 1phx) * 1phx;
             opacity: min(1, self.t * 3);
         }
-        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; prompt: true; dim: root.torn > 0.001 ? 0 : root.solid * (1 - root.shift * 0.85); }
+        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; prompt: true; down: hub.down; dim: root.torn > 0.001 ? 0 : root.solid * (1 - root.shift * 0.85); }
         // After a crash the island breaks in two and smokes; it closes again when the crash is dealt with.
         if root.torn > 0.001: Rectangle {
-            Isle { key: isle.key + "/left"; size: hub.size; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }
-            Isle { key: isle.key + "/right"; size: hub.size; x: round(26px * root.torn / 1phx) * 1phx; y: round(-8px * root.torn / 1phx) * 1phx; }
+            Isle { key: isle.key + "/left"; size: hub.size; down: hub.down; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }
+            Isle { key: isle.key + "/right"; size: hub.size; down: hub.down; x: round(26px * root.torn / 1phx) * 1phx; y: round(-8px * root.torn / 1phx) * 1phx; }
             Smoke { x: hub.width * 0.36; y: 0px; width: hub.width * 0.28; height: hub.height * 0.55; still: root.still; }
         }
         if SettingsState.player-model && World.idle.length > 0 && root.stands && root.torn < 0.001: me := Rectangle {
@@ -156,8 +158,9 @@ export component HomePage inherits Rectangle {
             visible: self.spot.ready;
             width: self.frame.width * 1phx; height: self.frame.height * 1phx;
             x: round((hub.width * self.spot.x - self.width / 2) / 1phx) * 1phx;
-            y: round((hub.height * self.spot.y - self.height * 0.955) / 1phx) * 1phx;
-            Image { source: me.frame; width: parent.width; height: parent.height; image-rendering: pixelated; }
+            // The figure stands where it did before its blank bottom row (see `vx-ui-home`).
+            y: round((hub.height * self.spot.y - (self.height - 1phx) * 0.955) / 1phx) * 1phx;
+            Image { source: hub.down == 0 ? me.frame : World.glide(me.frame, 0, hub.down); width: parent.width; height: parent.height; image-rendering: pixelated; }
             Rectangle {
                 y: -14px; width: tag.preferred-width + 20px; height: 25px; border-radius: 6px; background: #0000008C;
                 tag := Text { text: root.account-name; color: #FFFFFFFF; font-size: 16px; font-weight: 750; }

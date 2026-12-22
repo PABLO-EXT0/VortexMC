@@ -1,5 +1,6 @@
 //! The drawn world in the window. `vx-world` makes plain pixels; this crate runs it on workers, keeps the pictures and
 //! answers the Slint `World` global.
+mod glide;
 mod islands;
 mod scenery;
 
