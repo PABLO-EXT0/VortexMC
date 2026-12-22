@@ -3,6 +3,8 @@
 export global SettingsState {
     in-out property<string> state: "ready"; // loading | ready | empty | error
     in-out property<string> save-error: "";
+    // A short line after a save, import or share that worked, such as "Saved as My look".
+    in-out property<string> notice: "";
     in-out property<string> section: "Appearance";
     in-out property<string> subsection: "Theme";
     in-out property<string> account-name: "";
@@ -24,7 +26,7 @@ export global SettingsState {
     // Accent decoded from the active wallpaper (set by vx-ui-shell); applied while match-accent is on.
     in-out property<bool> has-wallpaper-accent: false;
     in-out property<color> wallpaper-accent: #FFBC79FF;
-    in-out property<int> dimming: 35;
+    in-out property<int> dimming: 0;
     in-out property<string> wallpaper-selected: "";
     in-out property<[string]> wallpaper-ids: [];
     in-out property<[string]> wallpaper-names: [];
@@ -39,13 +41,11 @@ export global SettingsState {
     in-out property<string> density: "Comfortable";
     in-out property<string> font: "Nunito";
     in-out property<int> corner-radius: 12;
-    in-out property<string> title-bar: "Integrated";
     // Home and startup
     in-out property<string> start-on: "Home";
     in-out property<bool> splash: true;
     in-out property<bool> scenery: true;
     in-out property<bool> player-model: true;
-    in-out property<bool> home-greeting: true;
     in-out property<string> skin-source: "Active account";
     in-out property<bool> track-outside: false;
     // Motion

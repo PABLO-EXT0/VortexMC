@@ -50,6 +50,8 @@ impl Kind {
 pub struct Toast {
     pub id: i32,
     pub kind: Kind,
+    /// The instance or source the toast is about; empty for none.
+    pub source: String,
     pub title: String,
     pub body: String,
     pub action: String,
@@ -76,6 +78,7 @@ impl ToastQueue {
     pub fn push(
         &mut self,
         kind: Kind,
+        source: &str,
         title: &str,
         body: &str,
         action: &str,
@@ -89,6 +92,7 @@ impl ToastQueue {
         let toast = Toast {
             id: self.last_id,
             kind,
+            source: source.to_owned(),
             title: title.to_owned(),
             body: body.to_owned(),
             action: action.to_owned(),
@@ -124,8 +128,8 @@ impl ToastQueue {
     }
 }
 
-/// A notification the intake found new: kind, title, body, and its action (`Null` when it has none).
-pub type Fresh = (Kind, String, String, Value);
+/// A notification the intake found new: kind, source, title, body, and its action (`Null` when it has none).
+pub type Fresh = (Kind, String, String, String, Value);
 
 /// Turns the notification store's view (`{"items": [...]}`, newest first) into toasts. An item toasts once, and
 /// only when it was added after the window started; older items are recorded as seen without a toast.
@@ -155,6 +159,7 @@ impl Intake {
             }
             out.push((
                 Kind::parse(item["tone"].as_str().unwrap_or("info")),
+                item["source"].as_str().unwrap_or_default().to_owned(),
                 item["title"].as_str().unwrap_or_default().to_owned(),
                 item["body"].as_str().unwrap_or_default().to_owned(),
                 item["action"].clone(),
@@ -197,6 +202,7 @@ fn item(t: &Toast) -> ToastItem {
     ToastItem {
         id: t.id,
         kind: t.kind.name().into(),
+        source: t.source.as_str().into(),
         title: t.title.as_str().into(),
         body: t.body.as_str().into(),
         action: t.action.as_str().into(),
@@ -218,10 +224,13 @@ fn apply(changes: Vec<Change>) {
     }
 }
 
-fn push(ui: &AppWindow, kind: Kind, title: &str, body: &str, action: &str, sticky: bool) -> i32 {
+fn push(ui: &AppWindow, kind: Kind, source: &str, title: &str, body: &str, action: &str) -> i32 {
     model_for(ui);
-    let (id, changes) =
-        STACK.with(|s| s.borrow_mut().queue.push(kind, title, body, action, sticky));
+    let (id, changes) = STACK.with(|s| {
+        s.borrow_mut()
+            .queue
+            .push(kind, source, title, body, action, false)
+    });
     apply(changes);
     id
 }
@@ -245,9 +254,10 @@ pub fn toast_button_label(action: &Value) -> &'static str {
 }
 
 /// A toast for a notification. Its button, when it has one, runs the same route as the bell panel's row.
-fn toast_for(ui: &AppWindow, kind: Kind, title: &str, body: &str, action: &Value) {
+fn toast_for(ui: &AppWindow, fresh: &Fresh) {
+    let (kind, source, title, body, action) = fresh;
     let label = toast_button_label(action);
-    let id = push(ui, kind, title, body, label, false);
+    let id = push(ui, *kind, source, title, body, label);
     if !label.is_empty() {
         STACK.with(|s| s.borrow_mut().routes.insert(id, action.clone()));
     }
@@ -285,8 +295,8 @@ pub fn install(
                 return;
             }
             vx_ui_core::upgrade_in_event_loop(weak.clone(), move |ui| {
-                for (kind, title, body, action) in fresh {
-                    toast_for(&ui, kind, &title, &body, &action);
+                for item in &fresh {
+                    toast_for(&ui, item);
                 }
             });
         }),
@@ -299,7 +309,7 @@ mod tests {
     use serde_json::json;
 
     fn push_plain(q: &mut ToastQueue, title: &str) -> (i32, Vec<Change>) {
-        q.push(Kind::Info, title, "", "", false)
+        q.push(Kind::Info, "", title, "", "", false)
     }
 
     /// The row order the model would show, as titles (row 0 first).
@@ -396,6 +406,22 @@ mod tests {
     }
 
     #[test]
+    fn a_toast_keeps_its_source_for_the_line_above_its_title() {
+        let mut q = ToastQueue::default();
+        let (id, changes) = q.push(
+            Kind::Success,
+            "Northstar",
+            "Installed Fabric",
+            "",
+            "",
+            false,
+        );
+        assert!(matches!(&changes[0], Change::Insert(t) if t.id == id && t.source == "Northstar"));
+        let (_, changes) = push_plain(&mut q, "plain");
+        assert!(matches!(&changes[0], Change::Insert(t) if t.source.is_empty()));
+    }
+
+    #[test]
     fn kinds_parse_from_names_and_backend_tones() {
         assert_eq!(Kind::parse("success"), Kind::Success);
         assert_eq!(Kind::parse("warning"), Kind::Warning);
@@ -410,7 +436,7 @@ mod tests {
     fn intake_toasts_only_new_items_added_after_start() {
         let mut intake = Intake::new(1000.0);
         let view = json!({"items": [
-            {"id": "new1", "tone": "success", "title": "Download finished", "body": "Fabric", "time": 1500.0},
+            {"id": "new1", "tone": "success", "source": "Northstar", "title": "Installed Fabric", "body": "Took 42 s", "time": 1500.0},
             {"id": "old1", "tone": "danger", "title": "Old", "body": "", "time": 900.0},
         ], "unread": 2});
         let fresh = intake.fresh(&view);
@@ -418,8 +444,9 @@ mod tests {
             fresh,
             vec![(
                 Kind::Success,
-                "Download finished".to_owned(),
-                "Fabric".to_owned(),
+                "Northstar".to_owned(),
+                "Installed Fabric".to_owned(),
+                "Took 42 s".to_owned(),
                 Value::Null
             )]
         );
@@ -448,10 +475,10 @@ mod tests {
         }]});
         let fresh = intake.fresh(&view);
         assert_eq!(
-            fresh[0].3,
+            fresh[0].4,
             json!({"type": "open_instance", "instance_id": "abc"})
         );
-        assert_eq!(toast_button_label(&fresh[0].3), "Open");
+        assert_eq!(toast_button_label(&fresh[0].4), "Open");
         // Keep newest needs the panel's own call, so its toast gets no button.
         let keep = json!({"type": "keep_newest", "instance_id": "abc"});
         assert_eq!(toast_button_label(&keep), "");

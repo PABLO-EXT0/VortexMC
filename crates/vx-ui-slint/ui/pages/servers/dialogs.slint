@@ -71,7 +71,8 @@ export component DeleteServerDialog inherits Rectangle {
         TouchArea { width: parent.width; height: parent.height; clicked => { ServersState.delete-cancel(); } }
         Rectangle {
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-            width: min(520px, parent.width - 40px); height: 250px;
+            // The message sets the height; the buttons sit 72 px above the bottom, as with one line.
+            width: min(520px, parent.width - 40px); height: max(250px, delete-msg.height + 180px);
             border-radius: 30px; background: Tokens.lift;
             TouchArea { width: parent.width; height: parent.height; }
             Text {
@@ -79,8 +80,8 @@ export component DeleteServerDialog inherits Rectangle {
                 text: "Delete " + ServersState.detail-name + "?"; color: Tokens.ink; font-size: 26px; font-weight: 800;
                 vertical-alignment: center; overflow: elide;
             }
-            Text {
-                x: 32px; y: 74px; width: parent.width - 64px; height: 70px;
+            delete-msg := Text {
+                x: 32px; y: 74px; width: parent.width - 64px; height: self.preferred-height;
                 text: ServersState.delete-permanent
                     ? ServersState.detail-name + " is too big for the trash. Delete it for good? This cannot be undone."
                     : "Its folder, worlds and add-ons move to the trash. You can restore it from the trash page.";

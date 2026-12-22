@@ -18,7 +18,8 @@ export component ServerDialog inherits Rectangle {
         height: parent.height;
         title: root.title;
         frame-width: 520px;
-        frame-height: root.error != "" ? 332px : 306px;
+        // 362 px holds the fields and the footer; an error line adds its measured height and a 12 px gap.
+        frame-height: 362px + err.height + (root.error != "" ? 12px : 0px);
         close => { root.cancelled(); }
         Text {
             x: 36px; y: 82px; width: dialog.card-width - 72px; height: 22px;
@@ -40,9 +41,11 @@ export component ServerDialog inherits Rectangle {
             submitted => { if !root.busy { root.saved(name-field.text, address-field.text); } }
             cancelled => { root.cancelled(); }
         }
-        if root.error != "": Text {
-            x: 36px; y: 268px; width: dialog.card-width - 72px; height: 22px;
-            text: root.error; color: Tokens.error; font-size: 16px; overflow: elide;
+        err := Text {
+            x: 36px; y: 270px; width: dialog.card-width - 72px;
+            height: root.error != "" ? self.preferred-height : 0px;
+            visible: root.error != "";
+            text: root.error; color: Tokens.error; font-size: 16px; wrap: word-wrap;
         }
         Button {
             x: dialog.card-width - 36px - 128px - 12px - 130px; y: dialog.card-height - 36px - 44px; width: 130px;

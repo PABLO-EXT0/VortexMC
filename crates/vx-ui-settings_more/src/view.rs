@@ -378,12 +378,7 @@ pub fn action_notice(action: &str, result: &Value) -> Option<Notice> {
             "Saved {} to the exports folder.",
             result["name"].as_str().unwrap_or("the diagnostics")
         ),
-        "get_release_notes" if result.is_null() => "No release notes for this version.".into(),
-        "get_release_notes" => format!(
-            "Release notes for {}: {} sections.",
-            result["version"].as_str().unwrap_or("this version"),
-            result["sections"].as_array().map_or(0, Vec::len)
-        ),
+        "get_release_notes" => "No release notes for this version.".into(),
         _ => return None,
     };
     Some(Notice { text, error: false })

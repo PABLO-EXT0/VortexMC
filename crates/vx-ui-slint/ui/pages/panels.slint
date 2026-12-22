@@ -92,6 +92,7 @@ export component PanelsPage inherits Rectangle {
     }
     if root.drawn-panel == "notifications": NotificationsPanel {
         x: root.right-edge - self.width; closing: root.closing;
+        room: root.height - PanelStyle.top - 16px;
         rows: root.notifications;
         unread-count: root.unread-count;
         loading: root.loading;

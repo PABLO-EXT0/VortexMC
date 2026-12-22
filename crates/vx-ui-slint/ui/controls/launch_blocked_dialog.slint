@@ -49,10 +49,11 @@ component BlockedRow inherits Rectangle {
             text: root.finding.title; color: Tokens.ink; font-size: 17px; font-weight: 750;
             vertical-alignment: center; overflow: elide;
         }
+        // Two lines at most; a longer detail is cut with an ellipsis.
         Text {
-            x: 40px; y: 40px; width: root.width - 40px - 196px; height: 22px;
+            x: 40px; y: 38px; width: root.width - 40px - 196px; height: 46px;
             text: root.finding.detail; color: Tokens.muted; font-size: 15px;
-            vertical-alignment: center; overflow: elide;
+            wrap: word-wrap; vertical-alignment: top; overflow: elide;
         }
         // Fix pills stack on the right; only the first two are shown.
         for fix[i] in root.finding.fixes: Button {
@@ -83,10 +84,10 @@ export component LaunchBlockedDialog inherits DialogFrame {
     property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 98px - 6px;
     description: root.message;
     frame-width: 680px;
-    frame-height: 150px + root.list-h + 116px + (root.status != "" ? 28px : 0px);
+    frame-height: root.body-top + root.list-h + 130px + (root.status != "" ? 28px : 0px);
 
     ScrollArea {
-        x: 24px; y: 136px;
+        x: 24px; y: root.body-top;
         width: root.card-width - 48px;
         height: root.list-h;
         content-height: max(root.list-h, root.findings.length * 98px - 6px);

@@ -569,8 +569,8 @@ fn what_feeds_the_notification_center() {
     let items = n.view()["items"].as_array().unwrap().clone();
     assert_eq!(items.len(), 1);
     assert!(
-        items[0]["title"] == "Download finished"
-            && items[0]["body"] == "Installing Java 21"
+        items[0]["title"] == "Installed Java 21"
+            && items[0]["body"] == ""
             && items[0]["tone"] == "success"
     );
     bus.emit(
@@ -584,7 +584,7 @@ fn what_feeds_the_notification_center() {
     );
     let item = &n.view()["items"][0];
     assert!(
-        item["title"] == "Download failed"
+        item["title"] == "Could not add to Skyblock"
             && item["body"]
                 .as_str()
                 .unwrap()

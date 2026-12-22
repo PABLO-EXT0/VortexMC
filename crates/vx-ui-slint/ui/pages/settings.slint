@@ -41,9 +41,10 @@ export component SettingsPage inherits Rectangle {
     }
     // Height of each section's rows, so the panel scrolls what does not fit. Wallpapers scrolls its own grid.
     pure function body-h(i: int) -> length {
-        i == 0 ? 840px : i == 2 ? 380px : i == 3 ? 560px : i == 4 ? 600px : i == 5 ? 560px
-            : i == 6 ? 200px + max(1, SettingsMoreState.java-names.length) * 80px
-            : i == 7 ? 200px : i == 8 ? 820px : i == 9 ? 580px : i == 10 ? 380px : i == 11 ? 510px : 0px
+        i == 0 ? 840px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px
+            : i == 5 ? 560px - (SettingsMoreState.tray-supported ? 0px : 184px)
+            : i == 6 ? 96px + max(1, SettingsMoreState.java-names.length) * 80px
+            : i == 7 ? 200px : i == 8 ? 728px : i == 9 ? 580px : i == 10 ? 380px : i == 11 ? 510px : 0px
     }
     property<length> body-height: root.body-h(root.current);
     // Rows the search can reach: a section name or one row label, and the section it opens.
@@ -72,10 +73,8 @@ export component SettingsPage inherits Rectangle {
         "Build the island on start",
         "Neighbour islands",
         "Your character on Home",
-        "Show skin and greeting on Home",
         "Skin and cape",
         "Sidebar",
-        "Title bar",
         "Pages and instances",
         "Launcher",
         "Minimize while playing",
@@ -85,8 +84,7 @@ export component SettingsPage inherits Rectangle {
         "Show on Discord",
         "Discord shows",
         "Java",
-        "Java version",
-        "Managed runtime",
+        "Install a Java version",
         "Detected runtimes",
         "Downloads",
         "Downloads at once",
@@ -98,7 +96,6 @@ export component SettingsPage inherits Rectangle {
         "Keep deleted things for",
         "Trash can use up to",
         "Trash",
-        "Initial setup",
         "Security",
         "Protections",
         "Activity log",
@@ -114,7 +111,7 @@ export component SettingsPage inherits Rectangle {
         "Application data",
         "Launcher log",
         "Slint"];
-    property<[int]> hit-homes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 11, 11, 11, 11, 11];
+    property<[int]> hit-homes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 11, 11, 11, 11, 11];
 
     pure function matches(label: string) -> bool {
         let q = root.search.to-lowercase();
@@ -124,6 +121,8 @@ export component SettingsPage inherits Rectangle {
         scroll.content-y = 0px;
         SettingsState.section = root.state-section(i);
         SettingsState.subsection = i == 1 ? "Wallpapers" : "Theme";
+        SettingsState.save-error = "";
+        SettingsState.notice = "";
         if i >= 5 && i != 4 { SettingsMoreState.section-opened(root.state-section(i)); }
         if i == 8 { SettingsMoreState.section-opened("Usage"); }
         if root.search != "" { root.search = ""; SettingsState.search-changed(""); }
@@ -175,9 +174,9 @@ export component SettingsPage inherits Rectangle {
     }
 
     // The workshop island sits under the list when the window has the height for it.
-    if root.height >= 900px: Floating {
+    if root.height >= 900px: wf := Floating {
         x: 95px; y: 745px; width: 180px; height: shop.height; still: ControlStyle.reduced-motion;
-        shop := Isle { key: "shop"; size: 180px; }
+        shop := Isle { key: "shop"; size: 180px; down: wf.down; }
     }
 
     // The one tall panel: the title, then the section's rows, or the search results.
@@ -193,7 +192,7 @@ export component SettingsPage inherits Rectangle {
             hits := VerticalLayout {
                 width: parent.width; spacing: 0px;
                 for label[i] in root.hit-labels: Rectangle {
-                    property<bool> shown: root.matches(label);
+                    property<bool> shown: root.matches(label) && (SettingsMoreState.tray-supported || !(label == "System tray icon" || label == "Keep running when closed"));
                     visible: self.shown; min-height: self.shown ? 62px : 0px; max-height: self.min-height; background: hit-area.has-hover ? Tokens.fill : transparent; border-radius: 16px;
                     Text { x: 18px; width: parent.width - 36px; height: parent.height; text: label; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide; }
                     hit-area := TouchArea { mouse-cursor: pointer; clicked => { root.select(root.hit-homes[i]); } }
@@ -211,13 +210,25 @@ export component SettingsPage inherits Rectangle {
             x: 40px; y: 104px; width: root.view-w; height: parent.height - 128px; content-height: max(self.height, root.body-height);
             visible: root.search == "" && root.current != 1;
             body := Rectangle {
-                x: 0px; y: 0px; width: parent.width; height: root.body-height;
-                if root.current == 0: LookView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
+                x: 0px; y: 0px; width: parent.width - 14px; height: root.body-height;
+                if root.current == 0: LookView {
+                    width: parent.width; height: parent.height; view-top: -scroll.drawn-y; view-h: scroll.height;
+                    changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); }
+                }
                 if root.current == 2: MotionView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } }
                 if root.current == 3: StartupView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
                 if root.current == 4: SidebarView { width: parent.width; height: parent.height; changed(key, value) => { root.changed(key, value); } action(key, value) => { root.act(key, value); } }
-                if root.current >= 5: SettingsMorePage { width: parent.width; height: parent.height; section: root.state-section(root.current); }
+                if root.current >= 5: SettingsMorePage { width: parent.width; height: parent.height; section: root.state-section(root.current); view-top: -scroll.drawn-y; view-h: scroll.height; }
             }
+        }
+
+        // Save, import and share results, and any save error, at the foot of the panel (as in Settings more).
+        Text {
+            x: 40px; y: parent.height - 34px; width: root.view-w; height: 24px;
+            text: SettingsState.save-error != "" ? SettingsState.save-error : SettingsState.notice;
+            color: SettingsState.save-error != "" ? Tokens.error : Tokens.muted;
+            font-size: 15px; font-weight: 650; overflow: elide;
+            visible: self.text != "";
         }
     }
 }

@@ -20,6 +20,9 @@ export component DialogFrame inherits Rectangle {
     property<bool> lit: root.shown && root.entered;
     out property<length> card-width: min(root.frame-width, root.width - 48px);
     out property<length> card-height: min(root.frame-height, root.height - 48px);
+    // Where the content starts: under the title, or under the description when there is one. Callers that place
+    // content use this and add it to frame-height.
+    out property<length> body-top: root.description == "" ? 74px : 74px + desc.height + 14px;
     init => { self.entered = true; }
     // The dim is there at once and only the sheet moves: fading it would repaint the whole window every frame.
     background: root.lit ? #00000099 : #00000000;
@@ -49,8 +52,11 @@ export component DialogFrame inherits Rectangle {
             }
             close-area := TouchArea { enabled: !root.disabled; mouse-cursor: pointer; clicked => { root.close(); } }
         }
-        if root.description != "": Text {
-            x: 36px; y: 74px; width: parent.width - 72px; height: 48px;
+        // The description wraps to as many lines as it needs; it is empty (and 0 px tall) when unset.
+        desc := Text {
+            x: 36px; y: 74px; width: parent.width - 72px;
+            height: root.description != "" ? self.preferred-height : 0px;
+            visible: root.description != "";
             text: root.description; color: Tokens.muted; font-size: 17px; wrap: word-wrap;
         }
         @children

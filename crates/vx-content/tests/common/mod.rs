@@ -130,7 +130,7 @@ impl Env {
         t.clock = Box::new(move || ck.now());
         t.same_volume = Box::new(move |_, _| sm.load(Ordering::SeqCst));
         let n2 = notices.clone();
-        *t.notify.lock().unwrap() = Some(Box::new(move |title, _b, tone, key| {
+        *t.notify.lock().unwrap() = Some(Box::new(move |title, _b, tone, key, _from| {
             n2.lock()
                 .unwrap()
                 .push((title.into(), tone.into(), key.into()))

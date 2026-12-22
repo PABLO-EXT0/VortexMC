@@ -42,7 +42,6 @@ pub fn table(key: &str) -> Option<Table> {
         ],
         "appearance.font" => &[("Inter", "inter"), ("System", "system")],
         "launcher.start_on" => &[("Home", "home"), ("Last page", "last")],
-        "ui.title_bar" => &[("Integrated", "true"), ("System", "false")],
         _ => return None,
     })
 }
@@ -94,7 +93,6 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.wallpaper_match_accent"
         | "appearance.scenery"
         | "appearance.player_model"
-        | "appearance.home_greeting"
         | "ui.splash"
         | "ui.reduced_motion"
         | "ui.lite" => match value.parse::<bool>() {
@@ -126,8 +124,7 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
             _ => SettingPatch::Skip,
         },
         "appearance.wallpaper" => nest(key, json!(value)),
-        "ui.title_bar"
-        | "appearance.blur"
+        "appearance.blur"
         | "appearance.wallpaper_rotate"
         | "appearance.layout"
         | "appearance.navigation"
@@ -135,8 +132,6 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
         | "appearance.font"
         | "launcher.start_on" => {
             match table(key).and_then(|t| t.iter().find(|(l, _)| *l == value)) {
-                Some((_, "true")) if key == "ui.title_bar" => nest(key, json!(true)),
-                Some((_, "false")) if key == "ui.title_bar" => nest(key, json!(false)),
                 Some((_, v)) => nest(key, json!(v)),
                 None => {
                     SettingPatch::Unsupported(format!("{value} is not available in this build yet"))
@@ -229,9 +224,16 @@ pub fn blur_radius_px(label: &str) -> u32 {
     }
 }
 
-/// Glass tint multiplier for a glass intensity (0..=100, default 72): 72 maps to 1.0, clamped to 0.0..=1.5.
+/// Drawn alpha of a glass panel at a glass intensity: 0.55 at 0, 0.90 at 72 (the default), 1.0 at 100, linear
+/// between. The shader multiplies Tokens.glass by the strength, so the strength is this alpha over 0.90.
 pub fn glass_strength(glass: i64) -> f32 {
-    (glass as f32 / 72.0).clamp(0.0, 1.5)
+    let g = glass.clamp(0, 100) as f32;
+    let alpha = if g <= 72.0 {
+        0.55 + 0.35 * g / 72.0
+    } else {
+        0.90 + 0.10 * (g - 72.0) / 28.0
+    };
+    (alpha / 0.90).clamp(0.0, 1.5)
 }
 
 /// Glass tint multiplier with Reduce transparency: on pins it to 1.5, the most opaque glass.
@@ -276,15 +278,35 @@ mod tests {
         ));
     }
 
+    /// The drawn alpha the shader gets: 0.90 times the strength, kept within the 0.55 to 1.0 range.
+    fn drawn_alpha(glass: i64) -> f32 {
+        (0.90 * glass_strength(glass)).clamp(0.55, 1.0)
+    }
+
     #[test]
-    fn glass_default_is_unity_and_clamps() {
+    fn glass_default_is_unity_and_the_alpha_runs_0_55_to_1() {
         assert_eq!(glass_strength(72), 1.0);
-        assert_eq!(glass_strength(0), 0.0);
-        assert_eq!(glass_strength(-5), 0.0);
-        assert!((glass_strength(100) - 100.0 / 72.0).abs() < 1e-6);
-        assert_eq!(glass_strength(10_000), 1.5);
-        assert!((glass_strength(36) - 0.5).abs() < 1e-6);
+        assert!((drawn_alpha(0) - 0.55).abs() < 1e-6);
+        assert!((drawn_alpha(72) - 0.90).abs() < 1e-6);
+        assert!((drawn_alpha(100) - 1.0).abs() < 1e-6);
+        assert!((drawn_alpha(36) - 0.725).abs() < 1e-4, "linear below 72");
+        assert!((drawn_alpha(86) - 0.95).abs() < 1e-4, "linear above 72");
+        assert_eq!(glass_strength(-5), glass_strength(0));
+        assert_eq!(glass_strength(10_000), glass_strength(100));
+    }
+
+    #[test]
+    fn glass_steps_are_visible_across_the_whole_slider() {
+        // Every 4 steps must change the drawn alpha; the old curve was flat below 44 and above 80.
+        for g in (0..=96).step_by(4) {
+            assert!(drawn_alpha(g + 4) > drawn_alpha(g), "step {g}");
+        }
+    }
+
+    #[test]
+    fn reduce_transparency_pins_the_glass_solid() {
         assert_eq!(effective_glass_strength(36, true), 1.5);
-        assert!((effective_glass_strength(36, false) - 0.5).abs() < 1e-6);
+        assert_eq!(effective_glass_strength(0, true), 1.5);
+        assert!((effective_glass_strength(36, false) - glass_strength(36)).abs() < 1e-6);
     }
 }

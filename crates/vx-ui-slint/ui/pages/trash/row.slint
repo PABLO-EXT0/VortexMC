@@ -24,10 +24,10 @@ export component TrashItem inherits Rectangle {
     y: root.plate-top - root.isle-size - 10px - 170px * root.rise;
     opacity: 1 - root.rise * 0.9;
 
-    Floating {
+    tf := Floating {
         x: (parent.width - self.width) / 2; y: 0px; width: root.isle-size; height: art.height;
         still: root.still; phase: root.index * 0.13;
-        art := Isle { key: root.entry.island; size: root.isle-size; }
+        art := Isle { key: root.entry.island; size: root.isle-size; down: tf.down; }
     }
     Plate {
         x: (parent.width - self.width) / 2; y: root.isle-size + 10px;

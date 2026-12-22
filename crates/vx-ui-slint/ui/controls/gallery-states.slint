@@ -26,8 +26,8 @@ export component ControlStates inherits Rectangle {
         Text { x: 18px; y: 46px; text: "Fill on glass, no outline"; color: ControlStyle.muted; font-size: 15px; }
     }
     ProgressRing { x: 870px; y: 232px; value: 0.42; diameter: 48px; }
-    ToastCard { x: 540px; y: 336px; item: { id: -1, kind: "success", title: "Settings saved", body: "", action: "", sticky: true }; }
-    ToastCard { x: 540px; y: 420px; item: { id: -2, kind: "error", title: "Download failed", body: "Connection lost", action: "Retry", sticky: true }; }
+    ToastCard { x: 540px; y: 336px; item: { id: -1, kind: "success", source: "", title: "Settings saved", body: "", action: "", sticky: true }; }
+    ToastCard { x: 540px; y: 420px; item: { id: -2, kind: "error", source: "Northstar", title: "Could not download Sodium", body: "Connection lost", action: "Retry", sticky: true }; }
     EmptyState { x: 890px; y: 300px; width: 320px; height: 190px; title: "No downloads"; description: "Your active downloads will appear here."; icon: Icons.arrow-down-to-line; action-label: "Browse"; }
 
     Text { x: 32px; y: 260px; text: "Menus and dialogs"; color: ControlStyle.accent; font-size: 16px; font-weight: 700; }

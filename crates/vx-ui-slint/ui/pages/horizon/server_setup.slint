@@ -43,7 +43,8 @@ export component HorizonServerSetupSheet inherits Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             width: min(560px, parent.width - 40px);
-            height: min(500px, parent.height - 40px);
+            // Grows with a taller error line, up to the window.
+            height: min(500px + max(0px, err.height - 20px), parent.height - 40px);
             FrostPanel {
                 width: parent.width;
                 height: parent.height;
@@ -113,9 +114,12 @@ export component HorizonServerSetupSheet inherits Rectangle {
                         }
                     }
 
-                    if root.error-text != "": Text {
-                        x: 22px; y: parent.height - 104px; width: parent.width - 44px; height: 20px;
-                        text: root.error-text; color: ControlStyle.error; font-size: 14px; overflow: elide; vertical-alignment: center;
+                    // Sits 12 px above the buttons and grows upward with the sheet's taller text.
+                    err := Text {
+                        x: 22px; y: parent.height - 74px - self.height; width: parent.width - 44px;
+                        height: root.error-text != "" ? self.preferred-height : 0px;
+                        visible: root.error-text != "";
+                        text: root.error-text; color: ControlStyle.error; font-size: 14px; wrap: word-wrap; vertical-alignment: bottom;
                     }
                     Button { x: parent.width - 252px; y: parent.height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancel(); } }
                     Button {

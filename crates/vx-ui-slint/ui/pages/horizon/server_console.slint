@@ -85,9 +85,10 @@ export component HorizonServerConsoleSheet inherits Rectangle {
                         }
                     }
 
+                    // Two lines at most, above the command line; a longer error is cut with an ellipsis.
                     if root.error-text != "": Text {
-                        x: 22px; y: parent.height - 100px; width: parent.width - 44px; height: 20px;
-                        text: root.error-text; color: ControlStyle.error; font-size: 14px; overflow: elide; vertical-alignment: center;
+                        x: 22px; y: parent.height - 100px; width: parent.width - 44px; height: 36px;
+                        text: root.error-text; color: ControlStyle.error; font-size: 14px; wrap: word-wrap; overflow: elide; vertical-alignment: top;
                     }
                     if !root.running && root.error-text == "": Text {
                         x: 22px; y: parent.height - 100px; width: parent.width - 44px; height: 20px;

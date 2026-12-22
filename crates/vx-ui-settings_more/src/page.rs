@@ -120,15 +120,20 @@ fn task_entry(bridge: &Bridge, id: &str) -> Option<Value> {
 /// Choose a folder: the data moves in a task (`choose_data_folder` starts it). The row polls the task.
 fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
     let (b, w) = (bridge.clone(), ui.as_weak());
+    // The row goes back to this folder when the move ends or fails.
+    let folder = DATA.with(|d| {
+        d.borrow().data_folder["path"]
+            .as_str()
+            .unwrap_or("—")
+            .to_owned()
+    });
     let spawned = std::thread::Builder::new()
         .name("vx-data-move".into())
         .spawn(move || {
             let started = match run_action(&b, "choose_data_folder", None) {
                 Ok(Some(v)) if v.get("task").is_some() => v,
                 Ok(_) => return, // cancelled
-                Err(e) => {
-                    return set_data_row(w, "Manage folder".into(), "choose_data_folder", e.message)
-                }
+                Err(e) => return set_data_row(w, folder, "choose_data_folder", e.message),
             };
             let id = started["task"]["id"]
                 .as_str()
@@ -139,7 +144,7 @@ fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
                 let Some(task) = task_entry(&b, &id) else {
                     return set_data_row(
                         w,
-                        "Manage folder".into(),
+                        folder.clone(),
                         "choose_data_folder",
                         "Could not read the move's progress.".into(),
                     );
@@ -152,7 +157,7 @@ fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
                         .as_str()
                         .unwrap_or("Could not move your data.")
                         .to_owned();
-                    return set_data_row(w, "Manage folder".into(), "choose_data_folder", error);
+                    return set_data_row(w, folder.clone(), "choose_data_folder", error);
                 }
                 let pct = (task["progress"].as_f64().unwrap_or(0.0) * 100.0).round() as u32;
                 set_data_row(w.clone(), format!("Moving… {pct}%"), "noop", String::new());
@@ -162,6 +167,68 @@ fn watch_data_move(ui: &AppWindow, bridge: &Bridge) {
         ui.global::<SettingsMoreState>()
             .set_notice("Could not start that action.".into());
     }
+}
+
+/// What changed: the running version's notes fill the sheet. With no notes the page says so as its notice.
+fn read_release_notes(ui: &AppWindow, bridge: &Bridge) {
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    let spawned = std::thread::Builder::new()
+        .name("vx-release-notes".into())
+        .spawn(move || {
+            let result = run_action(&b, "get_release_notes", None);
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                let s = ui.global::<SettingsMoreState>();
+                match result {
+                    Ok(Some(notes)) if !notes.is_null() => show_release_notes(&ui, &notes),
+                    Ok(answer) => {
+                        let notice = view::action_notice(
+                            "get_release_notes",
+                            &answer.unwrap_or(Value::Null),
+                        );
+                        s.set_notice(notice.map_or_else(String::new, |n| n.text).into());
+                        s.set_notice_error(false);
+                    }
+                    Err(e) => {
+                        s.set_notice(e.message.into());
+                        s.set_notice_error(true);
+                    }
+                }
+            });
+        });
+    if spawned.is_err() {
+        let s = ui.global::<SettingsMoreState>();
+        s.set_notice("Could not start that action.".into());
+        s.set_notice_error(true);
+    }
+}
+
+/// The sheet's lines: a heading per section, then its items with a bullet.
+fn show_release_notes(ui: &AppWindow, notes: &Value) {
+    let (mut texts, mut heads) = (Vec::new(), Vec::new());
+    for section in notes["sections"].as_array().into_iter().flatten() {
+        if let Some(title) = section["title"].as_str().filter(|t| !t.is_empty()) {
+            texts.push(title.to_owned());
+            heads.push(true);
+        }
+        for item in section["items"].as_array().into_iter().flatten() {
+            if let Some(line) = item.as_str() {
+                texts.push(format!("• {line}"));
+                heads.push(false);
+            }
+        }
+    }
+    let s = ui.global::<SettingsMoreState>();
+    if texts.is_empty() {
+        s.set_notice("No release notes for this version.".into());
+        s.set_notice_error(false);
+        return;
+    }
+    let version = notes["version"].as_str().unwrap_or("this version");
+    s.set_release_version(format!("Version {version}").into());
+    s.set_release_texts(strings(texts));
+    s.set_release_heads(model(heads));
+    s.set_notice("".into());
+    s.set_release_open(true);
 }
 
 /// Show the sections. `checked` is true when an update check just finished, which ends its busy state.
@@ -209,16 +276,14 @@ fn apply(
             .into(),
     );
     s.set_storage_fill(view::storage_fill_percent(&data.storage));
-    // a data folder move that finished waits for a restart: the row says so until then
+    // The row shows the folder the data is in. A move that finished waits for a restart: the row says so until then.
     let restart_due = data.data_folder["pending"].is_string();
-    s.set_data_folder_value(
-        if restart_due {
-            "Restart now"
-        } else {
-            "Manage folder"
-        }
-        .into(),
-    );
+    let folder = data.data_folder["path"].as_str().unwrap_or("—").to_owned();
+    s.set_data_folder_value(if restart_due {
+        "Restart now".into()
+    } else {
+        folder.into()
+    });
     s.set_data_folder_action(
         if restart_due {
             "restart_app"
@@ -232,6 +297,7 @@ fn apply(
     s.set_cfg_auto_backups(view::auto_backups_on(cfg));
     s.set_backups_keep_auto(view::keep_auto_text(cfg).into());
 
+    s.set_tray_supported(cfg!(windows));
     s.set_cfg_minimize(flag("launcher.minimize_on_launch", false));
     s.set_cfg_prefetch(flag("launcher.prefetch", true));
     s.set_cfg_tray(flag("launcher.tray", false));
@@ -239,12 +305,6 @@ fn apply(
     s.set_cfg_discord_rpc(flag("launcher.discord_rpc", false));
     s.set_cfg_check_updates(flag("launcher.check_updates", true));
     s.set_launcher_discord_detail(text("launcher.discord_detail", "minimal").into());
-
-    // The Java page's major is saved under the UI group (ui.home.java_major).
-    let java_major = data.config["ui"]["home"]["java_major"]
-        .as_i64()
-        .unwrap_or(21);
-    s.set_java_major(java_major.to_string().into());
 
     s.set_downloads_parallel(view::parallel_text(cfg).into());
     s.set_downloads_resume(text("downloads.resume", "ask").into());
@@ -338,12 +398,12 @@ pub fn fill_tour(ui: &AppWindow) {
     s.set_backups_keep_auto("3".into());
     s.set_cfg_minimize(true);
     s.set_cfg_prefetch(true);
+    s.set_tray_supported(cfg!(windows));
     s.set_cfg_tray(true);
     s.set_cfg_close_to_tray(false);
     s.set_cfg_discord_rpc(true);
     s.set_cfg_check_updates(true);
     s.set_launcher_discord_detail("full".into());
-    s.set_java_major("21".into());
     s.set_java_names(strings(vec!["OpenJDK 21".into(), "OpenJDK 17".into()]));
     s.set_java_subs(strings(vec![
         "Launcher  /  x86_64".into(),
@@ -406,6 +466,8 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     s.on_section_opened(move |name| {
         if let Some(ui) = w.upgrade() {
+            // The What changed sheet belongs to the Updates section: any other section closes it.
+            ui.global::<SettingsMoreState>().set_release_open(false);
             // The audit search box starts empty when the section opens, so the filter starts clear too (UI-HSS-15).
             if name.as_str() == "Audit log" {
                 AUDIT_QUERY.with(|q| q.borrow_mut().clear());
@@ -438,6 +500,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
         if name == "choose_data_folder" {
             watch_data_move(&ui, &b);
+            return;
+        }
+        if name == "get_release_notes" {
+            read_release_notes(&ui, &b);
+            return;
+        }
+        if name == "about_slint" {
+            // The page opens the toolkit's site; the browser starts off the UI thread.
+            let w = ui.as_weak();
+            std::thread::spawn(move || {
+                if let Err(e) = vx_core::osutil::open_url("https://slint.dev") {
+                    vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+                        let s = ui.global::<SettingsMoreState>();
+                        s.set_notice(e.message.into());
+                        s.set_notice_error(true);
+                    });
+                }
+            });
             return;
         }
         if name == "check_for_updates" {

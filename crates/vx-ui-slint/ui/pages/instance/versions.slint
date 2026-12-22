@@ -51,7 +51,8 @@ export component VersionPickerPanel inherits Rectangle {
         }
         toggle-area := TouchArea { x: parent.width - 264px; y: 102px; width: 240px; height: 24px; mouse-cursor: pointer; accessible-role: button; clicked => { root.toggle-incompatible(); } }
 
-        if root.error != "": Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: root.error; color: Tokens.error; font-family: "Nunito"; font-size: 15px; wrap: word-wrap; }
+        // Two lines at most, since the rows below sit at a fixed place; a longer error is cut with an ellipsis.
+        if root.error != "": Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: root.error; color: Tokens.error; font-family: "Nunito"; font-size: 15px; wrap: word-wrap; overflow: elide; }
         if root.error == "" && root.loading: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "Loading builds…"; color: Tokens.muted; font-family: "Nunito"; font-size: 16px; }
         if root.error == "" && !root.loading && root.names.length == 0: Text { x: 24px; y: 140px; width: parent.width - 48px; height: 40px; text: "No builds to show."; color: Tokens.muted; font-family: "Nunito"; font-size: 16px; }
 

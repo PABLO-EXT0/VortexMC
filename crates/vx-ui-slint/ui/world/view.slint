@@ -66,10 +66,10 @@ export component WorldView inherits Rectangle {
         x: 0px; y: root.screens(7); width: root.width; height: root.height;
         visible: root.cam > 6;
     }
-    // Settings > Background dimming.
+    // Settings > Background dimming: 0 is off, 100 is 75% dark.
     Rectangle {
-        visible: SettingsState.dimming > 50;
-        background: Tokens.deep.with-alpha(clamp((SettingsState.dimming - 50) / 100, 0, 0.5));
+        visible: SettingsState.dimming > 0;
+        background: Tokens.deep.with-alpha(SettingsState.dimming / 100 * 0.75);
     }
     // A new wallpaper comes out of the haze.
     Rectangle {

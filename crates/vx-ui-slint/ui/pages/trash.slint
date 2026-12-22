@@ -87,16 +87,16 @@ export component TrashPage inherits Rectangle {
     // Nothing deleted, or nothing that matches: an island and a calm line, centred on the lane.
     if TrashState.loaded && TrashState.count-all == 0: Rectangle {
         x: 40px; y: root.lane-top; width: root.width - 58px; height: root.lane-h;
-        Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
-            Isle { key: "fresh"; size: 240px; }
+        fl1 := Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
+            Isle { key: "fresh"; size: 240px; down: fl1.down; }
         }
         Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 270px; width: parent.width; height: 62px; text: "Nothing in the void"; color: Tokens.ink; font-size: 46px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: (parent.width - min(parent.width, 700px)) / 2; y: max(0px, (parent.height - 430px) / 2) + 338px; width: min(parent.width, 700px); height: 56px; wrap: word-wrap; text: "Deleted things wait here for " + TrashState.keep-days + " days, then they are gone."; color: Tokens.muted; font-size: 20px; font-weight: 650; horizontal-alignment: center; }
     }
     if TrashState.loaded && TrashState.count-all > 0 && TrashState.items.length == 0: Rectangle {
         x: 40px; y: root.lane-top; width: root.width - 58px; height: root.lane-h;
-        Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
-            Isle { key: "lost"; size: 240px; }
+        fl2 := Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
+            Isle { key: "lost"; size: 240px; down: fl2.down; }
         }
         Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 270px; width: parent.width; height: 62px; text: "Nothing matches"; color: Tokens.ink; font-size: 46px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
         Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 338px; width: parent.width; height: 30px; text: "Try another word, or another kind."; color: Tokens.muted; font-size: 20px; font-weight: 650; horizontal-alignment: center; }

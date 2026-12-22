@@ -455,6 +455,30 @@ pub fn run(
     }
     // The first report, once the window is up.
     slint::Timer::single_shot(std::time::Duration::ZERO, move || report());
+    // A few seconds after start, the Minecraft version list is read once in the background, so the New instance
+    // dialog opens with it ready (the answer is cached). Only when "get version lists early" is on and lite mode
+    // is off. The screenshot tour does not fetch anything.
+    let _warm_versions = (!tour_enabled).then(|| {
+        let backend = bridge.clone();
+        let warm = slint::Timer::default();
+        warm.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_secs(4),
+            move || {
+                let inner = backend.clone();
+                backend.spawn("get_config", Vec::new(), move |result| {
+                    let Ok(config) = result else { return };
+                    let early = config["launcher"]["prefetch"].as_bool().unwrap_or(false);
+                    let lite = config["ui"]["lite"].as_bool().unwrap_or(false);
+                    if early && !lite {
+                        // The same call the New instance dialog makes: refresh is off, so the cache is used.
+                        inner.spawn("list_versions", vec![serde_json::json!(false)], |_| {});
+                    }
+                });
+            },
+        );
+        warm
+    });
     let command_weak = weak.clone();
     std::thread::Builder::new()
         .name("vx-window-cmd".into())
