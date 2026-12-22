@@ -4,10 +4,11 @@ use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 use vx_ui_slint::{AppWindow, Chrome, SettingsState, Tokens};
 
 /// The rotation library as mockup 38 shows it, with each dot colour from the mockup.
-const LIBRARY: [(&str, Color); 3] = [
+const LIBRARY: [(&str, Color); 4] = [
+    ("windmill-dusk", Color::from_argb_u8(0xFF, 0xE8, 0xBA, 0x6E)),
     ("lakeside", Color::from_argb_u8(0xFF, 0xFF, 0xBC, 0x79)),
-    ("cherry-dusk", Color::from_argb_u8(0xFF, 0xFF, 0xAC, 0xD6)),
-    ("aurora", Color::from_argb_u8(0xFF, 0x79, 0xE5, 0xDC)),
+    ("aurora", Color::from_argb_u8(0xFF, 0x6E, 0xE7, 0xB7)),
+    ("tropical-cove", Color::from_argb_u8(0xFF, 0x79, 0xE5, 0xDC)),
 ];
 
 /// Builds a model from the rows of `model` at `order`, dropping the rest.

@@ -1,24 +1,19 @@
 import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
 import { Tokens } from "../tokens.slint";
 import { PanelStyle } from "panels/style.slint";
-import { PanelState } from "panels/parts.slint";
-import { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "panels/types.slint";
-import { InstancePicker } from "panels/instance_picker.slint";
+import { PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "panels/types.slint";
 import { DownloadsPanel } from "panels/downloads.slint";
 import { NotificationsPanel } from "panels/notifications.slint";
 import { AccountMenu } from "panels/account_menu.slint";
 import { SettingsMenu } from "panels/settings_menu.slint";
 import { RefreshMenu } from "panels/refresh_menu.slint";
 
-// Header popovers: choose-instance, downloads, notifications, account, settings and refresh.
-// active-panel names the open popover ("" = none). The glue fills the row models from vx-ui-panels.
+// Sheets under the control pill: downloads, notifications, account, settings and refresh. active-panel names the
+// open sheet ("" = none). Each one hangs from the pill's right edge; a click outside or Escape closes it.
 export component PanelsPage inherits Rectangle {
     in property<string> active-panel: "";
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<[PanelInstance]> instances: [];
-    in property<string> selected-instance: "";
     in property<[PanelLiveDownload]> live-downloads: [];
     in property<[PanelStoppedGroup]> stopped-groups: [];
     in property<bool> any-resumable: false;
@@ -31,7 +26,6 @@ export component PanelsPage inherits Rectangle {
     in property<color> accent: ControlStyle.accent;
     in property<string> notification-notice: "";
 
-    callback select-instance(string);
     callback dismiss-panel();
     callback pause-all-downloads();
     callback resume-all-downloads();
@@ -39,6 +33,7 @@ export component PanelsPage inherits Rectangle {
     callback dismiss-download-group(string);
     callback retry-failed-downloads(string);
     callback mark-all-notifications-read();
+    callback clear-notifications-read();
     callback notification-activate(string);
     callback notification-dismiss(string);
     callback notification-keep-newest(string, string);
@@ -47,20 +42,19 @@ export component PanelsPage inherits Rectangle {
     callback refresh-now();
     callback retry-panel(string);
 
-    property<bool> ready: !root.loading && root.error-message == "";
-    property<length> card-x: root.active-panel == "instances" ? 113px
-        : (root.active-panel == "downloads" ? 990px
-        : (root.active-panel == "notifications" ? 1050px
-        : (root.active-panel == "account" ? 1405px
-        : (root.active-panel == "settings" ? 1176px : 1223px))));
-    property<length> card-y: root.active-panel == "instances" ? 463px : 96px;
-    property<length> card-w: root.active-panel == "instances" ? 481px
-        : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 494px
-        : (root.active-panel == "account" ? 280px
-        : (root.active-panel == "settings" ? 294px : 320px)));
-    property<length> card-h: root.active-panel == "instances" ? 298px
-        : (root.active-panel == "downloads" || root.active-panel == "notifications" ? 372px
-        : (root.active-panel == "settings" ? 300px : 180px));
+    // The sheet on screen. It trails active-panel so a closing sheet can fade out before it is removed.
+    in-out property<string> drawn-panel: "";
+    property<bool> closing: root.active-panel == "" && root.drawn-panel != "";
+    // The right edge of every sheet: the pill's right edge.
+    property<length> right-edge: root.width - PanelStyle.inset;
+    init => { root.drawn-panel = root.active-panel; }
+    // Take focus each time a sheet opens, so Escape reaches keys (its focus-on-click eats clicks otherwise).
+    changed active-panel => { if root.active-panel != "" { root.drawn-panel = root.active-panel; keys.focus(); } }
+    close-timer := Timer {
+        interval: ControlStyle.reduced-motion ? 1ms : ControlStyle.fast;
+        running: root.closing;
+        triggered => { root.drawn-panel = ""; }
+    }
 
     width: 1920px;
     height: 1080px;
@@ -74,50 +68,21 @@ export component PanelsPage inherits Rectangle {
         }
     }
 
-    if root.active-panel != "": scrim := TouchArea {
+    // Clicks outside the sheets close them.
+    if root.drawn-panel != "": TouchArea {
         width: parent.width;
         height: parent.height;
         clicked => { root.dismiss-panel(); }
-        // Dim layer: fades in with the first popover so the header reads as the focus.
-        Rectangle {
-            property<bool> shown: false;
-            init => { self.shown = true; }
-            width: parent.width;
-            height: parent.height;
-            background: ControlStyle.scrim;
-            opacity: self.shown ? 0.22 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        }
     }
 
-    if root.active-panel == "instances" && root.ready: InstancePicker {
-        x: 113px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 463px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        rows: root.instances;
-        selected: root.selected-instance;
-        accent: root.accent;
-        chosen(id) => { root.select-instance(id); }
-    }
-    if root.active-panel == "downloads": DownloadsPanel {
-        x: 990px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    if root.drawn-panel == "downloads": DownloadsPanel {
+        x: root.right-edge - self.width; closing: root.closing;
         live: root.live-downloads;
         stopped: root.stopped-groups;
         any-resumable: root.any-resumable;
         failed-count: root.failed-count;
         loading: root.loading;
         error-message: root.error-message;
-        accent: root.accent;
         pause-all => { root.pause-all-downloads(); }
         resume-all => { root.resume-all-downloads(); }
         resume-group(group) => { root.resume-download-group(group); }
@@ -125,82 +90,39 @@ export component PanelsPage inherits Rectangle {
         retry-failed(group) => { root.retry-failed-downloads(group); }
         retry => { root.retry-panel("downloads"); }
     }
-    if root.active-panel == "notifications": NotificationsPanel {
-        x: 1050px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    if root.drawn-panel == "notifications": NotificationsPanel {
+        x: root.right-edge - self.width; closing: root.closing;
+        room: root.height - PanelStyle.top - 16px;
         rows: root.notifications;
         unread-count: root.unread-count;
         loading: root.loading;
         error-message: root.error-message;
-        accent: root.accent;
         notice: root.notification-notice;
         mark-all-read => { root.mark-all-notifications-read(); }
+        clear-read => { root.clear-notifications-read(); }
         activate(id) => { root.notification-activate(id); }
         dismiss(id) => { root.notification-dismiss(id); }
         keep-newest(id, instance) => { root.notification-keep-newest(id, instance); }
         retry => { root.retry-panel("notifications"); }
     }
-    if root.active-panel == "account" && root.ready: AccountMenu {
-        x: 1405px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    if root.drawn-panel == "account": AccountMenu {
+        x: root.right-edge - self.width; closing: root.closing;
         accounts: root.accounts;
-        accent: root.accent;
+        loading: root.loading;
+        error-message: root.error-message;
         chosen(id) => { root.activate-account(id); }
         manage => { root.open-settings("Accounts"); }
+        retry => { root.retry-panel("account"); }
     }
-    if root.active-panel == "settings" && root.ready: SettingsMenu {
-        x: 1176px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        accent: root.accent;
+    if root.drawn-panel == "settings": SettingsMenu {
+        x: root.right-edge - self.width; closing: root.closing;
         open-settings(section) => { root.open-settings(section); }
     }
-    if root.active-panel == "refresh" && root.ready: RefreshMenu {
-        x: 1223px;
-        property<bool> shown: false;
-        init => { self.shown = true; }
-        y: 96px - (self.shown ? 0px : ControlStyle.rise);
-        opacity: self.shown ? 1 : 0;
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-        accent: root.accent;
+    if root.drawn-panel == "refresh": RefreshMenu {
+        x: root.right-edge - self.width; closing: root.closing;
         status: root.update-status;
         busy: root.checking-updates;
         refresh-now => { root.refresh-now(); }
-    }
-
-    // Loading and error cover for the menus that do not render their own states.
-    if root.active-panel != "" && !root.ready && root.active-panel != "downloads" && root.active-panel != "notifications": FrostPanel {
-        x: root.card-x;
-        y: root.card-y;
-        width: root.card-w;
-        height: root.card-h;
-        tint: #14171DFF;
-        tint-alpha: Tokens.frost-alpha-strong;
-        border-radius: PanelStyle.radius;
-        PanelState {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            view-state: root.loading ? "loading" : "error";
-            error-text: root.error-message;
-            accent: root.accent;
-            retry => { root.retry-panel(root.active-panel); }
-        }
+        close => { root.dismiss-panel(); }
     }
 }

@@ -1,8 +1,16 @@
 import { ControlStyle } from "style.slint";
-import { Tokens } from "../tokens.slint";
+import { Tokens, Type } from "../tokens.slint";
+import { Pressable, Ripple, FocusRing } from "../widgets/motion.slint";
+import { BusySpinner } from "busy-spinner.slint";
+import { ButtonStyle } from "button-style.slint";
 
 // Buttons: kind is "primary", "secondary" or "ghost". Set hovered/down/focused to preview a state;
 // real pointer and keyboard input sets the same states on its own.
+// All are flat pills. Primary is the accent, secondary is a step lighter than its panel, ghost is clear until hovered
+// and takes accent text. Disabled is a quiet fill with muted text.
+// busy: the label stays, a spinning arc sits to its left and clicks are ignored. Reduced motion shows "..." instead.
+// Press: the body insets by press-scale while held and springs back on release, with a ripple from the
+// click point. Enter and Space play the same press.
 export component Button inherits Rectangle {
     in property<string> label: "Button";
     in property<string> kind: "primary";
@@ -10,47 +18,85 @@ export component Button inherits Rectangle {
     in property<bool> focused: false;
     in property<bool> hovered: false;
     in property<bool> down: false;
+    in property<bool> busy: false;
     callback clicked();
+    property<bool> primary: root.kind == "primary";
+    property<bool> ghost: root.kind == "ghost";
+    property<bool> lit: root.hovered || action.has-hover;
+    property<bool> held: root.down || action.pressed;
+    // Shared colour states used by page-local buttons as well.
+    property<color> body-fill: root.disabled ? ButtonStyle.disabled-fill
+        : root.primary ? (root.held ? Tokens.accent-deep : (root.lit ? Tokens.accent-hi : ControlStyle.accent))
+        : root.ghost ? (root.held ? ButtonStyle.ghost-press : (root.lit ? ButtonStyle.ghost-hover : #00000000))
+        : (root.held ? ButtonStyle.surface-press : (root.lit ? ButtonStyle.surface-hover : ButtonStyle.surface));
+    // Specular hairline; primary uses a lighter accent edge.
+    property<color> body-edge: root.disabled ? ButtonStyle.disabled-edge
+        : root.primary ? #FFFFFF00
+        : root.ghost ? ((root.held || root.lit) ? ButtonStyle.ghost-edge-hover : ButtonStyle.ghost-edge)
+        : ((root.held || root.lit) ? ButtonStyle.edge-hover : ButtonStyle.edge);
+    property<color> label-ink: root.disabled ? ButtonStyle.disabled-ink
+        : root.primary ? ControlStyle.on-accent
+        : root.ghost ? ControlStyle.accent
+        : ButtonStyle.ink;
     height: ControlStyle.control-height;
-    min-width: 96px;
-    border-radius: ControlStyle.radius-control;
-    background: root.kind == "primary"
-        ? (root.down || action.pressed ? ControlStyle.accent.darker(0.14) : (root.hovered || action.has-hover ? ControlStyle.accent.brighter(0.08) : ControlStyle.accent))
-        : (root.down || action.pressed ? ControlStyle.pressed : (root.hovered || action.has-hover ? ControlStyle.hover : (root.kind == "secondary" ? #FFFFFF16 : #00000000)));
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : (root.kind == "secondary" ? 1px : 0px);
-    border-color: (root.focused || kbd.has-focus) ? (root.kind == "primary" ? ControlStyle.text : ControlStyle.accent) : ControlStyle.edge;
-    opacity: root.disabled ? 0.44 : 1;
-    // Primary buttons get a soft accent glow on hover; the glow fades in and out.
-    drop-shadow-blur: 14px;
-    drop-shadow-color: (root.kind == "primary" && (root.hovered || action.has-hover) && !root.disabled) ? ControlStyle.accent.with-alpha(0.38) : #00000000;
-    animate background, border-color, border-width, opacity, drop-shadow-color { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        width: parent.width; height: parent.height;
-        text: root.label;
-        color: root.kind == "primary" ? ControlStyle.on-accent : ControlStyle.text;
- font-size: 13px; font-weight: 600;
-        horizontal-alignment: center; vertical-alignment: center;
-        // Press feedback: the label sinks 1 px while the button is held.
-        y: (root.down || action.pressed) ? 1px : 0px;
-        animate y { duration: ControlStyle.fast; easing: ease-out; }
-        animate color { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    action := TouchArea {
-        width: parent.width; height: parent.height;
-        enabled: !root.disabled;
-        mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.clicked(); }
-    }
-    kbd := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
+    min-width: 112px;
+
+    action := Pressable {
+        enabled: !root.disabled && !root.busy;
+        cursor: root.busy ? default : pointer;
+        width: parent.width;
+        height: parent.height;
+        ripple-color: root.primary ? Tokens.cyan-ink : #FFFFFF2E;
+        clicked => { root.clicked(); }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            // Primary lifts on hover and settles on press; the focus ring follows.
+            y: root.disabled ? 0px : root.held ? 1px : (root.primary && root.lit) ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            border-radius: self.height / 2;
+            background: root.body-fill;
+            border-width: 1px;
+            border-color: root.body-edge;
+            animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+            // Busy spinner: left of the label. The label shifts right by the spinner's 22 px (14 px mark plus gap).
+            spinner := BusySpinner {
+                x: (parent.width - label-text.width - 22px) / 2;
+                y: (parent.height - self.height) / 2;
+                ink: root.label-ink; running: root.busy;
+                opacity: root.busy ? 1 : 0;
+                animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+            }
+            label-text := Text {
+                property<length> lead: root.busy ? 22px : 0px;
+                width: min(self.preferred-width, parent.width - 32px);
+                height: parent.height;
+                x: (parent.width - self.width - self.lead) / 2 + self.lead;
+                animate x { duration: ControlStyle.normal; easing: ease-out; }
+                text: root.label;
+                color: root.label-ink;
+                font-size: Type.control-label;
+                font-weight: 750;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+        FocusRing {
+            y: root.disabled ? 0px : root.held ? 1px : (root.primary && root.lit) ? -2px : 0px;
+            animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            width: parent.width;
+            height: parent.height;
+            active: root.focused || action.has-focus;
+            radius: root.height / 2;
+            ring-color: root.primary ? ControlStyle.text : ControlStyle.accent;
         }
     }
 }
 
 // Square icon-only button. danger tints the hover state red (close and remove actions).
+// Pressed like Button (inset and ripple); Enter and Space play the press.
 export component IconButton inherits Rectangle {
     in property<string> icon: "•";
     in property<bool> disabled: false;
@@ -59,40 +105,48 @@ export component IconButton inherits Rectangle {
     in property<bool> down: false;
     in property<bool> danger: false;
     callback clicked();
+    property<bool> lit: root.hovered || action.has-hover;
+    property<bool> held: root.down || action.pressed;
     width: 36px;
     height: 36px;
-    border-radius: ControlStyle.radius-control;
-    background: root.down || action.pressed ? ControlStyle.pressed
-        : (root.hovered || action.has-hover ? (root.danger ? #4B555ED9 : ControlStyle.hover) : #00000000);
-    border-width: (root.focused || kbd.has-focus) ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.accent;
     opacity: root.disabled ? 0.42 : 1;
-    animate background, border-color, border-width, opacity { duration: ControlStyle.normal; easing: ease-out; }
-    Text {
-        width: parent.width; height: parent.height;
-        text: root.icon;
-        color: root.danger && (root.hovered || action.has-hover) ? Tokens.error : ControlStyle.text;
- font-size: 17px;
-        horizontal-alignment: center; vertical-alignment: center;
-        y: (root.down || action.pressed) ? 1px : 0px;
-        animate y { duration: ControlStyle.fast; easing: ease-out; }
-        animate color { duration: ControlStyle.normal; easing: ease-out; }
-    }
-    action := TouchArea {
-        width: parent.width; height: parent.height;
-        enabled: !root.disabled; mouse-cursor: pointer;
-        clicked => { kbd.focus(); root.clicked(); }
-    }
-    kbd := FocusScope {
-        focus-on-click: false;
-        key-pressed(e) => {
-            if !root.disabled && (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
-            reject
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+
+    action := Pressable {
+        enabled: !root.disabled;
+        width: parent.width;
+        height: parent.height;
+        ripple-color: #FFFFFF2E;
+        clicked => { root.clicked(); }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: ControlStyle.radius-control;
+            background: root.held ? ControlStyle.pressed
+                : (root.lit ? (root.danger ? Tokens.error.with-alpha(0.14) : Tokens.hover) : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.icon;
+                color: root.danger && root.lit ? Tokens.error : ControlStyle.text;
+                font-size: 17px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            FocusRing {
+                width: parent.width;
+                height: parent.height;
+                active: root.focused || action.has-focus;
+                radius: ControlStyle.radius-control;
+                ring-color: ControlStyle.accent;
+            }
         }
     }
 }
 
 // Pill tab bar. hovered-index and pressed-index preview a segment's state (-1 = none).
+// The selection pill springs from segment to segment (ControlStyle.release, spring); a pressed segment ripples.
 export component PillTabs inherits Rectangle {
     in property<[string]> items: ["Overview", "Content", "Settings"];
     in-out property<int> selected: 0;
@@ -103,41 +157,54 @@ export component PillTabs inherits Rectangle {
     callback selected-changed(int);
     height: 34px;
     min-width: 120px;
-    background: #10191FFF;
-    border-radius: 17px;
-    border-width: (root.focused || tabs-focus.has-focus) ? ControlStyle.ring : 0px;
-    border-color: ControlStyle.accent;
+    background: Tokens.well;
+    border-radius: root.height / 2;
+    border-width: (root.focused || tabs-focus.has-focus) ? 2px : 0px;
+    border-color: Tokens.accent;
+    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     opacity: root.disabled ? 0.45 : 1;
-    animate border-color, opacity { duration: ControlStyle.normal; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     // The selection highlight slides from segment to segment; the segments only draw hover and press.
     Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 16px;
-        background: #FFFFFF25;
+        border-radius: self.height / 2;
+        background: Tokens.ink;
         visible: root.selected >= 0 && root.items.length > 0;
-        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+        animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 16px;
-        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #FFFFFF30 : #FFFFFF1C)
-            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-radius: self.height / 2;
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #00000018 : #FFFFFF1C)
+            : ((tab.has-hover || root.hovered-index == index) && root.selected != index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Ripple {
+            width: parent.width;
+            height: parent.height;
+            radius: self.height / 2;
+            pressed: tab.pressed || root.pressed-index == index;
+            origin-x: tab.pressed-x;
+            origin-y: tab.pressed-y;
+        }
         Text {
-            width: parent.width; height: parent.height;
+            width: parent.width;
+            height: parent.height;
             text: item;
-            color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
- font-size: 12px; font-weight: 600;
-            horizontal-alignment: center; vertical-alignment: center;
-            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+            color: root.selected == index ? Tokens.base : tab.has-hover ? Tokens.ink : ControlStyle.muted;
+            font-size: Type.segment-label;
+            font-weight: 750;
+            horizontal-alignment: center;
+            vertical-alignment: center;
         }
         tab := TouchArea {
-            width: parent.width; height: parent.height;
-            enabled: !root.disabled; mouse-cursor: pointer;
+            width: parent.width;
+            height: parent.height;
+            enabled: !root.disabled;
+            mouse-cursor: pointer;
             clicked => { tabs-focus.focus(); root.selected = index; root.selected-changed(index); }
         }
     }
@@ -154,7 +221,7 @@ export component PillTabs inherits Rectangle {
     }
 }
 
-// Segmented control: same behaviour as PillTabs with a square, outlined track.
+// Segmented control: a quiet track with the choice marked by a light pill.
 export component Segmented inherits Rectangle {
     in property<[string]> items: ["Cards", "List"];
     in-out property<int> selected: 0;
@@ -165,47 +232,57 @@ export component Segmented inherits Rectangle {
     callback selected-changed(int);
     height: 32px;
     min-width: 120px;
-    background: #10191FFF;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: ControlStyle.edge;
+    background: Tokens.well;
+    border-radius: root.height / 2;
     opacity: root.disabled ? 0.45 : 1;
-    animate opacity, border-color { duration: ControlStyle.normal; }
-    // The selection highlight slides from segment to segment; the segments only draw hover and press.
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    // The selection highlight springs from segment to segment; the segments only draw hover and press.
     Rectangle {
         x: root.selected * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 7px;
-        background: #FFFFFF32;
+        border-radius: self.height / 2;
+        background: Tokens.ink;
         visible: root.selected >= 0 && root.items.length > 0;
-        animate x { duration: ControlStyle.normal; easing: ease-in-out; }
+        animate x { duration: ControlStyle.release; easing: ControlStyle.spring; }
     }
     for item[index] in root.items: Rectangle {
         x: index * (parent.width / max(1, root.items.length));
         width: parent.width / max(1, root.items.length);
         height: parent.height;
-        border-radius: 7px;
-        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? Tokens.divider : #FFFFFF1C)
-            : (tab.has-hover || root.hovered-index == index ? ControlStyle.hover : #00000000);
-        animate background { duration: ControlStyle.fast; easing: ease-out; }
+        border-radius: self.height / 2;
+        background: tab.pressed || root.pressed-index == index ? (root.selected == index ? #00000018 : #FFFFFF1C)
+            : ((tab.has-hover || root.hovered-index == index) && root.selected != index ? ControlStyle.hover : #00000000);
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Ripple {
+            width: parent.width;
+            height: parent.height;
+            radius: self.height / 2;
+            pressed: tab.pressed || root.pressed-index == index;
+            origin-x: tab.pressed-x;
+            origin-y: tab.pressed-y;
+        }
         Text {
-            width: parent.width; height: parent.height;
+            width: parent.width;
+            height: parent.height;
             text: item;
-            color: root.selected == index ? ControlStyle.text : ControlStyle.muted;
- font-size: 12px; font-weight: 600;
-            horizontal-alignment: center; vertical-alignment: center;
-            animate color { duration: ControlStyle.normal; easing: ease-in-out; }
+            color: root.selected == index ? Tokens.base : tab.has-hover ? Tokens.ink : ControlStyle.muted;
+            font-size: Type.segment-label;
+            font-weight: 750;
+            horizontal-alignment: center;
+            vertical-alignment: center;
         }
         tab := TouchArea {
-            width: parent.width; height: parent.height;
-            enabled: !root.disabled; mouse-cursor: pointer;
+            width: parent.width;
+            height: parent.height;
+            enabled: !root.disabled;
+            mouse-cursor: pointer;
             clicked => { segment-focus.focus(); root.selected = index; root.selected-changed(index); }
         }
     }
     if root.focused || segment-focus.has-focus: Rectangle {
         x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
-        border-radius: 7px; border-width: ControlStyle.ring; border-color: ControlStyle.accent; background: #00000000;
+        border-radius: self.height / 2; border-width: 2px; border-color: ControlStyle.accent; background: #00000000;
     }
     segment-focus := FocusScope {
         focus-on-click: false;

@@ -3,6 +3,8 @@
 export global SettingsState {
     in-out property<string> state: "ready"; // loading | ready | empty | error
     in-out property<string> save-error: "";
+    // A short line after a save, import or share that worked, such as "Saved as My look".
+    in-out property<string> notice: "";
     in-out property<string> section: "Appearance";
     in-out property<string> subsection: "Theme";
     in-out property<string> account-name: "";
@@ -24,7 +26,7 @@ export global SettingsState {
     // Accent decoded from the active wallpaper (set by vx-ui-shell); applied while match-accent is on.
     in-out property<bool> has-wallpaper-accent: false;
     in-out property<color> wallpaper-accent: #FFBC79FF;
-    in-out property<int> dimming: 35;
+    in-out property<int> dimming: 0;
     in-out property<string> wallpaper-selected: "";
     in-out property<[string]> wallpaper-ids: [];
     in-out property<[string]> wallpaper-names: [];
@@ -37,9 +39,8 @@ export global SettingsState {
     in-out property<string> layout: "VortexMC";
     in-out property<string> navigation: "Top tabs";
     in-out property<string> density: "Comfortable";
-    in-out property<string> font: "Inter";
+    in-out property<string> font: "Nunito";
     in-out property<int> corner-radius: 12;
-    in-out property<string> title-bar: "Integrated";
     // Home and startup
     in-out property<string> start-on: "Home";
     in-out property<bool> splash: true;
@@ -47,13 +48,15 @@ export global SettingsState {
     in-out property<bool> player-model: true;
     in-out property<string> skin-source: "Active account";
     in-out property<bool> track-outside: false;
-    // Motion and sound
+    // Motion
     in-out property<bool> reduced-motion: false;
+    // "lively" (default) | "subtle": Motion style, mirrored into ControlStyle.subtle by app.slint.
+    in-out property<string> motion-style: "lively";
     in-out property<bool> lite: false;
     in-out property<bool> sound-enabled: true;
     in-out property<int> sound-volume: 45;
     // Tab order (parallel models)
-    in-out property<[string]> tab-labels: ["Home", "Discover", "Instances", "Skin", "Accounts", "Horizon"];
+    in-out property<[string]> tab-labels: ["Instances", "Home", "Servers", "Discover", "Player", "Horizon"];
     in-out property<[bool]> tab-visible: [true, true, true, true, true, true];
 
     callback setting-changed(string, string);

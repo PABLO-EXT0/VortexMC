@@ -1,0 +1,61 @@
+import { Tokens } from "../tokens.slint";
+import { Chrome, Nav } from "../host/nav.slint";
+import { NewInstanceState } from "../host/new_instance.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Icons } from "../icons/icons.slint";
+
+// The pill in the top right corner: search, the launcher's own things, the account and the window buttons.
+// crates/vx-ui-frame finds the maximise button by these sizes (Windows Snap Layouts): keep them in step.
+export component ControlPill inherits Rectangle {
+    in property<bool> maximized: false;
+    callback navigate(string);
+    callback window-action(string);
+    callback quick-jump();
+    height: 59px; border-radius: 29.5px;
+    background: Tokens.glass;
+    width: row.preferred-width;
+    row := HorizontalLayout {
+        padding-left: 8px; padding-right: 7px; padding-top: 6px; padding-bottom: 6px; spacing: 3px;
+        IconTap { icon: Icons.search; label: "Search or jump, Ctrl K"; clicked => { root.quick-jump(); } }
+        IconTap { icon: Icons.plus; label: "New instance"; clicked => { NewInstanceState.show(0, ""); } }
+        refresh := IconTap { icon: Icons.refresh-cw; label: "Refresh"; clicked => { root.window-action("refresh"); } }
+        downloads := IconTap {
+            icon: Icons.download; label: "Downloads"; dot: Chrome.download-progress >= 0; on: Nav.active-panel == "downloads";
+            clicked => { root.navigate("downloads"); }
+            // How far the running downloads are.
+            if Chrome.download-progress >= 0: Rectangle {
+                x: 12px; y: parent.height - 9px; width: parent.width - 24px; height: 4px; border-radius: 2px; background: Tokens.well;
+                Rectangle { x: 0px; width: parent.width * clamp(Chrome.download-progress, 0, 1); border-radius: 2px; background: Tokens.accent; animate width { duration: ControlStyle.normal; } }
+            }
+        }
+        IconTap { icon: Icons.bell; label: "Notifications"; dot: Chrome.has-unread; on: Nav.active-panel == "notifications"; clicked => { root.navigate("notifications"); } }
+        account := Rectangle {
+            width: 50px + min(150px, who.preferred-width) + 34px; border-radius: 23px;
+            background: area.has-hover || Nav.active-panel == "account" ? Tokens.fill-2 : #FFFFFF00;
+            animate background { duration: ControlStyle.fast; }
+            Rectangle {
+                x: 7px; width: 33px; height: 33px; border-radius: 6px; clip: true; background: Chrome.has-avatar ? #00000000 : Tokens.fill-2;
+                Image {
+                    source: Chrome.has-avatar ? Chrome.avatar : Icons.user-round; image-rendering: pixelated;
+                    width: Chrome.has-avatar ? 33px : 21px; height: self.width; colorize: Chrome.has-avatar ? #00000000 : Tokens.ink;
+                }
+            }
+            who := Text { x: 50px; width: min(150px, self.preferred-width); height: parent.height; text: Chrome.account-name; color: Tokens.ink; font-size: 17px; font-weight: 800; vertical-alignment: center; overflow: elide; }
+            Image { x: parent.width - 28px; width: 18px; height: 18px; source: Icons.chevron-down; colorize: Tokens.muted; }
+            area := TouchArea {
+                mouse-cursor: pointer; accessible-role: button; accessible-label: Chrome.account-name;
+                accessible-action-default => { root.navigate("account"); }
+                clicked => { root.navigate("account"); }
+                FocusScope {
+                    focus-on-click: false;
+                    key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.navigate("account"); return accept; } reject }
+                }
+            }
+        }
+        Rectangle { width: 6px; }
+        IconTap { icon: Icons.minus; mark: 20px; label: "Minimize"; tip: false; clicked => { root.window-action("minimize"); } }
+        IconTap { icon: root.maximized ? Icons.copy : Icons.square; mark: 16px; label: root.maximized ? "Restore" : "Maximize"; tip: false; clicked => { root.window-action("maximize"); } }
+        IconTap { icon: Icons.x; mark: 20px; label: "Close"; danger: true; tip: false; clicked => { root.window-action("close"); } }
+    }
+}

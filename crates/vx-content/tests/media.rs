@@ -569,8 +569,8 @@ fn what_feeds_the_notification_center() {
     let items = n.view()["items"].as_array().unwrap().clone();
     assert_eq!(items.len(), 1);
     assert!(
-        items[0]["title"] == "Download finished"
-            && items[0]["body"] == "Installing Java 21"
+        items[0]["title"] == "Installed Java 21"
+            && items[0]["body"] == ""
             && items[0]["tone"] == "success"
     );
     bus.emit(
@@ -584,7 +584,7 @@ fn what_feeds_the_notification_center() {
     );
     let item = &n.view()["items"][0];
     assert!(
-        item["title"] == "Download failed"
+        item["title"] == "Could not add to Skyblock"
             && item["body"]
                 .as_str()
                 .unwrap()
@@ -678,6 +678,20 @@ fn measure_counts_files_skips_links_and_the_report_adds_up() {
     };
     assert!(cat("worlds") > 90_000 && cat("instances") >= 2000);
     assert_eq!((cat("trash"), cat("world_trash")), (300, 700));
+    // Screenshots are their own category and are not counted again under instances (UI-HSS-24).
+    std::fs::create_dir_all(g.join("screenshots")).unwrap();
+    std::fs::write(g.join("screenshots/s.png"), vec![1u8; 400]).unwrap();
+    let shots_report = StorageUsage::new(env.paths.clone(), env.instances.clone()).report();
+    let shots = shots_report["categories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["key"] == "screenshots")
+        .unwrap()["size"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(shots, 400);
+    assert_eq!(shots_report["instances"][0]["screenshots_size"], 400);
     assert_eq!(r["instances"][0]["horizon"], false);
     let hz = env.paths.root.join("horizon");
     for (d, n) in [

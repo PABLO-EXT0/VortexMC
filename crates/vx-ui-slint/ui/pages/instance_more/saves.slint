@@ -1,16 +1,18 @@
-import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { ScrollArea } from "../../controls/surfaces.slint";
 import { Tokens } from "../../tokens.slint";
-import { MoreStyle } from "./style.slint";
-import { SaveButton, SaveTile, MorePopover, WorldCard, ShotCard, ListRow } from "./saves_cards.slint";
+import { SearchField } from "../../controls/inputs.slint";
+import { Chip } from "../../controls/kit.slint";
+import { ContextMenu } from "../../controls/menus.slint";
+import { Icons } from "../../icons/icons.slint";
+import { SaveButton, SaveTile, SaveRow, ShotCard } from "./saves_cards.slint";
 
 // A run of the server MOTD: its colour and style.
 export struct MotdSpan { text: string, color: color, bold: bool, italic: bool }
 export struct MoreRow { id: string, title: string, detail: string, thumb: image, auto: bool, motd: [MotdSpan], badge: string }
 
-// Saves tab: a segmented section switcher, then one scrolling collection. Worlds are cards in a 2-3 column grid,
-// Screenshots a 16:9 gallery (4 columns), Servers and Backups are rows. Loading, error and empty states are centred.
+// The saves tabs (Worlds, Servers, Screenshots, Backups): one toolbar, then one clean list or a grid of screenshots.
+// Rows match on the search and the backup filter; the header action and every row action go back to Rust.
 export component SavesPanel inherits Rectangle {
     in property<string> section: "Worlds";
     in property<[MoreRow]> rows;
@@ -18,12 +20,11 @@ export component SavesPanel inherits Rectangle {
     in-out property<string> menu-id: "";
     in property<string> header-label: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup";
     in property<string> empty-title: root.section == "Worlds" ? "No worlds yet" : root.section == "Screenshots" ? "No screenshots yet" : root.section == "Servers" ? "No servers saved" : "No backups yet";
-    in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Add a server to keep it close at hand." : "Create a backup to protect this instance.";
+    in property<string> empty-detail: root.section == "Worlds" ? "Play the instance to create a world." : root.section == "Screenshots" ? "Screenshots from this instance will appear here." : root.section == "Servers" ? "Servers saved for this instance appear here." : "Create a backup to protect this instance.";
     in property<string> action-label: root.section == "Worlds" ? "Back up" : root.section == "Screenshots" ? "View" : root.section == "Servers" ? "Join" : "Restore";
     // Backups only: the one-line hint about automatic backups, and the link to its setting.
     in property<string> hint: "";
-    in property<[string]> menu-actions: root.section == "Worlds" ? ["Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
-    in property<int> menu-count: 2;
+    in property<[string]> menu-actions: root.section == "Worlds" ? ["Copy to…", "Move to…", "Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];
     callback section-changed(string);
     callback header-action(string);
     callback row-action(string, string);
@@ -32,149 +33,151 @@ export component SavesPanel inherits Rectangle {
     callback retry;
     callback open-settings();
 
-    // Layout. The panel keeps its size from the host; the list sits in a scroll area below the switcher.
-    property<int> section-index: root.section == "Worlds" ? 0 : root.section == "Screenshots" ? 1 : root.section == "Servers" ? 2 : 3;
-    property<length> seg-w: 128px;
-    property<length> content-top: root.section == "Backups" ? 124px : 98px;
-    property<length> content-w: root.width - 90px;
-    property<int> wcols: root.content-w >= 900px ? 3 : 2;
-    property<length> wcard-w: (root.content-w - (root.wcols - 1) * 18px) / root.wcols;
-    property<length> wthumb-h: root.wcard-w * 9 / 16;
-    property<length> wcard-h: root.wthumb-h + 124px;
-    property<int> scols: root.content-w >= 900px ? 4 : 3;
-    property<length> scard-w: (root.content-w - (root.scols - 1) * 16px) / root.scols;
-    property<length> scard-h: root.scard-w * 9 / 16 + 46px;
-    property<length> content-h: root.section == "Worlds"
-        ? floor((root.rows.length + root.wcols - 1) / root.wcols) * (root.wcard-h + 18px) + 8px
-        : root.section == "Screenshots"
-            ? floor((root.rows.length + root.scols - 1) / root.scols) * (root.scard-h + 16px) + 8px
-            : root.rows.length * 98px + 8px;
-
-    function world-x(i: int) -> length { return mod(i, root.wcols) * (root.wcard-w + 18px); }
-    function world-y(i: int) -> length { return floor(i / root.wcols) * (root.wcard-h + 18px); }
-    function shot-x(i: int) -> length { return mod(i, root.scols) * (root.scard-w + 16px); }
-    function shot-y(i: int) -> length { return floor(i / root.scols) * (root.scard-h + 16px); }
-    function list-y(i: int) -> length { return i * 98px; }
+    // Layout: the toolbar is 44 px; the list starts under it (and under the hint on Backups).
+    property<string> query: "";
+    property<int> backup-filter: 0;
+    pure function matches(row: MoreRow) -> bool {
+        let q = root.query.to-lowercase();
+        let content = (row.title + " " + row.detail).to-lowercase();
+        return (q == "" || content.replace-all(q, "") != content)
+            && (root.section != "Backups" || root.backup-filter == 0 || (root.backup-filter == 1 && row.auto) || (root.backup-filter == 2 && !row.auto));
+    }
+    property<int> matched-count: round(rank-layout.preferred-height / 1px);
+    changed section => { root.query = ""; root.backup-filter = 0; root.menu-id = ""; }
+    changed query => { root.menu-id = ""; }
+    changed backup-filter => { root.menu-id = ""; }
+    property<length> content-top: root.section == "Backups" ? 104px : 60px;
+    // Where the open row's menu opens: under the row, found when the menu button is pressed.
+    in-out property<length> menu-x: 0px;
+    in-out property<length> menu-y: 0px;
+    property<length> list-h: max(0px, root.height - root.content-top);
+    // A list row takes 76 px (68 px and its gap); a server row takes 84 px for its MOTD. Screenshots are a grid.
+    property<length> row-slot: root.section == "Servers" ? 84px : 76px;
+    property<int> scols: root.width >= 900px ? 3 : root.width >= 560px ? 2 : 1;
+    property<length> shot-w: (root.width - (root.scols - 1) * 16px - 4px) / root.scols;
+    property<length> shot-h: root.shot-w * 9 / 16 + 52px;
+    property<length> content-h: root.section == "Screenshots"
+        ? floor((root.matched-count + root.scols - 1) / root.scols) * (root.shot-h + 16px) + 4px
+        : root.matched-count * root.row-slot + 4px;
+    function shot-x(i: int) -> length { return mod(i, root.scols) * (root.shot-w + 16px); }
+    function shot-y(i: int) -> length { return floor(i / root.scols) * (root.shot-h + 16px); }
     function toggle-menu(id: string) {
         root.menu-id = root.menu-id == id ? "" : id;
         root.row-menu(root.section, id);
     }
 
     background: transparent;
-    changed section => { list.scroll-y = 0px; }
 
-    FrostPanel {
-        width: parent.width; height: parent.height;
-        border-radius: MoreStyle.panel-radius; tint-alpha: Tokens.frost-alpha-strong;
-        // Faint top highlight: the frosted edge.
-        Rectangle { x: 28px; y: 0px; width: parent.width - 56px; height: 1px; background: MoreStyle.panel-highlight; }
-
-        // Segmented switcher: a glass track with one pill that slides under the selected segment.
-        Rectangle {
-            x: 39px; y: 25px; width: root.seg-w * 4 + 8px; height: 48px; border-radius: 14px;
-            background: #FFFFFF0F; border-width: 1px; border-color: #FFFFFF0F;
-            Rectangle {
-                x: 4px + root.section-index * root.seg-w; y: 4px; width: root.seg-w; height: 40px; border-radius: 10px;
-                background: #FFFFFF1F;
-                animate x { duration: ControlStyle.normal; easing: ease-out-quart; }
-            }
-            for name[k] in ["Worlds", "Screenshots", "Servers", "Backups"]: Rectangle {
-                x: 4px + k * root.seg-w; y: 4px; width: root.seg-w; height: 40px; background: transparent;
-                Text { width: parent.width; height: parent.height; text: name;
-                    color: root.section == name ? Tokens.accent : (seg-area.has-hover ? MoreStyle.text : MoreStyle.muted);
-                    animate color { duration: ControlStyle.fast; easing: ease-out; }
-                    font-size: 17px; font-weight: root.section == name ? 600 : 500;
-                    horizontal-alignment: center; vertical-alignment: center; }
-                seg-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer;
-                    clicked => { root.section-changed(name); } }
-            }
-        }
-
-        SaveButton { x: parent.width - 215px; y: 25px; button-width: 176px; button-height: 48px; label: root.header-label;
+    // --- toolbar: search, the backup filter, the header action -------------------------------------------------------
+    SearchField {
+        x: 0px; y: 0px; width: min(340px, max(120px, root.width - 260px)); height: 44px;
+        placeholder: "Search " + root.section.to-lowercase(); text <=> root.query;
+    }
+    if root.section == "Backups": HorizontalLayout {
+        x: 356px; y: 0px; height: 44px; spacing: 8px;
+        for label[i] in ["All", "Auto", "Manual"]: Chip { text: label; quiet: true; on: root.backup-filter == i; height: 44px;
+            clicked => { root.backup-filter = i; } }
+    }
+    HorizontalLayout {
+        x: 0px; y: 0px; width: parent.width; height: 44px; alignment: end; spacing: 8px;
+        if root.query != "" || root.backup-filter != 0: SaveButton { button-width: 84px; button-height: 44px; label: "Clear";
+            clicked => { root.query = ""; root.backup-filter = 0; } }
+        SaveButton { button-height: 44px; button-width: root.section == "Servers" || root.section == "Backups" ? 150px : 176px;
+            label: root.header-label; primary: root.section == "Servers" || root.section == "Backups";
             clicked => { root.header-action(root.section); } }
+    }
+    if root.section == "Backups": Text {
+        x: 0px; y: 56px; width: parent.width - 240px; height: 30px; text: root.hint;
+        color: Tokens.muted; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+    }
+    if root.section == "Backups": Chip {
+        x: parent.width - self.width; y: 56px; height: 38px; text: "Change in Settings"; quiet: true;
+        clicked => { root.open-settings(); }
+    }
 
-        if root.section == "Backups": Text { x: 39px; y: 84px; width: parent.width - 78px - 250px; height: 24px; text: root.hint;
-            color: MoreStyle.muted; font-size: 16px; vertical-alignment: center; overflow: elide; }
-        if root.section == "Backups": Rectangle { x: parent.width - 39px - 230px; y: 84px; width: 230px; height: 24px; background: transparent;
-            Text { width: parent.width; height: parent.height; text: "Change in Settings"; horizontal-alignment: right; vertical-alignment: center;
-                color: settings-link-area.has-hover ? #FFFFFFFF : Tokens.accent; font-size: 16px; animate color { duration: ControlStyle.fast; easing: ease-out; } }
-            settings-link-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.open-settings(); } }
-        }
-
-        // Loading, error and empty: one centred block. Each uses the same tile, title, detail and button.
-        if root.status == "loading" || root.status == "error" || (root.status == "ready" && root.rows.length == 0): Rectangle {
-            x: 39px; y: root.content-top; width: parent.width - 78px; height: parent.height - root.content-top - 18px;
-            background: transparent;
-            property<bool> shown: false;
-            init => { self.shown = true; }
-            opacity: shown ? 1 : 0;
-            animate opacity { duration: ControlStyle.normal; easing: ease-out; }
-            SaveTile { x: (parent.width - 64px) / 2; y: parent.height / 2 - 118px;
-                glyph: root.status == "loading" ? "○" : root.status == "error" ? "!" : root.section == "Worlds" ? "▢" : root.section == "Screenshots" ? "□" : root.section == "Servers" ? "↔" : "○";
-                glyph-color: root.status == "error" ? MoreStyle.danger : Tokens.accent; }
-            Text { x: 0px; y: parent.height / 2 - 40px; width: parent.width; height: 30px;
-                text: root.status == "loading" ? "Loading collection…" : root.status == "error" ? "Could not load this collection" : root.empty-title;
-                color: root.status == "error" ? MoreStyle.danger : MoreStyle.text; font-size: 21px; font-weight: 600; horizontal-alignment: center; }
-            Text { x: 0px; y: parent.height / 2 - 6px; width: parent.width; height: 24px;
-                text: root.status == "loading" ? "Reading the files in this instance." : root.status == "error" ? "Check the instance folder and try again." : root.empty-detail;
-                color: MoreStyle.muted; font-size: 16px; horizontal-alignment: center; }
-            if root.status != "loading": SaveButton { x: (parent.width - 160px) / 2; y: parent.height / 2 + 36px; button-width: 160px;
-                label: root.status == "error" ? "Try again" : root.header-label;
-                clicked => { if root.status == "error" { root.retry(); } else { root.header-action(root.section); } } }
-        }
-
-        list := ScrollArea {
-            x: 39px; y: root.content-top; width: parent.width - 78px; height: parent.height - root.content-top - 18px;
-            content-height: root.content-h;
-            visible: root.status == "ready" && root.rows.length > 0;
-
-            // Worlds: cards in a grid.
-            for row[i] in root.rows: WorldCard {
-                visible: root.section == "Worlds";
-                x: root.world-x(i); y: root.world-y(i); width: root.wcard-w; height: root.wcard-h;
-                index: i; title: row.title; detail: row.detail; thumb: row.thumb;
-                action-label: root.action-label; menu-open: root.menu-id == row.id;
-                action => { root.row-action(root.section, row.id); }
-                menu => { root.toggle-menu(row.id); }
+    // Loading, error and empty: one centred column with the same tile, title, detail and button.
+    if root.status == "loading" || root.status == "error" || (root.status == "ready" && root.matched-count == 0): Rectangle {
+        x: 0px; y: root.content-top; width: parent.width; height: root.list-h;
+        background: transparent;
+        VerticalLayout { width: parent.width; height: parent.height; alignment: start; spacing: 10px; padding-top: 48px;
+            Rectangle { height: 64px; background: transparent;
+                SaveTile { x: (parent.width - 64px) / 2; y: 0px;
+                    icon: root.status == "error" ? Icons.triangle-exclamation-point : root.status == "loading" ? Icons.refresh-cw : root.section == "Worlds" ? Icons.box : root.section == "Screenshots" ? Icons.image : root.section == "Servers" ? Icons.server : Icons.archive;
+                    glyph-color: root.status == "error" ? Tokens.error : Tokens.ink; }
             }
-            // Screenshots: a 16:9 gallery.
-            for row[i] in root.rows: ShotCard {
-                visible: root.section == "Screenshots";
-                x: root.shot-x(i); y: root.shot-y(i); width: root.scard-w; height: root.scard-h;
-                index: i; title: row.title; detail: row.detail; thumb: row.thumb; menu-open: root.menu-id == row.id;
-                action => { root.row-action(root.section, row.id); }
-                menu => { root.toggle-menu(row.id); }
+            Rectangle { height: 30px; background: transparent;
+                Text { width: parent.width; height: parent.height;
+                    text: root.status == "loading" ? "Loading…" : root.status == "error" ? "Could not load this list" : root.rows.length > 0 ? "No matching items" : root.empty-title;
+                    color: root.status == "error" ? Tokens.error : Tokens.ink; font-size: 20px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
             }
-            // Servers and backups: one row each.
-            for row[i] in root.rows: ListRow {
-                visible: root.section == "Servers" || root.section == "Backups";
-                x: 0px; y: root.list-y(i); width: root.content-w; height: 88px;
-                index: i; title: row.title; detail: row.detail; thumb: row.thumb; badge: row.badge;
-                auto: row.auto && root.section == "Backups"; action-label: root.action-label;
-                primary: root.section == "Servers"; menu-open: root.menu-id == row.id;
-                action => { root.row-action(root.section, row.id); }
-                menu => { root.toggle-menu(row.id); }
-                // Servers: the MOTD on one line, each run in its own colour. Clipped so long text never spills.
-                if root.section == "Servers" && row.motd.length > 0: Rectangle { x: 92px; y: 62px; width: parent.width - 482px; height: 22px; background: transparent; clip: true;
-                    HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
-                        for span in row.motd: Text { text: span.text; color: span.color; font-size: 16px; font-weight: span.bold ? 700 : 400;
-                            font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
+            Rectangle { height: 24px; background: transparent;
+                Text { width: parent.width; height: parent.height;
+                    text: root.status == "loading" ? "Reading the files in this instance." : root.status == "error" ? "Check the instance folder and try again." : root.rows.length > 0 ? "Change your search or filters." : root.empty-detail;
+                    color: Tokens.muted; font-size: 16px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            if root.status != "loading": Rectangle { height: 44px; background: transparent;
+                SaveButton { x: (parent.width - 170px) / 2; y: 0px; button-width: 170px; button-height: 44px; primary: true;
+                    label: root.status == "error" ? "Try again" : root.rows.length > 0 ? "Clear filters" : root.header-label;
+                    clicked => { if root.status == "error" { root.retry(); } else if root.rows.length > 0 { root.query = ""; root.backup-filter = 0; } else { root.header-action(root.section); } } }
+            }
+        }
+    }
+
+    // One row per match. The rank layout (1 px per match) gives each match its place in the list or grid.
+    collection := ScrollArea {
+        x: 0px; y: root.content-top; width: parent.width; height: root.list-h;
+        visible: root.status == "ready";
+        content-height: root.content-h;
+        changed content-height => { self.scroll-y = min(self.scroll-y, max(0px, self.content-height - self.height)); }
+        changed scroll-y => { root.menu-id = ""; }
+        rank-layout := VerticalLayout {
+            x: 0px; y: 0px; width: parent.width; height: self.preferred-height; spacing: 0px; alignment: start;
+            for row[i] in root.rows: ranked := Rectangle {
+                height: root.matches(row) ? 1px : 0px;
+                property<int> rank: round(self.y / 1px);
+                if root.matches(row) && root.section == "Screenshots": ShotCard {
+                    x: root.shot-x(ranked.rank); y: root.shot-y(ranked.rank) - ranked.y;
+                    width: root.shot-w; height: root.shot-h;
+                    title: row.title; detail: row.detail; thumb: row.thumb;
+                    menu-open: root.menu-id == row.id;
+                    action => { root.row-action(root.section, row.id); }
+                    menu => {
+                        root.menu-x = self.absolute-position.x - root.absolute-position.x + self.width - 200px;
+                        root.menu-y = self.absolute-position.y - root.absolute-position.y + 46px;
+                        root.toggle-menu(row.id);
+                    }
+                }
+                if root.matches(row) && root.section != "Screenshots": SaveRow {
+                    x: 0px; y: ranked.rank * root.row-slot - ranked.y; width: parent.width; height: root.row-slot;
+                    title: row.title; detail: row.detail; thumb: row.thumb; badge: row.badge;
+                    auto: row.auto && root.section == "Backups"; action-label: root.action-label;
+                    primary: root.section == "Servers"; menu-open: root.menu-id == row.id;
+                    action => { root.row-action(root.section, row.id); }
+                    menu => {
+                        root.menu-x = self.absolute-position.x - root.absolute-position.x + self.width - 200px;
+                        root.menu-y = self.absolute-position.y - root.absolute-position.y + self.height - 12px;
+                        root.toggle-menu(row.id);
+                    }
+                    if root.section == "Servers" && row.motd.length > 0: Rectangle {
+                        x: 74px; y: 54px; width: parent.width - 74px - 380px; height: 18px; clip: true;
+                        HorizontalLayout { width: parent.width; height: parent.height; alignment: start;
+                            for span in row.motd: Text { text: span.text; color: span.color; font-size: 15px;
+                                font-weight: span.bold ? 700 : 500; font-italic: span.italic; vertical-alignment: center; wrap: no-wrap; }
+                        }
                     }
                 }
             }
-
-            // Menus go last so they draw over every card and row. Each one sits under its own trigger.
-            for row[i] in root.rows: MorePopover {
-                visible: root.menu-id == row.id;
-                    x: root.section == "Worlds" ? root.world-x(i) + root.wcard-w - 218px
-                        : root.section == "Screenshots" ? root.shot-x(i) + root.scard-w - 208px
-                        : root.content-w - 214px;
-                    y: root.section == "Worlds" ? root.world-y(i) + root.wthumb-h + 66px - (root.menu-actions.length * 40px + 8px)
-                        : root.section == "Screenshots" ? root.shot-y(i) + 50px
-                        : root.list-y(i) + 68px;
-                    actions: root.menu-actions;
-                picked(action) => { root.row-menu-action(root.section, row.id, action); root.menu-id = ""; }
-            }
+        }
+    }
+    // The open row's menu, clamped to the panel. A click anywhere else closes it.
+    if root.menu-id != "": TouchArea { x: 0px; y: 0px; width: parent.width; height: parent.height; clicked => { root.menu-id = ""; } }
+    if root.menu-id != "": ContextMenu {
+        x: clamp(root.menu-x, 8px, max(8px, root.width - self.width - 8px));
+        y: clamp(root.menu-y, root.content-top, max(root.content-top, root.height - self.height - 8px));
+        items: root.menu-actions;
+        chosen(i) => {
+            root.row-menu-action(root.section, root.menu-id, root.menu-actions[i]);
+            root.menu-id = "";
         }
     }
 }

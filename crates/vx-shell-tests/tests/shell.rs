@@ -111,7 +111,7 @@ fn minimizes_when_the_game_runs_and_returns_when_it_ends() {
     game(&bus, "a", "running");
     assert_eq!(win.calls(), ["minimize"]);
     game(&bus, "a", "stopped");
-    assert_eq!(win.calls(), ["minimize", "show", "restore"]);
+    assert_eq!(win.calls(), ["minimize", "show"]);
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn two_games_wait_for_the_last_one_and_a_crash_returns_at_once() {
     game(&bus, "a", "stopped");
     assert_eq!(win.calls(), ["minimize"]);
     game(&bus, "b", "crashed");
-    assert_eq!(win.calls()[1..], ["show", "restore"]);
+    assert_eq!(win.calls()[1..], ["show"]);
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn tray_menu_and_actions() {
         ["open", "-", "quit"]
     );
     ctl.tray_select("open");
-    assert_eq!(win.calls(), ["show", "restore"]);
+    assert_eq!(win.calls(), ["show"]);
     ctl.tray_select("play:abc");
     assert!(wait(|| !played.lock().unwrap().is_empty()));
     assert_eq!(*played.lock().unwrap(), ["abc"]);

@@ -1,0 +1,105 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { ItemIcon } from "../../controls/item_icon.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Tokens } from "../../tokens.slint";
+import { Pressable } from "../../widgets/motion.slint";
+
+// The item's picture: the image when there is one, else the name's tinted initial. Its own size, never stretched.
+export component ModArtwork inherits Rectangle {
+    in property<string> name: "";
+    in property<length> size: 44px;
+    in property<bool> has-thumbnail: false;
+    in property<image> thumbnail;
+    property<bool> ready: root.has-thumbnail && root.thumbnail.width > 0 && root.thumbnail.height > 0;
+    width: root.size; height: root.size;
+    border-radius: root.size * 0.27;
+    clip: true;
+    background: Tokens.well;
+    if root.ready: Image {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        source: root.thumbnail;
+        image-fit: ImageFit.contain;
+    }
+    if !root.ready: ItemIcon {
+        x: 0px; y: 0px; size: root.size; name: root.name;
+    }
+}
+
+// One installed item on a list: picture, name, a detail line (or its warning), the enable switch, and a "..." for more.
+// The row lifts 2 px on hover. A click on its body asks for the information panel; the controls take their own clicks.
+// A warning replaces the detail line with its text in the warning colour, and adds a Diagnostics chip.
+export component InstalledRow inherits Rectangle {
+    in property<int> index: 0;
+    in property<string> name: "";
+    in property<string> detail: "";
+    in property<bool> on: true;
+    in property<bool> menu-open: false;
+    in property<bool> has-thumbnail: false;
+    in property<image> thumbnail;
+    // Empty means no warning. warning-tone is "red" or "amber".
+    in property<string> warning: "";
+    in property<string> warning-tone: "amber";
+    in property<string> warning-peers: "";
+    in property<string> warning-reason: "";
+    callback toggled(bool);
+    callback info-clicked();
+    callback menu-clicked();
+    callback open-diagnostics();
+    property<bool> has-warning: root.warning != "";
+    property<color> accent-color: root.warning-tone == "red" ? Tokens.error : Tokens.warn;
+    property<string> warning-text: root.warning-peers != ""
+        ? "Clashes with " + root.warning-peers + (root.warning-reason != "" ? ". " + root.warning-reason : "")
+        : root.warning;
+    background: transparent;
+
+    card := Rectangle {
+        width: parent.width; height: parent.height;
+        y: (pr.has-hover || root.menu-open) ? -2px : 0px;
+        animate y { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        border-radius: 18px;
+        background: (pr.has-hover || root.menu-open) ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        opacity: root.on ? 1 : 0.62;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+
+        // The body opens the information panel. Declared first, so the controls on top win their clicks.
+        pr := Pressable {
+            scale-down: 1;
+            width: parent.width; height: parent.height;
+            clicked => { root.info-clicked(); }
+        }
+        ModArtwork {
+            x: 14px; y: (parent.height - self.height) / 2;
+            name: root.name; has-thumbnail: root.has-thumbnail; thumbnail: root.thumbnail;
+        }
+        Text {
+            x: 74px; y: 12px; width: max(0px, parent.width - 74px - 300px); height: 24px;
+            text: root.name == "" ? "Unnamed item" : root.name; color: Tokens.ink;
+            font-size: 19px; font-weight: 800; overflow: elide; vertical-alignment: center;
+        }
+        Text {
+            x: 74px; y: 36px; width: max(0px, parent.width - 74px - 300px); height: 20px;
+            text: root.has-warning ? root.warning-text : root.detail;
+            color: root.has-warning ? root.accent-color : Tokens.muted;
+            font-size: 16px; font-weight: 650; overflow: elide; vertical-alignment: center;
+        }
+        if root.has-warning: Chip {
+            x: parent.width - 116px - 12px - self.width; y: (parent.height - self.height) / 2; height: 38px;
+            text: "Diagnostics"; quiet: true;
+            clicked => { root.open-diagnostics(); }
+        }
+        ToggleSwitch {
+            x: parent.width - 116px; y: (parent.height - self.height) / 2;
+            checked: root.on;
+            changed(value) => { root.toggled(value); }
+        }
+        IconTap {
+            x: parent.width - 54px; y: (parent.height - self.height) / 2; size: 40px; mark: 18px; solid: false; tip: false;
+            icon: Icons.ellipsis; label: "More actions for " + (root.name == "" ? "unnamed item" : root.name);
+            clicked => { root.menu-clicked(); }
+        }
+    }
+}

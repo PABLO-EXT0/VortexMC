@@ -1,174 +1,191 @@
-import { PanelStyle } from "style.slint";
+import { Tokens } from "../../tokens.slint";
 import { PanelFrame } from "frame.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
-import { PanelIconButton, PanelState, PanelLink } from "parts.slint";
+import { PanelPill, PanelIconButton, PanelTile, PanelState } from "parts.slint";
 import { PanelNotification } from "types.slint";
 import { Icons } from "../../icons/icons.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { ScrollArea } from "../../controls/surfaces.slint";
 
-// Notifications popover (mockup 06). Row click activates; the x dismisses one row.
+// Notifications sheet under the pill. Row click activates; the pill runs the row's action (Keep newest has its own
+// call); the x dismisses one row. Rows are as tall as their text: the title wraps to two lines, the body to four.
 export component NotificationsPanel inherits PanelFrame {
     in property<[PanelNotification]> rows: [];
     in property<int> unread-count: 0;
     in property<bool> loading: false;
     in property<string> error-message: "";
-    in property<color> accent: ControlStyle.accent;
     // One line under the list, e.g. the result of "Keep newest". Empty hides it.
     in property<string> notice: "";
+    // The most the sheet may be tall (the window's room under the header). The sheet never takes more than 640 px.
+    in property<length> room: 640px;
     callback mark-all-read();
+    // Removes the read notifications; the unread ones stay. Fired once the read rows have faded out.
+    callback clear-read();
     callback activate(string);
     callback dismiss(string);
     callback keep-newest(string, string);
     callback retry();
     property<bool> ready: !root.loading && root.error-message == "";
-    width: 494px;
-    height: 372px;
+    // True from "Clear read" until the list is rebuilt: the read rows fade out meanwhile.
+    property<bool> clearing: false;
+    property<length> list-top: 84px;
+    property<length> notice-h: root.notice == "" ? 0px : 60px;
+    // The list's room: the sheet's height minus the header, the notice and the bottom margin.
+    property<length> list-room: min(640px, root.room) - root.list-top - 16px - root.notice-h;
+    // The kind icon for a notification's `icon` name (the names from vx-ui-panels `notification_icon_name`).
+    pure function kind-icon(name: string) -> image {
+        return name == "download" ? Icons.download
+            : name == "refresh-cw" ? Icons.refresh-cw
+            : name == "triangle-exclamation-point" ? Icons.triangle-exclamation-point
+            : name == "wrench" ? Icons.wrench
+            : name == "trash" ? Icons.trash
+            : name == "copy" ? Icons.copy
+            : Icons.bell;
+    }
+    // Tone colour for the kind tile: success, warning and danger; info and anything else stays neutral.
+    pure function tone-color(tone: string) -> color {
+        return tone == "success" ? ControlStyle.success
+            : tone == "warning" ? ControlStyle.warning
+            : tone == "danger" ? Tokens.error
+            : Tokens.accent;
+    }
+    width: 520px;
+
+    height: root.list-top + (root.rows.length == 0 ? 140px : min(root.list-room, list.preferred-height)) + 16px + root.notice-h;
 
     Text {
-        x: PanelStyle.pad;
-        y: 26px;
-        height: 30px;
-        width: 280px;
-        text: "Notifications";
-        color: PanelStyle.text;
-        font-size: 25px;
-        font-weight: 700;
-        vertical-alignment: center;
+        x: 28px; y: 24px; width: 240px; height: 36px;
+        text: "Notifications"; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
     }
-    PanelLink {
-        // The label's 4 px inset is cancelled so its text ends on the 30 px panel inset (mockup 06: 2 px right of the 32 px inset).
-        x: parent.width - 26px - self.width;
-        y: 26px;
+    // Both pills sit on the title's row, centred on it (the title is 36 px tall at y 24 px).
+    mark-link := PanelPill {
+        x: parent.width - 24px - self.width; y: 24px;
         label: "Mark all read";
-        accent: root.accent;
         disabled: !root.ready || root.unread-count == 0;
         clicked => { root.mark-all-read(); }
     }
-    Rectangle {
-        x: 30px;
-        y: 74px;
-        width: parent.width - 60px;
-        height: 1px;
-        background: PanelStyle.divider;
+    // Sits left of "Mark all read". Dimmed when no notification is read yet.
+    PanelPill {
+        x: mark-link.x - 8px - self.width; y: 24px;
+        label: "Clear read";
+        disabled: !root.ready || root.rows.length - root.unread-count <= 0 || root.clearing;
+        clicked => {
+            root.clearing = true;
+            clear-timer.restart();
+        }
+    }
+    // Lets the read rows fade out (ControlStyle.normal), then asks for the list to be rebuilt without them.
+    clear-timer := Timer {
+        interval: ControlStyle.normal > 0ms ? ControlStyle.normal : 1ms;
+        triggered => {
+            self.stop();
+            root.clear-read();
+            root.clearing = false;
+        }
     }
 
-    if root.ready && root.rows.length > 0: Flickable {
-        x: 0;
-        y: 78px;
+    // The list. It is always there (hidden when there is nothing to show) so the sheet can size itself to it.
+    scroll := ScrollArea {
+        x: 0px; y: root.list-top;
         width: root.width;
-        height: root.height - 78px;
-        content-width: root.width;
-        content-height: root.rows.length * 96px;
-        for item[i] in root.rows: Rectangle {
-            x: 0;
-            width: root.width;
-            height: 96px;
-            background: transparent;
-            property<bool> shown: false;
-            init => { self.shown = true; }
-            y: i * 96px + (self.shown ? 0px : 6px);
-            opacity: self.shown ? 1 : 0;
-            animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
-            animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: ControlStyle.reduced-motion ? 0ms : min(i, 8) * 30ms; }
-            row := TouchArea {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => { root.activate(item.id); }
-            }
-            Rectangle {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                background: row.pressed ? PanelStyle.pressed : (row.has-hover ? PanelStyle.hover : transparent);
-                animate background { duration: ControlStyle.fast; easing: ease-out; }
-            }
-            ItemIcon {
-                x: 30px;
-                y: 19px;
-                size: 44px;
-                name: item.title;
-            }
-            Text {
-                x: 90px;
-                y: 19px;
-                width: root.width - 90px - 60px;
-                height: 24px;
-                text: item.title;
-                color: PanelStyle.text;
-                font-family: "Inter";
-                font-size: 18px;
-                font-weight: 600;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            Text {
-                x: 90px;
-                y: 45px;
-                width: root.width - 90px - 60px;
-                height: 24px;
-                text: item.when;
-                color: PanelStyle.muted;
-                font-size: 17px;
-                vertical-alignment: center;
-            }
-            PanelLink {
-                // Only duplicate-mod rows carry a button; it sits under the time, clear of the row click.
-                x: 90px;
-                y: 62px;
-                label: item.action-label;
-                accent: root.accent;
-                visible: item.action-label != "";
-                clicked => { root.keep-newest(item.id, item.instance-id); }
-            }
-            PanelIconButton {
-                x: root.width - 32px - 30px;
-                y: 33px;
-                icon: Icons.x;
-                tint: PanelStyle.muted;
-                // Mockup 06 shows the rows bare; the dismiss x appears while the row is hovered.
-                visible: row.has-hover;
-                clicked => { root.dismiss(item.id); }
-            }
-            Rectangle {
-                x: 30px;
-                y: 92px;
-                width: root.width - 60px;
-                height: 1px;
-                visible: i < root.rows.length - 1;
-                background: PanelStyle.divider;
+        height: root.height - root.list-top - 16px - root.notice-h;
+        visible: root.ready && root.rows.length > 0;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            x: 10px; y: 0px;
+            width: parent.width - 20px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 8px;
+            for item[i] in root.rows: Rectangle {
+                // The slot takes the card's height; the card slides and fades inside it.
+                height: card.height;
+                card := Rectangle {
+                    width: parent.width;
+                    // As tall as its text: meta, title, body and the button, with a 72 px minimum for the tile.
+                    height: max(72px, body-text.y + body-text.height + (item.action-label != "" ? 54px : 14px));
+                    border-radius: ControlStyle.radius-control;
+                    property<bool> shown: true;
+                    init => { self.shown = true; }
+                    // Read rows fade out and slide left while "Clear read" runs; unread rows stay put.
+                    property<bool> leaving: root.clearing && !item.unread;
+                    x: self.shown ? (self.leaving ? -14px : 0px) : 16px;
+                    opacity: self.shown && !self.leaving ? 1 : 0;
+                    animate x, opacity { duration: root.clearing ? ControlStyle.normal : ControlStyle.slow; easing: ControlStyle.ease; delay: root.clearing ? 0ms : min(i, 10) * ControlStyle.stagger; }
+                    // Hover covers the whole row, the dismiss x included.
+                    property<bool> hot: row.has-hover || dismiss-btn.has-hover;
+                    background: hot ? Tokens.fill-2 : Tokens.fill;
+                    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                    row := TouchArea { clicked => { root.activate(item.id); } }
+                    // The kind icon on a tile tinted by the notification's tone.
+                    PanelTile { x: 14px; y: 14px; icon: root.kind-icon(item.icon); tint: root.tone-color(item.tone); }
+                    // Unread dot: fades in when a row turns unread and fades out on Mark all read.
+                    Rectangle {
+                        x: 4px; y: 8px; width: 8px; height: 8px; border-radius: 4px;
+                        background: Tokens.accent;
+                        opacity: item.unread ? 1 : 0;
+                        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.spring; delay: min(i, 10) * ControlStyle.stagger; }
+                    }
+                    // The text column leaves 56 px on the right for the dismiss x.
+                    meta := Text {
+                        x: 72px; y: 10px; height: 20px;
+                        width: parent.width - 72px - 56px - when-text.width - 8px;
+                        text: item.meta; color: Tokens.muted; font-size: 14px; vertical-alignment: center; overflow: elide;
+                    }
+                    when-text := Text {
+                        x: parent.width - 56px - self.width; y: 10px; height: 20px;
+                        text: item.when; color: Tokens.muted; font-size: 14px; vertical-alignment: center;
+                    }
+                    title-text := Text {
+                        x: 72px; y: 34px;
+                        width: parent.width - 72px - 56px;
+                        height: min(self.preferred-height, 52px);
+                        text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750;
+                        wrap: word-wrap; overflow: elide;
+                    }
+                    body-text := Text {
+                        x: 72px; y: title-text.y + title-text.height + 4px;
+                        width: parent.width - 72px - 56px;
+                        height: min(self.preferred-height, 84px);
+                        text: item.body; color: Tokens.muted; font-size: 15px;
+                        wrap: word-wrap; overflow: elide;
+                    }
+                    if item.action-label != "": PanelPill {
+                        x: 72px; y: body-text.y + body-text.height + 10px; height: 32px;
+                        label: item.action-label;
+                        clicked => {
+                            if (item.keep-newest) {
+                                root.keep-newest(item.id, item.instance-id);
+                            } else {
+                                root.activate(item.id);
+                            }
+                        }
+                    }
+                    // Declared after the row so it sits on top and takes its own clicks.
+                    dismiss-btn := PanelIconButton {
+                        x: parent.width - 46px; y: parent.height / 2 - 18px;
+                        icon: Icons.x;
+                        visible: parent.hot;
+                        clicked => { root.dismiss(item.id); }
+                    }
+                }
             }
         }
     }
     PanelState {
-        x: 0;
-        y: 78px;
-        width: root.width;
-        height: root.height - 78px;
+        x: 0px; y: root.list-top;
+        width: root.width; height: root.height - root.list-top - 16px - root.notice-h;
         view-state: root.loading ? "loading" : (root.error-message != "" ? "error" : (root.rows.length > 0 ? "ok" : "empty"));
         empty-text: "You're all caught up";
         error-text: root.error-message;
         retry => { root.retry(); }
     }
     if root.notice != "": Rectangle {
-        x: 30px;
-        y: root.height - 48px;
-        width: root.width - 60px;
-        height: 36px;
-        border-radius: 8px;
-        background: PanelStyle.hover;
+        x: 10px; y: root.height - 16px - 44px; width: root.width - 20px; height: 44px;
+        border-radius: ControlStyle.radius-control;
+        background: Tokens.fill;
         Text {
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height;
-            text: root.notice;
-            color: PanelStyle.text;
-            font-size: 16px;
-            vertical-alignment: center;
-            overflow: elide;
+            x: 16px; width: parent.width - 32px; height: parent.height;
+            text: root.notice; color: Tokens.ink; font-size: 15px; vertical-alignment: center; overflow: elide;
         }
     }
 }

@@ -1,40 +1,63 @@
+import { AddonItem } from "types.slint";
 import { ServersState } from "state.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Button } from "../../controls/buttons.slint";
-import { TextField, ToggleSwitch } from "../../controls/inputs.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip } from "../../controls/kit.slint";
+import { SearchField, TextField } from "../../controls/inputs.slint";
 
+// One installed add-on. Remove asks first: the row shows "Remove? Yes Cancel" until one is chosen.
 component AddonRowView inherits Rectangle {
     in property<string> title;
     in property<string> detail;
     in property<bool> enabled;
     in property<bool> locked;
+    in property<bool> confirming;
     callback toggled(bool);
+    callback ask-remove();
     callback removed();
-    height: 64px;
-    border-radius: 10px;
-    background: row-area.has-hover ? ControlStyle.hover : #00000000;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-
+    callback cancel-remove();
+    height: 68px; border-radius: 20px;
+    background: row-area.has-hover ? Tokens.fill-2 : Tokens.fill;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Rectangle {
+        x: 18px; y: 26px; width: 9px; height: 9px; border-radius: 4.5px;
+        background: root.enabled ? Tokens.success : Tokens.muted;
+    }
     Text {
-        x: 12px; y: 8px; width: parent.width - 220px; height: 24px;
+        x: 36px; y: 10px; width: max(0px, parent.width - (root.confirming ? 236px : 300px)); height: 24px;
         text: root.title; color: root.enabled ? Tokens.ink : Tokens.muted;
-        font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
+        font-size: 17px; font-weight: 800; overflow: elide;
     }
     Text {
-        x: 12px; y: 34px; width: parent.width - 220px; height: 20px;
-        text: root.detail; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        x: 36px; y: 36px; width: max(0px, parent.width - (root.confirming ? 236px : 300px)); height: 22px;
+        text: root.detail; color: Tokens.muted; font-size: 15px; font-weight: 600; overflow: elide;
     }
-    ToggleSwitch { x: parent.width - 196px; y: 19px; checked: root.enabled; disabled: root.locked; changed(v) => { root.toggled(v); } }
-    Button {
-        x: parent.width - 116px; y: 12px; width: 104px; height: 40px;
-        label: "Remove"; kind: "ghost"; disabled: root.locked;
+    if !root.confirming : Chip {
+        x: parent.width - 232px; y: 14px; height: 40px; size: 15px;
+        text: root.enabled ? "Enabled" : "Disabled"; on: root.enabled; quiet: !root.enabled; enabled: !root.locked;
+        clicked => { root.toggled(!root.enabled); }
+    }
+    if !root.confirming : Chip {
+        x: parent.width - 116px; y: 14px; height: 40px; size: 15px;
+        text: "Remove"; quiet: true; enabled: !root.locked;
+        clicked => { root.ask-remove(); }
+    }
+    if root.confirming : Text {
+        x: parent.width - 232px; y: 0px; width: 84px; height: parent.height;
+        text: "Remove?"; color: Tokens.ink; font-size: 16px; font-weight: 750; vertical-alignment: center;
+    }
+    if root.confirming : Chip {
+        x: parent.width - 146px; y: 14px; height: 40px; size: 15px; text: "Yes"; danger: true;
         clicked => { root.removed(); }
     }
-    row-area := TouchArea { x: 0px; y: 0px; width: parent.width - 220px; height: parent.height; }
+    if root.confirming : Chip {
+        x: parent.width - 96px; y: 14px; height: 40px; size: 15px; text: "Cancel"; quiet: true;
+        clicked => { root.cancel-remove(); }
+    }
+    row-area := TouchArea { x: 0px; y: 0px; width: max(0px, parent.width - 240px); height: parent.height; }
 }
 
+// One project found on Modrinth: install the newest, or pick a version.
 component HitRowView inherits Rectangle {
     in property<string> title;
     in property<string> summary;
@@ -42,104 +65,145 @@ component HitRowView inherits Rectangle {
     in property<bool> locked;
     callback install-newest();
     callback open-versions();
-    height: 76px;
-    border-radius: 10px;
-    background: hit-area.has-hover ? ControlStyle.hover : #00000000;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-
+    height: 80px; border-radius: 20px;
+    background: hit-area.has-hover ? Tokens.fill-2 : Tokens.fill;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
     Text {
-        x: 12px; y: 8px; width: parent.width - 244px; height: 22px;
-        text: root.title; color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide;
+        x: 20px; y: 10px; width: max(0px, parent.width - 240px); height: 24px;
+        text: root.title; color: Tokens.ink; font-size: 17px; font-weight: 800; overflow: elide;
     }
     Text {
-        x: 12px; y: 32px; width: parent.width - 244px; height: 20px;
-        text: root.summary; color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide;
+        x: 20px; y: 34px; width: max(0px, parent.width - 240px); height: 20px;
+        text: root.summary; color: Tokens.muted; font-size: 15px; font-weight: 600; overflow: elide;
     }
     Text {
-        x: 12px; y: 52px; width: parent.width - 244px; height: 18px;
-        text: root.meta; color: Tokens.muted; font-family: "Inter"; font-size: 13px; overflow: elide;
+        x: 20px; y: 54px; width: max(0px, parent.width - 240px); height: 18px;
+        text: root.meta; color: Tokens.muted; font-size: 14px; font-weight: 600; overflow: elide;
     }
-    Button {
-        x: parent.width - 226px; y: 18px; width: 104px; height: 40px;
-        label: "Install"; kind: "primary"; disabled: root.locked;
+    Chip {
+        x: parent.width - 212px; y: 20px; height: 40px; size: 15px; text: "Install"; accent: true; enabled: !root.locked;
         clicked => { root.install-newest(); }
     }
-    Button {
-        x: parent.width - 114px; y: 18px; width: 104px; height: 40px;
-        label: "Versions"; kind: "secondary"; disabled: root.locked;
+    Chip {
+        x: parent.width - 100px; y: 20px; height: 40px; size: 15px; text: "Versions"; quiet: true; enabled: !root.locked;
         clicked => { root.open-versions(); }
     }
-    hit-area := TouchArea { x: 0px; y: 0px; width: parent.width - 244px; height: parent.height; }
+    hit-area := TouchArea { x: 0px; y: 0px; width: max(0px, parent.width - 230px); height: parent.height; }
 }
 
-// The Mods (Fabric) or Plugins (Paper, Purpur) tab: what is installed on the left, search on the right. Installing
-// a version of a project that is already here replaces the older one. Stop the server to change anything.
+// The Mods (Fabric) or Plugins (Paper, Purpur) tab: what is installed, and "Add" to search Modrinth. Installing a
+// version of a project that is already here replaces the older one. Stop the server to change anything.
 export component AddonsPanel inherits Rectangle {
     in property<bool> live: false;
     background: transparent;
 
-    if root.live : Text {
-        x: 0px; y: 0px; width: parent.width; height: 24px;
-        text: "Stop the server to change its mods or plugins.";
-        color: ControlStyle.warning; font-family: "Inter"; font-size: 15px;
+    property<bool> discovery-open: false;
+    property<bool> versions-open: ServersState.addon-versions-for != "";
+    in-out property<string> installed-filter: "All";
+    in-out property<string> installed-query: "";
+
+    pure function matches(item: AddonItem) -> bool {
+        let q = root.installed-query.to-lowercase();
+        let data = (item.title + " " + item.file-name + " " + item.detail).to-lowercase();
+        (root.installed-filter == "All"
+            || (root.installed-filter == "Enabled" && item.enabled)
+            || (root.installed-filter == "Disabled" && !item.enabled)
+            || (root.installed-filter == "Missing" && item.missing))
+            && (q == "" || data.replace-all(q, "") != data)
     }
 
-    // Installed
-    Text {
-        x: 0px; y: 34px; width: 520px; height: 26px;
-        text: "Installed  (" + ServersState.addon-installed.length + ")";
-        color: Tokens.ink; font-family: "Inter"; font-size: 19px; font-weight: 700;
+    property<length> top: root.live ? 30px : 0px;
+
+    if root.live : Text {
+        x: 0px; y: 0px; width: parent.width; height: 24px;
+        text: "Stop the server to change its mods or plugins."; color: Tokens.warn; font-size: 16px; font-weight: 650;
     }
-    FrostPanel {
-        x: 0px; y: 70px; width: 540px; height: parent.height - 70px; border-radius: 12px;
-        tint-alpha: Tokens.frost-alpha-strong;
+
+    // The heading, and the search or the Add button.
+    Text {
+        x: 0px; y: root.top; width: max(0px, parent.width - 320px); height: 36px;
+        text: root.discovery-open ? "Browse add-ons" : "Add-ons"; color: Tokens.ink; font-size: 22px; font-weight: 800;
+        vertical-alignment: center; overflow: elide;
+    }
+    if !root.discovery-open : SearchField {
+        x: parent.width - 300px; y: root.top; width: 300px; height: 40px;
+        placeholder: "Search installed add-ons"; text <=> root.installed-query;
+    }
+    if root.discovery-open : TextField {
+        x: 0px; y: root.top + 50px; width: parent.width - 112px; height: 44px;
+        placeholder: "Search Modrinth"; text <=> ServersState.addon-query; disabled: root.live;
+        submitted => { ServersState.addon-search(ServersState.addon-query); }
+    }
+    if root.discovery-open : Chip {
+        x: parent.width - 100px; y: root.top + 52px; height: 40px; size: 15px; text: "Search"; quiet: true;
+        enabled: !root.live && ServersState.addon-query != "";
+        clicked => { ServersState.addon-search(ServersState.addon-query); }
+    }
+    if !root.discovery-open : Chip {
+        x: parent.width - self.width; y: root.top + 46px; height: 40px; size: 15px;
+        text: ServersState.addon-label == "Plugins" ? "Add plugins" : "Add mods"; accent: true;
+        clicked => { root.discovery-open = true; }
+    }
+    if root.discovery-open : Chip {
+        x: parent.width - self.width; y: root.top - 2px; height: 40px; size: 15px; text: "Back"; quiet: true;
+        clicked => { root.discovery-open = false; }
+    }
+
+    // Installed: the filter chips, then the list.
+    if !root.discovery-open : HorizontalLayout {
+        x: 0px; y: root.top + 50px; height: 36px; spacing: 8px; alignment: start;
+        for choice in ["All", "Enabled", "Disabled", "Missing"] : Chip {
+            height: 36px; size: 15px; text: choice;
+            on: root.installed-filter == choice; quiet: root.installed-filter != choice;
+            clicked => { root.installed-filter = choice; }
+        }
+    }
+    if !root.discovery-open : Rectangle {
+        x: 0px; y: root.top + 98px; width: parent.width; height: max(0px, parent.height - self.y);
+        clip: true;
         Flickable {
-            x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
-            viewport-height: installed-column.preferred-height;
+            width: parent.width; height: parent.height;
+            content-height: installed-column.preferred-height;
             installed-column := VerticalLayout {
-                width: parent.width;
-                for item in ServersState.addon-installed : AddonRowView {
-                    title: item.title; detail: item.detail; enabled: item.enabled; locked: root.live;
-                    toggled(v) => { ServersState.addon-toggle(item.file-name, v); }
-                    removed => { ServersState.addon-remove(item.file-name); }
+                width: parent.width; spacing: 8px;
+                for item in ServersState.addon-installed : Rectangle {
+                    height: root.matches(item) ? 68px : 0px;
+                    if root.matches(item) : AddonRowView {
+                        width: parent.width;
+                        title: item.title; detail: item.detail; enabled: item.enabled; locked: root.live;
+                        confirming: ServersState.addon-confirm-remove == item.file-name;
+                        toggled(v) => { ServersState.addon-toggle(item.file-name, v); }
+                        ask-remove => { ServersState.addon-confirm-remove = item.file-name; }
+                        cancel-remove => { ServersState.addon-confirm-remove = ""; }
+                        removed => { ServersState.addon-confirm-remove = ""; ServersState.addon-remove(item.file-name); }
+                    }
                 }
             }
         }
-        if ServersState.addon-installed.length == 0 : Text {
-            x: 0px; y: parent.height / 2 - 20px; width: parent.width; height: 40px;
-            text: "Nothing installed yet. Search on the right to add one.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: center; wrap: word-wrap;
+        if installed-column.preferred-height == 0px : Text {
+            x: 0px; y: 40px; width: parent.width; height: 44px;
+            text: ServersState.addon-installed.length == 0 ? "Nothing installed yet. Add one to search Modrinth." : "No add-ons match your filters.";
+            color: Tokens.muted; font-size: 16px; font-weight: 600; horizontal-alignment: center; wrap: word-wrap;
         }
     }
 
-    // Search
-    search-field := TextField {
-        x: 580px; y: 28px; width: parent.width - 580px - 116px; height: 40px;
-        text <=> ServersState.addon-query; placeholder: "Search Modrinth";
-        disabled: root.live;
-        submitted => { ServersState.addon-search(ServersState.addon-query); }
-    }
-    Button {
-        x: parent.width - 108px; y: 28px; width: 108px; height: 40px;
-        label: "Search"; kind: "secondary"; disabled: root.live || ServersState.addon-query == "";
-        clicked => { ServersState.addon-search(ServersState.addon-query); }
-    }
-    Text {
-        x: 580px; y: 74px; width: parent.width - 580px; height: 22px;
+    // Search results: the status line, then each project.
+    if root.discovery-open : Text {
+        x: 0px; y: root.top + 104px; width: parent.width; height: 22px;
         text: ServersState.addon-busy ? "Installing…" : ServersState.addon-status == "searching" ? "Searching…"
             : ServersState.addon-status == "empty" ? "No results"
             : ServersState.addon-message;
         color: ServersState.addon-status == "error" ? Tokens.error : Tokens.muted;
-        font-family: "Inter"; font-size: 15px; overflow: elide;
+        font-size: 15px; font-weight: 650; overflow: elide;
     }
-    FrostPanel {
-        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px; border-radius: 12px;
-        tint-alpha: Tokens.frost-alpha-strong;
+    if root.discovery-open : Rectangle {
+        x: 0px; y: root.top + 134px; width: parent.width; height: max(0px, parent.height - self.y);
+        clip: true;
         Flickable {
-            x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px;
-            viewport-height: hits-column.preferred-height;
+            width: parent.width; height: parent.height;
+            content-height: hits-column.preferred-height;
             hits-column := VerticalLayout {
-                width: parent.width;
+                width: parent.width; spacing: 8px;
                 for hit in ServersState.addon-hits : HitRowView {
                     title: hit.title; summary: hit.summary; meta: hit.meta; locked: root.live || ServersState.addon-busy;
                     install-newest => { ServersState.addon-install(hit.project-id, ""); }
@@ -149,34 +213,34 @@ export component AddonsPanel inherits Rectangle {
         }
     }
 
-    // Versions of one project: pick one to install (it replaces the version already here)
-    if ServersState.addon-versions-for != "" : Rectangle {
-        x: 580px; y: 102px; width: parent.width - 580px; height: parent.height - 102px;
-        background: ControlStyle.surface; border-radius: 12px; border-width: 1px; border-color: ControlStyle.edge-strong;
+    // The versions of one project: pick one to install. It replaces the version already here.
+    if root.discovery-open && root.versions-open : Rectangle {
+        x: 0px; y: root.top + 134px; width: parent.width; height: max(0px, parent.height - self.y);
+        border-radius: 20px; background: Tokens.lift;
         Text {
-            x: 16px; y: 14px; width: parent.width - 150px; height: 26px;
+            x: 20px; y: 14px; width: parent.width - 150px; height: 28px;
             text: "Versions of " + ServersState.addon-versions-title; color: Tokens.ink;
-            font-family: "Inter"; font-size: 17px; font-weight: 700; overflow: elide;
+            font-size: 18px; font-weight: 800; overflow: elide;
         }
-        Button {
-            x: parent.width - 124px; y: 10px; width: 108px; height: 36px;
-            label: "Back"; kind: "ghost"; clicked => { ServersState.addon-close-versions(); }
+        Chip {
+            x: parent.width - 120px; y: 12px; height: 40px; size: 15px; text: "Back"; quiet: true;
+            clicked => { ServersState.addon-close-versions(); }
         }
         Flickable {
-            x: 10px; y: 56px; width: parent.width - 20px; height: parent.height - 66px;
-            viewport-height: versions-column.preferred-height;
+            x: 12px; y: 62px; width: parent.width - 24px; height: parent.height - 72px;
+            content-height: versions-column.preferred-height;
             versions-column := VerticalLayout {
-                width: parent.width; spacing: 6px;
+                width: parent.width; spacing: 8px;
                 for version in ServersState.addon-versions : Rectangle {
-                    height: 52px; border-radius: 10px; background: #FFFFFF0A;
+                    height: 56px; border-radius: 16px; background: Tokens.fill;
                     Text {
-                        x: 12px; y: 0px; width: parent.width - 140px; height: parent.height;
+                        x: 16px; y: 0px; width: parent.width - 140px; height: parent.height;
                         text: version.label; color: version.downloadable ? Tokens.ink : Tokens.muted;
-                        font-family: "Inter"; font-size: 16px; vertical-alignment: center; overflow: elide;
+                        font-size: 16px; font-weight: 650; vertical-alignment: center; overflow: elide;
                     }
-                    Button {
-                        x: parent.width - 116px; y: 6px; width: 104px; height: 40px;
-                        label: "Install"; kind: "primary"; disabled: !version.downloadable || root.live || ServersState.addon-busy;
+                    Chip {
+                        x: parent.width - 118px; y: 8px; height: 40px; size: 15px; text: "Install"; accent: true;
+                        enabled: version.downloadable && !root.live && !ServersState.addon-busy;
                         clicked => { ServersState.addon-install(ServersState.addon-versions-for, version.version-id); }
                     }
                 }

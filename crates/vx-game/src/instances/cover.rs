@@ -3,7 +3,7 @@
 //! of this crate), with text and camera metadata removed from PNG and JPEG files.
 
 use std::path::{Path, PathBuf};
-use vx_core::imagecheck::{parse_head, strip_metadata, HEAD};
+use vx_core::imagecheck::{parse_head, strip_metadata, JPEG_HEAD};
 use vx_core::{VxError, VxResult};
 
 pub const CUSTOM: &str = "custom";
@@ -29,7 +29,7 @@ pub fn copy_in(folder: &Path, src: &Path) -> VxResult<()> {
     }
     let data =
         std::fs::read(src).map_err(|_| VxError::validation("That picture could not be read"))?;
-    let head = &data[..data.len().min(HEAD)];
+    let head = &data[..data.len().min(JPEG_HEAD)];
     let clean = match parse_head(head) {
         Some(_) => strip_metadata(&data)
             .ok_or_else(|| VxError::validation("That picture file is damaged"))?,

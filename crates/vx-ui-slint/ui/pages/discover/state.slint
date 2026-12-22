@@ -14,17 +14,29 @@ export global DiscoverState {
     in-out property <string> sort-value: "Relevance";
     in-out property <string> open-menu: "";
     in-out property <bool> show-incompatible: false;
+    // Only the installed projects of the results. Rust filters the list by it.
+    in-out property <bool> installed-only: false;
     in-out property <string> result-state: "loading";
     // Display name of the source that could not be reached ("CurseForge"). Only read in the error state.
     in-out property <string> error-source: "";
     in-out property <bool> loading-more: false;
+    // Paging footer: a next page exists (Load more shows), the "Showing N of M" line, and the first card of the
+    // newest page (its cards stagger in from there).
+    in-out property <bool> has-more: false;
+    in-out property <string> results-summary: "";
+    in-out property <int> wave-start: 0;
     in-out property <string> installing-id: "";
     in-out property <string> install-error-id: "";
     in-out property <string> install-error-message: "Install failed. Try again.";
+    // The confirm before an install with warnings: its title, the warnings, and whether it is open.
+    in-out property <bool> install-confirm-open: false;
+    in-out property <string> install-confirm-title: "";
+    in-out property <string> install-confirm-message: "";
     in-out property <[string]> instances: [];
     in-out property <[string]> instance-ids: [];
     in-out property <[string]> horizon-instances: [];
     in-out property <[string]> horizon-instance-ids: [];
+    in-out property <[string]> all-instances: [];
     in-out property <[string]> versions: ["1.21.1", "1.21", "1.20.6", "1.20.1"];
     // The modpack build picker: its rows (the first is the default) and the row for the hit it is open on.
     in-out property <[string]> pack-versions: [];
@@ -34,9 +46,23 @@ export global DiscoverState {
     callback filter-changed(string, string);
     callback instance-selected(string, string);
     callback install-request(string);
+    callback install-confirm-accepted;
+    callback install-confirm-cancelled;
     callback version-request(string);
     callback pack-version-chosen(string);
     callback load-more-request;
+    callback project-page-request(string);
     callback create-horizon-request;
     callback create-instance-request;
+    // The modpack review dialog (review_dialog.slint): shown after an install needs the person's confirmation.
+    in-out property <bool> review-open: false;
+    in-out property <string> review-pack-name: "";
+    in-out property <bool> review-needs-skipped: false;
+    in-out property <[string]> review-skipped: [];
+    in-out property <string> review-skipped-more: "";
+    in-out property <bool> review-needs-programs: false;
+    in-out property <[string]> review-programs: [];
+    in-out property <string> review-programs-more: "";
+    callback review-install(bool, bool);
+    callback review-cancelled();
 }

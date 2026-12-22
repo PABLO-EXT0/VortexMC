@@ -1,11 +1,10 @@
 //! Bounded wallpaper decoding and cached backdrop blur. Call from a worker thread.
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, RgbaImage};
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
-/// The sharp backdrop of `load_backdrop` / `decode_backdrop` never needs more than a 1920x1080 picture.
+/// The sharp backdrop of `decode_backdrop` never needs more than a 1920x1080 picture.
 const SHARP_MAX: (u32, u32) = (1920, 1080);
 /// The blurred copy of `decode_backdrop` is made at quarter scale and stretched back up when Slint draws it.
 const BLUR_SCALE: u32 = 4;
@@ -34,24 +33,36 @@ pub struct Backdrop {
 
 /// Cache key: the caller's stable key, the target width and height, and the blur radius.
 type CacheKey = (PathBuf, u32, u32, u32);
-static CACHE: OnceLock<Mutex<HashMap<CacheKey, Pixels>>> = OnceLock::new();
+static CACHE: OnceLock<Mutex<Option<(CacheKey, Pixels)>>> = OnceLock::new();
 
-/// Pick a vivid, legible accent from the most saturated mid-tone wallpaper pixels.
+/// The wallpaper's dominant vivid colour (see `vx_accent::dominant_rgb`): the hue that covers the most area wins,
+/// so a large sky or lawn beats a few small vivid details. Falls back to the Ember default for grey pictures.
 pub fn accent(pixels: &Pixels) -> (u8, u8, u8) {
-    let mut best = (0u16, (255u8, 210u8, 119u8));
-    for px in pixels.rgba.as_chunks::<4>().0.iter().step_by(32) {
-        let (r, g, b) = (px[0], px[1], px[2]);
-        let hi = r.max(g).max(b);
-        let lo = r.min(g).min(b);
-        if !(52..=238).contains(&hi) {
-            continue;
-        }
-        let score = (hi - lo) as u16;
-        if score > best.0 {
-            best = (score, (r, g, b));
-        }
+    let rgb = pixels
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|px| [px[0], px[1], px[2]]);
+    vx_accent::dominant_rgb(rgb).unwrap_or(vx_accent::FALLBACK_RGB)
+}
+
+/// Glass tone: the blurred copy gets 1.25x saturation and a slight lift, so frosted panels read rich, not muddy grey.
+fn glass_tone(rgba: &mut RgbaImage) {
+    const SATURATION: f32 = 1.25;
+    const LIFT: f32 = 0.04;
+    for px in rgba.pixels_mut() {
+        let [r, g, b, a] = px.0;
+        let (r, g, b) = (r as f32, g as f32, b as f32);
+        let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        let tone = |c: f32| {
+            let saturated = luma + (c - luma) * SATURATION;
+            (saturated + (255.0 - saturated) * LIFT)
+                .round()
+                .clamp(0.0, 255.0) as u8
+        };
+        *px = image::Rgba([tone(r), tone(g), tone(b), a]);
     }
-    best.1
 }
 
 /// Physical window size, scaled down to fit `MAX_TARGET` while keeping the aspect ratio.
@@ -82,15 +93,6 @@ fn decode_limited(bytes: &[u8]) -> Option<DynamicImage> {
     reader.decode().ok()
 }
 
-/// Reads a wallpaper file that is a regular file and within the size limit. `None` otherwise.
-fn read_limited(path: &Path) -> Option<Vec<u8>> {
-    let metadata = std::fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES {
-        return None;
-    }
-    std::fs::read(path).ok()
-}
-
 /// Cover-fits `image` to exactly `width` x `height` (aspect kept, centre crop). Smaller sources are
 /// upscaled with the same filter: Slint's software renderer scales images with nearest-neighbour,
 /// so the copy must already be at its drawn pixel size to stay smooth.
@@ -98,20 +100,10 @@ fn cover(image: &DynamicImage, width: u32, height: u32, filter: FilterType) -> R
     image.resize_to_fill(width, height, filter).to_rgba8()
 }
 
-/// Adds a light unsharp mask to bundled art only. The Lanczos3 cover resize softens fine edges,
-/// so bundled keys (prefix `bundled-`) get it back. User wallpapers (`file-`) and any other key
-/// are returned untouched.
+/// Keeps the Lanczos3 cover-fit output clean; sharpening creates visible ringing on bundled art.
 fn sharpen_if_bundled(cache_key: &str, rgba: RgbaImage) -> RgbaImage {
-    if cache_key.starts_with("bundled-") {
-        imageops::unsharpen(&rgba, 1.2, 2)
-    } else {
-        rgba
-    }
-}
-
-/// Load a wallpaper file once into a backdrop. Call from a worker thread.
-pub fn load_backdrop(path: &Path) -> Option<Backdrop> {
-    decode_backdrop(&read_limited(path)?)
+    let _ = cache_key;
+    rgba
 }
 
 /// Decode bundled or downloaded image bytes once into a backdrop. Call from a worker thread.
@@ -145,11 +137,11 @@ pub fn decode_backdrop(bytes: &[u8]) -> Option<Backdrop> {
     })
 }
 
-/// Decode a wallpaper path and pre-blur it for glass panels. Call from a worker thread.
-/// `target` is the window's physical size (see `capped_target`); `radius` 0 gives the sharp copy.
-pub fn load_blurred(path: &Path, target: (u32, u32), radius: u32) -> Option<Pixels> {
-    let bytes = read_limited(path)?;
-    load_blurred_bytes(&path.to_string_lossy(), &bytes, target, radius)
+/// Drops the cached picture (several MB), once the caller has made what it needs from it.
+pub fn forget() {
+    if let Some(cache) = CACHE.get() {
+        cache.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
 }
 
 /// Decode bundled or downloaded image bytes and cache the result by caller supplied stable key,
@@ -162,8 +154,14 @@ pub fn load_blurred_bytes(
 ) -> Option<Pixels> {
     let (target_w, target_h) = (target.0.max(1), target.1.max(1));
     let key = (PathBuf::from(cache_key), target_w, target_h, radius);
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(pixels) = cache.lock().ok()?.get(&key).cloned() {
+    let cache = CACHE.get_or_init(|| Mutex::new(None));
+    if let Some(pixels) = cache
+        .lock()
+        .ok()?
+        .as_ref()
+        .filter(|(cached_key, _)| cached_key == &key)
+        .map(|(_, pixels)| pixels.clone())
+    {
         return Some(pixels);
     }
     let decoded = decode_limited(bytes)?;
@@ -185,8 +183,11 @@ pub fn load_blurred_bytes(
             (target_h / BLUR_DIVISOR).max(1),
             FilterType::Triangle,
         );
-        let blurred = imageops::blur(&small, radius as f32 / BLUR_DIVISOR as f32);
-        // Stretched back to the drawn size here, so glass panels that crop it sample it 1:1.
+        let sigma = radius as f32 / BLUR_DIVISOR as f32;
+        // Two passes (a full pass, then half-sigma) give a smoother, slightly wider falloff than one pass.
+        let mut blurred = imageops::blur(&imageops::blur(&small, sigma), sigma * 0.5);
+        glass_tone(&mut blurred);
+        // Stretched back to the drawn size here (bilinear), so glass panels that crop it sample it 1:1.
         // Slint's software renderer would otherwise nearest-neighbour stretch the small copy.
         let full = imageops::resize(&blurred, target_w, target_h, FilterType::Triangle);
         Pixels {
@@ -195,15 +196,8 @@ pub fn load_blurred_bytes(
             rgba: full.into_raw(),
         }
     };
-    if let Ok(mut entries) = cache.lock() {
-        // One size per source and radius: a stale window size is dropped, so RAM stays bounded.
-        entries.retain(|(path, w, h, r), _| {
-            path != &key.0 || r != &key.3 || (*w, *h) == (target_w, target_h)
-        });
-        if entries.len() >= 4 {
-            entries.clear();
-        }
-        entries.insert(key, pixels.clone());
+    if let Ok(mut entry) = cache.lock() {
+        *entry = Some((key, pixels.clone()));
     }
     Some(pixels)
 }
@@ -222,6 +216,16 @@ mod tests {
             )
             .expect("encode test png");
         bytes
+    }
+
+    #[test]
+    fn glass_tone_adds_saturation_and_lifts_darks() {
+        let mut tile = RgbaImage::from_pixel(1, 1, image::Rgba([100, 80, 60, 255]));
+        glass_tone(&mut tile);
+        let [r, g, b, a] = tile.get_pixel(0, 0).0;
+        assert_eq!(a, 255);
+        assert!(r - b > 100 - 60, "chroma grew: {r} {g} {b}");
+        assert!(r > 100 && b > 60, "lifted: {r} {g} {b}");
     }
 
     #[test]
@@ -294,7 +298,7 @@ mod tests {
     }
 
     #[test]
-    fn only_bundled_keys_are_sharpened() {
+    fn bundled_and_user_pixels_are_not_sharpened() {
         let mut edge = RgbaImage::new(8, 8);
         for (x, _, px) in edge.enumerate_pixels_mut() {
             let v = if x < 4 { 60 } else { 200 };
@@ -304,7 +308,7 @@ mod tests {
         assert_eq!(untouched.as_raw(), edge.as_raw());
         let other = sharpen_if_bundled("other-key", edge.clone());
         assert_eq!(other.as_raw(), edge.as_raw());
-        let sharpened = sharpen_if_bundled("bundled-1a2b", edge.clone());
-        assert_ne!(sharpened.as_raw(), edge.as_raw());
+        let bundled = sharpen_if_bundled("bundled-1a2b", edge.clone());
+        assert_eq!(bundled.as_raw(), edge.as_raw());
     }
 }

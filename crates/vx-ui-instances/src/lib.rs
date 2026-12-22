@@ -1,8 +1,38 @@
 //! View model for the launcher instances page.
 pub const ROUTE_ID: &str = "instances";
 pub const ROUTE_TITLE: &str = "Instances";
-use serde_json::Value;
+use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
+use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
+
+pub mod filter;
+pub use filter::{filter_from_key, Filter};
+
+/// The cover at `size`, only when the player set a custom picture that reads. None otherwise.
+fn picture_for(instance: &Instance, size: (u32, u32)) -> Option<CoverPicture> {
+    instance
+        .cover
+        .as_deref()
+        .map(|path| Picture::decode(path, size))
+        .filter(|p| p.pixels.is_ok())
+        .map(CoverPicture)
+}
+
+/// A card cover decoded on the bridge worker at `INSTANCE_CARD_COVER`. Equal when the source path is equal.
+#[derive(Clone)]
+pub struct CoverPicture(pub Picture);
+
+impl std::fmt::Debug for CoverPicture {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("CoverPicture").field(&self.0.source).finish()
+    }
+}
+impl PartialEq for CoverPicture {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.source == other.0.source
+    }
+}
+impl Eq for CoverPicture {}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Instance {
@@ -13,7 +43,11 @@ pub struct Instance {
     pub playtime: String,
     pub playtime_s: i64,
     pub last_played: String,
+    /// Unix seconds of the last play, or 0 when never played. Drives the Recent chip and the hero.
+    pub last_played_s: i64,
     pub cover: Option<String>,
+    /// The cover, decoded off the UI thread by `Model::decode_covers`. None when there is no custom picture that reads.
+    pub cover_picture: Option<CoverPicture>,
     pub world_count: usize,
     pub screenshot_count: usize,
     pub running: bool,
@@ -23,16 +57,14 @@ pub struct Instance {
     /// The name of the task holding the instance (the backend's `busy_task`), or None.
     pub busy_task: Option<String>,
     pub broken: bool,
-    /// Screenshot fixture only: a bundled wallpaper id used as the cover art.
-    pub fixture_cover: Option<&'static str>,
 }
 
 impl Instance {
-    /// Decode the bridge's cover path for the Slint image property. The caller should keep
-    /// the returned image on the UI model and use the wallpaper behind the card when absent.
+    /// The Slint image for the card cover. A cover decoded by `Model::decode_covers` is wrapped without
+    /// any file read. None means no cover: the card draws its palette gradient and a small item icon.
     pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
-        if let Some(name) = self.fixture_cover {
-            return fixture_cover(name);
+        if let Some(picture) = &self.cover_picture {
+            return picture.0.clone().into_image();
         }
         self.cover
             .as_deref()
@@ -40,14 +72,6 @@ impl Instance {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Filter {
-    #[default]
-    All,
-    Modded,
-    Vanilla,
-    Horizon,
-}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Sort {
     #[default]
@@ -62,8 +86,8 @@ pub enum View {
     Compact,
 }
 
-/// A broken folder the bridge reports. The bridge sends only folder names today, so
-/// `actionable` stays false and Repair/Remove stay disabled until structured ids exist.
+/// A broken folder the bridge reports. Its id is the folder name, which is what the repair and remove calls take,
+/// so Repair and Remove are actionable.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BrokenRow {
     pub id: String,
@@ -85,6 +109,8 @@ pub struct Model {
     pub broken: Vec<String>,
     pub loading: bool,
     pub error: Option<String>,
+    /// The clock the Recent filter counts from (unix seconds).
+    pub now_seconds: i64,
 }
 
 impl Model {
@@ -95,6 +121,8 @@ impl Model {
             .flatten()
             .map(|v| {
                 let playtime = v["playtime_s"].as_i64().unwrap_or(0).max(0);
+                // The backend writes `last_played` as a float; `as_i64` would drop every value.
+                let played_at = v["last_played"].as_f64().map(|t| t as i64);
                 let loader = text(v, "loader");
                 Instance {
                     id: text(v, "id"),
@@ -107,11 +135,8 @@ impl Model {
                     version: text(v, "mc_version"),
                     playtime: format_duration(playtime),
                     playtime_s: playtime,
-                    // The backend writes `last_played` as a float; `as_i64` would drop every value.
-                    last_played: relative_time(
-                        v["last_played"].as_f64().map(|t| t as i64),
-                        now_seconds,
-                    ),
+                    last_played: relative_time(played_at, now_seconds),
+                    last_played_s: played_at.filter(|t| *t > 0).unwrap_or(0),
                     cover: v["cover"]
                         .as_str()
                         .filter(|s| !s.is_empty())
@@ -127,7 +152,7 @@ impl Model {
                         .filter(|s| !s.is_empty())
                         .map(str::to_owned),
                     broken: false,
-                    fixture_cover: None,
+                    cover_picture: None,
                 }
             })
             .collect();
@@ -142,6 +167,17 @@ impl Model {
                 .collect(),
             loading: false,
             error: None,
+            now_seconds,
+        }
+    }
+
+    /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
+    /// Only instances with a custom cover that reads are decoded; the rest are left alone.
+    pub fn decode_covers(&mut self) {
+        for instance in &mut self.instances {
+            if instance.cover.is_some() {
+                instance.cover_picture = picture_for(instance, INSTANCE_CARD_COVER);
+            }
         }
     }
 
@@ -152,13 +188,7 @@ impl Model {
             .iter()
             .filter(|i| {
                 let text_match = needle.is_empty() || i.name.to_lowercase().contains(&needle);
-                let kind_match = match filter {
-                    Filter::All => true,
-                    Filter::Vanilla => i.loader == "Vanilla",
-                    Filter::Horizon => i.loader == "Horizon",
-                    Filter::Modded => i.loader != "Vanilla" && i.loader != "Horizon",
-                };
-                text_match && kind_match
+                text_match && filter.matches(i, self.now_seconds)
             })
             .cloned()
             .collect();
@@ -170,14 +200,28 @@ impl Model {
         rows
     }
 
-    /// Broken folders as rows. Ids equal names until the bridge returns structured ids.
+    /// The chips the filter row offers for the current instances: (key, label). See `filter::chips`.
+    pub fn filter_chips(&self) -> Vec<(String, String)> {
+        filter::chips(&self.instances, self.now_seconds)
+    }
+
+    /// The instance the hero card features: the most recently played (the first one when none was played).
+    pub fn hero(&self) -> Option<&Instance> {
+        self.instances
+            .iter()
+            .enumerate()
+            .max_by_key(|(index, i)| (i.last_played_s, std::cmp::Reverse(*index)))
+            .map(|(_, i)| i)
+    }
+
+    /// Broken folders as rows. The id is the folder name, passed back to repair_broken_instance / remove_broken_instance.
     pub fn broken_rows(&self) -> Vec<BrokenRow> {
         self.broken
             .iter()
             .map(|name| BrokenRow {
                 id: name.clone(),
                 name: name.clone(),
-                actionable: false,
+                actionable: true,
             })
             .collect()
     }
@@ -189,7 +233,11 @@ pub fn load<T: slint::ComponentHandle + 'static>(
     done: impl FnOnce(T, Result<Model, ApiError>) + Send + 'static,
 ) {
     bridge.spawn("list_instances", vec![], move |result| {
-        let model = result.map(|v| Model::from_response(&v, unix_now()));
+        let model = result.map(|v| {
+            let mut model = Model::from_response(&v, unix_now());
+            model.decode_covers();
+            model
+        });
         vx_ui_core::upgrade_in_event_loop(ui, move |component| done(component, model));
     });
 }
@@ -224,57 +272,6 @@ pub fn screenshot_states() -> &'static [&'static str] {
     ]
 }
 
-/// Bundled wallpapers that stand in for screenshot covers in the screenshot fixture.
-const FIXTURE_IMAGES: &[(&str, &[u8])] = &[
-    (
-        "lakeside",
-        include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
-    ),
-    (
-        "cherry-grove",
-        include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
-    ),
-    (
-        "tropical-cove",
-        include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
-    ),
-    (
-        "windmill-dusk",
-        include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
-    ),
-    (
-        "aurora",
-        include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
-    ),
-];
-
-/// Cover per fixture row, in the order of the fixture rows below.
-const FIXTURE_COVERS: [Option<&str>; 6] = [
-    Some("lakeside"),
-    Some("cherry-grove"),
-    Some("tropical-cove"),
-    Some("windmill-dusk"),
-    Some("aurora"),
-    Some("lakeside"),
-];
-
-thread_local! {
-    static FIXTURE_IMAGE_CACHE: std::cell::RefCell<std::collections::HashMap<&'static str, slint::Image>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
-fn fixture_cover(name: &str) -> Option<slint::Image> {
-    FIXTURE_IMAGE_CACHE.with(|cache| {
-        if let Some(image) = cache.borrow().get(name) {
-            return Some(image.clone());
-        }
-        let (key, bytes) = FIXTURE_IMAGES.iter().find(|(key, _)| *key == name)?;
-        let image = slint::Image::load_from_data(bytes, Some("webp")).ok()?;
-        cache.borrow_mut().insert(key, image.clone());
-        Some(image)
-    })
-}
-
 /// Deterministic fixtures are exposed only to the screenshot harness.
 pub fn screenshot_fixture(state: &str) -> Model {
     if state == "loading" {
@@ -295,7 +292,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
     let rows = [
         ("Northstar", "horizon", "1.21.4", 84 * 3600 + 12 * 60, 720),
         (
-            "Cherry Grove",
+            "Meadowcraft",
             "vanilla",
             "1.21.5",
             32 * 3600 + 8 * 60,
@@ -343,6 +340,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 playtime_s: *played,
                 last_played: relative_time(Some(unix_now() - age), unix_now()),
                 cover: None,
+                cover_picture: None,
                 world_count: [4, 8, 12, 21, 6, 3][i],
                 screenshot_count: [2, 14, 8, 19, 11, 5][i],
                 running: false,
@@ -350,9 +348,10 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 downloading: false,
                 busy_task: None,
                 broken: false,
-                fixture_cover: FIXTURE_COVERS[i],
+                last_played_s: unix_now() - age,
             })
             .collect(),
+        now_seconds: unix_now(),
         ..Model::default()
     };
     match state {
@@ -419,6 +418,106 @@ fn unix_now() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// The toolbar's saved view, sort and filter: (compact, sort key, filter key). Filter keys are lowercase
+/// (the chip keys), as stored in config.
+pub fn saved_toolbar(config: &Value) -> (bool, String, String) {
+    let compact = config["ui"]["instances_view"].as_str() == Some("list");
+    let sort = config["ui"]["instances_sort"]
+        .as_str()
+        .unwrap_or("recent")
+        .to_owned();
+    let filter = config["ui"]["instances"]["filter_tab"]
+        .as_str()
+        .filter(|key| !key.is_empty())
+        .unwrap_or("all");
+    (compact, sort, filter.to_owned())
+}
+
+/// The config patch that saves one toolbar change ("view", "sort" or "filter"). Search text is not saved.
+pub fn toolbar_patch(kind: &str, value: &str) -> Option<Value> {
+    match kind {
+        "view" => {
+            let view = if value == "compact" { "list" } else { "grid" };
+            Some(json!({"ui": {"instances_view": view}}))
+        }
+        "sort" => Some(json!({"ui": {"instances_sort": value}})),
+        "filter" => Some(json!({"ui": {"instances": {"filter_tab": value.to_ascii_lowercase()}}})),
+        _ => None,
+    }
+}
+
+/// Saves one toolbar change to config; search text and unknown kinds are ignored.
+pub fn save_toolbar(bridge: &Bridge, kind: &str, value: &str) {
+    if let Some(patch) = toolbar_patch(kind, value) {
+        bridge.spawn("set_config", vec![patch], |_| {});
+    }
+}
+
+/// Reads the saved view, sort and filter once and hands them to `done` on the UI thread.
+pub fn load_saved_toolbar<T: slint::ComponentHandle + 'static>(
+    bridge: &Bridge,
+    ui: slint::Weak<T>,
+    done: impl FnOnce(T, (bool, String, String)) + Send + 'static,
+) {
+    bridge.spawn("get_config", vec![], move |result| {
+        if let Ok(config) = result {
+            let saved = saved_toolbar(&config);
+            vx_ui_core::upgrade_in_event_loop(ui, move |c| done(c, saved));
+        }
+    });
+}
+
+pub fn sort_from_key(key: &str) -> Sort {
+    match key {
+        "name" => Sort::Name,
+        "played" => Sort::MostPlayed,
+        _ => Sort::RecentlyPlayed,
+    }
+}
+
+#[cfg(test)]
+mod toolbar_prefs_tests {
+    use super::*;
+
+    #[test]
+    fn saved_view_sort_and_filter_map_to_the_toolbar() {
+        let saved = json!({"ui": {"instances_view": "list", "instances_sort": "played",
+            "instances": {"filter_tab": "horizon"}}});
+        assert_eq!(
+            saved_toolbar(&saved),
+            (true, "played".to_owned(), "horizon".to_owned())
+        );
+        let defaults = json!({"ui": {"instances_view": "grid", "instances_sort": "recent",
+            "instances": {"filter_tab": "all"}}});
+        assert_eq!(
+            saved_toolbar(&defaults),
+            (false, "recent".to_owned(), "all".to_owned())
+        );
+        assert_eq!(saved_toolbar(&Value::Null).2, "all");
+    }
+
+    #[test]
+    fn toolbar_changes_save_to_their_config_keys() {
+        assert_eq!(
+            toolbar_patch("view", "compact"),
+            Some(json!({"ui": {"instances_view": "list"}}))
+        );
+        assert_eq!(
+            toolbar_patch("view", "cards"),
+            Some(json!({"ui": {"instances_view": "grid"}}))
+        );
+        assert_eq!(
+            toolbar_patch("sort", "name"),
+            Some(json!({"ui": {"instances_sort": "name"}}))
+        );
+        assert_eq!(
+            toolbar_patch("filter", "Modded"),
+            Some(json!({"ui": {"instances": {"filter_tab": "modded"}}}))
+        );
+        assert_eq!(toolbar_patch("search", "forge"), None);
+    }
 }
 
 #[cfg(test)]
@@ -518,14 +617,14 @@ mod tests {
     }
 
     #[test]
-    fn broken_folders_become_non_actionable_rows() {
+    fn broken_folders_become_actionable_rows() {
         let model = Model {
             broken: vec!["old-pack".into()],
             ..Model::default()
         };
         let rows = model.broken_rows();
         assert_eq!(rows[0].id, "old-pack");
-        assert!(!rows[0].actionable);
+        assert!(rows[0].actionable);
     }
 
     #[test]
@@ -535,5 +634,66 @@ mod tests {
         assert!(sort.compact && sort.sort_open);
         assert_eq!(sort.sort_key, "recent");
         assert!(!screenshot_view("17-instances-cards").compact);
+    }
+
+    /// A 1x1 PNG, for the cover decode test.
+    const PNG_1X1: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52,
+        0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x1, 0x8, 0x6, 0x0, 0x0, 0x0, 0x1f, 0x15, 0xc4, 0x89,
+        0x0, 0x0, 0x0, 0xd, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xdf, 0xe0, 0xf0, 0x1f,
+        0x0, 0x7, 0x0, 0x2, 0xbf, 0x2b, 0xd7, 0xc7, 0xe2, 0x0, 0x0, 0x0, 0x0, 0x49, 0x45, 0x4e,
+        0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
+    #[test]
+    fn cover_choice_follows_the_bridge_cover_and_falls_back_to_no_cover() {
+        let dir = std::env::temp_dir().join(format!("vx-inst-cover-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let shot = dir.join("shot.png");
+        std::fs::write(&shot, PNG_1X1).unwrap();
+        let mut model = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Shot","cover": shot.to_string_lossy()},
+                {"id":"b","name":"Bare","cover": null},
+                {"id":"c","name":"Empty","cover": ""},
+                {"id":"d","name":"Gone","cover": "/nonexistent/vx/none.png"}
+            ]}),
+            100,
+        );
+        model.decode_covers();
+        let [shot_row, bare, empty, gone] = &model.instances[..] else {
+            panic!("four rows expected");
+        };
+        // A readable screenshot is the cover, decoded before the UI thread asks for it.
+        assert!(shot_row
+            .cover_picture
+            .as_ref()
+            .is_some_and(|p| p.0.pixels.is_ok()));
+        assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
+        // No cover, an empty path and an unreadable file get no picture at all: never a wallpaper.
+        assert!(bare.cover_picture.is_none() && bare.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(empty.cover.is_none() && empty.cover_picture.is_none());
+        assert!(empty.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(gone.cover_picture.is_none() && gone.cover_image(INSTANCE_CARD_COVER).is_none());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn hero_is_the_most_recently_played_instance_or_the_first() {
+        let m = Model::from_response(
+            &json!({"instances":[
+                {"id":"a","name":"Old","loader":"fabric","mc_version":"1.20","last_played":100.0},
+                {"id":"b","name":"Newest","loader":"forge","mc_version":"1.20","last_played":900.0},
+                {"id":"c","name":"Never","loader":"vanilla","mc_version":"1.21"}]}),
+            1000,
+        );
+        assert_eq!(m.hero().map(|i| i.id.as_str()), Some("b"));
+        assert_eq!(m.visible("", Filter::Recent, Sort::RecentlyPlayed).len(), 2);
+        let unplayed = Model::from_response(
+            &json!({"instances":[{"id":"x","name":"X","loader":"vanilla","mc_version":"1.21"}]}),
+            1000,
+        );
+        assert_eq!(unplayed.hero().map(|i| i.id.as_str()), Some("x"));
+        assert!(Model::default().hero().is_none());
     }
 }

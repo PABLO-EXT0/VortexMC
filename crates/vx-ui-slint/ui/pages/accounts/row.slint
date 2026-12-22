@@ -1,0 +1,51 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Icons } from "../../icons/icons.slint";
+import { AccountRow } from "account_row.slint";
+
+// One account under Playing as: its head, its name and how it signs in. The chosen one has an accent ring and a
+// check; a click makes any other one the chosen one.
+export component AccountItem inherits Rectangle {
+    in property<AccountRow> account;
+    callback picked();
+
+    height: 70px; border-radius: 22px;
+    background: root.account.active ? Tokens.fill-2 : area.has-hover ? Tokens.lift2 : Tokens.glass;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    border-width: root.account.active ? 3px : 0px;
+    border-color: Tokens.accent;
+    animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    clip: true;
+
+    // The head is the top of the figure picture: 8 texels wide, at 4 picture pixels a texel.
+    Rectangle {
+        x: 9px; y: 9px; width: 52px; height: 52px; border-radius: 12px; clip: true;
+        background: Tokens.well;
+        if root.account.has-figure: Image {
+            x: -16 * (52px / 32); y: 0px;
+            width: root.account.figure.width * (52px / 32); height: root.account.figure.height * (52px / 32);
+            source: root.account.figure; image-rendering: pixelated;
+        }
+        if !root.account.has-figure: Text {
+            width: parent.width; height: parent.height; text: root.account.avatar-fallback;
+            color: Tokens.ink; font-size: 22px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+    Text {
+        x: 76px; y: 12px; width: parent.width - 116px; height: 26px;
+        text: root.account.name; color: Tokens.ink; font-size: 19px; font-weight: 800; overflow: elide; vertical-alignment: center;
+    }
+    Text {
+        x: 76px; y: 38px; width: parent.width - 116px; height: 22px;
+        text: root.account.provider; color: Tokens.muted; font-size: 15px; font-weight: 650; overflow: elide; vertical-alignment: center;
+    }
+    if root.account.active: Image {
+        x: parent.width - 42px; y: (parent.height - 22px) / 2; width: 22px; height: 22px;
+        source: Icons.check; colorize: Tokens.ink;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.account.name;
+        accessible-action-default => { root.picked(); }
+        clicked => { root.picked(); }
+    }
+}

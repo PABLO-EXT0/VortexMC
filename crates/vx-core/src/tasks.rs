@@ -168,7 +168,7 @@ impl Task {
         let s = self.st.lock().unwrap();
         json!({"id": self.id, "name": self.name, "state": s.state, "progress": s.progress, "message": s.message,
                "step": s.step, "error": s.error, "cancellable": self.cancellable, "started": self.started,
-               "finished": s.finished, "public": s.public})
+               "finished": s.finished, "public": s.public, "instance_id": self.instance_id})
     }
 }
 

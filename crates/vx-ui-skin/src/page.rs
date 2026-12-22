@@ -1,5 +1,5 @@
 //! Skin-page view model, bridge intents, screenshot fixtures, and Slint image adapter.
-use crate::{decode_png_b64, Figure, Texture};
+pub use crate::preview::IdlePreview;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 
@@ -8,12 +8,6 @@ pub enum View {
     Catalog,
     Mine,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Category {
-    Skins,
-    Capes,
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
     pub id: String,
@@ -41,7 +35,14 @@ pub struct Model {
     pub account_type: String,
     pub player_name: String,
     pub view: Option<View>,
-    pub category: Option<Category>,
+    /// Capes for the Capes section and tab; they load once and stay apart from the skin cards.
+    pub capes: Vec<Card>,
+    pub capes_loading: bool,
+    /// The Favorites tab shows only the capes marked as favourites.
+    pub favourites_only: bool,
+    /// The search text and the arms filter ("any", "classic" or "slim") for the skin cards.
+    pub query: String,
+    pub arms: String,
     pub source: String,
     pub arm_model: String,
     pub preview_png: Option<String>,
@@ -49,9 +50,12 @@ pub struct Model {
     pub profile_stale: bool,
     pub active_cape: Option<String>,
     pub cards: Vec<Card>,
-    pub display_offset: usize,
     pub offset: u64,
     pub has_more: bool,
+    /// A further catalog page is on its way (the Load more chip reads Loading…).
+    pub more_loading: bool,
+    /// Catalog pages in a row that added no new card; the page fetches on by itself a few times.
+    pub blank_pages: u8,
     pub loading: bool,
     pub error: Option<String>,
     pub empty_message: Option<String>,
@@ -67,9 +71,9 @@ impl Model {
     pub fn new() -> Self {
         Self {
             view: Some(View::Catalog),
-            category: Some(Category::Skins),
             source: "laby".into(),
             arm_model: "classic".into(),
+            arms: "any".into(),
             loading: true,
             ..Self::default()
         }
@@ -95,29 +99,34 @@ impl Model {
         self.loading = false;
         self.error = Some(tidy_error(&message.into()));
     }
-    pub fn filter_cards(&self, query: &str) -> Vec<&Card> {
-        let q = query.trim().to_lowercase();
+    /// Indexes into `cards` that show on the page, in list order. The Catalog searches on the server, so every
+    /// loaded card shows; My skins filters its saved skins by name and arms here.
+    pub fn matching(&self) -> Vec<usize> {
+        if self.view != Some(View::Mine) {
+            return (0..self.cards.len()).collect();
+        }
+        let q = self.query.trim().to_lowercase();
         self.cards
             .iter()
-            .filter(|c| q.is_empty() || c.name.to_lowercase().contains(&q))
+            .enumerate()
+            .filter(|(_, c)| {
+                (q.is_empty() || c.name.to_lowercase().contains(&q))
+                    && (self.arms == "any" || c.variant == self.arms)
+            })
+            .map(|(i, _)| i)
             .collect()
+    }
+    /// The search text sent to the catalog: trimmed, at most 80 characters.
+    pub fn catalog_search(&self) -> String {
+        self.query.trim().chars().take(80).collect()
     }
     pub fn set_view(&mut self, view: View) {
         self.view = Some(view);
         self.cards.clear();
-        self.display_offset = 0;
         self.offset = 0;
         self.has_more = false;
-        self.error = None;
-        self.empty_message = None;
-        self.loading = true;
-    }
-    pub fn set_category(&mut self, category: Category) {
-        self.category = Some(category);
-        self.cards.clear();
-        self.display_offset = 0;
-        self.offset = 0;
-        self.has_more = false;
+        self.more_loading = false;
+        self.blank_pages = 0;
         self.error = None;
         self.empty_message = None;
         self.loading = true;
@@ -130,14 +139,17 @@ impl Model {
         }
         .into();
         self.cards.clear();
-        self.display_offset = 0;
         self.offset = 0;
         self.has_more = false;
+        self.more_loading = false;
+        self.blank_pages = 0;
         self.loading = true;
         self.error = None;
         self.empty_message = None;
     }
-    pub fn accept_accounts(&mut self, value: &Value) {
+    /// Returns true when the active account changed; the previous account's skin and cape are dropped then.
+    pub fn accept_accounts(&mut self, value: &Value) -> bool {
+        let previous = self.account_id.clone();
         let active = value["active"].as_str().unwrap_or_default();
         self.account_id = Some(active.to_owned()).filter(|id| !id.is_empty());
         if let Some(account) = value["accounts"].as_array().and_then(|accounts| {
@@ -152,6 +164,15 @@ impl Model {
             self.account_type.clear();
             self.player_name.clear();
         }
+        let switched = previous != self.account_id;
+        if switched {
+            self.preview_png = None;
+            self.profile_capes.clear();
+            self.active_cape = None;
+            self.mark_active_cape();
+            self.mark_worn();
+        }
+        switched
     }
     pub fn set_arm_model(&mut self, variant: &str) {
         self.arm_model = if variant == "slim" { "slim" } else { "classic" }.into();
@@ -162,31 +183,62 @@ impl Model {
             args: vec![
                 json!(self.source),
                 json!(self.offset),
-                json!(""),
+                json!(self.catalog_search()),
                 json!("most_used"),
                 json!("all"),
             ],
         }
     }
-    /// Returns the six cards shown by the mockup and advances to the next visible slice.
-    pub fn visible_cards(&self) -> &[Card] {
-        let end = (self.display_offset + 6).min(self.cards.len());
-        &self.cards[self.display_offset.min(end)..end]
+    /// The skin cards on the page, in list order: every loaded card that matches.
+    pub fn visible_cards(&self) -> Vec<Card> {
+        self.matching()
+            .iter()
+            .map(|&i| self.cards[i].clone())
+            .collect()
     }
+    /// The card at `index` on the page.
+    pub fn card_on_screen(&self, index: usize) -> Option<Card> {
+        self.matching().get(index).map(|&i| self.cards[i].clone())
+    }
+    /// The row of the card with `id` on the page, if it shows.
+    pub fn visible_position(&self, id: &str) -> Option<usize> {
+        self.matching().iter().position(|&i| self.cards[i].id == id)
+    }
+    /// The capes the Capes tab or the Favorites tab shows, in list order, under the same search as the skins.
+    pub fn visible_capes(&self) -> Vec<Card> {
+        let q = self.query.trim().to_lowercase();
+        self.capes
+            .iter()
+            .filter(|c| !self.favourites_only || c.saved)
+            .filter(|c| q.is_empty() || c.name.to_lowercase().contains(&q))
+            .cloned()
+            .collect()
+    }
+    /// The Load more chip shows for the Catalog while the backend has more pages.
     pub fn can_load_more(&self) -> bool {
-        self.display_offset + 6 < self.cards.len()
-            || (self.view != Some(View::Mine) && self.has_more)
+        self.view != Some(View::Mine) && self.has_more
     }
-    /// Show a cached slice immediately; otherwise return the next backend page intent.
+    /// The next backend page to fetch, or None when there is none or one is already on its way.
     pub fn load_more(&mut self) -> Option<Intent> {
-        if self.display_offset + 6 < self.cards.len() {
-            self.display_offset += 6;
-            None
-        } else if self.view != Some(View::Mine) && self.has_more {
-            Some(self.catalog_call())
-        } else {
-            None
+        if !self.can_load_more() || self.more_loading {
+            return None;
         }
+        self.more_loading = true;
+        self.blank_pages = 0;
+        Some(self.catalog_call())
+    }
+    /// A further page failed: the loaded cards stay, and the page shows the error on the preview.
+    pub fn accept_more_error(&mut self) {
+        self.more_loading = false;
+        self.loading = false;
+    }
+    /// Sets the PNG of the card with `id` (a catalog skin's picture data, once downloaded). Returns true when a
+    /// card's worn flag changed.
+    pub fn set_card_texture(&mut self, id: &str, png: String) -> bool {
+        if let Some(card) = self.cards.iter_mut().find(|c| c.id == id) {
+            card.texture = Some(png);
+        }
+        self.mark_worn()
     }
     pub fn saved_call() -> Intent {
         Intent {
@@ -226,17 +278,50 @@ impl Model {
             .profile_capes
             .iter()
             .find(|cape| cape.active)
-            .map(|cape| cape.id.clone());
+            .map(|cape| cape.id.clone())
+            .or_else(|| value["cape_id"].as_str().map(str::to_owned));
         self.mark_active_cape();
+        self.mark_worn();
+    }
+    /// "Classic arms, no cape": the arms and cape the account wears now.
+    pub fn look_line(&self) -> String {
+        let arms = if self.arm_model == "slim" {
+            "Slim"
+        } else {
+            "Classic"
+        };
+        let Some(id) = self.active_cape.as_deref() else {
+            return format!("{arms} arms, no cape");
+        };
+        let name = self
+            .profile_capes
+            .iter()
+            .find(|cape| cape.id == id)
+            .map(|cape| cape.name.as_str())
+            .or_else(|| {
+                self.capes
+                    .iter()
+                    .find(|cape| cape.id == id)
+                    .map(|cape| cape.name.as_str())
+            });
+        format!("{arms} arms, {}", name.unwrap_or("Cape"))
     }
     pub fn mark_active_cape(&mut self) {
-        for card in &mut self.cards {
-            card.active = if card.id == "__no_cape__" {
-                self.active_cape.is_none()
-            } else {
-                self.active_cape.as_deref() == Some(card.id.as_str())
-            };
+        let active = self.active_cape.clone();
+        for card in &mut self.capes {
+            card.active = active.as_deref() == Some(card.id.as_str());
         }
+    }
+    /// A skin card is worn when its picture is the account's current skin. Returns true when a card's flag changed.
+    pub fn mark_worn(&mut self) -> bool {
+        let worn = self.preview_png.clone();
+        let mut changed = false;
+        for card in &mut self.cards {
+            let active = worn.is_some() && card.texture == worn;
+            changed |= card.active != active;
+            card.active = active;
+        }
+        changed
     }
     pub fn apply_skin(&self, card: &Card) -> Option<Intent> {
         Some(Intent {
@@ -250,11 +335,12 @@ impl Model {
             args: vec![json!(card.texture_url.as_ref()?), json!(kind)],
         })
     }
-    pub fn accept_card_texture(&mut self, index: usize, data: String) -> bool {
-        let Some(card) = self.cards.get_mut(index) else {
+    /// Stores the picture of the cape at `index` in `capes`.
+    pub fn accept_cape_texture(&mut self, index: usize, data: String) -> bool {
+        let Some(cape) = self.capes.get_mut(index) else {
             return false;
         };
-        card.texture = Some(data);
+        cape.texture = Some(data);
         true
     }
     /// Applying a saved skin already has PNG data; catalog items first need skin_texture.
@@ -323,12 +409,6 @@ impl Model {
             args: vec![],
         }
     }
-    pub fn cape_texture_call(url: &str) -> Intent {
-        Intent {
-            method: "skin_texture",
-            args: vec![json!(url), json!("cape")],
-        }
-    }
     pub fn equip_cape_call(&self, cape: Option<&str>, offline: bool) -> Option<Intent> {
         let method = if offline {
             "set_offline_cape"
@@ -342,10 +422,14 @@ impl Model {
         }
         Some(Intent { method, args })
     }
+    /// Appends a catalog page. A card whose id is already listed is skipped.
     pub fn accept_catalog(&mut self, value: &Value) {
         if let Some(rows) = value["skins"].as_array() {
-            self.cards.extend(rows.iter().map(|v| {
-                Card {
+            let mut known: std::collections::HashSet<String> =
+                self.cards.iter().map(|c| c.id.clone()).collect();
+            let fresh: Vec<Card> = rows
+                .iter()
+                .map(|v| Card {
                     id: v["id"].as_str().unwrap_or_default().into(),
                     name: v["name"].as_str().unwrap_or_default().into(),
                     variant: if v["slim"].as_bool() == Some(true) {
@@ -358,14 +442,23 @@ impl Model {
                     texture_url: v["url"].as_str().map(str::to_owned),
                     saved: false,
                     active: false,
-                }
-            }));
+                })
+                .filter(|c| known.insert(c.id.clone()))
+                .collect();
+            self.cards.extend(fresh);
         }
         self.offset = value["next_offset"].as_u64().unwrap_or(self.offset);
         self.has_more = value["has_more"].as_bool().unwrap_or(false);
         self.loading = false;
         self.error = None;
-        self.empty_message = self.cards.is_empty().then_some("No skins found".into());
+        self.empty_message = self.cards.is_empty().then(|| {
+            if self.query.trim().is_empty() {
+                "No skins found".into()
+            } else {
+                "No skins found for that search".into()
+            }
+        });
+        self.mark_worn();
     }
     pub fn accept_saved(&mut self, value: &Value) {
         self.cards = value
@@ -382,25 +475,20 @@ impl Model {
                 active: false,
             })
             .collect();
-        self.display_offset = 0;
-        self.has_more = self.cards.len() > 6;
+        self.has_more = false;
+        self.more_loading = false;
         self.loading = false;
         self.error = None;
         self.empty_message = self.cards.is_empty().then_some("No saved skins yet".into());
+        self.mark_worn();
     }
+    /// The cape list replaces `capes`; the skin cards and their loading state are not touched.
     pub fn accept_capes(&mut self, value: &Value) {
-        self.cards.clear();
-        self.cards.push(Card {
-            id: "__no_cape__".into(),
-            name: "No cape".into(),
-            variant: String::new(),
-            texture: None,
-            texture_url: None,
-            saved: false,
-            active: false,
-        });
-        if let Some(rows) = value.as_array() {
-            self.cards.extend(rows.iter().map(|v| Card {
+        self.capes = value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|v| Card {
                 id: v["id"].as_str().unwrap_or_default().into(),
                 name: v["name"].as_str().unwrap_or_default().into(),
                 variant: String::new(),
@@ -408,18 +496,10 @@ impl Model {
                 texture_url: v["url"].as_str().map(str::to_owned),
                 saved: false,
                 active: false,
-            }));
-        }
-        self.loading = false;
-        self.error = None;
-        self.empty_message = (self.cards.len() == 1).then_some("No capes are available".into());
+            })
+            .collect();
+        self.capes_loading = false;
         self.mark_active_cape();
-    }
-    pub fn cape_card_call(&self, card: &Card, offline: bool) -> Option<Intent> {
-        self.equip_cape_call(
-            (card.id != "__no_cape__").then_some(card.id.as_str()),
-            offline,
-        )
     }
     /// The favourite ids the backend keeps for capes (the hearts on the cape cards).
     pub fn cape_favourites_call() -> Intent {
@@ -434,15 +514,10 @@ impl Model {
             args: vec![json!(cape_id), json!(favourite)],
         }
     }
-    /// Marks the cape cards whose ids are favourites. Skin cards are never touched.
+    /// Marks the capes whose ids are favourites. Skin cards are never touched.
     pub fn mark_favourite_capes(&mut self, ids: &[String]) {
-        if self.category != Some(Category::Capes) {
-            return;
-        }
-        for card in &mut self.cards {
-            if card.id != "__no_cape__" {
-                card.saved = ids.contains(&card.id);
-            }
+        for card in &mut self.capes {
+            card.saved = ids.contains(&card.id);
         }
     }
 }
@@ -485,13 +560,6 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
-/// Turn a backend base64 PNG (or a saved-skin fixture) into the card art image used by Slint: the whole
-/// figure from the front (see `head::body_pixels`), not the raw skin sheet.
-pub fn slint_image_from_png_b64(data: &str) -> Option<slint::Image> {
-    let texture = decode_png_b64(data)?;
-    crate::head::body_pixels(&texture).map(slint::Image::from_rgba8)
-}
-
 const SCREENSHOT_STATES: &[&str] = &[
     "default",
     "empty",
@@ -507,132 +575,21 @@ pub fn screenshot_states() -> &'static [&'static str] {
 
 pub use crate::fixtures::{screenshot_fixture, screenshot_profile};
 
-/// A persistent CPU figure; callers tick at the renderer's idle cadence and copy rendered RGBA into a Slint image.
-pub struct IdlePreview {
-    figure: Figure,
-}
-impl IdlePreview {
-    pub fn new(
-        width: f64,
-        height: f64,
-        dpr: f64,
-        skin: Texture,
-        slim: bool,
-        accent: &str,
-        cape: Option<Texture>,
-    ) -> Self {
-        let mut figure = Figure::new(
-            width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
-        );
-        figure.set_rest_turn(0.8);
-        figure.set_still(false);
-        Self { figure }
-    }
-    pub fn tick(&mut self, now_ms: f64) -> bool {
-        self.figure.tick(now_ms)
-    }
-    pub fn turn_quarter(&mut self, now_ms: f64, direction: f64) {
-        self.figure
-            .turn(now_ms, direction * std::f64::consts::FRAC_PI_2);
-    }
-    pub fn drag_start(&mut self, now_ms: f64, x: f64, y: f64) {
-        self.figure.drag_start(now_ms, x, y);
-    }
-    pub fn drag_move(&mut self, now_ms: f64, x: f64, y: f64) {
-        self.figure.drag_move(now_ms, x, y);
-    }
-    pub fn drag_end(&mut self, now_ms: f64) {
-        self.figure.drag_end(now_ms);
-    }
-    pub fn set_active(&mut self, now_ms: f64, active: bool) {
-        self.figure.set_active(now_ms, active);
-    }
-    pub fn render(&mut self, now_ms: f64) -> slint::Image {
-        let (rgba, w, h) = self.figure.render(now_ms);
-        slint::Image::from_rgba8(slint::SharedPixelBuffer::clone_from_slice(
-            rgba, w as u32, h as u32,
-        ))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn filtering_is_trimmed_case_insensitive_and_keeps_source_order() {
-        let m = screenshot_fixture("20-skin-catalog");
-        assert_eq!(
-            m.filter_cards("  frOst ")
-                .iter()
-                .map(|c| c.name.as_str())
-                .collect::<Vec<_>>(),
-            vec!["Frost"]
-        );
-        assert_eq!(m.filter_cards("").len(), 6);
-    }
-    #[test]
-    fn saved_fixture_only_marks_my_skins_and_calls_save_delete() {
-        let m = screenshot_fixture("21-skin-my-skins");
-        assert!(m.cards.iter().all(|c| c.saved));
-        assert_eq!(Model::delete_call(&m.cards[0]).method, "delete_saved_skin");
-        assert_eq!(
-            Model::save_call(&m.cards[0], "png-data").unwrap().method,
-            "save_skin"
-        );
-    }
-    #[test]
-    fn catalog_pages_and_sources_use_the_expected_defaults() {
-        let mut m = Model::new();
-        m.set_source("critical");
-        assert_eq!(
-            m.catalog_call().args,
-            vec![
-                json!("critical"),
-                json!(0),
-                json!(""),
-                json!("most_used"),
-                json!("all")
-            ]
-        );
-        m.accept_catalog(&json!({"skins":[{"id":"a","name":"A","url":"https://x","slim":true}],"has_more":true,"next_offset":20}));
-        assert!(m.has_more);
-        assert_eq!(m.offset, 20);
-        assert_eq!(m.cards[0].variant, "slim");
-    }
-    #[test]
-    fn cape_catalog_starts_with_a_remove_action_and_uses_live_names() {
-        let mut m = Model::new();
-        m.account_id = Some("account".into());
-        m.accept_capes(&json!([{"id":"cape-id","name":"Migrator","url":"https://x"}]));
-        assert_eq!(m.cards[0].name, "No cape");
-        assert_eq!(
-            m.cape_card_call(&m.cards[0], false).unwrap().args,
-            vec![json!("account")]
-        );
-        assert_eq!(m.cards[1].name, "Migrator");
-    }
-    #[test]
-    fn profile_uses_live_values_and_tracks_active_cape() {
-        let mut m = Model::new();
-        m.accept_profile(&json!({"name":"Pablo","skin":"png-data","variant":"slim","stale":true,"capes":[{"id":"one","alias":"Migrator","active":true,"image":"cape-png"}]}));
-        assert_eq!(m.player_name, "Pablo");
-        assert_eq!(m.arm_model, "slim");
-        assert_eq!(m.preview_png.as_deref(), Some("png-data"));
-        assert!(m.profile_stale);
-        assert_eq!(m.active_cape.as_deref(), Some("one"));
-    }
-    #[test]
-    fn catalog_shows_six_cards_then_fetches_without_overlapping_pages() {
-        let mut m = Model::new();
-        m.accept_catalog(&json!({"skins":[
-            {"id":"1","name":"1"},{"id":"2","name":"2"},{"id":"3","name":"3"},
-            {"id":"4","name":"4"},{"id":"5","name":"5"},{"id":"6","name":"6"},
-            {"id":"7","name":"7"},{"id":"8","name":"8"},{"id":"9","name":"9"},{"id":"10","name":"10"}
-        ],"has_more":true,"next_offset":10}));
-        assert_eq!(m.visible_cards().len(), 6);
-        assert_eq!(m.load_more(), None);
-        assert_eq!(m.visible_cards()[0].name, "7");
-        assert_eq!(m.load_more().unwrap().args[1], json!(10));
+    fn my_skins_filter_by_trimmed_case_insensitive_name_and_keep_source_order() {
+        let mut m = screenshot_fixture("21-skin-my-skins");
+        m.query = "  frOst ".into();
+        let names: Vec<&str> = m
+            .matching()
+            .iter()
+            .map(|&i| m.cards[i].name.as_str())
+            .collect();
+        assert_eq!(names, vec!["Frost"]);
+        m.query.clear();
+        assert_eq!(m.matching().len(), m.cards.len());
     }
     #[test]
     fn catalog_apply_fetches_texture_then_uploads_live_bytes() {
@@ -682,15 +639,12 @@ mod tests {
         assert_eq!(intent.args, vec![json!("minecon2011"), json!(true)]);
         assert_eq!(Model::cape_favourites_call().method, "list_cape_favourites");
         let mut m = Model::new();
-        m.category = Some(Category::Capes);
         m.accept_capes(&json!([{"id":"a","name":"A","url":"https://x"},{"id":"b","name":"B","url":"https://x"}]));
         m.mark_favourite_capes(&["b".to_string()]);
         assert_eq!(
-            m.cards.iter().map(|c| c.saved).collect::<Vec<_>>(),
-            vec![false, false, true]
+            m.capes.iter().map(|c| c.saved).collect::<Vec<_>>(),
+            vec![false, true]
         );
-        // The remove action never gets a heart.
-        assert!(!m.cards[0].saved);
         // On the skin list nothing is marked.
         let mut skins = Model::new();
         skins.accept_saved(&json!([{"id":"a","name":"A","variant":"slim","data":"x"}]));

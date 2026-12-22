@@ -10,6 +10,8 @@ pub struct NotificationRow {
     pub when: String,
     pub body: String,
     pub kind: String,
+    /// The small line above the title: "Download, Skyblock" (`notification_meta`).
+    pub meta: String,
     /// Icon name from `ui/icons` (see `notification_icon_name`).
     pub icon: &'static str,
     pub tone: String,
@@ -18,6 +20,8 @@ pub struct NotificationRow {
     pub action_label: &'static str,
     /// The instance an instance-bound action works on; empty when the action has none.
     pub instance_id: String,
+    /// True for a "Keep newest" button, which runs its own call instead of the row's action.
+    pub keep_newest: bool,
     pub unread: bool,
 }
 
@@ -91,12 +95,6 @@ pub struct AccountsView {
     pub rows: Vec<AccountRow>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct InstanceRow {
-    pub id: String,
-    pub name: String,
-}
-
 pub fn now_secs() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -120,15 +118,18 @@ pub fn notifications_view_at(data: &Value, now: f64) -> NotificationsView {
                 return None;
             }
             let kind = string(&item["kind"]);
+            let action_label = notification_action_label(&item["action"]);
             Some(NotificationRow {
                 id,
                 title,
                 when: relative_time(item["time"].as_f64().unwrap_or(0.0), now),
                 body: string(&item["body"]),
+                meta: notification_meta(&kind, &string(&item["source"])),
                 icon: notification_icon_name(&kind),
                 kind,
                 tone: string(&item["tone"]),
-                action_label: notification_action_label(&item["action"]),
+                keep_newest: action_label == "Keep newest",
+                action_label,
                 instance_id: string(&item["action"]["instance_id"]),
                 action: item["action"].clone(),
                 unread: item["read"] != true,
@@ -270,22 +271,6 @@ pub fn accounts_view(data: &Value) -> AccountsView {
     AccountsView { rows }
 }
 
-pub fn instances_view(data: &Value) -> Vec<InstanceRow> {
-    data["instances"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|instance| {
-            let id = string(&instance["id"]);
-            let name = string(&instance["name"]);
-            if id.is_empty() || name.is_empty() {
-                return None;
-            }
-            Some(InstanceRow { id, name })
-        })
-        .collect()
-}
-
 pub fn relative_time(timestamp: f64, now: f64) -> String {
     vx_ui_core::age::relative_age((now - timestamp).max(0.0) as u64)
 }
@@ -348,9 +333,43 @@ pub fn notification_icon_name(kind: &str) -> &'static str {
     }
 }
 
+/// The word for a notification's kind in its meta line. An unknown kind shows its own name, capitalised.
+pub fn notification_kind_word(kind: &str) -> String {
+    match kind {
+        "download" => "Download".into(),
+        "update" => "Update".into(),
+        "crash" => "Crash".into(),
+        "repair" => "Repair".into(),
+        "trash" => "Trash".into(),
+        "duplicate" => "Duplicate mods".into(),
+        other => {
+            let mut chars = other.chars();
+            chars
+                .next()
+                .map(|c| c.to_uppercase().chain(chars).collect())
+                .unwrap_or_default()
+        }
+    }
+}
+
+/// "Download, Skyblock": the kind and the instance or source. Without a source there is no comma.
+pub fn notification_meta(kind: &str, source: &str) -> String {
+    let word = notification_kind_word(kind);
+    match (word.is_empty(), source.is_empty()) {
+        (_, true) => word,
+        (true, false) => source.to_string(),
+        (false, false) => format!("{word}, {source}"),
+    }
+}
+
 /// The button text for a notification action, or "" when the action has no button in the panel.
 pub fn notification_action_label(action: &Value) -> &'static str {
     match action["type"].as_str() {
+        Some("analyze") => "See what went wrong",
+        Some("repair") => "Open repair",
+        Some("view_update") => "View update",
+        Some("open_instance") => "Open instance",
+        Some("open_world_trash") => "Open trash",
         Some("keep_newest") if !string(&action["instance_id"]).is_empty() => "Keep newest",
         _ => "",
     }
@@ -558,17 +577,6 @@ mod tests {
     }
 
     #[test]
-    fn picker_instances_keep_live_ids_and_names() {
-        assert_eq!(
-            instances_view(&json!({"instances":[{"id":"a","name":"Northstar"}]})),
-            vec![InstanceRow {
-                id: "a".into(),
-                name: "Northstar".into()
-            }]
-        );
-    }
-
-    #[test]
     fn updater_result_states_are_presented_without_treating_errors_as_success() {
         assert_eq!(
             update_status(&json!({"state":"current"})),
@@ -605,13 +613,50 @@ mod tests {
         assert_eq!(view.rows[0].icon, "copy");
         assert_eq!(view.rows[0].action_label, "Keep newest");
         assert_eq!(view.rows[0].instance_id, "north");
-        assert_eq!(view.rows[1].action_label, "");
+        assert_eq!(view.rows[1].action_label, "View update");
         assert_eq!(view.rows[2].action_label, "");
         assert_eq!(
             notification_intent(&view.rows[0].action),
             Some(NotificationIntent::KeepNewest("north".into()))
         );
         assert_eq!(notification_intent(&view.rows[2].action), None);
+    }
+
+    #[test]
+    fn every_action_has_its_panel_button_label() {
+        let label = |t: &str| notification_action_label(&json!({"type": t, "instance_id": "n"}));
+        assert_eq!(label("analyze"), "See what went wrong");
+        assert_eq!(label("repair"), "Open repair");
+        assert_eq!(label("view_update"), "View update");
+        assert_eq!(label("open_instance"), "Open instance");
+        assert_eq!(label("open_world_trash"), "Open trash");
+        assert_eq!(label("keep_newest"), "Keep newest");
+        assert_eq!(label("unknown"), "");
+        assert_eq!(notification_action_label(&Value::Null), "");
+    }
+
+    #[test]
+    fn meta_line_names_the_kind_and_the_source() {
+        assert_eq!(
+            notification_meta("download", "Skyblock"),
+            "Download, Skyblock"
+        );
+        assert_eq!(notification_meta("download", ""), "Download");
+        assert_eq!(
+            notification_meta("duplicate", "Skyblock"),
+            "Duplicate mods, Skyblock"
+        );
+        assert_eq!(notification_meta("news", "Skyblock"), "News, Skyblock");
+        assert_eq!(notification_meta("", "Skyblock"), "Skyblock");
+        let view = notifications_view_at(
+            &json!({"items":[
+                {"id":"a","title":"Done","kind":"download","source":"Skyblock","time":990,"read":false},
+                {"id":"b","title":"Done","kind":"trash","time":990,"read":false}
+            ]}),
+            1000.0,
+        );
+        assert_eq!(view.rows[0].meta, "Download, Skyblock");
+        assert_eq!(view.rows[1].meta, "Trash");
     }
 
     #[test]

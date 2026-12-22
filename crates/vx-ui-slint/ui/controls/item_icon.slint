@@ -1,4 +1,5 @@
 import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "style.slint";
 
 // Fallback art for an item with no icon of its own (mod, pack, shader, result, download, notification, rail card).
 // A rounded tile in one of twelve saturated tints, with the item's first letter. The tint comes from a hash of the
@@ -9,6 +10,8 @@ export component ItemIcon inherits Rectangle {
     in property<length> size: 44px;
     in property<image> image-source;
     in property<bool> has-image: false;
+    // Bind to the row or card hover: a diagonal light band sweeps across the letter tile while true.
+    in property<bool> hovered: false;
 
     // 0-25 for A-Z (any case), -1 for anything else (digits, symbols, empty).
     pure function letter-index(text: string) -> int {
@@ -62,18 +65,40 @@ export component ItemIcon inherits Rectangle {
     clip: true;
     background: @linear-gradient(160deg, root.tint.brighter(0.12) 0%, root.tint.darker(0.25) 100%);
 
-    if root.has-image: Image {
-        width: parent.width; height: parent.height;
-        source: root.image-source; image-fit: ImageFit.cover;
-    }
-    if !root.has-image: Text {
+    // The letter stays under the image while the image fades in, so the picture crossfades over it.
+    Text {
         width: parent.width; height: parent.height;
         text: root.initial;
         color: #FFFFFFEE;
-        font-family: "Inter";
+        font-family: "Nunito";
         font-size: root.size * 0.42;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
+        opacity: root.has-image ? 0 : 1;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    }
+    // Hover shimmer: a 135-degree light band crossing the tile every 1.4 s while hovered (none under reduced motion).
+    Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: (root.hovered && !root.has-image) ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        band := Rectangle {
+            y: -parent.height * 0.25;
+            width: parent.width * 0.5;
+            height: parent.height * 1.5;
+            background: @linear-gradient(135deg, #FFFFFF00 0%, #FFFFFF3D 50%, #FFFFFF00 100%);
+            x: (root.hovered && !ControlStyle.reduced-motion)
+                ? (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width
+                : -self.width;
+        }
+    }
+    if root.has-image: Image {
+        property<bool> shown: false;
+        init => { self.shown = true; }
+        width: parent.width; height: parent.height;
+        source: root.image-source; image-fit: ImageFit.cover;
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
     }
 }

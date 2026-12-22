@@ -1,0 +1,113 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip, Deed } from "../../controls/kit.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { Segmented } from "../../controls/buttons.slint";
+import { Icons } from "../../icons/icons.slint";
+import { SkyText } from "../../world/isle.slint";
+
+// The left column of the Player page: the skin's name, what it wears, the pose and the actions on it, and the
+// recent looks. Its origin is the column's top left corner.
+export component SkinLook inherits Rectangle {
+    in property<string> title: "";
+    in property<string> look-line: "";
+    in property<bool> has-custom: false;
+    in property<string> file-error: "";
+    in property<bool> busy: false;
+    in property<bool> account-ready: false;
+    in property<[string]> recent-names: [];
+    in property<[string]> recent-meta: [];
+    in property<[image]> recent-heads: [];
+    in-out property<string> pose: "idle";
+    callback pose-picked(string);
+    callback reset-view();
+    callback reset-current();
+    callback choose-png();
+    callback apply-current();
+    callback apply-recent(int);
+
+    background: transparent;
+    property<bool> can-act: root.account-ready && !root.busy;
+
+    SkyText {
+        x: 0px; y: 75px; width: root.width; height: 80px;
+        text: root.title; weight: 900; depth: 0.3;
+        // Sized so a 16-character name plus "'s skin" fits the 394px column (Nunito Black, measured).
+        size: root.title.character-count > 18 ? 30px : root.title.character-count > 14 ? 38px
+            : root.title.character-count > 12 ? 48px : 62px;
+    }
+    SkyText {
+        x: 2px; y: 161px; width: root.width; height: 28px;
+        text: root.look-line; size: 20px; weight: 650;
+    }
+
+    Segmented {
+        x: 2px; y: 208px; width: 218px; height: 42px;
+        items: ["Idle", "Walk", "Wave"];
+        selected: root.pose == "walk" ? 1 : root.pose == "wave" ? 2 : 0;
+        disabled: !root.account-ready;
+        selected-changed(i) => {
+            root.pose = i == 1 ? "walk" : i == 2 ? "wave" : "idle";
+            root.pose-picked(root.pose);
+        }
+    }
+
+    HorizontalLayout {
+        x: 2px; y: 273px; height: 47px; spacing: 10px;
+        Chip { text: "Reset view"; icon: Icons.rotate-cw; clicked => { root.reset-view(); } }
+        Chip {
+            text: "Import PNG"; icon: Icons.upload; enabled: root.can-act;
+            clicked => { root.choose-png(); }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconTap {
+                size: 47px; mark: 22px; solid: true; icon: Icons.refresh-cw; label: "Reset skin";
+                enabled: root.can-act; tip-above: false;
+                clicked => { root.reset-current(); }
+            }
+        }
+    }
+
+    Deed {
+        x: 0px; y: 340px; width: 386px; height: 71px; size: 22px;
+        text: root.busy ? "Applying…" : root.has-custom ? "Wear this" : "Wearing this";
+        icon: root.has-custom && !root.busy ? Icons.shirt : Icons.check;
+        calm: !root.has-custom || root.busy;
+        enabled: root.has-custom && root.can-act;
+        clicked => { root.apply-current(); }
+    }
+    if root.file-error != "": Text {
+        x: 4px; y: 420px; width: root.width - 8px; height: 22px;
+        text: root.file-error; color: Tokens.error; font-size: 15px; font-weight: 650; overflow: elide;
+        vertical-alignment: center;
+    }
+
+    if root.recent-names.length > 0: SkyText {
+        x: 2px; y: 452px; width: root.width; height: 34px; text: "Recent looks"; size: 24px; weight: 800;
+    }
+    for name[i] in root.recent-names: Rectangle {
+        property<bool> near: look.has-hover;
+        x: mod(i, 2) * 205px; y: 496px + floor(i / 2) * 76px;
+        width: 189px; height: 64px; border-radius: 20px;
+        background: near ? Tokens.fill-2 : Tokens.glass;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Rectangle {
+            x: 8px; y: 8px; width: 48px; height: 48px; border-radius: 12px;
+            clip: true; background: Tokens.well;
+            Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.recent-heads[i]; image-rendering: pixelated; }
+        }
+        Text {
+            x: 68px; y: 9px; width: parent.width - 76px; height: 26px;
+            text: name; color: Tokens.ink; font-size: 17px; font-weight: 800; overflow: elide; vertical-alignment: center;
+        }
+        Text {
+            x: 68px; y: 35px; width: parent.width - 76px; height: 22px;
+            text: root.recent-meta[i]; color: Tokens.muted; font-size: 14px; font-weight: 650; overflow: elide; vertical-alignment: center;
+        }
+        look := TouchArea {
+            mouse-cursor: pointer; accessible-role: button; accessible-label: name;
+            clicked => { root.apply-recent(i); }
+        }
+    }
+}

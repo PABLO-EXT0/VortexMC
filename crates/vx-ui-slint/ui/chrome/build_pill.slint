@@ -1,0 +1,124 @@
+// The build pill: a glass line at the top of every page while a Horizon mod build (or Horizon's own prepare or
+// install) runs, and for a while after it ends, so the player sees the progress after leaving the instance page.
+// Rust (crates/vx-ui-pages/src/build_pill.rs) fills BuildPill and handles its callbacks. The host (app.slint) places
+// the pill between the sidebar and the control pill and passes the room it has.
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Chip } from "../controls/kit.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Icons } from "../icons/icons.slint";
+import { Isle } from "../world/isle.slint";
+
+export global BuildPill {
+    // "" (hidden), "running", "done" or "error".
+    in-out property<string> state: "";
+    // The instance being built, "" for Horizon's own tasks.
+    in-out property<string> instance-id: "";
+    in-out property<string> title: "";
+    in-out property<string> detail: "";
+    // 0..1 while running; -1 when the build does not report how far it is.
+    in-out property<float> progress: -1;
+    in-out property<bool> playable: false;
+    callback play();
+    callback open();
+    callback dismiss();
+}
+
+// 560 x 59 px on glass, like the control pill. `left` and `right` are the x range it may use (the sidebar's edge and
+// the control pill's left edge), so it never overlaps either.
+export component BuildProgressPill inherits Rectangle {
+    in property<string> pill-state: "";
+    in property<string> instance-id: "";
+    in property<string> title: "";
+    in property<string> detail: "";
+    in property<float> progress: -1;
+    in property<bool> playable: false;
+    in property<length> left: 0px;
+    in property<length> right: 0px;
+    // Entrance: the pill slides down from the top strip, like the control pill.
+    property<bool> up: false;
+    callback play();
+    callback open();
+    callback dismiss();
+    init => { root.up = true; }
+
+    property<bool> done: root.pill-state == "done";
+    property<bool> failed: root.pill-state == "error";
+    property<bool> known: root.pill-state == "running" && root.progress >= 0;
+    // Space kept free on the right for the percent or the buttons.
+    property<length> reserve: root.done ? (root.playable ? 165px : 63px) : root.failed ? 173px : root.known ? 80px : 16px;
+    property<length> text-x: 60px;
+    property<length> text-w: max(0px, root.width - root.text-x - root.reserve - 12px);
+    // Without a detail line the title sits in the middle of the pill, and so does the check icon.
+    property<bool> alone: root.detail == "" && root.pill-state != "running";
+
+    height: 59px; border-radius: 29.5px;
+    width: max(0px, min(560px, root.right - root.left));
+    x: root.right - self.width;
+    y: root.up ? 16px : -80px;
+    animate y { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; }
+    background: Tokens.glass;
+
+    // Declared before the content so the buttons, drawn later, take their own clicks.
+    body := TouchArea {
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.title + ". " + root.detail;
+        accessible-action-default => { root.open(); }
+        clicked => { root.open(); }
+    }
+
+    if root.instance-id != "": Isle { x: 8px; y: 8px; size: 42px; key: "@" + root.instance-id; }
+    if root.instance-id == "": Rectangle {
+        x: 8px; y: 8px; width: 42px; height: 42px; border-radius: 21px; background: Tokens.fill-2;
+        Image { x: 10px; y: 10px; width: 22px; height: 22px; source: Icons.download; colorize: Tokens.accent; }
+    }
+
+    if root.done: Image {
+        x: root.text-x; y: root.alone ? 21px : 12px; width: 17px; height: 17px; source: Icons.circle-check; colorize: Tokens.success;
+    }
+    Text {
+        x: root.text-x + (root.done ? 25px : 0px); y: root.alone ? (root.height - self.height) / 2 : 8px; height: 22px;
+        width: root.text-w - (root.done ? 25px : 0px);
+        text: root.title;
+        color: root.failed ? Tokens.error : Tokens.ink;
+        font-size: 17px; font-weight: 800; wrap: no-wrap; overflow: elide; vertical-alignment: center;
+    }
+    Text {
+        x: root.text-x; y: 29px; height: 18px; width: root.text-w;
+        text: root.detail;
+        color: Tokens.muted;
+        font-size: 14px; wrap: no-wrap; overflow: elide; vertical-alignment: center;
+    }
+
+    if root.known: Text {
+        x: root.width - 72px; y: 0px; width: 56px; height: parent.height;
+        text: round(root.progress * 100) + "%";
+        color: Tokens.ink;
+        font-size: 17px; font-weight: 800; horizontal-alignment: TextHorizontalAlignment.right; vertical-alignment: center;
+    }
+
+    // How far the build is: a line under the text. Unknown progress shows a full-width line at 45%.
+    if root.pill-state == "running": Rectangle {
+        x: root.text-x; y: 51px; height: 4px; width: root.text-w; border-radius: 2px; background: Tokens.well;
+        Rectangle {
+            x: 0px; height: parent.height; border-radius: 2px;
+            width: root.progress >= 0 ? parent.width * clamp(root.progress, 0, 1) : parent.width;
+            background: root.progress >= 0 ? Tokens.accent : Tokens.accent.with-alpha(0.45);
+            animate width { duration: ControlStyle.normal; }
+        }
+    }
+
+    if root.done && root.playable: Chip {
+        x: root.width - 55px - 6px - self.width; y: 6px; width: 96px; text: "Play"; accent: true;
+        clicked => { root.play(); }
+    }
+    if root.failed: Chip {
+        x: root.width - 55px - 6px - self.width; y: 6px; width: 104px; text: "Details";
+        clicked => { root.open(); }
+    }
+    if root.done || root.failed: IconTap {
+        x: root.width - 55px; y: 6px; icon: Icons.x; label: "Dismiss"; tip: false;
+        clicked => { root.dismiss(); }
+    }
+}

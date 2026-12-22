@@ -169,7 +169,7 @@ pub fn register_catalog(
             .filter(|_| !a.get(1).is_boolean())
             .unwrap_or(0);
         if source.as_deref() == Some("critical") {
-            return c.critical(offset, &search, 20);
+            return c.critical(offset, &search, 24);
         }
         let order = if a.get(3).is_null() {
             "most_used".to_string()
@@ -181,7 +181,7 @@ pub fn register_catalog(
         } else {
             require_str(a.get(4), "model", 8, false)?
         };
-        c.laby(offset, &order, &search, &model, 10)
+        c.laby(offset, &order, &search, &model, 24)
     });
     let c = catalog.clone();
     reg.add("skin_capes", move |_a: &Args| -> VxResult<Value> {

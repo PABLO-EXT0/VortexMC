@@ -96,7 +96,7 @@ impl<'a> Reader<'a> {
     }
     fn text(&mut self) -> VxResult<String> {
         let n = u16::from_be_bytes(self.arr()?) as usize;
-        Ok(String::from_utf8_lossy(self.take(n)?).into_owned())
+        Ok(mutf8_decode(self.take(n)?))
     }
     fn count(&mut self, unit: usize) -> VxResult<usize> {
         let n = i32::from_be_bytes(self.arr()?);
@@ -204,12 +204,76 @@ pub fn loads(data: &[u8]) -> VxResult<(String, Compound)> {
 }
 
 fn text(out: &mut Vec<u8>, s: &str) -> VxResult<()> {
-    if s.len() > 0xFFFF {
+    let bytes = mutf8_encode(s);
+    if bytes.len() > 0xFFFF {
         return Err(VxError::validation("A text value is too long to store"));
     }
-    out.extend_from_slice(&(s.len() as u16).to_be_bytes());
-    out.extend_from_slice(s.as_bytes());
+    out.extend_from_slice(&(bytes.len() as u16).to_be_bytes());
+    out.extend_from_slice(&bytes);
     Ok(())
+}
+
+/// Java "Modified UTF-8", the text form NBT uses. NUL is `C0 80`, and characters above U+FFFF are written as two
+/// 3-byte surrogates (CESU-8), which is what Minecraft reads and writes.
+pub fn mutf8_encode(s: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len());
+    for c in s.chars() {
+        let cp = c as u32;
+        if (1..0x80).contains(&cp) {
+            out.push(cp as u8);
+        } else if cp < 0x800 {
+            out.push(0xC0 | (cp >> 6) as u8);
+            out.push(0x80 | (cp & 0x3F) as u8);
+        } else if cp < 0x1_0000 {
+            push3(&mut out, cp);
+        } else {
+            let v = cp - 0x1_0000;
+            push3(&mut out, 0xD800 + (v >> 10));
+            push3(&mut out, 0xDC00 + (v & 0x3FF));
+        }
+    }
+    out
+}
+
+fn push3(out: &mut Vec<u8>, u: u32) {
+    out.push(0xE0 | (u >> 12) as u8);
+    out.push(0x80 | ((u >> 6) & 0x3F) as u8);
+    out.push(0x80 | (u & 0x3F) as u8);
+}
+
+/// Reads Modified UTF-8 (and, leniently, standard 4-byte UTF-8). Bad bytes become U+FFFD.
+pub fn mutf8_decode(b: &[u8]) -> String {
+    let at = |i: usize| b.get(i).map_or(0, |v| u32::from(*v) & 0x3F);
+    let mut units: Vec<u16> = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let c = u32::from(b[i]);
+        let (cp, n) = if c & 0x80 == 0 {
+            (c, 1)
+        } else if c & 0xE0 == 0xC0 && i + 1 < b.len() {
+            (((c & 0x1F) << 6) | at(i + 1), 2)
+        } else if c & 0xF0 == 0xE0 && i + 2 < b.len() {
+            (((c & 0x0F) << 12) | (at(i + 1) << 6) | at(i + 2), 3)
+        } else if c & 0xF8 == 0xF0 && i + 3 < b.len() {
+            (
+                ((c & 0x07) << 18) | (at(i + 1) << 12) | (at(i + 2) << 6) | at(i + 3),
+                4,
+            )
+        } else {
+            units.push(0xFFFD);
+            i += 1;
+            continue;
+        };
+        if cp > 0xFFFF {
+            let v = cp - 0x1_0000;
+            units.push(0xD800 + (v >> 10) as u16);
+            units.push(0xDC00 + (v & 0x3FF) as u16);
+        } else {
+            units.push(cp as u16);
+        }
+        i += n;
+    }
+    String::from_utf16_lossy(&units)
 }
 
 fn payload(out: &mut Vec<u8>, v: &Tag) -> VxResult<()> {
@@ -265,4 +329,40 @@ pub fn dumps(name: &str, root: &Compound) -> VxResult<Vec<u8>> {
     text(&mut out, name)?;
     payload(&mut out, &Tag::Compound(root.clone()))?;
     Ok(out)
+}
+
+#[cfg(test)]
+mod mutf8_tests {
+    use super::*;
+
+    #[test]
+    fn emoji_and_nul_use_the_java_forms() {
+        // U+1F3AE is written as the CESU surrogate pair, NUL as C0 80.
+        assert_eq!(
+            mutf8_encode("\u{1F3AE}"),
+            [0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]
+        );
+        assert_eq!(mutf8_encode("\0"), [0xC0, 0x80]);
+        assert_eq!(mutf8_encode("\u{e9}"), [0xC3, 0xA9]);
+    }
+
+    #[test]
+    fn strings_round_trip_through_a_compound() {
+        let text = "Friends \u{1F3AE} \0 \u{e9}";
+        let mut root = Compound::default();
+        root.insert("name", Tag::String(text.into()));
+        let bytes = dumps("", &root).unwrap();
+        let (_, back) = loads(&bytes).unwrap();
+        assert_eq!(back.get("name"), Some(&Tag::String(text.into())));
+    }
+
+    #[test]
+    fn minecraft_written_surrogates_decode() {
+        assert_eq!(
+            mutf8_decode(&[0xED, 0xA0, 0xBC, 0xED, 0xBE, 0xAE]),
+            "\u{1F3AE}"
+        );
+        // Standard 4-byte UTF-8 from older launcher versions still reads.
+        assert_eq!(mutf8_decode("\u{1F3AE}".as_bytes()), "\u{1F3AE}");
+    }
 }

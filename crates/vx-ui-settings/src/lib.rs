@@ -3,7 +3,7 @@ mod controller;
 mod header_tabs;
 mod patch;
 
-pub use header_tabs::{header_tab_model, header_tabs};
+pub use header_tabs::{header_tab_model, header_tabs, tab_label};
 
 pub use controller::attach;
 pub use patch::{
@@ -23,7 +23,7 @@ pub const NAVIGATION: &[&str] = &[
     "Appearance",
     "Interface",
     "Home & startup",
-    "Motion & sound",
+    "Motion",
     "Launcher",
     "Java",
     "Downloads",
@@ -32,14 +32,18 @@ pub const NAVIGATION: &[&str] = &[
     "Updates",
     "About",
 ];
+/// The sidebar's pages in their shipped order: the way they lie in the world, from the sky down.
 pub const TAB_IDS: &[&str] = &[
-    "home",
-    "discover",
     "instances",
+    "home",
+    "servers",
+    "discover",
     "skin",
-    "accounts",
     "horizon",
 ];
+/// The order every version before the sidebar shipped. Moving a tab there saved the whole list, so a list that still
+/// reads like this was never changed on purpose.
+const OLD_TAB_IDS: &[&str] = &["home", "discover", "instances", "skin", "horizon"];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wallpaper {
@@ -152,6 +156,9 @@ impl SettingsModel {
                     .collect()
             })
             .unwrap_or_default();
+        if order == OLD_TAB_IDS {
+            order.clear();
+        }
         for id in TAB_IDS {
             if !order.iter().any(|o| o == id) {
                 order.push((*id).into());
@@ -213,9 +220,9 @@ mod tests {
     #[test]
     fn tab_order_moves_and_obeys_boundaries() {
         let mut tabs = TAB_IDS.iter().map(|id| id.to_string()).collect::<Vec<_>>();
-        assert!(SettingsModel::move_tab(&mut tabs, "instances", "up"));
-        assert_eq!(tabs[1], "instances");
-        assert!(!SettingsModel::move_tab(&mut tabs, "home", "up"));
+        assert!(SettingsModel::move_tab(&mut tabs, "servers", "up"));
+        assert_eq!(tabs[1], "servers");
+        assert!(!SettingsModel::move_tab(&mut tabs, "instances", "up"));
         assert!(!SettingsModel::move_tab(&mut tabs, "horizon", "down"));
     }
 
@@ -250,10 +257,6 @@ mod tests {
             json!({"appearance":{"wallpaper_rotate":"weekly"}})
         );
         assert_eq!(
-            patch("ui.title_bar", "System"),
-            json!({"ui":{"title_bar":false}})
-        );
-        assert_eq!(
             patch("launcher.start_on", "Last page"),
             json!({"launcher":{"start_on":"last"}})
         );
@@ -274,7 +277,7 @@ mod tests {
 
     #[test]
     fn labels_round_trip_and_pick_the_first_match() {
-        let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"},"ui":{"title_bar":false}});
+        let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"}});
         assert_eq!(label_for("appearance.density", &cfg), Some("Comfortable"));
         assert_eq!(
             label_for("appearance.wallpaper_rotate", &cfg),
@@ -285,7 +288,6 @@ mod tests {
             label_for("appearance.wallpaper_rotate", &weekly),
             Some("Weekly")
         );
-        assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
     }
 
     #[test]
@@ -296,16 +298,19 @@ mod tests {
             SettingPatch::Supported(json!({"ui":{"tabs_hidden":["skin"]}}))
         );
         assert_eq!(
-            tab_patch(&cfg, "visibility", "Skin", "visible"),
+            tab_patch(&cfg, "visibility", "Player", "visible"),
             SettingPatch::Supported(json!({"ui":{"tabs_hidden":[]}}))
         );
         assert_eq!(
             tab_patch(&cfg, "move", "Discover", "up"),
             SettingPatch::Supported(
-                json!({"ui":{"tabs_order":["discover","home","instances","skin","accounts","horizon"]}})
+                json!({"ui":{"tabs_order":["instances","home","discover","servers","skin","horizon"]}})
             )
         );
-        assert_eq!(tab_patch(&cfg, "move", "Home", "up"), SettingPatch::Skip);
+        assert_eq!(
+            tab_patch(&cfg, "move", "Instances", "up"),
+            SettingPatch::Skip
+        );
     }
 
     #[test]
@@ -323,9 +328,11 @@ mod tests {
         let mut model = SettingsModel::default();
         model.apply_presets(&json!({"presets":[{"name":"Lakeside","file":"lakeside.json"}]}));
         assert_eq!(model.presets, vec!["Lakeside"]);
-        model.apply_config(json!({"ui":{"tabs_order":["skin"],"tabs_hidden":["accounts"]}}));
+        model.apply_config(json!({"ui":{"tabs_order":["skin"],"tabs_hidden":["horizon"]}}));
         assert_eq!(model.tab_order()[0], "skin");
         assert_eq!(model.tab_order().len(), 6);
-        assert!(model.tab_hidden("accounts") && !model.tab_hidden("home"));
+        model.apply_config(json!({"ui":{"tabs_order":["home","discover","instances","skin","accounts","horizon"],"tabs_hidden":["horizon"]}}));
+        assert_eq!(model.tab_order(), TAB_IDS);
+        assert!(model.tab_hidden("horizon") && !model.tab_hidden("home"));
     }
 }

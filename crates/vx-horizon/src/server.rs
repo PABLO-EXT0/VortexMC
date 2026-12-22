@@ -5,9 +5,10 @@
 //! launcher is running (`Pending`) decides what an upstream "stopped" means while a start or a stop is in flight.
 
 use crate::runtime::{setup_err, Horizon};
+use crate::server_net;
 use regex::Regex;
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 use vx_core::fsutil::{read_json, write_json};
@@ -71,6 +72,20 @@ pub fn map_state(prev: ServerState, upstream: &str, pending: Option<Pending>) ->
     }
 }
 
+/// A configured server keeps its world: `init` would create a new one, so a different name is refused.
+fn world_changed(configured: bool, recorded: Option<&str>, world: &str) -> bool {
+    configured && recorded.is_some_and(|r| r != world)
+}
+
+/// Whether a server in `state`, with `pending` running, counts as up for the page and for close.
+fn is_up(state: ServerState, pending: Option<Pending>) -> bool {
+    pending.is_some()
+        || matches!(
+            state,
+            ServerState::Running | ServerState::Starting | ServerState::Stopping
+        )
+}
+
 pub struct HorizonServer {
     pub folder: PathBuf,
     pub horizon: Arc<Horizon>,
@@ -98,12 +113,26 @@ impl HorizonServer {
         }
     }
 
+    /// Whether the server was up the last time the launcher looked, without asking upstream (never spawns a process).
+    pub fn last_known_running(&self) -> bool {
+        let pending = *self.pending.lock().unwrap();
+        let shown = *self.state.lock().unwrap();
+        is_up(shown, pending)
+    }
+
     fn operation(&self) -> VxResult<MutexGuard<'_, ()>> {
         self.ops.try_lock().map_err(|_| VxError::validation(BUSY))
     }
 
-    fn program(&self) -> VxResult<(PathBuf, Value)> {
-        let build = self.horizon.build("")?;
+    /// The server's binary and build for `build_id`. Empty means the newest build (used by setup only).
+    fn program_for(&self, build_id: &str) -> VxResult<(PathBuf, Value)> {
+        let build = if build_id.is_empty() {
+            self.horizon.build("")?
+        } else {
+            self.horizon.build(build_id).map_err(|_| {
+                setup_err("This server's Horizon build was removed. Set the server up again.")
+            })?
+        };
         let program = self
             .horizon
             .program(build["id"].as_str().unwrap_or(""), "horizon-server")?;
@@ -113,8 +142,25 @@ impl HorizonServer {
         Ok((program, build))
     }
 
+    /// The build the server was set up with. Servers set up before the record held a build use the newest build.
+    pub fn recorded_build(&self) -> Option<String> {
+        self.record()["build"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .map(String::from)
+    }
+
+    /// The build every operation except setup runs: the one recorded at setup.
+    fn program(&self) -> VxResult<(PathBuf, Value)> {
+        self.program_for(&self.recorded_build().unwrap_or_default())
+    }
+
     fn run(&self, args: &[&str], timeout: Duration) -> VxResult<Out> {
         let (program, _) = self.program()?;
+        self.run_with(&program, args, timeout)
+    }
+
+    fn run_with(&self, program: &Path, args: &[&str], timeout: Duration) -> VxResult<Out> {
         std::fs::create_dir_all(&self.folder).map_err(|e| crate::fs_err(&e, &self.folder))?;
         let mut argv = vec![
             program.to_string_lossy().into_owned(),
@@ -138,7 +184,12 @@ impl HorizonServer {
     }
 
     fn must(&self, args: &[&str], timeout: Duration) -> VxResult<String> {
-        let res = self.run(args, timeout)?;
+        let (program, _) = self.program()?;
+        self.must_with(&program, args, timeout)
+    }
+
+    fn must_with(&self, program: &Path, args: &[&str], timeout: Duration) -> VxResult<String> {
+        let res = self.run_with(program, args, timeout)?;
         if res.code != 0 {
             let text = if res.stderr.is_empty() {
                 &res.stdout
@@ -187,7 +238,11 @@ impl HorizonServer {
             "available": false, "configured": self.configured(), "phase": "stopped", "tps": null,
             "state": ServerState::Stopped.as_str(), "running": false,
             "offline": record["offline"] == true, "port": record["port"], "world": record["world"],
+            "join": Value::Null,
         });
+        if let Some(port) = record["port"].as_u64().and_then(|p| u16::try_from(p).ok()) {
+            out["join"] = server_net::join_address(port);
+        }
         match self.program() {
             Err(e) if e.code == "horizon_setup" => return Ok(out),
             Err(e) => return Err(e),
@@ -249,32 +304,59 @@ impl HorizonServer {
                 "Stop the Horizon server before changing it",
             ));
         }
-        let (_, build) = self.program()?;
+        let (program, build) = self.program_for("")?;
         if build["prepared"] != true {
             return Err(setup_err("Prepare Horizon's resources first"));
         }
-        let port_text = port.to_string();
-        let mut args = vec![
-            "init", "--eula", "--yes", "--world", world, "--port", &port_text,
-        ];
-        if offline {
-            args.push("--offline");
+        let port_u16 = u16::try_from(port)
+            .map_err(|_| VxError::validation("The port must be between 1 and 65535"))?;
+        if !server_net::port_free(port_u16) {
+            return Err(VxError::validation(format!(
+                "Port {port} is already in use by another program"
+            )));
         }
-        self.must(&args, QUICK)?;
+        let configured = self.configured();
+        let recorded = self.record()["world"].as_str().map(String::from);
+        if world_changed(configured, recorded.as_deref(), world) {
+            return Err(VxError::validation(
+                "The world of a configured server cannot be changed here",
+            ));
+        }
+        if configured {
+            // `init --yes` would rewrite server.toml, so a configured server only gets its port and offline setting set
+            let port_set = format!("server.port={port}");
+            self.must_with(&program, &["config", "set", &port_set], QUICK)?;
+            let offline_set = format!("server.offline={offline}");
+            self.must_with(&program, &["config", "set", &offline_set], QUICK)?;
+        } else {
+            let port_text = port.to_string();
+            let mut args = vec![
+                "init", "--eula", "--yes", "--world", world, "--port", &port_text,
+            ];
+            if offline {
+                args.push("--offline");
+            }
+            self.must_with(&program, &args, QUICK)?;
+        }
         let res = format!(
             "engine.resources={}",
             self.horizon
                 .prepared_dir(build["id"].as_str().unwrap_or(""))?
                 .to_string_lossy()
         );
-        self.must(&["config", "set", &res], QUICK)?;
-        let record = json!({"offline": offline, "port": port, "world": world});
+        self.must_with(&program, &["config", "set", &res], QUICK)?;
+        let record =
+            json!({"offline": offline, "port": port, "world": world, "build": build["id"]});
         write_json(&self.folder.join(RECORD), &record, false)?;
         drop(_op);
         self.status()
     }
 
     pub fn start(&self) -> VxResult<()> {
+        let (_, build) = self.program()?;
+        if build["prepared"] != true {
+            return Err(setup_err("Prepare Horizon's resources first"));
+        }
         self.operate(Pending::Starting, &["start"], START)
     }
 
@@ -290,18 +372,12 @@ impl HorizonServer {
     }
 
     pub fn command(&self, text: &str) -> VxResult<String> {
-        let words: Vec<&str> = text
-            .trim()
-            .trim_start_matches('/')
-            .split_whitespace()
-            .collect();
-        if words.is_empty() {
+        let body = text.trim().trim_start_matches('/').trim();
+        if body.is_empty() {
             return Err(VxError::validation("Type a command"));
         }
         let _op = self.operation()?;
-        let mut args = vec!["cmd"];
-        args.extend(words);
-        self.must(&args, QUICK)
+        self.must(&["cmd", "--", body], QUICK)
     }
 }
 
@@ -343,11 +419,31 @@ mod tests {
     }
 
     #[test]
+    fn a_server_counts_as_up_only_while_running_starting_stopping_or_pending() {
+        use ServerState::*;
+        assert!(is_up(Running, None));
+        assert!(is_up(Starting, None));
+        assert!(is_up(Stopping, None));
+        assert!(is_up(Stopped, Some(Pending::Starting)));
+        assert!(is_up(Stopped, Some(Pending::Stopping)));
+        assert!(!is_up(Stopped, None));
+        assert!(!is_up(Crashed, None));
+    }
+
+    #[test]
     fn a_crash_clears_when_the_server_runs_again() {
         assert_eq!(
             map_state(ServerState::Crashed, "running", None),
             ServerState::Running
         );
+    }
+
+    #[test]
+    fn a_configured_server_keeps_its_world() {
+        assert!(!world_changed(false, Some("old"), "new"));
+        assert!(!world_changed(true, None, "new"));
+        assert!(!world_changed(true, Some("same"), "same"));
+        assert!(world_changed(true, Some("old"), "new"));
     }
 
     #[test]

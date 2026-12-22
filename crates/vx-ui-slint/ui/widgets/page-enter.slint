@@ -1,0 +1,28 @@
+// Keep content visible on route changes. The route itself drives a short vertical entrance.
+import { ControlStyle } from "../controls/style.slint";
+
+// The current route, set by app.slint. PageEnter compares its `page` against it.
+export global PageRoute {
+    in-out property<string> current: "";
+}
+
+export component PageEnter inherits Rectangle {
+    in property<string> page;
+    in property<int> index: 0;
+    property<bool> active: PageRoute.current == root.page;
+    background: transparent;
+
+    body := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+        y: root.active ? 0px : ControlStyle.rise * 0.6;
+        opacity: 1;
+        animate y {
+            duration: root.active ? ControlStyle.page : 0ms;
+            easing: ControlStyle.ease;
+            delay: root.active ? min(root.index, 6) * ControlStyle.stagger : 0ms;
+        }
+        @children
+    }
+}

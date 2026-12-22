@@ -6,9 +6,8 @@ pub const ROUTE_TITLE: &str = "Home";
 use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_skin::cover::{Picture, HOME_COVER, HOME_ICON};
+use vx_ui_slint::AppWindow;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -17,7 +16,10 @@ pub struct HomeViewModel {
     pub account_id: String,
     pub selected_id: String,
     pub recent: Vec<InstanceViewModel>,
+    /// In the order the user gave them in the sidebar; ones they never placed come first, latest played on top.
     pub instances: Vec<InstanceViewModel>,
+    /// Ids the sidebar leaves out.
+    pub hidden: Vec<String>,
     pub launch_state: String,
     pub picker_open: bool,
     pub carousel_page: i32,
@@ -32,7 +34,13 @@ pub struct InstanceViewModel {
     pub loader: String,
     pub version: String,
     pub last_played: f64,
+    /// When it was made, and the id of the instance it is a copy of (or empty). They choose its island.
+    pub created: f64,
+    pub copied_from: String,
     pub played_label: String,
+    /// Total time played, empty before the first launch.
+    pub total: String,
+    pub screenshots: u64,
     pub cover: Option<String>,
     pub icon: Option<String>,
     pub icon_data: Option<String>,
@@ -51,7 +59,7 @@ const SCREENSHOT_STATES: &[&str] = &[
     "loading",
     "error",
     "01-home-bookshelf",
-    "02-home-cherry-dusk",
+    "02-home-lakeside",
     "03-home-aurora",
     "07-home-maximized",
 ];
@@ -85,66 +93,39 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
         };
     }
     let rows = [
-        (
-            "northstar",
-            "Northstar",
-            "Horizon",
-            "1.21.4",
-            720.0,
-            "builtin:lakeside",
-        ),
-        (
-            "cherry-grove",
-            "Cherry Grove",
-            "Fabric",
-            "1.21.1",
-            86_400.0,
-            "builtin:cherry-grove",
-        ),
+        ("northstar", "Northstar", "Horizon", "1.21.4", 720.0),
+        ("lakeside", "Lakeside", "Fabric", "1.21.1", 86_400.0),
         (
             "better-adventures",
             "Better Adventures",
             "Fabric",
             "1.20.1",
             259_200.0,
-            "builtin:tropical-cove",
         ),
-        (
-            "sky-factory",
-            "Sky Factory",
-            "Forge",
-            "1.20.1",
-            432_000.0,
-            "builtin:windmill-dusk",
-        ),
-        (
-            "winterhold",
-            "Winterhold",
-            "Quilt",
-            "1.21.1",
-            604_800.0,
-            "builtin:aurora",
-        ),
+        ("sky-factory", "Sky Factory", "Forge", "1.20.1", 432_000.0),
+        ("winterhold", "Winterhold", "Quilt", "1.21.1", 604_800.0),
     ];
     let recent: Vec<InstanceViewModel> = rows
         .iter()
-        .map(
-            |(id, name, loader, version, age, cover)| InstanceViewModel {
-                id: (*id).into(),
-                name: (*name).into(),
-                loader: (*loader).into(),
-                version: (*version).into(),
-                last_played: now - age,
-                played_label: relative_time(now - age, now),
-                cover: Some((*cover).into()),
-                icon: None,
-                icon_data: None,
-                cover_custom: false,
-                state: "stopped".into(),
-                downloading: false,
-                busy_task: None,
-            },
-        )
+        .map(|(id, name, loader, version, age)| InstanceViewModel {
+            id: (*id).into(),
+            name: (*name).into(),
+            loader: (*loader).into(),
+            version: (*version).into(),
+            last_played: now - age,
+            created: 0.0,
+            copied_from: String::new(),
+            played_label: relative_time(now - age, now),
+            total: "84h 12m".into(),
+            screenshots: 24,
+            cover: None,
+            icon: None,
+            icon_data: None,
+            cover_custom: false,
+            state: "stopped".into(),
+            downloading: false,
+            busy_task: None,
+        })
         .collect();
     let instances = recent.clone();
     HomeViewModel {
@@ -159,42 +140,12 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
     }
 }
 
-/// Cover and icon pictures for the Home cards, keyed by instance id. Decoded on a worker thread.
-#[derive(Clone, Default)]
-pub struct HomeImages {
-    pub covers: HashMap<String, Picture>,
-    pub icons: HashMap<String, Picture>,
-}
-
-/// Decodes every card's cover and icon at its drawn size. Safe on a worker thread; the UI thread
-/// only wraps the result (`Picture::into_image`).
-pub fn decode_images(vm: &HomeViewModel) -> HomeImages {
-    let mut images = HomeImages::default();
-    for card in vm.recent.iter().chain(vm.instances.iter()) {
-        if let Some(cover) = card.cover.as_deref() {
-            images
-                .covers
-                .insert(card.id.clone(), decode_cover(cover, HOME_COVER));
-        }
-        let icon = card
-            .icon_data
-            .as_deref()
-            .map(|d| decode_icon_data(d, HOME_ICON))
-            .filter(|p| p.pixels.is_ok())
-            .or_else(|| card.icon.as_deref().map(|p| Picture::decode(p, HOME_ICON)));
-        if let Some(icon) = icon {
-            images.icons.insert(card.id.clone(), icon);
-        }
-    }
-    images
-}
-
-/// Loads real account and instance records off the UI thread, decodes their pictures on that same
-/// worker, then applies the complete model on Slint's event loop. The caller owns component properties.
+/// Loads real account and instance records off the UI thread, then applies the complete model on Slint's event loop.
+/// The caller owns component properties.
 pub fn load<T, F>(bridge: Bridge, weak: slint::Weak<T>, now: f64, apply: F)
 where
     T: ComponentHandle + 'static,
-    F: FnOnce(T, Result<HomeViewModel, ApiError>, HomeImages) + Send + 'static,
+    F: FnOnce(T, Result<HomeViewModel, ApiError>) + Send + 'static,
 {
     let account_bridge = bridge.clone();
     let config_bridge = bridge.clone();
@@ -202,43 +153,33 @@ where
         account_bridge.spawn("list_accounts", vec![], move |accounts| {
             config_bridge.spawn("get_config", vec![], move |config| {
                 let result = combine(instances, accounts, config, now);
-                let images = result.as_ref().map(decode_images).unwrap_or_default();
-                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result, images));
+                vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, result));
             });
         });
     });
 }
 
-/// Fetch and CPU-render the active account's real skin texture for the Home hero.
-/// It returns `None` for accounts without a skin or for an unavailable texture.
+/// Fetches the account's skin and draws its figure: standing on the island, and walking for a trip through the world.
+/// An account without a readable skin gets the default figure, never an empty spot.
 pub fn load_player<T, F>(
     bridge: Bridge,
     account_id: String,
-    accent: String,
     dpr: f64,
     weak: slint::Weak<T>,
     apply: F,
 ) where
     T: ComponentHandle + 'static,
-    F: FnOnce(T, Result<Option<slint::Image>, String>) + Send + 'static,
+    F: FnOnce(T, Player) + Send + 'static,
 {
     bridge.spawn("get_account_skin", vec![json!(account_id)], move |skin| {
-        // Only plain pixel bytes cross to the UI thread; slint::Image is built there.
-        // A missing or unreadable skin falls back to the default figure, never an empty slot.
-        let pixels = match skin {
-            Ok(value) => render_player(&value, &accent, dpr),
-            Err(_) => render_figure(default_texture(), false, &accent, dpr),
-        };
-        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
-            apply(ui, Ok(Some(player_image(pixels))));
-        });
+        let skin = skin.unwrap_or(Value::Null);
+        let texture = skin["data"]
+            .as_str()
+            .and_then(vx_ui_skin::decode_png_b64)
+            .unwrap_or_else(default_texture);
+        let player = Player::draw(&texture, skin["variant"].as_str() == Some("slim"), dpr);
+        vx_ui_core::upgrade_in_event_loop(weak, move |ui| apply(ui, player));
     });
-}
-
-/// The default figure for the Home hero when no account skin is available (signed out, offline,
-/// or no skin set). Must run on the UI thread.
-pub fn default_player(accent: &str, dpr: f64) -> slint::Image {
-    player_image(render_figure(default_texture(), false, accent, dpr))
 }
 
 /// The default figure's texture (64x64): brown hair, face, teal shirt, blue trousers, grey shoes.
@@ -287,121 +228,72 @@ pub fn default_texture() -> vx_ui_skin::Texture {
     }
 }
 
-/// RGBA bytes plus width and height of a rendered skin (Send, unlike slint::Image).
-type PlayerPixels = (Vec<u8>, u32, u32);
+type Frame = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
 
-/// Renders the account's skin; falls back to the default texture when the skin is absent or unreadable.
-fn render_player(value: &Value, accent: &str, dpr: f64) -> PlayerPixels {
-    let texture = value["data"]
-        .as_str()
-        .and_then(vx_ui_skin::decode_png_b64)
-        .unwrap_or_else(default_texture);
-    let slim = value["variant"].as_str() == Some("slim");
-    render_figure(texture, slim, accent, dpr)
+/// The player's figure as loops of small pictures. They are drawn once, so an idle Home costs next to nothing.
+pub struct Player {
+    pub idle: Vec<Frame>,
+    pub walk: Vec<Frame>,
 }
 
-fn render_figure(texture: vx_ui_skin::Texture, slim: bool, accent: &str, dpr: f64) -> PlayerPixels {
-    let mut figure = vx_ui_skin::Figure::new(
-        240.0,
-        320.0,
-        dpr.clamp(1.0, 4.0),
-        texture,
-        slim,
-        accent,
-        None,
-        vx_ui_skin::HERO_YAW,
-        vx_ui_skin::HERO_ZOOM,
-        0.0,
-    );
-    figure.set_shadow(true);
-    figure.set_hero_pose();
-    let (rgba, width, height) = figure.render(0.0);
-    (rgba.to_vec(), width as u32, height as u32)
+impl Player {
+    /// Draws both loops at `dpr` physical pixels per design pixel. Call it on a worker.
+    pub fn draw(texture: &vx_ui_skin::Texture, slim: bool, dpr: f64) -> Self {
+        let dpr = dpr.clamp(0.5, 4.0);
+        Self {
+            idle: with_blank_row(figure_loop(
+                texture,
+                slim,
+                (112.0 * dpr, 178.0 * dpr),
+                12,
+                0.0,
+            )),
+            walk: figure_loop(texture, slim, (200.0 * dpr, 294.0 * dpr), 8, 1.0),
+        }
+    }
 }
 
-/// Must run on the UI thread (inside `upgrade_in_event_loop`).
-fn player_image((rgba, width, height): PlayerPixels) -> slint::Image {
-    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width, height);
-    buffer.make_mut_bytes().copy_from_slice(&rgba);
-    slint::Image::from_rgba8(buffer)
-}
-
-/// Builds a slint::Image decoded at the `size` it is drawn at, so call it only on the UI thread.
-/// Missing media stays `None`.
-pub fn image_from_path(path: &str, size: (u32, u32)) -> Option<slint::Image> {
-    vx_ui_skin::cover::cover_image(path, size)
-}
-
-/// Cover art for a Home card, decoded at `size`, as a worker-safe `Picture`. Fixtures name a bundled
-/// picture as `builtin:<name>`; anything else is a file path.
-pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
-    let Some(name) = cover.strip_prefix("builtin:") else {
-        return Picture::decode(cover, size);
-    };
-    let bytes: &[u8] = match name {
-        "aurora" => include_bytes!("../../vx-home/assets/wallpapers/aurora.webp"),
-        "cherry-grove" => include_bytes!("../../vx-home/assets/wallpapers/cherry-grove.webp"),
-        "lakeside" => include_bytes!("../../vx-home/assets/wallpapers/lakeside.webp"),
-        "tropical-cove" => include_bytes!("../../vx-home/assets/wallpapers/tropical-cove.webp"),
-        "windmill-dusk" => include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp"),
-        _ => return Picture::decode("", size),
-    };
-    let pixels = vx_ui_skin::wallpaper::load_blurred_bytes(cover, bytes, size, 0)
-        .map(|p| {
-            slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                &p.rgba, p.width, p.height,
-            )
+/// One transparent row under each picture, so a shift down (`World.glide`) has room to move into.
+fn with_blank_row(frames: Vec<Frame>) -> Vec<Frame> {
+    frames
+        .into_iter()
+        .map(|f| {
+            let (w, h) = (f.width(), f.height());
+            let mut out = Frame::new(w, h + 1);
+            let n = (w * h * 4) as usize;
+            out.make_mut_bytes()[..n].copy_from_slice(&f.as_bytes()[..n]);
+            out
         })
-        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
-    Picture {
-        source: cover.to_string(),
-        pixels,
-    }
+        .collect()
 }
 
-/// Decode the backend's `data:image/png;base64,...` custom icon, fitted to `size`, as a `Picture`.
-pub fn decode_icon_data(data_uri: &str, size: (u32, u32)) -> Picture {
-    let pixels = data_uri
-        .split_once(',')
-        .and_then(|(_, encoded)| vx_ui_skin::decode_png_b64(encoded))
-        .and_then(|t| vx_ui_skin::cover::fit_rgba(t.data, t.w as u32, t.h as u32, size))
-        .ok_or(vx_ui_skin::cover::CoverError::Unreadable);
-    Picture {
-        source: String::new(),
-        pixels,
-    }
-}
-
-/// Launch the selected real instance through the registered backend method.
-pub fn launch(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn(
-        "launch_instance",
-        vec![json!(instance_id), json!(false), Value::Null],
-        done,
-    );
-}
-
-/// Let the player choose the picture for an instance card: the native picker opens, and the backend answers with the
-/// updated instance view, or null when cancelled.
-pub fn pick_cover(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("pick_instance_cover", vec![json!(instance_id)], done);
-}
-
-/// Go back to the instance's own card picture (its screenshot, or none).
-pub fn clear_cover(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("clear_instance_cover", vec![json!(instance_id)], done);
+/// `count` pictures of one round of the idle sway (`stride` 0) or the walk (1).
+fn figure_loop(
+    texture: &vx_ui_skin::Texture,
+    slim: bool,
+    (w, h): (f64, f64),
+    count: usize,
+    stride: f64,
+) -> Vec<Frame> {
+    let copy = vx_ui_skin::Texture {
+        data: texture.data.clone(),
+        w: texture.w,
+        h: texture.h,
+        k: texture.k,
+    };
+    let mut figure =
+        vx_ui_skin::Figure::new(w, h, 1.0, copy, slim, "#ffffff", None, 0.0, 0.82, 0.0);
+    figure.set_view(0.5, 0.42);
+    figure.set_head(-0.2, 0.0);
+    figure.set_shadow(stride == 0.0);
+    (0..count)
+        .map(|i| {
+            let t = i as f64 / count as f64;
+            figure.set_stride(stride, t * std::f64::consts::TAU);
+            let (rgba, width, height) = figure.render(t * vx_ui_skin::motion::BREATH_MS);
+            Frame::clone_from_slice(rgba, width as u32, height as u32)
+        })
+        .collect()
 }
 
 /// Persist the Home card selection in the approved launcher config key.
@@ -412,18 +304,31 @@ pub fn persist_selection(
 ) {
     bridge.spawn(
         "set_config",
-        vec![json!({"home_selected_instance_id": instance_id})],
+        vec![json!({"ui": {"home": {"selected_instance": instance_id}}})],
         done,
     );
 }
 
-/// Stop the currently running instance from the Home action button.
-pub fn stop(
-    bridge: &Bridge,
-    instance_id: &str,
-    done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
-) {
-    bridge.spawn("stop_instance", vec![json!(instance_id)], done);
+fn ids(list: &Value) -> Vec<String> {
+    let rows = list.as_array().into_iter().flatten();
+    rows.filter_map(|id| id.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Puts the rows in the saved order. A row it does not name keeps its place before all named ones.
+fn arrange(rows: &mut [InstanceViewModel], order: &[String]) {
+    rows.sort_by_key(|row| {
+        order
+            .iter()
+            .position(|id| *id == row.id)
+            .map_or(0, |i| i + 1)
+    });
+}
+
+/// Saves which instances the sidebar shows, and in which order.
+pub fn persist_sidebar(bridge: &Bridge, order: &[String], hidden: &[String]) {
+    let patch = json!({"ui": {"sidebar_order": order, "sidebar_hidden": hidden}});
+    bridge.spawn("set_config", vec![patch], |_| {});
 }
 
 fn combine(
@@ -444,12 +349,12 @@ fn combine(
             .as_array()
             .cloned()
             .unwrap_or_default(),
-        config["home_selected_instance_id"]
+        config["ui"]["home"]["selected_instance"]
             .as_str()
             .unwrap_or_default(),
         now,
     );
-    let configured = config["home_selected_instance_id"]
+    let configured = config["ui"]["home"]["selected_instance"]
         .as_str()
         .unwrap_or_default();
     if vm.recent.iter().any(|row| row.id == configured) {
@@ -459,6 +364,8 @@ fn combine(
             vm.recent.insert(0, selected);
         }
     }
+    vm.hidden = ids(&config["ui"]["sidebar_hidden"]);
+    arrange(&mut vm.instances, &ids(&config["ui"]["sidebar_order"]));
     vm.account_id = active.to_owned();
     if let Some(account) = account {
         vm.account_name = account["name"].as_str().unwrap_or("Player").to_owned();
@@ -467,11 +374,16 @@ fn combine(
     Ok(vm)
 }
 
+/// How many played instances the Home rail keeps; the rail pages through them four at a time.
+pub const RECENT_MAX: usize = 15;
+
 pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeViewModel {
     let instances: Vec<_> = rows
         .iter()
         .map(|row| instance_from_value(row, now))
         .collect();
+    // The rail only holds played instances. A picked (or saved) instance that was never played still takes the big slot.
+    let picked = instances.iter().find(|i| i.id == selected_id).cloned();
     let mut rows: Vec<_> = rows
         .into_iter()
         .filter(|row| row["last_played"].as_f64().unwrap_or(0.0) > 0.0)
@@ -485,9 +397,13 @@ pub fn from_instances(rows: Vec<Value>, selected_id: &str, now: f64) -> HomeView
     });
     let mut recent: Vec<_> = rows
         .into_iter()
-        .take(5)
+        .take(RECENT_MAX)
         .map(|row| instance_from_value(&row, now))
         .collect();
+    if let Some(picked) = picked.filter(|p| !recent.iter().any(|i| i.id == p.id)) {
+        recent.insert(0, picked);
+        recent.truncate(RECENT_MAX);
+    }
     let chosen = recent
         .iter()
         .find(|i| i.id == selected_id)
@@ -516,7 +432,11 @@ fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
         loader: display_loader(row["loader"].as_str().unwrap_or("")),
         version: row["mc_version"].as_str().unwrap_or("").into(),
         last_played: played,
+        created: row["created"].as_f64().unwrap_or(0.0),
+        copied_from: row["copied_from"].as_str().unwrap_or_default().into(),
         played_label: relative_time(played, now),
+        total: total_time(row["playtime_s"].as_f64().unwrap_or(0.0)),
+        screenshots: row["screenshot_count"].as_u64().unwrap_or(0),
         cover: row["cover"].as_str().map(str::to_owned),
         icon: row["icon"].as_str().map(str::to_owned),
         icon_data: row["icon_data"].as_str().map(str::to_owned),
@@ -568,6 +488,16 @@ pub fn relative_time(timestamp: f64, now: f64) -> String {
     }
 }
 
+/// `84h 12m`, `12m`, or nothing for less than a minute.
+fn total_time(seconds: f64) -> String {
+    let minutes = (seconds / 60.0) as u64;
+    match (minutes / 60, minutes % 60) {
+        (0, 0) => String::new(),
+        (0, m) => format!("{m}m"),
+        (h, m) => format!("{h}h {m}m"),
+    }
+}
+
 fn display_loader(loader: &str) -> String {
     if loader.is_empty() {
         return "Vanilla".into();
@@ -579,21 +509,51 @@ fn display_loader(loader: &str) -> String {
         .unwrap_or_default()
 }
 
+pub fn now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// The screenshot tour sets a named Home state; it then gets the fixture and the bridge is not asked.
+pub fn tour_fixture(ui: &AppWindow) -> Option<HomeViewModel> {
+    let state = ui.get_screenshot_state();
+    // The panel shots sit over the bookshelf Home, as in mockups 05 and 06. The picker shots
+    // (04 and the CI dropdown-open) open the real picker over the same fixture.
+    let name = match state.as_str() {
+        "04-home-choose-instance" | "dropdown-open" | "05-downloads" | "06-notifications" => {
+            "01-home-bookshelf"
+        }
+        other => other,
+    };
+    screenshot_states()
+        .contains(&name)
+        .then(|| fixture(name, now()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn sorts_filters_unplayed_and_caps_recents_at_five() {
-        let rows: Vec<_> = (0..8).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
+    fn sorts_filters_unplayed_and_caps_recents_at_fifteen() {
+        let rows: Vec<_> = (0..20).map(|i| json!({"id":format!("i{i}"),"name":format!("Inst {i}"),"last_played":i,"loader":"fabric","mc_version":"1.21"})).collect();
         let vm = from_instances(rows.clone(), "i5", 100.0);
-        assert_eq!(vm.recent.len(), 5);
-        assert_eq!(vm.instances.len(), 8);
+        assert_eq!(vm.recent.len(), RECENT_MAX);
+        assert_eq!(vm.recent.len(), 15);
+        assert_eq!(vm.instances.len(), 20);
         assert_eq!(vm.recent[0].id, "i5");
-        assert_eq!(vm.recent[1].id, "i7");
+        assert_eq!(vm.recent[1].id, "i19");
         assert!(!vm.recent.iter().any(|i| i.id == "i0"));
-        let stale_selection = from_instances(rows, "i2", 100.0);
-        assert_eq!(stale_selection.selected_id, "i7");
+        assert!(!vm.recent.iter().any(|i| i.id == "i4"));
+        // A saved id that no longer exists falls back to the first recent card.
+        let stale_selection = from_instances(rows.clone(), "gone", 100.0);
+        assert_eq!(stale_selection.selected_id, "i19");
+        // A played instance outside the recents takes the big slot.
+        let outside = from_instances(rows, "i2", 100.0);
+        assert_eq!(outside.selected_id, "i2");
+        assert_eq!(outside.recent[0].id, "i2");
+        assert_eq!(outside.recent.len(), RECENT_MAX);
     }
 
     #[test]

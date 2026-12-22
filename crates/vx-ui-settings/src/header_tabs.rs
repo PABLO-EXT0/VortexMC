@@ -1,57 +1,50 @@
-//! The header's tab row, built from `ui.tabs_order` and `ui.tabs_hidden`.
+//! The sidebar's pages, built from `ui.tabs_order` and `ui.tabs_hidden`.
 use crate::SettingsModel;
 use serde_json::Value;
 use slint::{ModelRc, VecModel};
 use vx_ui_slint::HeaderTab;
 
-/// Left edge of each header slot on the 1920 reference canvas, in display order. The shipped labels were
-/// placed at these measured positions, so the default order and no hidden tabs match the original header.
-const SLOTS: &[f32] = &[277.0, 383.0, 517.0, 665.0, 754.0, 893.0, 1010.0];
-
-/// The model the header's `Nav.header-tabs` takes.
+/// The model `Nav.header-tabs` takes.
 pub fn header_tab_model(config: &Value) -> ModelRc<HeaderTab> {
     ModelRc::new(VecModel::from(
         header_tabs(config)
             .into_iter()
-            .map(|(id, label, x)| HeaderTab {
+            .map(|(id, label)| HeaderTab {
                 id: id.into(),
                 label: label.into(),
-                x,
             })
             .collect::<Vec<_>>(),
     ))
 }
 
-/// The header's own tab ids and labels. "My servers" is not in the Settings tab list, so it always keeps the
-/// last place and cannot be reordered from Settings.
-const HEADER_TABS: &[(&str, &str)] = &[
-    ("home", "Home"),
-    ("discover", "Discover"),
-    ("instances", "Instances"),
-    ("skin", "Skin"),
-    ("accounts", "Accounts"),
-    ("horizon", "Horizon"),
-    ("servers", "My servers"),
-];
+/// What a page is called on screen. The skin page also holds the accounts, so it is the Player page.
+pub fn tab_label(id: &str) -> &'static str {
+    match id {
+        "instances" => "Instances",
+        "home" => "Home",
+        "servers" => "Servers",
+        "discover" => "Discover",
+        "skin" => "Player",
+        "horizon" => "Horizon",
+        _ => "",
+    }
+}
 
-/// The visible header tabs as `(id, label, x)`, in the saved order, with hidden tabs left out. Home is never
-/// hidden (see `SettingsModel::tab_hidden`); Settings is not a tab, it is the gear in the header.
-pub fn header_tabs(config: &Value) -> Vec<(String, String, f32)> {
+/// The visible pages as `(id, label)`, in the saved order, with hidden ones left out. Home is never hidden (see
+/// `SettingsModel::tab_hidden`); Settings and Trash are buttons at the foot of the sidebar.
+pub fn header_tabs(config: &Value) -> Vec<(String, String)> {
     let model = SettingsModel {
         config: config.clone(),
         ..Default::default()
     };
-    let mut order = model.tab_order();
-    order.push("servers".into());
-    order
-        .iter()
+    model
+        .tab_order()
+        .into_iter()
         .filter(|id| !model.tab_hidden(id))
-        .filter_map(|id| {
-            let (_, label) = HEADER_TABS.iter().find(|(tab, _)| tab == id)?;
-            Some(((*id).clone(), (*label).to_owned()))
+        .map(|id| {
+            let label = tab_label(&id).to_owned();
+            (id, label)
         })
-        .zip(SLOTS.iter().copied())
-        .map(|((id, label), x)| (id, label, x))
         .collect()
 }
 
@@ -60,53 +53,33 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn ids(rows: &[(String, String, f32)]) -> Vec<&str> {
+    fn ids(rows: &[(String, String)]) -> Vec<&str> {
         rows.iter().map(|r| r.0.as_str()).collect()
     }
 
     #[test]
-    fn defaults_keep_the_shipped_tabs_and_positions() {
+    fn defaults_keep_the_shipped_order() {
         let rows = header_tabs(&json!({"ui": {"tabs_order": [], "tabs_hidden": []}}));
-        assert_eq!(
-            ids(&rows),
-            [
-                "home",
-                "discover",
-                "instances",
-                "skin",
-                "accounts",
-                "horizon",
-                "servers"
-            ]
-        );
-        assert_eq!(rows[1].2, 383.0);
-        assert_eq!(rows[6].2, 1010.0);
+        assert_eq!(ids(&rows), crate::TAB_IDS);
+        assert_eq!(rows[2].1, "Servers");
+        assert_eq!(rows[4].1, "Player");
     }
 
     #[test]
-    fn saved_order_moves_tabs_and_hidden_tabs_are_left_out() {
+    fn saved_order_moves_pages_and_hidden_ones_are_left_out() {
         let rows = header_tabs(&json!({"ui": {
             "tabs_order": ["skin", "home", "instances", "discover", "accounts", "horizon"],
-            "tabs_hidden": ["accounts", "home"]
+            "tabs_hidden": ["accounts", "home", "horizon"]
         }}));
         assert_eq!(
             ids(&rows),
-            [
-                "skin",
-                "home",
-                "instances",
-                "discover",
-                "horizon",
-                "servers"
-            ]
+            ["skin", "home", "instances", "discover", "servers"]
         );
-        // Slots are assigned by visible position, so the first visible tab takes the first slot.
-        assert_eq!(rows[0].2, 277.0);
-        assert_eq!(rows[0].1, "Skin");
+        assert_eq!(rows[0].1, "Player");
     }
 
     #[test]
-    fn a_missing_config_is_the_default_row() {
-        assert_eq!(header_tabs(&Value::Null).len(), 7);
+    fn a_missing_config_is_the_default_list() {
+        assert_eq!(header_tabs(&Value::Null).len(), 6);
     }
 }

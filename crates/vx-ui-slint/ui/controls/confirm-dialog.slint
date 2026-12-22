@@ -1,27 +1,49 @@
-import { ControlStyle } from "style.slint";
+import { Tokens, Type } from "../tokens.slint";
 import { DialogFrame } from "surfaces.slint";
 import { Button } from "buttons.slint";
 
 // Yes/no step before a delete or a risky change. Show it with `if`: while it is up it covers the window.
 // Confirm calls `confirmed()`; Cancel, the × and Escape call `cancelled()`. The host runs the action
 // only in `confirmed()`, and closes the dialog itself.
+// The message wraps and the sheet grows with it. A message too long for the window is cut at the room left.
 export component ConfirmDialog inherits Rectangle {
     in property<string> title: "Are you sure?";
     in property<string> message: "";
     in property<string> confirm-label: "Continue";
     callback confirmed();
     callback cancelled();
+    // Window height less the sheet margin and the title, buttons and gaps below the message.
+    property<length> msg-room: max(0px, root.height - 48px - 188px);
+    // The confirm button fits its label, with 16 px either side, and is never narrower than 150 px.
+    property<length> confirm-w: max(150px, label-measure.preferred-width + 32px);
 
-    DialogFrame {
+    dialog := DialogFrame {
         width: parent.width;
         height: parent.height;
         title: root.title;
+        frame-width: 500px;
+        frame-height: max(220px, msg.height + 188px);
         close => { root.cancelled(); }
-        Text {
-            x: 22px; y: 58px; width: parent.width - 44px; height: parent.height - 130px;
-            text: root.message; color: ControlStyle.muted; font-size: 13px; wrap: word-wrap;
+        msg := Text {
+            x: 36px; y: 80px; width: dialog.card-width - 72px;
+            height: min(self.preferred-height, root.msg-room);
+            text: root.message; color: Tokens.muted; font-size: 17px; wrap: word-wrap; vertical-alignment: top;
+            overflow: elide;
         }
-        Button { x: parent.width - 252px; y: parent.height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancelled(); } }
-        Button { x: parent.width - 132px; y: parent.height - 62px; width: 110px; label: root.confirm-label; clicked => { root.confirmed(); } }
+        // Only measures the confirm label; it is never shown.
+        label-measure := Text {
+            visible: false;
+            text: root.confirm-label; font-size: Type.control-label; font-weight: 750;
+        }
+        Button {
+            x: dialog.card-width - 36px - root.confirm-w - 12px - 120px; y: dialog.card-height - 36px - 44px; width: 120px;
+            kind: "secondary"; label: "Cancel";
+            clicked => { root.cancelled(); }
+        }
+        Button {
+            x: dialog.card-width - 36px - root.confirm-w; y: dialog.card-height - 36px - 44px; width: root.confirm-w;
+            label: root.confirm-label;
+            clicked => { root.confirmed(); }
+        }
     }
 }

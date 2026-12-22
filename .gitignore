@@ -45,3 +45,5 @@ spikes/**/target/
 .claude-flow/
 .swarm/
 graphify-out/
+
+.agent-notes/

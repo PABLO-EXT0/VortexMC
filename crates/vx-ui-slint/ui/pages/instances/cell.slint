@@ -1,0 +1,102 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Plate, Ghost } from "../../controls/kit.slint";
+import { Isle, Floating } from "../../world/isle.slint";
+import { World } from "../../world/state.slint";
+
+// One instance: its island standing on a name plate. The island bobs, lifts a little under the pointer and rises
+// into place when it appears, a little after the one before it. Click chooses it, double click opens it, right click
+// (or Shift+F10) asks for the menu.
+export component InstanceCell inherits Rectangle {
+    in property<string> key;
+    in property<string> title;
+    in property<string> detail;
+    in property<string> state;
+    in property<color> state-color: Tokens.warn;
+    in property<bool> chosen: false;
+    in property<length> isle-size: 252px;
+    in property<float> phase: 0;
+    in property<bool> still: false;
+    in property<int> index: 0;
+    callback clicked();
+    callback opened();
+    // Window position of the pointer (or of the cell, from the keyboard), for the page's menu.
+    callback menu-requested(length, length);
+    out property<bool> hovered: area.has-hover;
+    property<bool> arrived: false;
+    init => { root.arrived = true; }
+    property<length> rise: root.arrived ? 0px : 14px;
+    animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
+    property<float> fade: root.arrived ? 1 : 0;
+    animate fade { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
+    property<length> hover-lift: root.hovered ? 8px : 0px;
+    animate hover-lift { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    // Pressing sinks the island and its plate a couple of pixels.
+    property<length> press: area.pressed ? 2px : 0px;
+    animate press { duration: ControlStyle.press; easing: ControlStyle.ease; }
+    background: transparent;
+
+    // The island's tip hides behind its plate.
+    isle-box := Floating {
+        phase: root.phase; period: 7; reach: 6.5px; still: root.still;
+        width: root.isle-size; height: isle.height;
+        x: (root.width - self.width) / 2;
+        y: plate.y + 22px - self.height + self.lift - root.hover-lift + root.press + root.rise;
+        opacity: root.fade;
+        isle := Isle { key: root.key; size: root.isle-size; dim: 1; down: isle-box.down; }
+    }
+    plate := Plate {
+        x: (root.width - self.width) / 2; y: root.height - self.height + root.press;
+        title: root.title; detail: root.detail; state: root.state; state-color: root.state-color;
+        on: root.chosen; hovered: root.hovered; most: root.width - 20px;
+        opacity: root.fade;
+    }
+    if keys.has-focus: Rectangle {
+        x: plate.x - 3px; y: plate.y - 3px; width: plate.width + 6px; height: plate.height + 6px;
+        border-radius: 20px; border-width: 2px; border-color: Tokens.ink; background: transparent;
+    }
+    // Only the island and its plate take the pointer: the sky above the island is not this instance.
+    area := TouchArea {
+        y: isle-box.y; width: parent.width; height: root.height - isle-box.y; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.title;
+        accessible-action-default => { root.opened(); }
+        clicked => { root.clicked(); }
+        double-clicked => { root.opened(); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.menu-requested(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    keys := FocusScope {
+        width: parent.width; height: parent.height; focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.opened(); return accept; }
+            if e.modifiers.shift && e.text == Key.F10 { root.menu-requested(root.absolute-position.x + root.width / 2, root.absolute-position.y + root.height / 2); return accept; }
+            reject
+        }
+    }
+}
+
+// A place while the list loads: a pale island of one design on an empty plate, breathing until the list arrives.
+export component SilhouetteCell inherits Rectangle {
+    in property<string> design;
+    in property<float> phase: 0;
+    in property<length> isle-size: 252px;
+    in property<bool> still: false;
+    background: transparent;
+
+    Ghost {
+        x: (root.width - self.width) / 2; y: root.height - self.height;
+        width: 176px; height: 62px; phase: root.phase;
+        Rectangle { x: 44px; y: 16px; width: 88px; height: 13px; border-radius: 6.5px; background: Tokens.ink.with-alpha(0.14); }
+        Rectangle { x: 56px; y: 36px; width: 64px; height: 10px; border-radius: 5px; background: Tokens.ink.with-alpha(0.09); }
+    }
+    bob := Floating {
+        phase: root.phase; period: 7; reach: 6.5px; still: root.still;
+        width: root.isle-size; height: isle.height;
+        x: (root.width - self.width) / 2;
+        y: root.height - 62px + 22px - self.height + self.lift;
+        isle := Isle { key: root.design; size: root.isle-size; dim: root.still ? 0.18 : 0.18 + 0.04 * World.sway(root.phase, 2.6); down: bob.down; }
+    }
+}

@@ -3,6 +3,7 @@ pub const ROUTE_ID: &str = "horizon";
 pub const ROUTE_TITLE: &str = "Horizon";
 mod controller;
 pub mod page;
+mod server_panel;
 mod view_model;
 
 pub use controller::Controller;
@@ -19,8 +20,12 @@ pub fn screenshot_states() -> &'static [&'static str] {
         "error",
         "mockup-windows",
         "mockup-linux",
+        "scrolled-bottom",
         "20-builds",
+        "two-instances",
         "update-available",
+        "server-setup",
+        "server-console",
     ]
 }
 

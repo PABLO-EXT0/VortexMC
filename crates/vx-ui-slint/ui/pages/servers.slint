@@ -1,81 +1,140 @@
 import { ServersState } from "servers/state.slint";
-import { ServerCardView } from "servers/card.slint";
-import { ServerDetail } from "servers/detail.slint";
-import { CreateServerDialog } from "servers/create.slint";
-import { Tokens } from "../tokens.slint";
-import { Button } from "../controls/buttons.slint";
-import { EmptyState } from "../controls/indicators.slint";
+import { SavedIsle } from "servers/island.slint";
+import { ServerBar } from "servers/bar.slint";
+import { HostedPanel } from "servers/hosted.slint";
+import { AddSavedServerDialog, DeleteServerDialog } from "servers/dialogs.slint";
+import { Icons } from "../icons/icons.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { FrostPanel } from "../widgets/frost.slint";
+import { SearchField } from "../controls/inputs.slint";
+import { ContextMenu } from "../controls/menus.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Chip, Scene, Ghost } from "../controls/kit.slint";
+import { SkyText } from "../world/isle.slint";
 
-// The Servers page: the list of hosted servers (cards like the instance cards), or one server's detail. The New
-// server dialog sits on top of both.
+// Servers: the saved ones float as islands on the sky, the chosen one is shown in the bar at the bottom, and your own
+// servers are a glass panel on the right. The sky on the left is the world; nothing here paints a background.
 export component ServersPage inherits Rectangle {
     width: 1356px;
-    height: 100%;
+    height: 800px;
     background: transparent;
+    in-out property<bool> roster-adding: false;
+    property<bool> filter-open: false;
+    property<[string]> filters: ["All", "Online", "Offline", "Checking"];
 
-    if ServersState.selected-id == "" : Rectangle {
+    // The panel keeps 18 px from the window's right edge; the left column is what remains, less a 29 px gap.
+    property<length> panel-w: max(380px, min(598px, root.width - 560px));
+    property<length> panel-x: root.width - 18px - root.panel-w;
+    property<length> left-w: max(300px, root.panel-x - 67px);
+    property<length> add-x: 38px + root.left-w - 160px;
+    property<length> refresh-x: root.add-x - 57px;
+    property<length> filter-x: root.refresh-x - 140px;
+
+    property<bool> has-chosen: ServersState.saved-selected >= 0 && ServersState.saved-selected < ServersState.saved.length;
+    property<int> shown-count: ServersState.saved-shown.length;
+    // Rows of three: the last row holds what is left, centred.
+    property<float> last-row: floor((root.shown-count - 1) / 3);
+    property<float> last-n: root.shown-count - 3 * root.last-row;
+
+    // The saved servers: islands in rows of three, scrolled when there are more.
+    grid := Flickable {
+        x: 38px; y: 78px; width: root.left-w; height: max(0px, root.height - 78px - 136px);
+        content-width: self.width;
+        content-height: max(self.height, ceil(root.shown-count / 3.0) * 420px + 54px);
+        for server[i] in ServersState.saved-shown : SavedIsle {
+            property<float> r: floor(i / 3);
+            property<float> k: self.r == root.last-row ? root.last-n : 3;
+            x: root.left-w / 2 - 157.5px + (mod(i, 3) - (self.k - 1) / 2) * 315px;
+            y: 34px + self.r * 420px;
+            server: server; index: i;
+            chosen: root.has-chosen && server.id == ServersState.saved[ServersState.saved-selected].id;
+            still: ControlStyle.reduced-motion;
+            picked => { ServersState.saved-choose(server.id); }
+        }
+    }
+
+    if ServersState.page-status == "loading" && ServersState.saved.length == 0 : Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-
-        // The header card, like the Instances toolbar: title, one line of text, the notice, and New server.
-        FrostPanel {
-            x: 0px; y: 0px; width: parent.width; height: 118px; border-radius: 22px;
-            Text {
-                x: 28px; y: 18px; width: parent.width - 296px; height: 40px;
-                text: "My servers"; color: Tokens.ink; font-family: "Inter"; font-size: 30px; font-weight: 700;
-            }
-            Text {
-                x: 28px; y: 60px; width: parent.width - 296px; height: 24px;
-                text: "Host a Minecraft server on this computer. Servers stop when VortexMC closes.";
-                color: Tokens.muted; font-family: "Inter"; font-size: 16px; overflow: elide;
-            }
-            Text {
-                x: 28px; y: 88px; width: parent.width - 296px; height: 20px;
-                text: ServersState.notice; color: ControlStyle.warning; font-family: "Inter"; font-size: 14px; overflow: elide;
-            }
-            Button {
-                x: parent.width - 248px; y: 37px; width: 220px; height: 44px;
-                label: "New server"; kind: "primary";
-                clicked => { ServersState.open-create(); }
-            }
+        for g[k] in [0, 1, 2] : Ghost {
+            x: 38px + root.left-w / 2 - 112.5px + (k - 1) * 315px; y: 150px; width: 225px; height: 300px;
+            phase: k * 0.3;
         }
+    }
+    if ServersState.page-status == "error" : Scene {
+        x: 38px; y: 0px; width: root.left-w; height: root.height - 36px;
+        isle: "lost"; title: "Servers did not load"; detail: ServersState.error-message;
+        Chip {
+            height: 54px; accent: true; text: "Try again"; icon: Icons.refresh-cw;
+            clicked => { ServersState.refresh(); }
+        }
+    }
+    if ServersState.page-status == "ready" && ServersState.saved.length == 0 : Scene {
+        x: 38px; y: 0px; width: root.left-w; height: root.height - 36px;
+        isle: "fresh"; title: "No saved servers";
+        detail: "Add a server you play on. It stays here as an island, ready to join.";
+        Chip {
+            height: 54px; accent: true; text: "Add server"; icon: Icons.plus;
+            clicked => { root.roster-adding = true; }
+        }
+    }
+    if ServersState.saved.length > 0 && ServersState.saved-shown.length == 0 : SkyText {
+        x: 38px; y: 300px; width: root.left-w; height: 40px;
+        text: "Nothing matches your search."; size: 24px; weight: 800; align: center;
+    }
+    if ServersState.notice != "" : SkyText {
+        x: 38px; y: 80px; width: root.left-w; height: 24px;
+        text: ServersState.notice; size: 16px; weight: 700;
+    }
 
-        FrostPanel {
-            x: 0px; y: 136px; width: parent.width; height: parent.height - 136px; border-radius: 22px;
-            Flickable {
-                x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
-                viewport-height: max(self.height, 26px + ceil(ServersState.servers.length / 3.0) * 226px);
-                for item[index] in ServersState.servers : ServerCardView {
-                    x: 28px + mod(index, 3) * 438px;
-                    y: 26px + floor(index / 3.0) * 226px;
-                    card: item;
-                    stagger: index;
-                    open-requested => { ServersState.open-server(item.id); }
-                    start-requested => { ServersState.start-server(item.id); }
-                    stop-requested => { ServersState.stop-server(item.id); }
-                }
+    // The bottom bar: the chosen server, and Join.
+    if root.has-chosen : ServerBar { x: 38px; y: root.height - 130px; width: root.left-w; height: 112px; }
+
+    // The top row: search or paste an address, the filter, ping again, and Add server.
+    search := SearchField {
+        x: 38px; y: 17px; width: root.filter-x - 48px; height: 50px;
+        placeholder: "Search or paste an address";
+        text <=> ServersState.roster-query;
+        edited(t) => { ServersState.roster-changed(); }
+        cleared => { ServersState.roster-changed(); }
+    }
+    if root.filter-open : TouchArea {
+        x: -4000px; y: -4000px; width: 8000px; height: 8000px;
+        clicked => { root.filter-open = false; }
+    }
+    filter := Chip {
+        x: root.filter-x; y: 18px; width: 130px; height: 47px; size: 16px;
+        text: ServersState.roster-filter; chevron: true;
+        clicked => { root.filter-open = !root.filter-open; }
+    }
+    if root.filter-open : ContextMenu {
+        x: root.filter-x - 60px; y: 72px;
+        items: root.filters;
+        selected-index: root.filters.length > 0 && ServersState.roster-filter == root.filters[0] ? 0 : -1;
+        chosen(i) => {
+            ServersState.roster-filter = root.filters[i];
+            ServersState.roster-changed();
+            root.filter-open = false;
+        }
+    }
+    IconTap {
+        x: root.refresh-x; y: 18px; size: 47px; mark: 22px; solid: true;
+        icon: Icons.refresh-cw; label: "Ping again";
+        clicked => { ServersState.saved-ping(); }
+    }
+    Chip {
+        x: root.add-x; y: 18px; width: 160px; height: 47px; size: 16px;
+        text: "Add server"; icon: Icons.plus;
+        clicked => {
+            // Something that looks like an address typed in the search becomes the address to save.
+            if ServersState.roster-query.replace-all(".", "") != ServersState.roster-query || ServersState.roster-query.replace-all(":", "") != ServersState.roster-query {
+                dialog.address-value = ServersState.roster-query;
             }
-            if ServersState.servers.length == 0 && ServersState.page-status == "loading" : Text {
-                x: 0px; y: parent.height / 2 - 14px; width: parent.width; height: 28px;
-                text: "Loading servers…"; color: Tokens.muted; font-family: "Inter"; font-size: 17px; horizontal-alignment: center;
-            }
-            if ServersState.servers.length == 0 && ServersState.page-status != "loading" : EmptyState {
-                x: 36px; y: 110px; width: parent.width - 72px; height: 200px;
-                icon: ServersState.page-status == "error" ? "!" : "◇";
-                title: ServersState.page-status == "error" ? "Could not load servers" : "No servers yet";
-                description: ServersState.page-status == "error" ? ServersState.error-message : "Create a server to play with friends on your network.";
-                action-label: ServersState.page-status == "error" ? "Try again" : "New server";
-                action => {
-                    if ServersState.page-status == "error" { ServersState.refresh(); } else { ServersState.open-create(); }
-                }
-            }
+            root.roster-adding = true;
         }
     }
 
-    if ServersState.selected-id != "" : ServerDetail {
-        x: 0px; y: 0px; width: parent.width; height: parent.height;
-    }
+    // Hosted servers: the panel on the right.
+    HostedPanel { x: root.panel-x; y: 92px; width: root.panel-w; height: root.height - 110px; }
 
-    CreateServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    DeleteServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    dialog := AddSavedServerDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; open <=> root.roster-adding; }
 }

@@ -1,21 +1,10 @@
-import { Tokens } from "../../tokens.slint";
-// Page-local sizes and colours for the header panels. The accent comes from ControlStyle.
+// Sizes shared by the popovers under the control pill. Colours come from Tokens.
 export global PanelStyle {
-    // Cool slate with a faint top-to-bottom light falloff, matching the mockup popovers (05/06).
-    out property <brush> panel-fill: @linear-gradient(180deg, #25272EFF 0%, #1C1D20FF 100%);
-    out property <color> panel-edge: #FFFFFF24;
-    out property <color> ink: Tokens.ink;
-    out property <color> text: Tokens.ink;
-    out property <color> on-accent: #17191DFF;
-    out property <color> muted: Tokens.muted;
-    out property <color> faint: #7C808AFF;
-    out property <color> danger: Tokens.error;
-    out property <color> divider: #FFFFFF1F;
-    out property <color> hover: #FFFFFF14;
-    out property <color> pressed: #FFFFFF24;
-    out property <color> track: #FFFFFF26;
-    out property <length> radius: 16px;
-    out property <length> pad: 30px;
-    out property <length> row-pitch: 96px;
-    out property <length> list-top: 78px;
+    // Right edge of the sheets: the pill's right edge (16 px in from the window's side).
+    out property<length> inset: 16px;
+    // Top edge: 10 px under the pill.
+    out property<length> top: 86px;
+    out property<length> radius: 26px;
+    out property<length> pad: 28px;
+    out property<length> row-radius: 18px;
 }

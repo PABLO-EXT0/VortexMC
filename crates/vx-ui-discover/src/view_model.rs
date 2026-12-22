@@ -13,6 +13,34 @@ pub struct DiscoverViewModel {
     pub error_source: String,
     pub installing_id: Option<String>,
     pub install_error: Option<String>,
+    /// Index (among the visible cards) of the first card of the newest page. The page's cards stagger in from
+    /// here; cards before it were already on screen. 0 after any search or filter change.
+    pub wave_start: usize,
+}
+
+/// True when the server has another page for the current list. Horizon has no paging (its search ignores
+/// the page), so it never has one. Needs no instance: browsing without one pages the same way.
+pub fn more_pages(filters: &Filters, results: &SearchResults, state: &ResultState) -> bool {
+    !filters.horizon() && results.has_more && *state == ResultState::Ready
+}
+
+/// Whether "Load more" may ask for the next page now: there is one, and no page is already loading.
+pub fn can_load_more(
+    filters: &Filters,
+    results: &SearchResults,
+    state: &ResultState,
+    loading_more: bool,
+) -> bool {
+    !loading_more && more_pages(filters, results, state)
+}
+
+/// "Showing 15 of 45" for the cards on screen. `total` never reads below the shown count, and an empty list
+/// has no line.
+pub fn results_summary(shown: usize, total: usize) -> String {
+    if shown == 0 {
+        return String::new();
+    }
+    format!("Showing {shown} of {}", total.max(shown))
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -30,6 +58,7 @@ impl DiscoverViewModel {
         self.instance_name = instance.name.clone();
         self.filters.set_instance(instance);
         self.results = SearchResults::default();
+        self.wave_start = 0;
         self.result_state = if self.filters.horizon() && self.filters.instance_id.is_empty() {
             ResultState::NoHorizonInstance
         } else {
@@ -56,6 +85,7 @@ impl DiscoverViewModel {
         }
         self.filters.page = 0;
         self.results = SearchResults::default();
+        self.wave_start = 0;
         self.result_state = ResultState::Loading;
     }
 
@@ -69,14 +99,21 @@ impl DiscoverViewModel {
     pub fn apply_next_page(&mut self, result: Result<SearchResults, impl std::fmt::Display>) {
         match result {
             Ok(next) => {
+                let before = self.visible_results().len();
                 append_page(&mut self.results, next);
                 if self.results.items.is_empty() {
                     self.accept(self.results.clone());
                 } else {
+                    self.wave_start = before;
                     self.result_state = ResultState::Ready;
                 }
             }
-            Err(_) => self.mark_unreachable(),
+            Err(_) => {
+                // The cards already on screen stay, and the page that failed is given back so
+                // "Load more" asks for the same page again.
+                self.filters.page = self.filters.page.saturating_sub(1);
+                self.result_state = ResultState::Ready;
+            }
         }
     }
 
@@ -86,6 +123,7 @@ impl DiscoverViewModel {
         let failed = results.failed_sources.clone();
         let has_items = !results.items.is_empty();
         self.results = results;
+        self.wave_start = 0;
         if has_items {
             self.result_state = ResultState::Ready;
         } else if failed.is_empty() {
@@ -116,6 +154,19 @@ impl DiscoverViewModel {
         self.install_error = None;
     }
 
+    /// Ends an install that waits for a confirmation: the card goes back to idle with no error.
+    pub fn cancel_install(&mut self, id: &str) {
+        self.review_pending(id);
+    }
+
+    /// The install of `id` now waits for the person's answer in the review dialog: it stops showing as installing,
+    /// with no error.
+    pub fn review_pending(&mut self, id: &str) {
+        if self.installing_id.as_deref() == Some(id) {
+            self.installing_id = None;
+        }
+    }
+
     pub fn finish_install(&mut self, id: &str, success: bool, message: Option<String>) {
         if self.installing_id.as_deref() != Some(id) {
             return;
@@ -131,15 +182,12 @@ impl DiscoverViewModel {
                 Some(message.unwrap_or_else(|| "Install failed. Try again.".into()));
         }
     }
-
-    pub fn next_page_call(&mut self) -> Option<(&'static str, Vec<serde_json::Value>)> {
-        crate::advance_page(&mut self.filters)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ResultItem;
 
     #[test]
     fn filter_updates_reset_paging_and_result_state() {
@@ -164,5 +212,107 @@ mod tests {
         vm.finish_install("p1", true, None);
         assert_eq!(vm.installing_id, None);
         assert!(vm.results.items[0].installed);
+    }
+    fn one_page(ids: &[&str], has_more: bool, total: usize) -> SearchResults {
+        SearchResults {
+            items: ids
+                .iter()
+                .map(|id| ResultItem {
+                    id: (*id).into(),
+                    compatible: Some(true),
+                    ..Default::default()
+                })
+                .collect(),
+            has_more,
+            total,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn load_more_is_allowed_without_an_instance() {
+        // Browsing with no instance chosen: no install target, but the list still pages.
+        let mut vm = DiscoverViewModel::default();
+        assert!(vm.filters.instance_id.is_empty());
+        vm.apply_search(Ok::<_, String>(one_page(&["a", "b"], true, 45)));
+        assert_eq!(vm.result_state, ResultState::Ready);
+        assert!(can_load_more(
+            &vm.filters,
+            &vm.results,
+            &vm.result_state,
+            false
+        ));
+    }
+
+    #[test]
+    fn load_more_follows_has_more_and_refuses_while_loading() {
+        let filters = Filters::default();
+        let ready = ResultState::Ready;
+        let more = one_page(&["a"], true, 45);
+        let last = one_page(&["a"], false, 1);
+        assert!(can_load_more(&filters, &more, &ready, false));
+        assert!(!can_load_more(&filters, &more, &ready, true));
+        assert!(!can_load_more(&filters, &last, &ready, false));
+        // Only a Ready list pages: loading, empty and error states show no Load more.
+        assert!(!can_load_more(
+            &filters,
+            &more,
+            &ResultState::Loading,
+            false
+        ));
+        assert!(!can_load_more(&filters, &more, &ResultState::Error, false));
+    }
+
+    #[test]
+    fn horizon_has_no_paging() {
+        let horizon = Filters {
+            loader: "horizon".into(),
+            kind: "horizon_mod".into(),
+            ..Filters::default()
+        };
+        let more = one_page(&["a"], true, 45);
+        assert!(!more_pages(&horizon, &more, &ResultState::Ready));
+        assert!(!can_load_more(&horizon, &more, &ResultState::Ready, false));
+    }
+
+    #[test]
+    fn showing_line_counts_shown_of_total() {
+        assert_eq!(results_summary(15, 45), "Showing 15 of 45");
+        assert_eq!(results_summary(30, 30), "Showing 30 of 30");
+        // A total below the shown count never reads backwards.
+        assert_eq!(results_summary(20, 12), "Showing 20 of 20");
+        // No cards, no line.
+        assert_eq!(results_summary(0, 45), "");
+    }
+
+    #[test]
+    fn next_page_appends_and_starts_a_wave_at_the_old_end() {
+        let mut vm = DiscoverViewModel::default();
+        vm.apply_search(Ok::<_, String>(one_page(&["a", "b", "c"], true, 9)));
+        assert_eq!(vm.wave_start, 0);
+        vm.apply_next_page(Ok::<_, String>(one_page(&["d", "e"], true, 9)));
+        assert_eq!(vm.results.items.len(), 5);
+        assert_eq!(vm.wave_start, 3);
+        assert_eq!(vm.result_state, ResultState::Ready);
+        // A new search starts a fresh wave from the first card.
+        vm.update_filter("query", "sodium");
+        assert_eq!(vm.wave_start, 0);
+    }
+
+    #[test]
+    fn a_failed_next_page_keeps_the_cards_and_gives_the_page_back() {
+        let mut vm = DiscoverViewModel::default();
+        vm.apply_search(Ok::<_, String>(one_page(&["a", "b"], true, 45)));
+        vm.filters.page = 1;
+        vm.apply_next_page(Err::<SearchResults, _>("offline"));
+        assert_eq!(vm.result_state, ResultState::Ready);
+        assert_eq!(vm.results.items.len(), 2);
+        assert_eq!(vm.filters.page, 0);
+        assert!(can_load_more(
+            &vm.filters,
+            &vm.results,
+            &vm.result_state,
+            false
+        ));
     }
 }

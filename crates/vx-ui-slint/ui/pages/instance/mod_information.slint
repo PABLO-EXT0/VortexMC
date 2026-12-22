@@ -1,7 +1,13 @@
-import { FrostPanel } from "../../widgets/frost.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
+import { ModArtwork } from "item_row.slint";
+import { InstanceActionButton } from "action_button.slint";
+import { Chip } from "../../controls/kit.slint";
+import { ToggleSwitch } from "../../controls/inputs.slint";
+import { Icons } from "../../icons/icons.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
+import { Reveal } from "../../widgets/motion.slint";
+
+// The information of one installed item, on the panel: its picture, name and switch, then its facts and actions.
 export component ModInformationPanel inherits Rectangle {
     in property<string> mod-name: ""; in property<string> mod-version: ""; in property<string> mod-file: ""; in property<string> mod-game-version: ""; in property<string> mod-build: ""; in property<string> mod-loader: "Horizon native"; in property<bool> mod-enabled: true;
     in property<image> mod-icon;
@@ -11,35 +17,47 @@ export component ModInformationPanel inherits Rectangle {
     callback remove-mod();
     callback open-folder();
     callback close();
+    callback change-version();
     background: transparent;
-    property<bool> entered: false;
-    init => { entered = true; }
-    opacity: entered ? 1 : 0;
-    animate opacity { duration: ControlStyle.page; easing: ControlStyle.ease; }
-    FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: 22px; }
-    ItemIcon { x: 39px; y: 46px; size: 56px; name: root.mod-name; has-image: root.mod-icon.width > 0; image-source: root.mod-icon; }
-    Text { font-family: "Inter"; x: 115px; y: 47px; text: root.mod-name; color: #FFFFFFFF; font-size: 21px; font-weight: 700; visible: root.mod-state == "ready"; }
-    Text { font-family: "Inter"; x: 115px; y: 79px; text: root.mod-loader + "   /   " + root.mod-version; color: #C9C9CFFF; font-size: 17px; visible: root.mod-state == "ready"; }
-    Rectangle { x: 1300px; y: 61px; width: 48px; height: 26px; background: toggle-area.pressed ? (root.mod-enabled ? Tokens.accent.darker(0.15) : #3E414AFF) : (toggle-area.has-hover ? (root.mod-enabled ? Tokens.accent.brighter(0.12) : #5A5D66FF) : (root.mod-enabled ? Tokens.accent : #4A4D55FF)); animate background { duration: ControlStyle.fast; easing: ease-out; } border-radius: 13px; visible: root.mod-state == "ready";
-        toggle-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.toggle-enabled(!root.mod-enabled); } }
-        Rectangle { x: root.mod-enabled ? 24px : 3px; y: 3px; width: 20px; height: 20px; background: root.mod-enabled ? #252831FF : #FFFFFFFF; border-radius: 10px; }
+
+    Chip { x: 0px; y: 0px; height: 44px; text: "Back to list"; icon: Icons.arrow-left; quiet: true; clicked => { root.close(); } }
+
+    ModArtwork { x: 0px; y: 84px; size: 112px; name: root.mod-name; has-thumbnail: root.mod-icon.width > 0; thumbnail: root.mod-icon; }
+    Text {
+        x: 136px; y: 88px; width: parent.width - 136px - 120px; height: 40px;
+        text: root.mod-name == "" ? "Unnamed item" : root.mod-name; color: Tokens.ink; font-size: 30px; font-weight: 850; overflow: elide; vertical-alignment: center;
+        visible: root.mod-state == "ready";
     }
-    Rectangle { x: 39px; y: 145px; width: 1305px; height: 1px; background: #343740FF; }
-    if root.mod-state == "loading": Text { x: 39px; y: 180px; width: 1312px; text: "Loading mod…"; color: #C9C9CFFF; font-size: 17px; horizontal-alignment: center; }
-    if root.mod-state == "failed": Text { x: 39px; y: 180px; width: 1312px; text: "Could not load this mod."; color: Tokens.error; font-size: 17px; horizontal-alignment: center; }
-    for row[i] in [{label: "Game version", value: root.mod-game-version}, {label: "Build", value: root.mod-build}, {label: "File", value: root.mod-file}]: Rectangle {
-        x: 39px; y: 187px + i * 58px; width: 1312px; height: 46px; background: transparent; visible: root.mod-state == "ready";
-        Text { font-family: "Inter"; x: 0px; width: 400px; text: row.label; color: #C9C9CFFF; font-size: 18px; horizontal-alignment: left; vertical-alignment: center; }
-        Text { font-family: "Inter"; x: 650px; width: 657px; text: row.value; color: #FFFFFFFF; font-size: 18px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
+    Text {
+        x: 136px; y: 134px; width: parent.width - 136px - 120px; height: 24px;
+        text: root.mod-version + ", " + root.mod-loader; color: Tokens.muted; font-size: 18px; font-weight: 650; overflow: elide; vertical-alignment: center;
+        visible: root.mod-state == "ready";
     }
-    Rectangle { x: 39px; y: 403px; width: 184px; height: 48px; background: folder-area.pressed ? #1C2028FF : (folder-area.has-hover ? #2E333CFF : #242831FF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
-        folder-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Open folder"; clicked => { root.open-folder(); } }
-        Text { font-family: "Inter"; width: 184px; height: 48px; text: "Open folder"; color: Tokens.ink; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+    ToggleSwitch {
+        x: parent.width - 48px; y: 104px; checked: root.mod-enabled; visible: root.mod-state == "ready";
+        changed(value) => { root.toggle-enabled(value); }
     }
-    Rectangle { x: 239px; y: 403px; width: 184px; height: 48px; background: back-area.pressed ? #1C2028FF : (back-area.has-hover ? #2E333CFF : #242831FF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #363A43FF; border-width: 1px; border-radius: 10px; visible: root.mod-state == "ready";
-        back-area := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Back to list"; clicked => { root.close(); } }
-        Text { font-family: "Inter"; width: 184px; height: 48px; text: "Back to list"; color: Tokens.ink; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+
+    if root.mod-state == "loading": Text { x: 0px; y: 230px; width: parent.width; text: "Loading mod…"; color: Tokens.muted; font-size: 17px; horizontal-alignment: center; }
+    if root.mod-state == "failed": Text { x: 0px; y: 230px; width: parent.width; text: "Could not load this mod."; color: Tokens.error; font-size: 17px; horizontal-alignment: center; }
+    for row[i] in [{label: "Game version", value: root.mod-game-version == "" ? "Unknown" : root.mod-game-version}, {label: "Build", value: root.mod-build == "" ? "Unknown" : root.mod-build}, {label: "File", value: root.mod-enabled ? root.mod-file : root.mod-file + ".disabled"}]: Reveal {
+        index: i; x: 0px; y: 230px + i * 76px; width: parent.width; height: 64px; visible: root.mod-state == "ready";
+        Rectangle {
+            width: parent.width; height: parent.height; border-radius: 18px; background: Tokens.fill;
+            Text { x: 22px; width: parent.width * 0.4 - 22px; height: parent.height; text: row.label; color: Tokens.muted; font-size: 17px; font-weight: 650; vertical-alignment: center; }
+            Text { x: parent.width * 0.4; width: parent.width * 0.6 - 22px; height: parent.height; text: row.value; color: Tokens.ink; font-size: 17px; font-weight: 750; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        }
     }
-    Text { font-family: "Inter"; x: 1193px; y: 403px; width: 143px; height: 48px; text: "Remove mod"; color: remove-area.pressed ? #E89590FF.darker(0.2) : (remove-area.has-hover ? #E89590FF.brighter(0.15) : #E89590FF); animate color { duration: ControlStyle.fast; easing: ease-out; } font-size: 18px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; visible: root.mod-state == "ready"; }
-    remove-area := TouchArea { x: 1193px; y: 403px; width: 153px; height: 48px; mouse-cursor: pointer; accessible-role: button; accessible-label: "Remove mod"; enabled: root.mod-state == "ready"; clicked => { root.remove-mod(); } }
+    InstanceActionButton {
+        x: 0px; y: parent.height - 56px; width: 164px; height: 44px; label: "Change version"; visible: root.mod-state == "ready";
+        clicked => { root.change-version(); }
+    }
+    InstanceActionButton {
+        x: 176px; y: parent.height - 56px; width: 140px; height: 44px; label: "Open folder"; visible: root.mod-state == "ready";
+        clicked => { root.open-folder(); }
+    }
+    InstanceActionButton {
+        x: parent.width - 166px; y: parent.height - 56px; width: 166px; height: 44px; label: "Remove mod"; danger: true; visible: root.mod-state == "ready";
+        clicked => { root.remove-mod(); }
+    }
 }

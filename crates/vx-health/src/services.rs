@@ -62,6 +62,18 @@ impl HealthServices {
     }
 }
 
+/// Runs a quick synchronous change under the busy lock: a task on the instance (or a running game) refuses it.
+fn guard_quick<R>(s: &HealthServices, iid: &str, op: impl FnOnce() -> VxResult<R>) -> VxResult<R> {
+    let name = s
+        .instances
+        .get(iid)
+        .ok()
+        .and_then(|i| i["name"].as_str().map(str::to_string))
+        .unwrap_or_else(|| iid.to_string());
+    let running = |i: &str| s.launcher.is_active(i);
+    s.ctx.tasks.guard_instance(iid, &name, Some(&running), op)
+}
+
 /// File-changing jobs must not run while the game is open on the same instance.
 fn ensure_stopped(s: &HealthServices, iid: &str) -> VxResult<()> {
     if s.launcher.is_active(iid) {
@@ -126,14 +138,14 @@ pub fn register(reg: &mut Registry, s: &Arc<HealthServices>) {
     });
     add!("reset_instance_config", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
-        let r = s.repair.reset_config(&iid)?;
+        let r = guard_quick(&s, &iid, || s.repair.reset_config(&iid))?;
         s.recheck(&iid);
         Ok(r)
     });
     add!("restore_instance_config", |s, a| {
         let iid = a.str_max(0, "instance_id", 64)?;
         let backup = require_str(a.get(1), "backup", 120, false)?;
-        let r = s.repair.restore_config(&iid, &json!(backup))?;
+        let r = guard_quick(&s, &iid, || s.repair.restore_config(&iid, &json!(backup)))?;
         s.recheck(&iid);
         Ok(r)
     });

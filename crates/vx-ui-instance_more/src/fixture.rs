@@ -39,11 +39,7 @@ pub fn fixture(state: &str) -> Option<TabData> {
                     "12 min ago   /   Survival",
                     "bundled:lakeside",
                 ),
-                (
-                    "East ridge",
-                    "Yesterday   /   Survival",
-                    "bundled:cherry-dusk",
-                ),
+                ("East ridge", "Yesterday   /   Survival", "bundled:aurora"),
                 (
                     "The orchard",
                     "3 days ago   /   Survival",
@@ -61,7 +57,7 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 (
                     "Capture  127",
                     "Yesterday   /   1920 × 1080",
-                    "bundled:cherry-dusk",
+                    "bundled:aurora",
                 ),
                 (
                     "Capture  126",
@@ -80,7 +76,7 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 (
                     "East ridge SMP",
                     "Yesterday   /   Multiplayer",
-                    "bundled:cherry-dusk",
+                    "bundled:aurora",
                 ),
                 (
                     "The orchard SMP",
@@ -99,7 +95,7 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 (
                     "East ridge backup",
                     "Yesterday   /   1.2 GB",
-                    "bundled:cherry-dusk",
+                    "bundled:aurora",
                 ),
                 (
                     "The orchard backup",
@@ -132,6 +128,8 @@ pub fn fixture(state: &str) -> Option<TabData> {
                 jvm_args: String::new(),
                 width: 1280,
                 height: 720,
+                appearance_preset: String::new(),
+                ..Default::default()
             }
         }
         "default" => return Some(data),

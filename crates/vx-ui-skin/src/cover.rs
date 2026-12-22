@@ -6,16 +6,8 @@ use image::imageops::FilterType;
 use image::{GenericImageView, ImageReader};
 use std::path::Path;
 
-/// Home: the selected card (HomeStyle.selected-width x card-height). Compact cards reuse this decode.
-pub const HOME_COVER: (u32, u32) = (540, 398);
-/// Home: the instance icon tile (HomeInstanceCard, 50 x 50).
-pub const HOME_ICON: (u32, u32) = (50, 50);
 /// Instances page: the card cover band (InstanceStyle.card-width x card-cover-height).
 pub const INSTANCE_CARD_COVER: (u32, u32) = (416, 158);
-/// Small square thumbnails: instance page header, mod icons, content rows.
-pub const SMALL_THUMB: (u32, u32) = (56, 56);
-/// Discover result tiles (result_card.slint, 52 x 52).
-pub const DISCOVER_ICON: (u32, u32) = (52, 52);
 /// Horizon cover tile (horizon.slint, 56 px; 44 px in compact mode).
 pub const HORIZON_COVER: (u32, u32) = (56, 56);
 
@@ -139,24 +131,6 @@ impl Picture {
             Err(_) => None,
         }
     }
-}
-
-/// Cover-fit an RGBA buffer already in memory (for example a custom icon sent as a data URI).
-/// Safe on a worker thread.
-pub fn fit_rgba(rgba: Vec<u8>, width: u32, height: u32, size: (u32, u32)) -> Option<Pixels> {
-    let source = image::RgbaImage::from_raw(width, height, rgba)?;
-    let fitted = if (width, height) == size {
-        source
-    } else {
-        image::DynamicImage::ImageRgba8(source)
-            .resize_to_fill(size.0, size.1, FilterType::Lanczos3)
-            .to_rgba8()
-    };
-    Some(Pixels::clone_from_slice(
-        fitted.as_raw(),
-        fitted.width(),
-        fitted.height(),
-    ))
 }
 
 /// Cover-fitted decode at `size` on the calling thread. Prefer `Picture::decode` on a worker for lists.

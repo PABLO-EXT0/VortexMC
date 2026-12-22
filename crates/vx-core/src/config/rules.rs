@@ -43,6 +43,8 @@ pub enum Rule {
     HiddenTabs,
     Session,
     PaletteRecent,
+    /// A list of instance ids, each once.
+    InstanceIds,
     CommunityUrl,
     AppearanceId,
     AppearanceName,
@@ -113,6 +115,7 @@ impl Rule {
             }
             Rule::Session => session(x),
             Rule::PaletteRecent => palette_recent(x),
+            Rule::InstanceIds => instance_ids(x),
             Rule::CommunityUrl => community_url(x),
             Rule::AppearanceId => x
                 .as_str()
@@ -215,6 +218,21 @@ fn session(x: &Value) -> R {
         return Err("too large".into());
     }
     Ok(out)
+}
+
+fn instance_ids(x: &Value) -> R {
+    let list = x.as_array().filter(|l| l.len() <= 1000);
+    let list = list.ok_or("must be a list of up to 1000 instance ids")?;
+    let mut out: Vec<Value> = Vec::new();
+    for v in list {
+        if !v.as_str().is_some_and(|s| (1..=64).contains(&chars(s))) {
+            return Err("unexpected instance id".into());
+        }
+        if !out.contains(v) {
+            out.push(v.clone());
+        }
+    }
+    Ok(Value::Array(out))
 }
 
 fn palette_recent(x: &Value) -> R {

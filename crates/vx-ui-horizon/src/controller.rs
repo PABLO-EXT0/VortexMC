@@ -4,6 +4,15 @@ use std::sync::{Arc, Mutex};
 use vx_core::events::Subscription;
 use vx_ui_bridge::{ApiError, Bridge};
 
+/// A task's error: a plain string, or an object with a message; "" when there is none.
+fn task_error(v: &Value) -> String {
+    v.as_str()
+        .or_else(|| v["message"].as_str())
+        .unwrap_or("")
+        .trim()
+        .to_owned()
+}
+
 /// Blocking bridge reads for the Horizon page; call only off the UI thread.
 fn fetch(bridge: &Bridge) -> Result<HorizonViewModel, ApiError> {
     let status = bridge.call("horizon_status", vec![])?;
@@ -76,12 +85,48 @@ impl Controller {
         });
     }
 
+    /// Re-reads only the dedicated server's state: the cheap call the page polls (BE-HZN-08). Unlike `refresh`,
+    /// it never walks the disk or lists instances.
+    pub fn refresh_server(
+        &self,
+        done: impl FnOnce(Result<crate::ServerPanel, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_server_status", vec![], move |result| {
+                done(result.map(|v| crate::view_model::server_panel(&v)));
+            });
+    }
+
     pub fn server_start(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("horizon_server_start", vec![], done);
     }
 
     pub fn server_stop(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge.spawn("horizon_server_stop", vec![], done);
+    }
+
+    /// Saves the dedicated server setup (`eula`, `world`, `port`, `offline`) and returns the status JSON.
+    pub fn server_setup(
+        &self,
+        spec: Value,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn("horizon_server_setup", vec![spec], done);
+    }
+
+    /// The last 200 server log lines.
+    pub fn server_logs(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("horizon_server_logs", vec![], done);
+    }
+
+    /// Sends one command to the running server; the reply is a string.
+    pub fn server_command(
+        &self,
+        text: String,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge
+            .spawn("horizon_server_command", vec![json!(text)], done);
     }
 
     pub fn check_update(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
@@ -99,7 +144,22 @@ impl Controller {
     ) {
         self.bridge.spawn(
             "horizon_prepare",
-            vec![build_id.map(Value::String).unwrap_or(Value::Null)],
+            // "" means the newest build; the bridge rejects null (UI-HSS-02)
+            vec![Value::String(build_id.unwrap_or_default())],
+            done,
+        );
+    }
+
+    /// Makes `build_id` the build the instance runs on: a task that prepares it (horizon_use_build).
+    pub fn use_build(
+        &self,
+        instance_id: String,
+        build_id: String,
+        done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
+    ) {
+        self.bridge.spawn(
+            "horizon_use_build",
+            vec![json!(instance_id), json!(build_id)],
             done,
         );
     }
@@ -142,5 +202,47 @@ impl Controller {
             let callback = callback.clone();
             vx_ui_core::upgrade_in_event_loop(weak, move |ui| callback(ui, event));
         })
+    }
+
+    /// Runs `on_end` once when the task stops, with whether it finished (`done`) and its error text ("" when none).
+    /// The bus does not replay events, so a task that stopped before the subscription existed is caught by checking
+    /// `list_tasks` once as well (BE-UI-06).
+    pub fn on_task_end<T>(
+        &self,
+        weak: slint::Weak<T>,
+        task_id: String,
+        on_end: impl Fn(T, bool, String) + Send + Sync + 'static,
+    ) -> Subscription
+    where
+        T: slint::ComponentHandle + 'static,
+    {
+        let on_end: Arc<dyn Fn(T, bool, String) + Send + Sync> = Arc::new(on_end);
+        let fired = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ended = |state: Option<&str>| matches!(state, Some("done" | "error" | "cancelled"));
+        let (end_sub, fired_sub) = (on_end.clone(), fired.clone());
+        let sub = self.on_task_in_event_loop(weak.clone(), task_id.clone(), move |ui, event| {
+            if ended(event["state"].as_str())
+                && !fired_sub.swap(true, std::sync::atomic::Ordering::SeqCst)
+            {
+                let done = event["state"].as_str() == Some("done");
+                end_sub(ui, done, task_error(&event["error"]));
+            }
+        });
+        let (w_list, end_list) = (weak, on_end);
+        self.bridge.spawn("list_tasks", vec![], move |result| {
+            let Ok(list) = result else { return };
+            let stopped =
+                list.as_array().into_iter().flatten().find(|t| {
+                    t["id"].as_str() == Some(task_id.as_str()) && ended(t["state"].as_str())
+                });
+            if let Some(t) = stopped {
+                let done = t["state"].as_str() == Some("done");
+                let error = task_error(&t["error"]);
+                if !fired.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    vx_ui_core::upgrade_in_event_loop(w_list, move |ui| end_list(ui, done, error));
+                }
+            }
+        });
+        sub
     }
 }

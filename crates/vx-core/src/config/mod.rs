@@ -40,11 +40,14 @@ const UI: &[(&str, Node)] = &[
     ("tabs_order", V(TabIds)),
     ("tabs_hidden", V(HiddenTabs)),
     ("reduced_motion", V(Bool)),
+    ("motion_style", V(Enum(&["lively", "subtle"]))),
     ("language", V(Enum(&["en"]))),
     ("splash", V(Bool)),
     ("lite", V(Bool)),
     ("title_bar", V(Bool)),
     ("palette_recent", V(PaletteRecent)),
+    ("sidebar_order", V(InstanceIds)),
+    ("sidebar_hidden", V(InstanceIds)),
     ("instances_view", V(Enum(&["grid", "list"]))),
     ("instances_sort", V(Enum(&["recent", "name", "played"]))),
     ("track_outside", V(Bool)),
@@ -91,6 +94,7 @@ pub const APPEARANCE: &[(&str, Node)] = &[
     ("corner_radius", V(Int(0, 24))),
     ("scenery", V(Bool)),
     ("player_model", V(Bool)),
+    ("home_greeting", V(Bool)),
     ("skin_source", V(Enum(&["active_account", "default"]))),
     ("sound_enabled", V(Bool)),
     ("sound_volume", V(Int(0, 100))),
@@ -159,8 +163,9 @@ pub const SCHEMA: &[(&str, Node)] = &[
 /// Defaults for a fresh data directory.
 pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
     let ui = json!({
-        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "language": "en", "splash": true, "lite": false,
-        "title_bar": true, "palette_recent": [], "instances_view": "grid", "instances_sort": "recent",
+        "tabs_order": [], "tabs_hidden": [], "reduced_motion": false, "motion_style": "lively", "language": "en", "splash": true, "lite": false,
+        "title_bar": true, "palette_recent": [], "sidebar_order": [], "sidebar_hidden": [],
+        "instances_view": "grid", "instances_sort": "recent",
         "track_outside": false, "community_url": "", "home": {"selected_instance": "", "java_major": 21},
         "instances": {"filter_tab": "all", "last_install_to": ""}
     });
@@ -169,10 +174,10 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "appearance": {
             "theme": "custom", "theme_name": "Lakeside", "accent": DEFAULT_ACCENT,
             "glass": 72, "blur": "medium", "reduce_transparency": false,
-            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": false,
-            "wallpaper_dimming": 35, "layout": "vortexmc", "navigation": "top_tabs",
+            "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
+            "wallpaper_dimming": 0, "layout": "vortexmc", "navigation": "top_tabs",
             "density": "comfortable", "font": "inter", "corner_radius": 12,
-            "scenery": true, "player_model": true, "skin_source": "active_account",
+            "scenery": true, "player_model": true, "home_greeting": true, "skin_source": "active_account",
             "sound_enabled": true, "sound_volume": 45
         },
         "launcher": {"minimize_on_launch": false, "check_updates": true, "tray": false, "close_to_tray": false,
@@ -304,6 +309,21 @@ fn with_version(data: &Value) -> Value {
     Value::Object(m)
 }
 
+/// Read the settings file, retrying briefly: a Windows sharing violation usually clears within a moment.
+fn read_settings_text(path: &std::path::Path) -> std::io::Result<String> {
+    let mut attempt = 0;
+    loop {
+        match std::fs::read_to_string(path) {
+            Ok(text) => return Ok(text),
+            Err(e) if e.kind() != std::io::ErrorKind::InvalidData && attempt < 3 => {
+                attempt += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 /// Keep snoozes optional in the stored config, loaded defaults and bridge API.
 /// Both validated fields are required for an actual reminder.
 fn normalize_instance_notice(config: &mut Value) {
@@ -339,18 +359,31 @@ impl ConfigStore {
         let mut warnings = Vec::new();
         let mut raw: Option<Map<String, Value>> = None;
         if self.path.exists() {
-            let parsed = std::fs::read_to_string(&self.path)
-                .map_err(|e| e.to_string())
-                .and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()))
-                .and_then(|v| match v {
-                    Value::Object(m) => Ok(m),
-                    _ => Err("top level must be an object".into()),
-                });
-            match parsed {
-                Ok(m) => raw = Some(m),
-                Err(e) => {
-                    self.quarantine(&e, &mut warnings);
-                    raw = self.last_good(&mut warnings);
+            match read_settings_text(&self.path) {
+                // Not damage: the file is busy (AV, backup tool) or not readable right now. Keep it untouched and use
+                // the defaults; `raw` stays None, so nothing is saved over it either.
+                Err(e) if e.kind() != std::io::ErrorKind::InvalidData => {
+                    tracing::warn!("Config unreadable ({e}); using defaults for this run");
+                    warnings.push(
+                        "The settings file could not be read, so default settings are in use. The file was left as it is."
+                            .into(),
+                    );
+                }
+                read => {
+                    let parsed = read
+                        .map_err(|e| e.to_string())
+                        .and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()))
+                        .and_then(|v| match v {
+                            Value::Object(m) => Ok(m),
+                            _ => Err("top level must be an object".into()),
+                        });
+                    match parsed {
+                        Ok(m) => raw = Some(m),
+                        Err(e) => {
+                            self.quarantine(&e, &mut warnings);
+                            raw = self.last_good(&mut warnings);
+                        }
+                    }
                 }
             }
         }
@@ -540,6 +573,20 @@ mod tests {
     }
 
     #[test]
+    fn motion_style_defaults_to_lively_and_accepts_only_two_values() {
+        let ui = &DEFAULTS["ui"];
+        assert_eq!(ui["motion_style"], "lively");
+        let subtle = merge(ui, &json!({"motion_style": "subtle"}), UI, "ui.").unwrap();
+        assert_eq!(subtle["motion_style"], "subtle");
+        for bad in ["off", "Subtle", ""] {
+            assert!(
+                merge(ui, &json!({"motion_style": bad}), UI, "ui.").is_err(),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
     fn migration_keeps_explicit_startup_preferences_and_supplies_new_defaults() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.json");
@@ -580,5 +627,25 @@ mod tests {
         assert_eq!(saved["ui"]["title_bar"], false);
         assert_eq!(saved["launcher"]["tray"], false);
         assert_eq!(config.get()["launcher"]["tray"], false);
+    }
+
+    #[test]
+    fn unreadable_settings_are_not_quarantined_or_overwritten() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("config.json");
+        // A directory where the file should be: reading it fails with an I/O error, not a parse error.
+        std::fs::create_dir(&path).unwrap();
+        let store = ConfigStore::new(&path);
+        store.load();
+        assert!(path.is_dir(), "the unreadable entry must stay where it was");
+        let names: Vec<_> = std::fs::read_dir(d.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["config.json".to_string()]);
+        assert!(store
+            .warnings()
+            .iter()
+            .any(|w| w.contains("could not be read")));
     }
 }

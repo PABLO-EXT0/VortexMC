@@ -1,129 +1,155 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
-import { ItemIcon } from "../../controls/item_icon.slint";
-import { EmptyState, Skeleton } from "../../controls/indicators.slint";
-import { GlassCard } from "./glass_card.slint";
-import { HorizonBuild } from "./types.slint";
+import { Chip, Ghost } from "../../controls/kit.slint";
+import { Button } from "../../controls/buttons.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { Icons } from "../../icons/icons.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
+import { BuildPill } from "../../chrome/build_pill.slint";
+import { HorizonPill } from "pill.slint";
+import { HorizonRow } from "row.slint";
+import { HorizonBuild, HorizonInstance } from "types.slint";
 
-// Small text button for the build rows. tone "danger" is the red confirm; live false hides and disables it.
-component RowChip inherits Rectangle {
-    in property<string> label;
-    in property<string> tone: "ghost";
-    in property<bool> live: true;
-    out property<bool> hovered: area.has-hover;
-    callback clicked();
-    border-radius: 9px;
-    border-width: 1px;
-    border-color: root.tone == "danger" ? Tokens.error.with-alpha(0.5) : #FFFFFF2E;
-    background: root.tone == "danger"
-        ? (area.has-hover ? Tokens.error.with-alpha(0.34) : Tokens.error.with-alpha(0.2))
-        : (area.has-hover ? #FFFFFF22 : #FFFFFF10);
-    opacity: root.live ? 1 : 0;
-    animate background, opacity { duration: ControlStyle.fast; easing: ease-out; }
-    area := TouchArea { mouse-cursor: pointer; clicked => { focus.focus(); if root.live { root.clicked(); } } }
-    focus := FocusScope {
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { if root.live { root.clicked(); } return accept; }
-            reject
-        }
-    }
-    Text {
-        width: 100%; height: 100%; text: root.label; font-family: "Inter"; font-size: 14px; font-weight: 600;
-        color: root.tone == "danger" ? Tokens.error : Tokens.ink;
-        horizontal-alignment: center; vertical-alignment: center;
-    }
-    if focus.has-focus: Rectangle { border-radius: 9px; border-width: 2px; border-color: Tokens.accent; background: transparent; }
-}
-
-// One installed build. Hover shows Remove; a pending remove swaps the right side for "Remove? Yes / Cancel".
-component BuildRow inherits Rectangle {
-    in property<HorizonBuild> build;
-    in property<int> slot;
-    in property<bool> pending: false;
-    callback ask-remove();
-    callback confirm-remove();
-    callback cancel-remove();
-    property<bool> shown: false;
-    init => { self.shown = true; }
-    height: 60px;
-    border-radius: 14px;
-    background: row-area.has-hover || pending ? #FFFFFF10 : #FFFFFF00;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    row-area := TouchArea {}
-    body := Rectangle {
-        width: parent.width; height: parent.height;
-        opacity: root.shown ? 1 : 0;
-        x: root.shown ? 0px : 10px;
-        animate opacity, x { duration: ControlStyle.normal; delay: min(root.slot, 8) * 25ms; easing: ease-out; }
-        ItemIcon { x: 12px; y: 10px; size: 40px; name: root.build.name; }
-        Text {
-            x: 64px; y: 10px; width: parent.width - 320px; height: 22px; text: root.build.name;
-            color: Tokens.ink; font-family: "Inter"; font-size: 17px; font-weight: 600; overflow: elide; vertical-alignment: center;
-        }
-        Text {
-            x: 64px; y: 32px; width: parent.width - 320px; height: 18px; text: root.build.version;
-            color: Tokens.muted; font-family: "Inter"; font-size: 14px; overflow: elide; vertical-alignment: center;
-        }
-        // Size column: right-aligned in a fixed column that ends 24 px before the action slot, on every row.
-        if !root.pending: Text {
-            x: parent.width - 236px; y: 0px; width: 112px; height: parent.height;
-            text: root.build.size == "" ? "—" : root.build.size;
-            color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
-        }
-        // Action slot (same x and width as Remove): the In use pill, or the hover Remove chip.
-        if root.build.in-use && !root.pending: Rectangle {
-            x: parent.width - 108px; y: 18px; width: 84px; height: 24px; border-radius: 12px;
-            background: Tokens.accent.with-alpha(0.16); border-width: 1px; border-color: Tokens.accent.with-alpha(0.4);
-            Text { width: 100%; height: 100%; text: "In use"; color: Tokens.accent; font-family: "Inter"; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        remove-chip := RowChip {
-            x: parent.width - 108px; y: 13px; width: 84px; height: 34px;
-            label: "Remove";
-            live: !root.build.in-use && !root.pending && (row-area.has-hover || remove-chip.hovered);
-            clicked => { root.ask-remove(); }
-        }
-        if root.pending: Rectangle {
-            x: parent.width - 236px; y: 10px; width: 224px; height: 40px; border-radius: 12px;
-            background: #262A31FF; border-width: 1px; border-color: #FFFFFF2E;
-            Text { x: 14px; width: 76px; height: parent.height; text: "Remove?"; color: Tokens.ink; font-family: "Inter"; font-size: 15px; font-weight: 600; vertical-alignment: center; }
-            RowChip { x: 90px; y: 4px; width: 60px; height: 32px; label: "Yes"; tone: "danger"; clicked => { root.confirm-remove(); } }
-            RowChip { x: 156px; y: 4px; width: 60px; height: 32px; label: "Cancel"; clicked => { root.cancel-remove(); } }
-        }
-    }
-}
-
-// Installed builds: every build in a scrolling list, with an empty state and skeleton rows while loading.
-export component HorizonBuildsCard inherits GlassCard {
+// Managed builds. Each Horizon instance runs on its own build. The chosen instance (a chip, when there are several)
+// decides what the Use and Prepare actions and the Selected or In use tag mean. Remove asks first, in place.
+export component HorizonBuildsCard inherits Rectangle {
     in property<[HorizonBuild]> builds: [];
+    in property<[HorizonInstance]> instances: [];
     in property<bool> loading: false;
+    in property<bool> busy: false;
+    in property<string> notice: "";
+    in property<float> disk-used-fraction: 0;
+    in property<string> free-space: "";
     in-out property<string> pending-id: "";
+    in-out property<int> chosen-instance: 0;
     callback remove(string);
     callback install();
-    Text {
-        x: 36px; y: 22px; width: 300px; height: 34px; text: "Installed builds"; color: Tokens.ink;
-        font-family: "Inter"; font-size: 22px; font-weight: 700; vertical-alignment: center;
+    callback use(string, string);
+
+    background: transparent;
+    property<int> used-pct: round(max(0, min(1, root.disk-used-fraction)) * 100.0);
+
+    // The chosen instance, kept inside the list when the list shrinks.
+    property<int> chosen-ix: max(0, min(root.chosen-instance, root.instances.length - 1));
+    property<bool> several: root.instances.length > 1;
+    property<bool> none: root.instances.length == 0;
+    property<string> chosen-id: root.none ? "" : root.instances[root.chosen-ix].id;
+    property<string> chosen-build-id: root.none ? "" : root.instances[root.chosen-ix].build-id;
+    property<bool> locked: root.busy || BuildPill.state == "running";
+    property<string> explain: root.none ? "Each instance runs on its own build. Attach one to choose its build."
+        : root.several ? "Choose a build for"
+        : "Each instance runs on its own build. " + root.instances[0].name + " uses "
+          + (root.instances[0].build-title == "" ? "no build yet" : root.instances[0].build-title) + ".";
+    property<length> head-h: root.notice != "" ? 44px : 24px;
+    property<length> chips-y: 80px + root.head-h + 8px;
+    property<length> list-y: root.several ? root.chips-y + 52px : root.chips-y + 8px;
+
+    for placeholder[index] in [0, 1]: Ghost {
+        visible: root.loading; phase: index * 0.4;
+        x: 24px; y: root.list-y + 7px + index * 77px; width: root.width - 48px; height: 66px;
     }
+
+    if root.builds.length == 0 && !root.loading: Text {
+        x: 24px; y: 79px; width: max(0px, root.width - 48px); height: 30px;
+        text: "No builds installed"; color: Tokens.ink; font-size: 19px; font-weight: 800; vertical-alignment: center;
+    }
+    if root.builds.length == 0 && !root.loading: Text {
+        x: 24px; y: 110px; width: max(0px, root.width - 48px); height: 24px;
+        text: "Install a base build to attach your instances to."; color: Tokens.muted; font-size: 15px; font-weight: 600; vertical-alignment: center;
+    }
+    if root.builds.length == 0 && !root.loading: Button {
+        x: 24px; y: 148px; width: 190px; height: 48px;
+        label: "Install build"; kind: "primary";
+        clicked => { root.install(); }
+    }
+
+    // One line in plain words: the notice after a change, else what the instances run on.
     if root.builds.length > 0 && !root.loading: Text {
-        x: root.width - 196px; y: 22px; width: 160px; height: 34px;
-        text: "\{root.builds.length}" + (root.builds.length == 1 ? " build" : " builds");
-        color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: right; vertical-alignment: center;
+        x: 24px; y: 80px; width: max(0px, root.width - 48px); height: root.head-h;
+        text: root.notice != "" ? root.notice : root.explain;
+        color: root.notice != "" ? Tokens.ink : Tokens.muted; font-size: 15px; font-weight: 600;
+        wrap: word-wrap; overflow: elide; vertical-alignment: center;
     }
-    for placeholder[index] in [0, 1, 2]: Skeleton {
-        visible: root.loading; x: 16px; y: 84px + index * 66px; width: root.width - 32px; height: 60px; radius: 14px;
+
+    // With several instances, a chip per instance, scrollable sideways when they do not fit.
+    if root.several && root.builds.length > 0 && !root.loading: Flickable {
+        x: 24px; y: root.chips-y; width: max(0px, root.width - 48px); height: 40px;
+        content-width: chips.preferred-width; content-height: 40px;
+        chips := HorizontalLayout {
+            x: 0px; y: 0px; height: 40px; spacing: 8px; alignment: start;
+            for inst[i] in root.instances: Chip {
+                text: inst.name; on: i == root.chosen-ix; height: 40px; enabled: !root.locked;
+                clicked => { root.chosen-instance = i; }
+            }
+        }
     }
-    if root.builds.length == 0 && !root.loading: EmptyState {
-        x: 0px; y: 96px; width: root.width; height: 220px;
-        title: "No installed builds"; description: "Builds you install for Horizon will appear here.";
-        icon: "◇"; action-label: "Install build";
-        action => { root.install(); }
+
+    BouncyScroll {
+        visible: root.builds.length > 0 && !root.loading;
+        x: 0px; y: root.list-y; width: root.width; height: max(0px, root.height - root.list-y - 64px);
+        content-width: root.width;
+        content-height: max(1px, root.builds.length * 77px + 14px);
+        for build[index] in root.builds: HorizonRow {
+            x: 24px; y: 7px + index * 77px; width: parent.width - 48px;
+            isle: "block:obsidian";
+            title: build.name;
+            detail: build.used-by
+                + (build.version == "" || build.version == "—" ? "" : ", Minecraft " + build.version)
+                + (build.size == "" ? "" : ", " + build.size);
+            slot: index;
+            marked: build.id == root.chosen-build-id;
+            reserve: root.pending-id == build.id ? 250px
+                : 19px + (!build.in-use ? 58px : 0px) + (root.none ? 0px : 108px) + 16px;
+            if build.id == root.chosen-build-id && build.prepared: HorizonPill {
+                x: parent.width - self.width - (build.in-use ? 19px : 70px); y: 21px;
+                label: root.several ? "Selected" : "In use"; tone: "success";
+            }
+            if build.id == root.chosen-build-id && !build.prepared && root.pending-id != build.id: Chip {
+                x: parent.width - (build.in-use ? 19px : 70px) - 96px; y: 13px; width: 96px; height: 40px;
+                text: "Prepare"; accent: true; enabled: !root.locked;
+                clicked => { root.use(root.chosen-id, build.id); }
+            }
+            if build.id != root.chosen-build-id && !root.none && root.pending-id != build.id: Chip {
+                x: parent.width - (build.in-use ? 19px : 70px) - 96px; y: 13px; width: 96px; height: 40px;
+                text: "Use"; quiet: true; enabled: !root.locked;
+                clicked => { root.use(root.chosen-id, build.id); }
+            }
+            if !build.in-use && root.pending-id != build.id: IconTap {
+                x: parent.width - 58px; y: 9px; label: "Remove build";
+                icon: Icons.trash;
+                clicked => { root.pending-id = build.id; }
+            }
+            if root.pending-id == build.id: Text {
+                x: parent.width - 236px; y: 0px; width: 92px; height: parent.height;
+                text: "Remove it?"; color: Tokens.ink; font-size: 15px; font-weight: 700; vertical-alignment: center;
+            }
+            if root.pending-id == build.id: Chip {
+                x: parent.width - 136px; y: 13px; width: 60px; height: 40px;
+                text: "Yes"; accent: true;
+                clicked => { root.pending-id = ""; root.remove(build.id); }
+            }
+            if root.pending-id == build.id: Chip {
+                x: parent.width - 68px; y: 13px; width: 60px; height: 40px;
+                text: "No"; quiet: true;
+                clicked => { root.pending-id = ""; }
+            }
+        }
     }
-    for build[index] in root.builds: BuildRow {
-        x: 16px; y: 84px + index * 66px; width: root.width - 32px;
-        build: build; slot: index;
-        pending: root.pending-id == build.id;
-        ask-remove => { root.pending-id = build.id; }
-        confirm-remove => { root.pending-id = ""; root.remove(build.id); }
-        cancel-remove => { root.pending-id = ""; }
+
+    // Free space: how much of the disk Horizon uses.
+    Rectangle {
+        x: 24px; y: root.height - 44px; width: root.width - 48px; height: 6px; border-radius: 3px;
+        background: Tokens.border-strong; clip: true;
+        Rectangle {
+            x: 0px; y: 0px; height: parent.height; border-radius: 3px;
+            width: parent.width * max(0, min(1, root.disk-used-fraction));
+            background: Tokens.accent;
+            animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+    }
+    Text {
+        x: 24px; y: root.height - 34px; width: root.width - 48px; height: 22px;
+        text: "Horizon uses \{root.used-pct}% of the disk" + (root.free-space == "" ? "." : ", " + root.free-space + " free.");
+        color: Tokens.muted; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center;
     }
 }

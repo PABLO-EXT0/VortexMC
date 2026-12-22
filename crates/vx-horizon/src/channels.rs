@@ -5,7 +5,7 @@
 //! leaves the old one alone. Everything here is enforced in the backend: the UI only explains it.
 
 use crate::build::VERSION;
-use crate::native::{channel_mismatch, HorizonNative, IsActive};
+use crate::native::{channel_mismatch, read_state, HorizonNative, IsActive};
 use crate::registry::FAILURE_TTL;
 use crate::release::Release;
 use crate::runtime::{chosen, Horizon};
@@ -249,7 +249,21 @@ impl HorizonChannels {
         } else {
             String::new()
         };
-        Ok(json!({"channel": channel, "value": value, "newest": newest, "options": options}))
+        let mut view =
+            json!({"channel": channel, "value": value, "newest": newest, "options": options});
+        if channel == "native" {
+            // The build the game is playing now, which the menu can show as the one in use.
+            view["playing"] = json!(self
+                .native
+                .store(instance_id)
+                .ok()
+                .and_then(|store| read_state(&store)
+                    .get("version")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned))
+                .unwrap_or_default());
+        }
+        Ok(view)
     }
 
     /// Which build this instance plays, in a few words, so two instances of one name can be told apart.
@@ -360,6 +374,7 @@ impl HorizonChannels {
             ));
         }
         let before = self.effective_id(&instance);
+        self.hold_followers(Some(instance_id))?;
         let build = self.horizon.setup(task)?;
         self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         let mut patch = Map::new();
@@ -411,6 +426,33 @@ impl HorizonChannels {
             .map(|b| crate::pystr(&b["id"]))
     }
 
+    /// Before a new build is installed, every other Nightly instance that follows the newest build is pinned to the
+    /// build it plays now. They stay put until their player updates them, which backs up their worlds first.
+    pub fn hold_followers(&self, except: Option<&str>) -> VxResult<()> {
+        let (all, _) = self.instances.list();
+        for instance in all {
+            let id = crate::pystr(&instance["id"]);
+            if instance["type"] != "horizon"
+                || instance["horizon_channel"] != "nightly"
+                || vx_core::bridge::truthy(&instance["horizon_build"])
+                || except == Some(id.as_str())
+            {
+                continue;
+            }
+            let Some(build) = self.effective_id(&instance) else {
+                continue;
+            };
+            let mut patch = Map::new();
+            patch.insert("horizon_build".into(), json!(build));
+            self.instances.update(&id, &patch)?;
+            self.audit.record(
+                "horizon_hold",
+                &[("instance", json!(id)), ("build", json!(build))],
+            );
+        }
+        Ok(())
+    }
+
     /// Backs up the instance's worlds when its build is about to change. A change to the same build needs no backup.
     fn guard_change(&self, instance_id: &str, before: Option<&str>, after: &str) -> VxResult<()> {
         if before == Some(after) {
@@ -436,6 +478,7 @@ impl HorizonChannels {
             .base_of(instance_id)
             .ok()
             .map(|b| crate::pystr(&b["id"]));
+        self.hold_followers(Some(instance_id))?;
         let build = self.horizon.setup(task)?;
         self.guard_change(instance_id, before.as_deref(), &crate::pystr(&build["id"]))?;
         self.native
@@ -449,6 +492,60 @@ impl HorizonChannels {
             ],
         );
         Ok(json!({"id": build["id"], "title": build.get("title").cloned().unwrap_or(Value::Null)}))
+    }
+
+    /// Plays an installed build. Nightly: the instance is pinned to it. Native: its base moves to it. Only the pick
+    /// changes here; a Native game built on another base keeps playing until its mods are built again (`rebuild`).
+    pub fn use_build(&self, instance_id: &str, build_id: &str, task: &Span) -> VxResult<Value> {
+        let instance = self.instances.get(instance_id)?;
+        if instance["type"] != "horizon" {
+            return Err(VxError::validation("Only Horizon instances have a build"));
+        }
+        if build_id.is_empty() {
+            return Err(VxError::validation("Pick a build first"));
+        }
+        self.horizon.check_build_id(build_id)?;
+        let channel = crate::pystr(&instance["horizon_channel"]);
+        let before = match channel.as_str() {
+            "native" => self
+                .native
+                .base_of(instance_id)
+                .ok()
+                .map(|b| crate::pystr(&b["id"])),
+            "nightly" => self.effective_id(&instance),
+            _ => {
+                return Err(channel_mismatch(
+                    "This instance has no build channel. Restart VortexMC.",
+                ))
+            }
+        };
+        let installed = self.horizon.build(build_id)?;
+        if installed["prepared"] != true {
+            self.horizon.prepare(task, build_id)?;
+        }
+        self.guard_change(instance_id, before.as_deref(), build_id)?;
+        if channel == "nightly" {
+            let mut patch = Map::new();
+            patch.insert("horizon_build".into(), json!(build_id));
+            self.instances.update(instance_id, &patch)?;
+        } else {
+            self.native.set_base(instance_id, build_id)?;
+        }
+        self.audit.record(
+            "horizon_use_build",
+            &[("instance", json!(instance_id)), ("build", json!(build_id))],
+        );
+        let rebuild = channel == "native"
+            && self
+                .native
+                .playing_base(instance_id)
+                .is_some_and(|p| p != build_id && self.horizon.build(&p).is_ok());
+        Ok(json!({
+            "id": build_id,
+            "title": installed.get("title").cloned().unwrap_or(Value::Null),
+            "channel": channel,
+            "rebuild": rebuild,
+        }))
     }
 
     // --- converting ---

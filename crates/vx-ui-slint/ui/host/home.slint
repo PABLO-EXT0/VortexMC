@@ -1,47 +1,74 @@
 import { HomePage } from "../pages/home.slint";
-import { HomeInstance } from "../pages/home/types.slint";
-import { Nav } from "nav.slint";
+import { HomeInstance, HomeSigns } from "../pages/home/types.slint";
+import { Nav, Chrome } from "nav.slint";
+import { NewInstanceState } from "new_instance.slint";
 
 export global HomeState {
     in-out property<string> account-name: "";
     in-out property<string> account-type: "";
-    in-out property<image> player;
-    in-out property<[HomeInstance]> recent: [];
     in-out property<[HomeInstance]> instances: [];
     in-out property<string> selected-id: "";
+    // The selected instance's place in `instances`, -1 with none.
+    in-out property<int> selected: -1;
+    in-out property<HomeSigns> signs;
     in-out property<string> launch-state: "idle";
     in-out property<bool> loading: true;
     in-out property<string> error-text: "";
-    in-out property<bool> picker-open: false;
+    in-out property<string> notice-text: "";
+    // A saved server that answered: its name, "14 playing, 24 ms", and its address.
+    in-out property<string> friend-server: "";
+    in-out property<string> friend-detail: "";
+    in-out property<string> friend-address: "";
     callback select-instance(string);
     callback launch-instance(string);
     callback stop-instance(string);
-    callback page-recent(int);
+    callback random-wallpaper();
+    callback prev-wallpaper();
     callback next-wallpaper();
     callback retry();
-    callback pick-cover(string);
-    callback reset-cover(string);
+    // The selected instance's last run crashed, and there is a known fix for it.
+    in-out property<bool> crashed: false;
+    in-out property<bool> can-fix: false;
+    callback fix-crash(string);
+    callback dismiss-crash(string);
+    // An instance that was just made: Home goes to it and builds its island up.
+    in-out property<string> fresh-id: "";
+    callback welcome(string);
+    // How many instances the sidebar shows, and arranging them there.
+    in-out property<int> listed: 0;
+    callback place-instance(string, int);
+    callback hide-instance(string, bool);
+    callback reset-order();
+    callback open-folder(string);
+    callback play-world(string, string);
+    callback join-friend(string);
 }
 
 export component HomeHost inherits HomePage {
     account-name: HomeState.account-name;
-    account-type: HomeState.account-type;
-    player: HomeState.player;
-    recent: HomeState.recent;
     instances: HomeState.instances;
-    selected-id: HomeState.selected-id;
-    launch-state: HomeState.launch-state;
+    selected: HomeState.selected;
+    signs: HomeState.signs;
+    progress: Chrome.download-progress;
     loading: HomeState.loading;
     error-text: HomeState.error-text;
-    picker-open: HomeState.picker-open;
+    notice-text: HomeState.notice-text;
+    crashed: HomeState.crashed;
+    can-fix: HomeState.can-fix;
+    fix-crash(id) => { HomeState.fix-crash(id); }
+    dismiss-crash(id) => { HomeState.dismiss-crash(id); }
+    friend-server: HomeState.friend-server;
+    friend-detail: HomeState.friend-detail;
     select-instance(id) => { HomeState.select-instance(id); }
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }
-    page-recent(delta) => { HomeState.page-recent(delta); }
+    random-wallpaper => { HomeState.random-wallpaper(); }
+    prev-wallpaper => { HomeState.prev-wallpaper(); }
     next-wallpaper => { HomeState.next-wallpaper(); }
-    toggle-picker => { HomeState.picker-open = !HomeState.picker-open; }
-    create-instance => { Nav.go("instances"); }
+    create-instance => { NewInstanceState.show(0, ""); }
     retry => { HomeState.retry(); }
-    pick-cover(id) => { HomeState.pick-cover(id); }
-    reset-cover(id) => { HomeState.reset-cover(id); }
+    open-tab(id, tab) => { Nav.open-instance(id, tab); }
+    open-folder(id) => { HomeState.open-folder(id); }
+    play-world(id, folder) => { HomeState.play-world(id, folder); }
+    join-friend => { HomeState.join-friend(HomeState.friend-address); }
 }

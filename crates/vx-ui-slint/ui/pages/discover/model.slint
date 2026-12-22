@@ -5,11 +5,21 @@ export struct DiscoverResult {
     horizon: bool,
     category: string,
     updated: string,
+    // The icon at the size of the medium and small blocks, and at the size of the tall ones and the detail panel.
     icon: image,
+    icon-large: image,
+    // The icon's own main colour, darkened so white text reads on it. Transparent until the icon is decoded.
+    tint: color,
     installed: bool,
     compatible: bool,
     can-install: bool,
     // True for a modpack card: its build picker label (the default label when nothing is picked).
     modpack: bool,
     pack-version: string,
+    // The project's one-line description (empty when the source gives none).
+    summary: string,
+    // "8.2M downloads" (empty when the source reports none).
+    downloads: string,
+    // "8.2M": the short count on the blocks and in the detail panel.
+    count: string,
 }

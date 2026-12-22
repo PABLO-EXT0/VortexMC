@@ -1,10 +1,12 @@
 import { ControlStyle } from "../../controls/style.slint";
+import { MenuLook } from "../../controls/menus.slint";
 import { Tokens } from "../../tokens.slint";
-import { DiscoverStyle as Style } from "style.slint";
 import { Icons } from "../../icons/icons.slint";
 
 export component DiscoverFilterMenu inherits Rectangle {
     in property <[string]> options: [];
+    // A last row set apart from the options (the chooser's create action). Empty for none.
+    in property <string> footer: "";
     in property <string> value: "";
     in property <string> menu-kind: "";
     in property <length> anchor-x: 0px;
@@ -12,25 +14,65 @@ export component DiscoverFilterMenu inherits Rectangle {
     in property <length> menu-width: 204px;
     in property <length> panel-max-height: 390px;
     callback chose(string);
-    // False until the first frame: the menu fades in and rises 6px when it opens (the page builds it on open).
     property <bool> entered: false;
     init => { root.entered = true; }
-    // Rows are 46.8px in the mockups (cap tops 358, 404 ... 685); menu box = rows + 17.5px (mockup bottom borders y676-677 for 7 rows, y723-724 for 8).
-    x: root.anchor-x; y: root.anchor-y + (root.entered ? 0px : 6px); width: root.menu-width; height: min(root.panel-max-height, root.options.length * 46.8px + 17.5px);
+    x: root.anchor-x;
+    y: root.anchor-y - (root.entered ? 0px : 6px);
+    width: root.menu-width;
+    height: min(root.panel-max-height, (root.options.length + (root.footer == "" ? 0 : 1)) * MenuLook.item-height + 12px);
     opacity: root.entered ? 1 : 0;
-    animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
-    border-radius: 12px; background: Tokens.popover; border-width: 1px; border-color: #FFFFFF24; clip: true;
+    animate y { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    background: Tokens.surface;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Tokens.border-strong;
+    drop-shadow-color: MenuLook.shadow;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+
     Flickable {
-        x: 4px; y: 8px; width: parent.width - 8px; height: parent.height - 16px;
-        content-width: self.width; content-height: root.options.length * 46.8px;
+        x: 0px; y: 1px; width: root.width; height: root.height - 2px;
+        content-width: self.width;
+        content-height: (root.options.length + (root.footer == "" ? 0 : 1)) * MenuLook.item-height + 10px;
+        interactive: self.content-height > self.height;
         for option[i] in root.options: Rectangle {
-            y: i * 46.8px; width: parent.width; height: 46.8px; border-radius: 7px;
-            background: row.has-hover ? #FFFFFF0F : transparent;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { x: 15px; y: 0px; width: parent.width - 60px; height: parent.height; text: option; color: option == root.value ? Tokens.accent : Tokens.ink; font-size: 17px; font-weight: 400; vertical-alignment: center; overflow: elide; }
-            // Check: 15.5px glyph box (the 24px svg's stroke fills ~18/24 of its box, so 22px drew 1.4x the mockup's 15.5px mark). Right edge 19px in from the menu's right edge, centred as in mockups 10-15.
-            if option == root.value: Image { x: parent.width - 30.4px; y: parent.height / 2 - 10.5px; width: 15.5px; height: 15.5px; source: Icons.check; colorize: Tokens.accent; }
+            x: 6px; y: 5px + i * MenuLook.item-height;
+            width: root.width - 12px; height: MenuLook.item-height;
+            border-radius: 8px;
+            property <bool> chosen: option == root.value;
+            background: row.pressed ? Tokens.surface-3 : (self.chosen ? Tokens.accent.with-alpha(0.18) : (row.has-hover ? Tokens.surface-2 : #00000000));
+            opacity: root.entered ? 1 : 0;
+            animate opacity { duration: ControlStyle.normal; delay: ControlStyle.stagger * 0.6 * min(i, 6); easing: ControlStyle.ease; }
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Rectangle {
+                x: 2px; y: 8px; width: 2px; height: parent.height - 16px;
+                border-radius: 1px; background: Tokens.accent; opacity: parent.chosen ? 1 : 0;
+            }
+            Text {
+                x: 12px; width: parent.width - 40px; height: parent.height;
+                text: option; color: parent.chosen ? Tokens.accent : Tokens.ink;
+                font-size: 15px; font-weight: parent.chosen ? 600 : 400; vertical-alignment: center; overflow: elide;
+            }
+            Image {
+                x: parent.width - 24px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
+                source: Icons.check; colorize: Tokens.accent; opacity: parent.chosen ? 1 : 0;
+            }
             row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(option); } }
+        }
+        if root.footer != "": Rectangle {
+            x: 6px; y: 5px + root.options.length * MenuLook.item-height + 4px;
+            width: root.width - 12px; height: MenuLook.item-height;
+            border-radius: 8px;
+            background: footer-row.pressed ? Tokens.surface-3 : (footer-row.has-hover ? Tokens.surface-2 : #00000000);
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Image { x: 12px; y: (parent.height - self.height) / 2; width: 14px; height: 14px; source: Icons.plus; colorize: Tokens.accent; }
+            Text {
+                x: 34px; width: parent.width - 46px; height: parent.height;
+                text: root.footer; color: Tokens.accent;
+                font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            }
+            footer-row := TouchArea { mouse-cursor: pointer; clicked => { root.chose(root.footer); } }
         }
     }
 }

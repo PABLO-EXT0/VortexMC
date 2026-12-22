@@ -1,0 +1,92 @@
+// Import from other launchers, instance zip import, world copy/move and config reset (owner item 9, BE-HEALTH-03).
+// The Rust side lives in crates/vx-ui-transfer. The dialogs are in ui/pages/transfer/.
+
+// One row in a transfer list: an import source, a review warning, a target instance or a world flag.
+// tone: "" (plain), "warn" (amber) or "red" (blocks or needs an extra confirm).
+export struct TransferItem {
+    id: string,
+    title: string,
+    detail: string,
+    badge: string,
+    tone: string,
+    checked: bool,
+    enabled: bool,
+}
+
+export global TransferState {
+    // Which dialog is open: "" (none), "import" (sources + review) or "world" (copy/move a world).
+    in-out property<string> dialog: "";
+    // import: "sources" | "review" | "running" | "done".  world: "pick" | "running" | "done".
+    in-out property<string> step: "";
+    // A bridge call is in flight: buttons that send another call are disabled.
+    in-out property<bool> busy: false;
+    // Last error, shown in red under the dialog body. Empty when none.
+    in-out property<string> error: "";
+    // Progress or result line while a task runs or after it ends.
+    in-out property<string> status: "";
+    // 0..1 while a task reports progress, -1 when unknown.
+    in-out property<float> progress: -1;
+
+    // --- import: step "sources" ---
+    // id = source_id, title = name, detail = "<launcher> · <mc> · <loader>", badge = problem text (tone "red", enabled false).
+    in-out property<[TransferItem]> sources;
+    in-out property<bool> sources-loading: false;
+
+    // --- import: step "review" (a launcher source, a zip or a modpack file) ---
+    in-out property<string> review-kind: "";      // "source" | "zip" | "modpack"
+    in-out property<string> review-title: "";     // e.g. "Import from Prism Launcher" / "Import a zip"
+    in-out property<string> review-summary: "";   // e.g. "1.20.1 · Fabric 0.15.11 · 312 files · 1.2 GB"
+    in-out property<string> name: "";             // instance name (editable)
+    in-out property<string> mc-version: "";       // editable only when needs-version
+    in-out property<bool> needs-version: false;
+    in-out property<[TransferItem]> problems;     // review warnings: title = message, tone from level
+    in-out property<[string]> programs;           // program/script paths (first few)
+    in-out property<int> program-count: 0;
+    in-out property<int> skipped-count: 0;        // modpack files that can't be downloaded; non-zero shows the accept box
+    in-out property<[string]> risky-args;         // risky JVM arguments found
+    in-out property<bool> accept-programs: false; // "I trust these programs"
+    in-out property<bool> use-args: false;        // "Keep these JVM arguments"
+    in-out property<bool> confirmed: false;       // final "Import" confirm checkbox (source imports, and modpacks with skipped files)
+    in-out property<string> blocked: "";          // non-empty: install is impossible, with the reason
+
+    // --- world transfer: step "pick" ---
+    in-out property<string> world-mode: "copy";   // "copy" | "move"
+    in-out property<string> world-title: "";      // the world's name
+    in-out property<string> world-folder: "";     // the world's folder (row id)
+    // id = instance id, title = name, detail = "<mc> · <loader>", badge = e.g. "Running", "Not enough space",
+    // "Name taken: renamed to X"; tone "red" blocks; checked = chosen target; enabled false = can't be chosen.
+    in-out property<[TransferItem]> targets;
+    in-out property<[TransferItem]> flags;        // warnings for the chosen targets (newer version, loader mismatch, ...)
+    in-out property<bool> needs-risk: false;      // a red flag: the accept-risk box must be ticked first
+    in-out property<bool> accept-risk: false;
+    in-out property<bool> backup-first: true;
+    in-out property<string> conflict: "rename";   // "rename" | "replace" | "skip"
+    in-out property<string> total: "";            // e.g. "1.4 GB to copy"
+    in-out property<bool> can-start: false;
+    in-out property<string> undo-id: "";          // non-empty after a finished transfer: shows Undo
+
+    // --- config reset / restore (Diagnostics tab) ---
+    in-out property<string> config-status: "";
+    in-out property<string> config-backup: "";    // last reset's backup name: non-empty shows "Undo reset"
+    in-out property<bool> config-busy: false;
+
+    // Instances toolbar "Import": opens the import dialog on "sources" and loads them.
+    callback open-import();
+    callback add-folder();              // pick_import_folder, then reload sources
+    callback pick-zip();                // pick_instance_zip, then review it
+    callback pick-modpack();            // pick_modpack_file, then review it (.mrpack or CurseForge zip)
+    callback review-source(string);     // source id -> review step
+    callback install();                 // install the reviewed source or zip
+    callback back();                    // review -> sources
+    // Worlds card menu "Copy to…" / "Move to…": world folder, mode.
+    callback open-world(string, string);
+    callback set-world-mode(string);
+    callback toggle-target(string);     // instance id
+    callback start-world();
+    callback undo-world();
+    // Closes whichever dialog is open (a running task keeps running and reports in Downloads).
+    callback close();
+    // Diagnostics "Reset config" (asks first) and "Undo reset".
+    callback reset-config();
+    callback restore-config();
+}

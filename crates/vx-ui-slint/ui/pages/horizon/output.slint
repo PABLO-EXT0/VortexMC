@@ -1,0 +1,57 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Ghost } from "../../controls/kit.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
+
+// Build output: what the last install, prepare or server start printed, on a dark well. Running work shows its
+// message and progress above the well.
+export component HorizonLogPanel inherits Rectangle {
+    in property<[string]> lines: [];
+    in property<bool> busy: false;
+    in property<float> progress: -1;
+    in property<string> message: "";
+    in-out property<bool> scroll-to-end: false;
+
+    background: transparent;
+    property<length> well-y: 140px;
+    changed scroll-to-end => { log.content-y = root.scroll-to-end ? -log.max-scroll : 0px; }
+
+    Text {
+        x: 24px; y: 84px; width: max(0px, root.width - 160px); height: 26px;
+        text: root.busy ? (root.message == "" ? "Working" : root.message) : (root.lines.length == 0 ? "No output yet" : "Output from the last run");
+        color: root.busy ? Tokens.ink : Tokens.muted; font-size: 17px; font-weight: 700; overflow: elide; vertical-alignment: center;
+    }
+    Text {
+        x: root.width - 136px; y: 84px; width: 112px; height: 26px;
+        text: root.lines.length == 1 ? "1 line" : "\{root.lines.length} lines";
+        color: Tokens.muted; font-size: 15px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center;
+    }
+
+    if root.busy && root.progress >= 0: Rectangle {
+        x: 24px; y: 118px; width: root.width - 48px; height: 6px; border-radius: 3px; background: Tokens.border-strong;
+        Rectangle {
+            x: 0px; y: 0px; height: parent.height; border-radius: 3px;
+            width: parent.width * min(1, root.progress); background: Tokens.accent;
+            animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+    }
+    if root.busy && root.progress < 0: Ghost {
+        x: 24px; y: 118px; width: root.width - 48px; height: 6px; phase: 0.5;
+    }
+
+    well := Rectangle {
+        x: 24px; y: root.well-y; width: root.width - 48px; height: max(0px, root.height - root.well-y - 24px);
+        border-radius: 22px; background: #00000059; clip: true;
+
+        log := BouncyScroll {
+            width: parent.width; height: parent.height;
+            content-width: parent.width;
+            content-height: max(parent.height, root.lines.length * 22px + 28px);
+            for line[index] in root.lines: Text {
+                x: 20px; y: 14px + index * 22px; width: parent.width - 40px; height: 22px;
+                text: line; color: index == root.lines.length - 1 ? Tokens.ink : Tokens.muted;
+                font-size: 14px; font-weight: 600; overflow: elide; vertical-alignment: center;
+            }
+        }
+    }
+}

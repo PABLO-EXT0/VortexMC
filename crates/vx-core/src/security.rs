@@ -407,8 +407,9 @@ pub fn check_zip(zip: &mut Zip, lim: &ZipLimits) -> VxResult<Vec<ZipEntry>> {
     let mut seen = std::collections::HashSet::new();
     let mut total = 0u64;
     for (index, c) in records.iter().enumerate() {
-        if c.name.ends_with('/') {
-            safe_relative(c.name.trim_end_matches('/'))?;
+        // Some Windows tools write directory entries with a backslash ("config\\").
+        if c.name.ends_with(['/', '\\']) {
+            safe_relative(c.name.trim_end_matches(['/', '\\']))?;
             continue;
         }
         let name = safe_relative(&c.name)?;

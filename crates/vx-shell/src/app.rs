@@ -32,6 +32,8 @@ pub struct App {
     pub config_hooks: Arc<Mutex<Vec<Hook>>>,
     /// The window-taskbar backend on Windows/macOS, attached to the window once it exists.
     pub window_taskbar: Option<Arc<WindowTaskbar>>,
+    /// On close, leave running Minecraft games running (true by default; false once the user picks "Stop all and close").
+    pub keep_games: std::sync::atomic::AtomicBool,
 }
 
 impl App {
@@ -223,6 +225,62 @@ impl App {
             }
             hz
         };
+        // A mod build that ends is announced once per task: done, or failed with its error.
+        {
+            let n = content.notifications.clone();
+            let told = Mutex::new(std::collections::HashSet::<String>::new());
+            let _ = ctx.bus.subscribe(
+                move |_, d| {
+                    if d["name"] != "Preparing the modded game" {
+                        return;
+                    }
+                    let finished = match d["state"].as_str() {
+                        Some(state @ ("done" | "error")) => state == "done",
+                        _ => return,
+                    };
+                    let Some(id) = d["id"].as_str() else { return };
+                    if !told.lock().unwrap().insert(id.to_owned()) {
+                        return;
+                    }
+                    let name = d["public"]["instance_name"]
+                        .as_str()
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("Your instance");
+                    let action = serde_json::json!({
+                        "type": "open_instance",
+                        "instance_id": d["public"]["instance_id"].as_str().unwrap_or(""),
+                    });
+                    if finished {
+                        n.add(
+                            "build",
+                            &format!("{name} is built"),
+                            "The build finished. You can play now.",
+                            vx_content::notifications::Add {
+                                tone: "success",
+                                action,
+                                ..Default::default()
+                            },
+                        );
+                    } else {
+                        let error = d["error"]
+                            .as_str()
+                            .filter(|e| !e.is_empty())
+                            .unwrap_or("The build stopped before it finished.");
+                        n.add(
+                            "build",
+                            &format!("{name} did not build"),
+                            error,
+                            vx_content::notifications::Add {
+                                tone: "danger",
+                                action,
+                                ..Default::default()
+                            },
+                        );
+                    }
+                },
+                Some("task"),
+            );
+        }
         let presence = {
             let (c1, c2) = (ctx.clone(), ctx.clone());
             let inst = launch.instances.clone();
@@ -256,6 +314,7 @@ impl App {
             ctx.clone(),
             net.downloader.clone(),
             launch.java.clone(),
+            content.trash.clone(),
         );
         let mut app = App {
             ctx,
@@ -277,6 +336,7 @@ impl App {
             taskbar,
             config_hooks: Arc::default(),
             window_taskbar,
+            keep_games: std::sync::atomic::AtomicBool::new(true),
         };
         let mut reg = Registry::new();
         crate::handlers::register(&mut reg, &app);
@@ -422,15 +482,17 @@ impl App {
             .ok()
     }
 
+    /// Whether closing leaves running Minecraft games running (see `keep_games`).
+    pub fn set_keep_games(&self, keep: bool) {
+        self.keep_games
+            .store(keep, std::sync::atomic::Ordering::SeqCst);
+    }
+
     /// What closing now would leave running: a server this launcher hosts, and the Horizon server.
     /// Returns (a hosted server runs, the Horizon server runs).
     pub fn running_servers(&self) -> (bool, bool) {
-        let horizon = self
-            .horizon
-            .server
-            .status()
-            .map(|s| s["running"] == true)
-            .unwrap_or(false);
+        // Never asks upstream: closing the window must not spawn `horizon-server status`.
+        let horizon = self.horizon.server.last_known_running();
         (self.servers.supervisor.any_running(), horizon)
     }
 
@@ -440,7 +502,11 @@ impl App {
         self.content.stop();
         self.presence.stop();
         self.tray.stop();
-        self.launch.launcher.shutdown(); // games stop and their exit hooks (play time) run
+        // Games outlive the launcher unless the user chose to stop them when closing (keep_games = false): then they
+        // stop and their exit hooks (play time) run.
+        self.launch
+            .launcher
+            .shutdown(self.keep_games.load(std::sync::atomic::Ordering::SeqCst));
         self.servers
             .supervisor
             .stop_all(vx_server::lifecycle::STOP_GRACE); // hosted servers save and stop

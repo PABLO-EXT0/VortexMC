@@ -1,24 +1,26 @@
-// One header tab: its page id, label, and left edge on the 1920 reference canvas (before ui-scale).
+// One page in the sidebar: its id and label.
 export struct HeaderTab {
     id: string,
     label: string,
-    x: float,
 }
 
 // Shared navigation and header state. Rust reads and sets these through `ui.global::<Nav>()` / `Chrome`.
 export global Nav {
     in-out property<string> route: "home";
-    // The visible header tabs in display order (Interface > Tab order and visibility). The default is the
-    // shipped layout; the settings controller replaces it with the saved order once the config loads.
+    // The sidebar's pages in display order (Settings > Sidebar). The default is the shipped order; the settings controller replaces it with the saved order once the config loads.
     in-out property<[HeaderTab]> header-tabs: [
-        { id: "home", label: "Home", x: 277 },
-        { id: "discover", label: "Discover", x: 383 },
-        { id: "instances", label: "Instances", x: 517 },
-        { id: "skin", label: "Skin", x: 665 },
-        { id: "accounts", label: "Accounts", x: 754 },
-        { id: "horizon", label: "Horizon", x: 893 },
-        { id: "servers", label: "My servers", x: 1010 },
+        { id: "instances", label: "Instances" },
+        { id: "home", label: "Home" },
+        { id: "servers", label: "Servers" },
+        { id: "discover", label: "Discover" },
+        { id: "skin", label: "Player" },
+        { id: "horizon", label: "Horizon" },
     ];
+    // Position of the page on screen in the sidebar's order (0 = first). The sidebar sets it.
+    in-out property<float> route-slot: 0;
+    public pure function is-tab(id: string) -> bool {
+        id == "home" || id == "discover" || id == "instances" || id == "skin" || id == "horizon" || id == "servers"
+    }
     in-out property<string> active-panel: "";
     // The instance the instance page shows, and the tab it opens on (overview, content, saves, diagnostics, settings).
     in-out property<string> instance-id: "";
@@ -26,10 +28,13 @@ export global Nav {
     // Fired after the route or the open header panel changed, so a page can load fresh data.
     callback route-changed(string);
     callback panel-opened(string);
+    // The header refresh button: Rust reloads the data of the page on screen (see vx-ui-pages).
+    callback refresh-page();
     // Pages ask for another page (create instance, open settings section...).
+    // The accounts live on the Player page, whose id is still "skin".
     // Downloads and Notifications have no page of their own: they open their header panel over Home.
     public function go(name: string) {
-        root.route = (name == "downloads" || name == "notifications") ? "home" : name;
+        root.route = (name == "downloads" || name == "notifications") ? "home" : name == "accounts" ? "skin" : name;
         root.active-panel = "";
         root.route-changed(root.route);
         if (name == "downloads" || name == "notifications") {
@@ -55,4 +60,10 @@ export global Chrome {
     in-out property<image> avatar;
     in-out property<string> window-title: "VortexMC";
     in-out property<string> refresh-result: "";
+    // Download ring: progress 0..1 of the running downloads, -1 when none runs (set from the downloads controller).
+    in-out property<float> download-progress: -1;
+    // Bumped by Rust when a download finishes: the header icon bounces and fills accent (re-keyed per value).
+    in-out property<int> download-done-serial: 0;
+    // Bumped by Rust when a new notification arrives: the bell wiggles and the unread dot pops.
+    in-out property<int> notify-serial: 0;
 }

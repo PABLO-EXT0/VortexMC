@@ -1,0 +1,197 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// One opt-in row: a 18 px box with its label beside it, both centred on one 24 px line.
+component ReviewCheck inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> label;
+    height: 24px;
+    background: transparent;
+    box := Rectangle {
+        x: 0px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; border-radius: 5px;
+        background: root.checked ? Tokens.accent : (area.has-hover ? Tokens.hover : Tokens.well);
+        border-width: 1px;
+        border-color: (root.checked || focus.has-focus) ? Tokens.accent : Tokens.border-strong;
+        animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 12px; height: 12px;
+            source: Icons.check; colorize: #FFFFFFFF; opacity: root.checked ? 1 : 0;
+            animate opacity { duration: ControlStyle.fast; easing: ease-out; }
+        }
+    }
+    Text {
+        x: 28px; y: 0px; width: parent.width - 28px; height: parent.height;
+        text: root.label; color: Tokens.ink; font-size: 14px; vertical-alignment: center; overflow: elide;
+    }
+    area := TouchArea {
+        width: parent.width; height: parent.height; mouse-cursor: pointer;
+        clicked => { focus.focus(); root.checked = !root.checked; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.Space || e.text == Key.Return { root.checked = !root.checked; return accept; }
+            reject
+        }
+    }
+}
+
+// Dialog button. The primary one keeps a readable label when disabled (a muted fill, not a faded one).
+component ReviewButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> disabled: false;
+    callback clicked();
+    height: 40px;
+    border-radius: 10px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: Tokens.border;
+    background: root.primary
+        ? (root.disabled ? Tokens.surface-3 : (area.pressed ? Tokens.accent.darker(0.1) : (area.has-hover ? Tokens.accent.brighter(0.22) : Tokens.accent)))
+        : (area.pressed ? Tokens.surface-3 : (area.has-hover ? Tokens.surface-3 : Tokens.surface-2));
+    animate background, border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Text {
+        width: parent.width; height: parent.height; text: root.label;
+        color: root.primary ? (root.disabled ? Tokens.muted : Tokens.cyan-ink) : Tokens.ink;
+        font-size: 15px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center;
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: root.disabled ? default : pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Review step for a modpack that needs the person's confirmation before it installs: the files VortexMC cannot
+// download, and the programs or scripts the pack ships. Each shown opt-in must be ticked before Install runs.
+// Install calls `install(skipped-ok, programs-ok)`; Cancel, the × and Escape call `cancelled()`. The host closes it.
+// The card is opaque and sized to its content: header 88 px, each section 66 px plus its file list, 24 px before the
+// buttons, which sit 24 px from the card's bottom and right edges.
+export component ReviewDialog inherits Rectangle {
+    in property<string> pack-name: "This modpack";
+    in property<bool> needs-skipped: false;
+    in property<[string]> skipped-lines: [];
+    in property<string> skipped-more: "";
+    in property<bool> needs-programs: false;
+    in property<[string]> program-lines: [];
+    in property<string> program-more: "";
+    property<bool> skipped-ok: false;
+    property<bool> programs-ok: false;
+    property<bool> can-install: (!root.needs-skipped || root.skipped-ok) && (!root.needs-programs || root.programs-ok);
+    callback install(bool, bool);
+    callback cancelled();
+
+    // Card geometry. A file list is 18 px a line plus 20 px of inset padding; a line for "and N more" counts too.
+    property<length> card-width: min(560px, root.width - 40px);
+    property<length> skipped-list-h: (root.skipped-lines.length + (root.skipped-more != "" ? 1 : 0)) * 18px + 20px;
+    property<length> program-list-h: (root.program-lines.length + (root.program-more != "" ? 1 : 0)) * 18px + 20px;
+    property<length> skipped-h: root.needs-skipped ? 66px + root.skipped-list-h : 0px;
+    property<length> program-h: root.needs-programs ? 66px + root.program-list-h : 0px;
+    property<length> body-h: root.skipped-h + root.program-h + ((root.needs-skipped && root.needs-programs) ? 20px : 0px);
+    property<length> card-height: min(root.height - 40px, 88px + root.body-h + 24px + 40px + 24px);
+
+    // Covers the page behind the dialog, so clicks there do nothing while it is up.
+    background: ControlStyle.scrim;
+    TouchArea { x: 0px; y: 0px; width: root.width; height: root.height; }
+
+    // Escape cancels whichever child has focus (the ticks take focus when clicked).
+    esc := FocusScope {
+        focus-on-click: false;
+        init => { esc.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.cancelled(); return accept; }
+            reject
+        }
+    }
+
+    card := Rectangle {
+        background: transparent;
+        x: (root.width - root.card-width) / 2;
+        y: (root.height - root.card-height) / 2;
+        width: root.card-width;
+        height: root.card-height;
+
+        // The opaque card: a near-black fill, a 1 px edge and a soft shadow.
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            background: Tokens.surface; border-radius: 14px; border-width: 1px; border-color: Tokens.border;
+            drop-shadow-blur: 36px; drop-shadow-color: #00000080; drop-shadow-offset-y: 12px;
+        }
+
+        Text {
+            x: 24px; y: 22px; width: parent.width - 72px; height: 26px;
+            text: "Review " + root.pack-name; color: Tokens.ink; font-size: 18px; font-weight: 700;
+            vertical-alignment: center; overflow: elide;
+        }
+        Rectangle {
+            x: parent.width - 44px; y: 18px; width: 28px; height: 28px; border-radius: 6px;
+            background: close-area.has-hover ? Tokens.border : #00000000;
+            Text { width: parent.width; height: parent.height; text: "×"; color: Tokens.muted; font-size: 18px; horizontal-alignment: center; vertical-alignment: center; }
+            close-area := TouchArea { mouse-cursor: pointer; clicked => { root.cancelled(); } }
+        }
+        Text {
+            x: 24px; y: 52px; width: parent.width - 48px; height: 20px;
+            text: "Check what this pack ships before it installs."; color: Tokens.muted; font-size: 14px;
+            vertical-alignment: center; overflow: elide;
+        }
+
+        // Section 1: files VortexMC cannot download.
+        if root.needs-skipped: Text {
+            x: 24px; y: 88px; width: parent.width - 48px; height: 22px;
+            text: "Files VortexMC cannot download for you"; color: Tokens.ink; font-size: 15px; font-weight: 600;
+            vertical-alignment: center;
+        }
+        if root.needs-skipped: Rectangle {
+            x: 24px; y: 118px; width: parent.width - 48px; height: root.skipped-list-h;
+            border-radius: 10px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
+            for line[i] in root.skipped-lines: Text {
+                x: 14px; y: 10px + i * 18px; width: parent.width - 28px; height: 18px;
+                text: line; color: Tokens.muted; font-family: "monospace"; font-size: 13px; overflow: elide; vertical-alignment: center;
+            }
+            if root.skipped-more != "": Text {
+                x: 14px; y: 10px + root.skipped-lines.length * 18px; width: parent.width - 28px; height: 18px;
+                text: root.skipped-more; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+            }
+        }
+        if root.needs-skipped: ReviewCheck {
+            x: 24px; y: 118px + root.skipped-list-h + 12px; width: parent.width - 48px;
+            label: "Install without these files (add them yourself later)";
+            checked <=> root.skipped-ok;
+        }
+
+        // Section 2: programs and scripts. It starts under section 1 when both show.
+        if root.needs-programs: Text {
+            x: 24px; y: (root.needs-skipped ? 88px + root.skipped-h + 20px : 88px); width: parent.width - 48px; height: 22px;
+            text: "Programs and scripts that run outside the game"; color: Tokens.ink; font-size: 15px; font-weight: 600;
+            vertical-alignment: center;
+        }
+        if root.needs-programs: Rectangle {
+            x: 24px; y: (root.needs-skipped ? 88px + root.skipped-h + 20px : 88px) + 30px; width: parent.width - 48px; height: root.program-list-h;
+            border-radius: 10px; background: Tokens.well; border-width: 1px; border-color: Tokens.border;
+            for line[i] in root.program-lines: Text {
+                x: 14px; y: 10px + i * 18px; width: parent.width - 28px; height: 18px;
+                text: line; color: Tokens.muted; font-family: "monospace"; font-size: 13px; overflow: elide; vertical-alignment: center;
+            }
+            if root.program-more != "": Text {
+                x: 14px; y: 10px + root.program-lines.length * 18px; width: parent.width - 28px; height: 18px;
+                text: root.program-more; color: Tokens.muted; font-size: 13px; vertical-alignment: center;
+            }
+        }
+        if root.needs-programs: ReviewCheck {
+            x: 24px; y: (root.needs-skipped ? 88px + root.skipped-h + 20px : 88px) + 30px + root.program-list-h + 12px; width: parent.width - 48px;
+            label: "I trust this pack's programs and scripts";
+            checked <=> root.programs-ok;
+        }
+
+        // Buttons: bottom right, 24 px from the card's edges.
+        ReviewButton {
+            x: parent.width - 24px - 120px - 10px - 110px; y: parent.height - 24px - 40px; width: 110px;
+            label: "Cancel"; clicked => { root.cancelled(); }
+        }
+        ReviewButton {
+            x: parent.width - 24px - 120px; y: parent.height - 24px - 40px; width: 120px;
+            label: "Install"; primary: true; disabled: !root.can-install;
+            clicked => { root.install(root.skipped-ok, root.programs-ok); }
+        }
+    }
+}

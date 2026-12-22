@@ -1,6 +1,6 @@
 //! Screenshot-tour fixtures for the Skin page. The shell reads these only when the tour names a state;
 //! a normal run never calls them.
-use crate::page::{Card, Category, Model, View};
+use crate::page::{Card, Model, View};
 use base64::Engine;
 use serde_json::{json, Value};
 
@@ -54,23 +54,12 @@ pub fn screenshot_fixture(state: &str) -> Model {
     let mut m = Model::new();
     m.player_name = "Pablo".into();
     m.account_id = Some("screenshot-account".into());
-    let (names, view, category) = match state {
-        "21-skin-my-skins" => (
-            &["Raven", "Scout", "Frost", "Copper", "Nightfall", "Birch"][..],
-            View::Mine,
-            Category::Skins,
-        ),
-        "22-skin-capes" => (CAPES, View::Catalog, Category::Capes),
-        _ => (
-            &["Raven", "Scout", "Frost", "Copper", "Nightfall", "Birch"][..],
-            View::Catalog,
-            Category::Skins,
-        ),
-    };
-    m.view = Some(view);
-    m.category = Some(category);
+    m.capes = capes_fixture();
+    let names: &[&str] = &["Raven", "Scout", "Frost", "Copper", "Nightfall", "Birch"];
+    if state == "21-skin-my-skins" {
+        m.view = Some(View::Mine);
+    }
     if state == "empty" {
-        m.cards.clear();
         m.loading = false;
         m.empty_message = Some("No saved skins yet".into());
         return m;
@@ -84,6 +73,7 @@ pub fn screenshot_fixture(state: &str) -> Model {
         m.error = Some("Could not reach the skin catalog".into());
         return m;
     }
+    let saved = m.view == Some(View::Mine);
     m.cards = names
         .iter()
         .enumerate()
@@ -91,18 +81,31 @@ pub fn screenshot_fixture(state: &str) -> Model {
             id: format!("fixture-{i}"),
             name: (*n).into(),
             variant: "classic".into(),
-            texture: if category == Category::Skins {
-                skin_texture(n)
-            } else {
-                None
-            },
+            texture: skin_texture(n),
             texture_url: None,
-            saved: view == View::Mine,
+            saved,
             active: false,
         })
         .collect();
     m.loading = false;
     m
+}
+
+/// The capes of the tour account: the first three are favourites, as in the mockup.
+fn capes_fixture() -> Vec<Card> {
+    CAPES
+        .iter()
+        .enumerate()
+        .map(|(i, n)| Card {
+            id: format!("cape-{i}"),
+            name: (*n).into(),
+            variant: String::new(),
+            texture: None,
+            texture_url: None,
+            saved: i < 3,
+            active: false,
+        })
+        .collect()
 }
 
 /// The profile reply for a tour state that shows a skin on the account. None leaves the no-skin placeholder.

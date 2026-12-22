@@ -232,3 +232,12 @@ fn old_leftovers_in_tmp_are_swept_and_new_work_is_not() {
     assert!(fresh.exists(), "new work stays");
     assert!(other.exists(), "only our own prefixes are swept");
 }
+
+#[test]
+fn horizon_instances_take_only_resource_packs_and_shaders_from_the_sites() {
+    assert!(horizon_takes("resourcepack"));
+    assert!(horizon_takes("shader"));
+    for kind in ["mod", "datapack", "modpack", "world", "bogus", ""] {
+        assert!(!horizon_takes(kind), "{kind} must stay refused on Horizon");
+    }
+}

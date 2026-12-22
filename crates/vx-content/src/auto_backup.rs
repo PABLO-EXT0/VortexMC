@@ -191,27 +191,35 @@ impl AutoBackup {
     }
 
     /// Called from the exit recorder with the session's start time. Never blocks or fails: it starts a task and
-    /// returns. Horizon instances are skipped, as manual backups of them are refused too.
+    /// returns. The task takes the instance's busy lock, so Play waits for it (the game check runs inside `run`).
+    /// Horizon worlds are backed up too: manual world backups of them are allowed.
     pub fn on_exit(&self, instance_id: &str, started: f64) {
         let (on, keep) = settings(&self.ctx.config.section("world_backups"));
         if !on {
             return;
         }
-        match self.backups.instances.get(instance_id) {
-            Ok(inst) if inst["type"] == "horizon" => return,
-            Ok(_) => {}
+        let name = match self.backups.instances.get(instance_id) {
+            Ok(inst) => inst["name"].as_str().unwrap_or("").to_string(),
             Err(e) => {
                 tracing::error!("Automatic backup skipped: {}", e.message);
                 return;
             }
-        }
+        };
         let backups = self.backups.clone();
         let worlds = self.worlds.clone();
         let is_active = self.is_active.clone();
         let iid = instance_id.to_string();
-        let _ = self.ctx.tasks.start(TASK_NAME, false, move |t| {
-            run(&backups, &worlds, &is_active, &iid, started, keep, t)
-        });
+        let started_task = self.ctx.tasks.try_start_instance(
+            iid.clone(),
+            &name,
+            TASK_NAME,
+            false,
+            None,
+            move |t| run(&backups, &worlds, &is_active, &iid, started, keep, t),
+        );
+        if let Err(e) = started_task {
+            tracing::warn!("Automatic backup skipped: {}", e.message);
+        }
     }
 }
 

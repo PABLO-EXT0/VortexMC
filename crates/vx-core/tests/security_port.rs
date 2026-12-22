@@ -239,3 +239,15 @@ fn hostile_member_names_and_archive_limits_are_refused() {
         assert!(safe_join(t.path(), bad).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn check_zip_accepts_backslash_directory_entries() {
+    let d = tempfile::tempdir().unwrap();
+    let p = zip_at(
+        d.path(),
+        &[("config\\", Vec::new()), ("config\\a.txt", b"1".to_vec())],
+    );
+    let files = check_zip(&mut open_zip(&p).unwrap(), &ZipLimits::default()).unwrap();
+    let names: Vec<_> = files.iter().map(|f| f.name.clone()).collect();
+    assert_eq!(names, vec!["config/a.txt".to_string()]);
+}

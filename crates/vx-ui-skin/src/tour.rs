@@ -30,7 +30,7 @@ pub fn sign_in_pablo(ui: &AppWindow) {
 }
 
 /// The skin texture of the tour account, decoded once per call.
-fn skin() -> Option<crate::Texture> {
+pub fn skin() -> Option<crate::Texture> {
     crate::Texture::decode_png(PABLO_SKIN).ok()
 }
 
@@ -62,28 +62,5 @@ fn head_image(size: u32) -> Option<slint::Image> {
             a: 255,
         };
     }
-    Some(slint::Image::from_rgba8(buffer))
-}
-
-/// Tour only: the hero figure of the tour account, rendered from the bundled skin.
-pub fn hero_figure(accent: &str) -> Option<slint::Image> {
-    let texture = skin()?;
-    let mut figure = crate::Figure::new(
-        240.0,
-        320.0,
-        1.0,
-        texture,
-        false,
-        accent,
-        None,
-        crate::HERO_YAW,
-        crate::HERO_ZOOM,
-        0.0,
-    );
-    figure.set_shadow(true);
-    figure.set_hero_pose();
-    let (rgba, width, height) = figure.render(0.0);
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width as u32, height as u32);
-    buffer.make_mut_bytes().copy_from_slice(rgba);
     Some(slint::Image::from_rgba8(buffer))
 }

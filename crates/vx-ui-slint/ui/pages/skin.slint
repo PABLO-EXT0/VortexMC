@@ -1,40 +1,96 @@
-import { SkinPreview } from "skin/preview.slint";
-import { SkinBrowser } from "skin/browser.slint";
 import { SkinState } from "skin/state.slint";
+import { SkinLook } from "skin/look.slint";
+import { SkinFigure } from "skin/figure.slint";
+import { SkinShelf } from "skin/shelf.slint";
+import { AccountsPage } from "accounts.slint";
+import { AccountsState } from "../host/accounts.slint";
 
+// The Player page: the look and the accounts on the left, the figure on its amethyst block in the middle, the skins
+// and capes on the right. It hangs over the world, so it paints no background of its own. The page is laid out for
+// the mockup's 1638 x 1080 and scrolls when the window is smaller than that.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
+    // My skins, Catalog, Favorites or Capes: the tab the right column shows. The page opens on the Catalog.
+    in-out property<string> section: "Catalog";
+    width: 100%;
+    height: 100%;
+    background: transparent;
 
-    width: 1334px; height: 852px; background: transparent;
+    property<length> page-w: max(root.width, 1638px);
+    property<length> page-h: max(root.height, 1080px);
+    // The mockup's columns: left from 38 to 432, right from page-w - 604 (1034 on the 1638 px page, 1533 at its edge).
+    property<length> left-x: 38px;
+    property<length> left-w: 394px;
+    property<length> shelf-x: root.page-w - 604px;
+    property<length> mid-x: (root.left-x + root.left-w + root.shelf-x) / 2;
 
-    SkinPreview {
-        x: 0px; y: -4px;
-        player-name: SkinState.player-name; arm-model: SkinState.arm-model;
-        preview-image: SkinState.preview-image; has-preview: SkinState.has-preview;
-        account-ready: SkinState.account-ready; busy: SkinState.busy;
-        profile-state: SkinState.profile-state; profile-message: SkinState.profile-message;
-        has-custom: SkinState.has-custom; custom-name: SkinState.custom-name; file-error: SkinState.file-error;
-        choose-png => { SkinState.choose-png(); }
-        apply-current => { SkinState.apply-current(); }
-        reset-current => { SkinState.reset-current(); }
-        choose-model(model) => { SkinState.choose-model(model); }
-        rotate(degrees) => { SkinState.rotate(degrees); }
-        drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
-        drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
-        drag-end => { SkinState.preview-drag-end(); }
-    }
-    SkinBrowser {
-        x: 0px; y: 408px;
-        view: SkinState.view; category: SkinState.category; source: SkinState.source;
-        content-state: SkinState.content-state; status: SkinState.status;
-        card-names: SkinState.card-names; card-saved: SkinState.card-saved; card-images: SkinState.card-images;
-        has-more: SkinState.has-more; busy: SkinState.busy; account-ready: SkinState.account-ready;
-        change-view(value) => { SkinState.change-view(value); }
-        change-category(value) => { SkinState.change-category(value); }
-        change-source(value) => { SkinState.change-source(value); }
-        apply-card(index) => { SkinState.apply-card(index); }
-        toggle-saved(index) => { SkinState.toggle-saved(index); }
-        load-more => { SkinState.load-more(); }
-        retry => { SkinState.retry(); }
+    // Not interactive: the figure's drag must not be taken by this scroller. The wheel still scrolls the page.
+    Flickable {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        content-width: root.page-w;
+        content-height: root.page-h;
+        interactive: false;
+
+        Rectangle {
+            x: 0px; y: 0px; width: root.page-w; height: root.page-h;
+            background: transparent;
+
+            SkinFigure {
+                x: 0px; y: 0px; width: root.page-w; height: root.page-h;
+                center-x: root.mid-x;
+                floor-y: root.page-h - 175px;
+                preview-image: SkinState.preview-image;
+                has-preview: SkinState.has-preview;
+                busy: SkinState.busy;
+                account-ready: SkinState.account-ready;
+                arm-model: SkinState.arm-model;
+                profile-state: SkinState.profile-state;
+                profile-message: SkinState.profile-message;
+                choose-model(model) => { SkinState.choose-model(model); }
+                drag-start(x, y) => { SkinState.preview-drag-start(x, y); }
+                drag-move(x, y) => { SkinState.preview-drag-move(x, y); }
+                drag-end => { SkinState.preview-drag-end(); }
+                hover-changed(on) => { SkinState.preview-hover(on); }
+            }
+
+            SkinLook {
+                x: root.left-x; y: 0px; width: root.left-w; height: root.page-h;
+                title: SkinState.has-custom ? SkinState.custom-name
+                    : SkinState.player-name == "" ? "Your skin" : SkinState.player-name + "'s skin";
+                look-line: SkinState.look-line;
+                has-custom: SkinState.has-custom;
+                file-error: SkinState.file-error;
+                busy: SkinState.busy;
+                account-ready: SkinState.account-ready;
+                recent-names: SkinState.recent-names;
+                recent-meta: SkinState.recent-meta;
+                recent-heads: SkinState.recent-heads;
+                pose-picked(pose) => { SkinState.pose-picked(pose); }
+                reset-view => { SkinState.reset-view(); }
+                reset-current => { SkinState.reset-current(); }
+                choose-png => { SkinState.choose-png(); }
+                apply-current => { SkinState.apply-current(); }
+                apply-recent(index) => { SkinState.apply-recent(index); }
+            }
+
+            AccountsPage {
+                x: root.left-x; y: 0px; width: root.left-w; height: root.page-h;
+                accounts: AccountsState.accounts;
+                message: AccountsState.message;
+                token-warning: AccountsState.token-warning;
+                loading: AccountsState.loading;
+                chosen-index: AccountsState.selected;
+                add-account => { AccountsState.show-add-dialog = true; }
+                make-active(id) => { AccountsState.make-active(id); }
+                sign-out(id) => { AccountsState.sign-out(id); }
+                request-remove(id) => { AccountsState.pending-remove-id = id; AccountsState.confirm-remove = true; }
+                change-skin(id) => { AccountsState.change-skin(id); }
+            }
+
+            SkinShelf {
+                x: root.shelf-x; y: 0px; width: 499px; height: root.page-h;
+                section <=> root.section;
+            }
+        }
     }
 }

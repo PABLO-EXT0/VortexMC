@@ -1,16 +1,24 @@
 import { Tokens } from "../../tokens.slint";
-// Page-local look for the instance tabs (saves, diagnostics, settings). Frosted: the panel is translucent so the
-// scene behind it shows through, with a faint top highlight drawn by each panel.
+import { ControlStyle } from "../../controls/style.slint";
+
+// Flagship surfaces for instance collections and settings.
 export global MoreStyle {
-    out property<color> panel: #16181CC8;
-    out property<color> panel-border: #FFFFFF22;
-    out property<color> panel-highlight: #FFFFFF1C;
-    out property<color> control: #FFFFFF14;
-    out property<color> control-hover: #FFFFFF24;
-    out property<color> control-pressed: #FFFFFF0C;
+    out property<color> panel: Tokens.surface;
+    out property<color> panel-border: Tokens.border;
+    out property<color> panel-highlight: Tokens.border;
+    out property<color> card: Tokens.surface-2;
+    out property<color> card-hover: Tokens.surface-3;
+    out property<color> card-edge: Tokens.border;
+    out property<color> card-edge-hover: Tokens.border-strong;
+    out property<color> card-highlight: transparent;
+    out property<color> control: Tokens.well;
+    out property<color> control-hover: Tokens.surface-3;
+    out property<color> control-pressed: Tokens.surface-3;
+    out property<color> selected: Tokens.violet-soft;
+    out property<color> selected-edge: Tokens.violet.with-alpha(0.35);
     out property<color> text: Tokens.ink;
     out property<color> muted: Tokens.muted;
     out property<color> danger: Tokens.error;
-    out property<length> panel-radius: 20px;
-    out property<length> control-radius: 10px;
+    out property<length> panel-radius: 10px;
+    out property<length> control-radius: 7px;
 }

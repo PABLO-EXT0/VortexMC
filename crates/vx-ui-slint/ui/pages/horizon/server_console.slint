@@ -1,0 +1,120 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField } from "../../controls/inputs.slint";
+import { Backdrop, FrostPanel } from "../../widgets/frost.slint";
+import { Pop } from "../../widgets/motion.slint";
+import { Tokens } from "../../tokens.slint";
+
+// Console for the dedicated server: the last log lines (newest at the bottom) and a command line.
+// Cover the window with it (the host sets width and height). Close, the × and Escape call close().
+export component HorizonServerConsoleSheet inherits Rectangle {
+    in property<[string]> lines: [];
+    in property<string> error-text: "";
+    in property<bool> busy: false;
+    in property<bool> running: false;
+    property<string> command: "";
+    callback send(string);
+    callback refresh();
+    callback close();
+    // New lines: keep the view on the newest line at the bottom.
+    changed lines => { flick.content-y = min(0px, flick.height - flick.content-height); }
+
+    // Escape closes. It takes focus when the sheet opens and needs no size.
+    esc := FocusScope {
+        focus-on-click: false;
+        init => { esc.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.close(); return accept; }
+            reject
+        }
+    }
+
+    // Covers the whole window: the host sets the root size to the page, so offset it back to the window origin.
+    cover := Rectangle {
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Backdrop.window-width;
+        height: Backdrop.window-height;
+        background: ControlStyle.scrim;
+        TouchArea { }
+
+        Pop {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(980px, parent.width - 40px);
+            height: min(640px, parent.height - 40px);
+            FrostPanel {
+                width: parent.width;
+                height: parent.height;
+                tint: Tokens.surface;
+                tint-alpha: Tokens.frost-alpha-strong;
+                border-radius: Tokens.radius-panel;
+                edge: true;
+                card := Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    background: transparent;
+
+                    Text {
+                        x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
+                        text: "Horizon server console"; color: ControlStyle.text; font-size: 19px; font-weight: 700;
+                    }
+                    Rectangle {
+                        x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
+                        background: close-area.has-hover ? ControlStyle.hover : #00000000;
+                        Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                        close-area := TouchArea { mouse-cursor: pointer; clicked => { root.close(); } }
+                    }
+
+                    Rectangle {
+                        x: 22px; y: 62px; width: parent.width - 44px; height: parent.height - 182px; border-radius: 8px;
+                        background: ControlStyle.field; border-width: 1px; border-color: ControlStyle.edge; clip: true;
+                        if root.lines.length == 0: Text {
+                            x: 16px; y: 14px; width: parent.width - 32px; height: 20px; text: "No log lines yet.";
+                            color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+                        }
+                        flick := Flickable {
+                            x: 10px; y: 8px; width: parent.width - 20px; height: parent.height - 16px;
+                            content-width: self.width;
+                            content-height: max(self.height, root.lines.length * 18px);
+                            for line[i] in root.lines: Text {
+                                x: 0px; y: i * 18px; width: flick.width; height: 18px;
+                                text: line; color: ControlStyle.text; font-family: "Nunito"; font-size: 14px;
+                                wrap: no-wrap; overflow: elide; vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // Two lines at most, above the command line; a longer error is cut with an ellipsis.
+                    if root.error-text != "": Text {
+                        x: 22px; y: parent.height - 100px; width: parent.width - 44px; height: 36px;
+                        text: root.error-text; color: ControlStyle.error; font-size: 14px; wrap: word-wrap; overflow: elide; vertical-alignment: top;
+                    }
+                    if !root.running && root.error-text == "": Text {
+                        x: 22px; y: parent.height - 100px; width: parent.width - 44px; height: 20px;
+                        text: "Start the server to send commands."; color: ControlStyle.muted; font-size: 14px; vertical-alignment: center;
+                    }
+                    TextField {
+                        x: 22px; y: parent.height - 62px; width: parent.width - 274px; height: 36px;
+                        text <=> root.command; placeholder: "Type a server command, e.g. list"; disabled: !root.running || root.busy;
+                        submitted => {
+                            if (root.running && !root.busy && root.command != "") { root.send(root.command); root.command = ""; }
+                        }
+                    }
+                    Button { x: parent.width - 242px; y: parent.height - 66px; width: 110px; kind: "secondary"; label: "Refresh"; clicked => { root.refresh(); } }
+                    Button {
+                        x: parent.width - 122px; y: parent.height - 66px; width: 100px; label: "Send";
+                        disabled: !root.running || root.busy || root.command == "";
+                        clicked => { root.send(root.command); root.command = ""; }
+                    }
+
+                    // Border drawn over the frosted fill, so it stays visible.
+                    Rectangle {
+                        width: parent.width; height: parent.height; border-radius: Tokens.radius-panel;
+                        background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
+                    }
+                }
+            }
+        }
+    }
+}

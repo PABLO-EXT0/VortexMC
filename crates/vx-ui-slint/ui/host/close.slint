@@ -1,9 +1,86 @@
-// The "Stop the server too?" prompt shown when the launcher closes while a server runs. Rust sets `open` and
-// what is running; the buttons send their choice back through AppWindow's window-action.
+// The close prompt: shown when the launcher closes while a server or a Minecraft game runs. Rust sets `open` and
+// what is running; the buttons send their choice back through AppWindow's window-action (see CloseDialog).
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { DialogFrame } from "../controls/surfaces.slint";
+import { Button } from "../controls/buttons.slint";
+
 export global CloseState {
     in-out property<bool> open: false;
     /// a server this launcher hosts runs: it stops with the launcher, so only Stop and Cancel apply
     in-out property<bool> local: false;
     /// the Horizon server runs: it may keep running after the launcher closes
     in-out property<bool> horizon: false;
+    /// a Minecraft game this launcher started is running: it can keep running after the launcher closes
+    in-out property<bool> games: false;
+}
+
+// The prompt sheet over a dim scrim. The parent sets x, y, width and height (the whole window).
+export component CloseDialog inherits Rectangle {
+    /// "close-keep" or "close-stop"
+    callback answer(string);
+    property<length> card-w: CloseState.games ? 640px : 600px;
+    property<bool> stop-primary: !CloseState.games;
+    property<bool> keep-shown: !CloseState.local || CloseState.games;
+    property<string> title-text: CloseState.games ? "Close launcher?"
+        : "Stop the server too?";
+    property<string> session-title: CloseState.games ? "Minecraft game session"
+        : CloseState.local ? "Local server" : "Horizon server";
+    property<string> session-detail: CloseState.games ? "Still running"
+        : CloseState.local ? "Stops when VortexMC closes" : "Can continue after VortexMC closes";
+    property<string> message-text: CloseState.games && !CloseState.local && !CloseState.horizon ? "Minecraft keeps running after the launcher closes, so you can keep playing. Stop it now instead?"
+        : CloseState.games && CloseState.local ? "A game and a server this launcher hosts are running. The server stops with the launcher; the game can keep running."
+        : CloseState.games ? "A game and the Horizon server are running. Both can keep running after the launcher closes."
+        : CloseState.local ? "A server this launcher hosts is running. Closing the launcher stops it."
+        : "The Horizon server is running. It keeps running after the launcher closes, unless you stop it.";
+    property<string> stop-label: CloseState.games ? (CloseState.local || CloseState.horizon ? "Stop all and close" : "Stop game and close")
+        : CloseState.local ? "Stop the server and close"
+        : "Stop server";
+    property<length> stop-w: CloseState.games ? (CloseState.local || CloseState.horizon ? 220px : 230px)
+        : CloseState.local ? 230px : 160px;
+
+    background: transparent;
+
+    dialog := DialogFrame {
+        width: parent.width;
+        height: parent.height;
+        title: root.title-text;
+        frame-width: root.card-w;
+        // The message sets the height: 274 px of card and buttons sit under it, with 340 px as the least.
+        frame-height: max(340px, close-msg.height + 274px);
+        close => { CloseState.open = false; }
+        close-msg := Text {
+            x: 36px; y: 80px; width: dialog.card-width - 72px; height: self.preferred-height;
+            text: root.message-text; color: Tokens.muted; font-size: 16px; wrap: word-wrap;
+        }
+        Rectangle {
+            x: 36px; y: 80px + close-msg.height + 14px; width: dialog.card-width - 72px; height: 76px; border-radius: 18px;
+            background: Tokens.fill;
+            Rectangle {
+                x: 16px; y: 16px; width: 44px; height: 44px; border-radius: 22px;
+                background: Tokens.accent.with-alpha(0.2);
+                Text { text: CloseState.games ? "M" : "S"; color: Tokens.ink; font-size: 18px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text { x: 76px; y: 14px; width: parent.width - 92px; height: 24px; text: root.session-title; color: Tokens.ink; font-size: 17px; font-weight: 750; vertical-alignment: center; overflow: elide; }
+            Text { x: 76px; y: 40px; width: parent.width - 92px; height: 22px; text: root.session-detail; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide; }
+        }
+        // Footer, right to left: Stop, Keep running, Cancel.
+        Button {
+            x: root.keep-shown ? dialog.card-width - 36px - root.stop-w - 12px - 160px - 12px - 120px : dialog.card-width - 36px - root.stop-w - 12px - 120px;
+            y: dialog.card-height - 36px - 44px; width: 120px;
+            kind: "secondary"; label: "Cancel";
+            clicked => { CloseState.open = false; }
+        }
+        if root.keep-shown: Button {
+            x: dialog.card-width - 36px - root.stop-w - 12px - 160px; y: dialog.card-height - 36px - 44px; width: 160px;
+            kind: CloseState.games ? "primary" : "secondary"; label: "Keep running";
+            clicked => { CloseState.open = false; root.answer("close-keep"); }
+        }
+        Button {
+            x: dialog.card-width - 36px - root.stop-w; y: dialog.card-height - 36px - 44px; width: root.stop-w;
+            kind: root.stop-primary ? "primary" : "secondary";
+            label: root.stop-label;
+            clicked => { CloseState.open = false; root.answer("close-stop"); }
+        }
+    }
 }

@@ -4,10 +4,24 @@
 use regex::Regex;
 use std::sync::LazyLock;
 
-static JOINED: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\]: (\S+) joined the game\s*$").unwrap());
-static LEFT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\]: (\S+) left the game\s*$").unwrap());
+/// The start of a server log line: an optional `[time] ` part, then the level bracket, then Forge's extra
+/// `[minecraft/DedicatedServer]`-style tags, then `: `. The level bracket is `[thread/INFO]` (vanilla, Forge),
+/// `[12:34:56 INFO]` (Paper, Spigot, Purpur) or a bare `[INFO]`. The name must come straight after it, so chat
+/// (which always follows `<name> ` or `[Server] `) cannot pose as a join or a leave.
+const LOG_PREFIX: &str = r"^(?:\[[^\]]*\] )*\[(?:[^\]]*[/ ])?INFO\](?: \[[^\]]*\])*: ";
+
+static JOINED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"{LOG_PREFIX}([A-Za-z0-9_]{{1,16}}) joined the game\s*$"
+    ))
+    .unwrap()
+});
+static LEFT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"{LOG_PREFIX}([A-Za-z0-9_]{{1,16}}) left the game\s*$"
+    ))
+    .unwrap()
+});
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -50,6 +64,47 @@ mod tests {
             Some(Event::Joined("Sam_99".into())),
             "a trailing carriage return is fine"
         );
+    }
+
+    #[test]
+    fn forge_style_prefixes_still_work() {
+        let line =
+            "[12:00:05] [Server thread/INFO] [minecraft/DedicatedServer]: Alex joined the game";
+        assert_eq!(parse(line), Some(Event::Joined("Alex".into())));
+        let bare = "[Server thread/INFO] [minecraft/DedicatedServer]: Alex left the game";
+        assert_eq!(parse(bare), Some(Event::Left("Alex".into())));
+    }
+
+    #[test]
+    fn paper_style_prefixes_work() {
+        let join = "[12:34:56 INFO]: Steve joined the game";
+        assert_eq!(parse(join), Some(Event::Joined("Steve".into())));
+        let leave = "[12:34:56 INFO]: Steve left the game";
+        assert_eq!(parse(leave), Some(Event::Left("Steve".into())));
+        let bare = "[INFO]: Steve joined the game";
+        assert_eq!(parse(bare), Some(Event::Joined("Steve".into())));
+    }
+
+    #[test]
+    fn paper_chat_cannot_spoof_a_join() {
+        let spoof = "[12:34:56 INFO]: <Bob> ]: Steve joined the game";
+        assert_eq!(parse(spoof), None, "a chat line is not a join");
+        let bracket = "[12:34:56 INFO]: <Bob> hi [x/INFO]: Steve joined the game";
+        assert_eq!(parse(bracket), None);
+    }
+
+    #[test]
+    fn chat_cannot_spoof_a_join_or_a_leave() {
+        let spoof = "[12:34:56] [Server thread/INFO]: <Bob> ]: Steve joined the game";
+        assert_eq!(parse(spoof), None, "a chat line is not a join");
+        let leave = "[12:34:56] [Server thread/INFO]: <Bob> Bob left the game";
+        assert_eq!(parse(leave), None, "a chat line is not a leave");
+        let bracket = "[12:34:56] [Server thread/INFO]: <Bob> hi [x/INFO]: Steve joined the game";
+        assert_eq!(parse(bracket), None);
+        let says = "[12:34:56] [Server thread/INFO]: [Server] Steve joined the game";
+        assert_eq!(parse(says), None, "a /say line is not a join");
+        let too_long = "[12:34:56] [Server thread/INFO]: Abcdefghijklmnopq joined the game";
+        assert_eq!(parse(too_long), None, "a name is at most 16 characters");
     }
 
     #[test]

@@ -33,7 +33,19 @@ export default {
     }
     if (!env.CF_API_KEY) return json(500, { error: "proxy is not configured" });
 
-    // Per-IP rate limit (binding RATE_LIMITER in wrangler.toml). It runs before the cache lookup, so cached answers count too.
+    // Keep the raw (still encoded) pairs whose key is allowed, so nothing else about the query changes.
+    const search = url.search.slice(1).split("&").filter((pair) => ALLOWED_QUERY.has(pair.split("=")[0]));
+    const upstreamUrl = UPSTREAM + url.pathname + (search.length ? `?${search.join("&")}` : "");
+    const cache = caches.default;
+    // GET responses are cached for 5 minutes. The cache key is the plain URL: the API key never enters it.
+    const cacheKey = new Request(upstreamUrl, { method: "GET" });
+    // Cached GET answers are served before the rate limit, so they do not count against the per-IP budget.
+    if (method === "GET") {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+    }
+
+    // Per-IP rate limit (binding RATE_LIMITER in wrangler.toml). It counts only calls that go upstream.
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const { success } = await env.RATE_LIMITER.limit({ key: ip });
     if (!success) {
@@ -50,17 +62,6 @@ export default {
       }
       body = await request.text();
       if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) return json(413, { error: "body too large" });
-    }
-
-    // Keep the raw (still encoded) pairs whose key is allowed, so nothing else about the query changes.
-    const search = url.search.slice(1).split("&").filter((pair) => ALLOWED_QUERY.has(pair.split("=")[0]));
-    const upstreamUrl = UPSTREAM + url.pathname + (search.length ? `?${search.join("&")}` : "");
-    const cache = caches.default;
-    // GET responses are cached for 5 minutes. The cache key is the plain URL: the API key never enters it.
-    const cacheKey = new Request(upstreamUrl, { method: "GET" });
-    if (method === "GET") {
-      const hit = await cache.match(cacheKey);
-      if (hit) return hit;
     }
 
     let upstream;

@@ -1,0 +1,128 @@
+import { TrashState, TrashRow } from "trash/state.slint";
+import { TrashItem } from "trash/row.slint";
+import { Tokens } from "../tokens.slint";
+import { Chip, Deed } from "../controls/kit.slint";
+import { Isle, Floating } from "../world/isle.slint";
+import { Icons } from "../icons/icons.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { ScrollView } from "std-widgets.slint";
+
+// The void under the world: deleted things hang on a depth line and sink as their days run out, the full time at the top
+// and gone at the bottom. Kind chips and a search sit at the top; the glass bar at the bottom acts on the chosen one.
+export component TrashPage inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property<string> kind: "Everything";
+    property<string> leaving-id: "";
+    property<length> top-y: 250px;
+    property<length> bottom-y: 820px;
+    property<length> lane-x: 260px;
+    property<length> lane-gap: 225px;
+    property<length> lane-top: 150px;
+    property<length> lane-h: max(0px, root.height - 300px);
+
+    // The risen entry stays out of view until the restore has answered; a failed one drops back into place.
+    property<bool> busy: TrashState.busy;
+    changed busy => { if !root.busy { root.leaving-id = ""; } }
+
+    // The days at the top of the line: as long as a deleted thing is kept.
+    property<int> span: max(1, TrashState.keep-days);
+    pure function y-of(days: int) -> length {
+        root.top-y + clamp((root.span - days) / root.span, 0, 1) * (root.bottom-y - root.top-y)
+    }
+    pure function ago-text(days: int, keep: int) -> string {
+        let ago = max(0, keep - days);
+        ago == 0 ? "Deleted today" : ago == 1 ? "Deleted 1 day ago" : "Deleted " + ago + " days ago"
+    }
+    pure function gone-text(days: int) -> string {
+        days == 0 ? "gone today" : days == 1 ? "gone in 1 day" : "gone in " + days + " days"
+    }
+
+    // Kind chips, each with its count. The chosen one is ink.
+    HorizontalLayout {
+        x: 40px; y: 22px; height: 47px; spacing: 8px; alignment: start;
+        Chip { text: "Everything " + TrashState.count-all; on: root.kind == "Everything"; clicked => { root.kind = "Everything"; TrashState.filter-selected("Everything"); } }
+        Chip { text: "Instances " + TrashState.count-instances; on: root.kind == "Instances"; clicked => { root.kind = "Instances"; TrashState.filter-selected("Instances"); } }
+        Chip { text: "Worlds " + TrashState.count-worlds; on: root.kind == "Worlds"; clicked => { root.kind = "Worlds"; TrashState.filter-selected("Worlds"); } }
+        Chip { text: "Mods " + TrashState.count-mods; on: root.kind == "Mods"; clicked => { root.kind = "Mods"; TrashState.filter-selected("Mods"); } }
+        Chip { text: "Resource packs " + TrashState.count-packs; on: root.kind == "Resource packs"; clicked => { root.kind = "Resource packs"; TrashState.filter-selected("Resource packs"); } }
+        Chip { text: "Servers " + TrashState.count-servers; on: root.kind == "Servers"; clicked => { root.kind = "Servers"; TrashState.filter-selected("Servers"); } }
+    }
+    // The search and the summary sit under the control pill's row, out of its way.
+    Rectangle {
+        x: root.width - 58px - 300px; y: 86px; width: 300px; height: 46px; border-radius: 23px; background: Tokens.glass;
+        Image { x: 22px; y: (parent.height - 20px) / 2; width: 20px; height: 20px; source: Icons.search-filled; colorize: Tokens.muted; }
+        search := TextInput {
+            x: 52px; width: parent.width - 66px; height: parent.height; color: Tokens.ink; font-size: 17px; font-weight: 650; single-line: true; vertical-alignment: center;
+            edited => { TrashState.query-changed(self.text); }
+        }
+        if search.text == "": Text { x: 52px; width: parent.width - 66px; height: parent.height; text: "Search trash"; color: Tokens.muted; font-size: 17px; font-weight: 650; vertical-alignment: center; }
+    }
+    Text { x: 40px; y: 96px; width: root.width - 400px; height: 26px; text: TrashState.notice != "" ? TrashState.notice : TrashState.summary; color: TrashState.notice != "" ? Tokens.warn : Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+
+    // The depth line: dashed, with its labels at the left.
+    for i in 60: Rectangle { x: 56px; y: root.top-y + i * 9.5px; width: 2px; height: 5px; background: Tokens.muted.with-alpha(0.55); }
+    Text { x: 40px; y: root.top-y - 36px; width: 200px; height: 24px; text: root.span + (root.span == 1 ? " day left" : " days left"); color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
+    Text { x: 40px; y: (root.top-y + root.bottom-y) / 2 - 12px; width: 200px; height: 24px; visible: root.span > 1; text: round(root.span / 2) == 1 ? "1 day" : round(root.span / 2) + " days"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
+    Text { x: 40px; y: root.bottom-y - 12px; width: 200px; height: 24px; text: "Gone"; color: Tokens.muted; font-size: 15.5px; font-weight: 750; vertical-alignment: center; }
+
+    if !TrashState.loaded: Text { x: 40px; y: 300px; width: root.width - 58px; height: 28px; text: "Loading trash…"; color: Tokens.muted; font-size: 17px; font-weight: 650; horizontal-alignment: center; }
+
+    // The things on the line. More than the lane holds scrolls sideways.
+    lane := ScrollView {
+        x: 40px; y: root.lane-top; width: root.width - 58px; height: root.lane-h;
+        content-width: max(root.width - 58px, root.lane-x + root.lane-gap * TrashState.items.length + 40px);
+        for item[i] in TrashState.items: TrashItem {
+            x: root.lane-x + root.lane-gap * i - 110px;
+            plate-top: root.y-of(item.days) - root.lane-top;
+            entry: item; index: i; chosen: TrashState.selected.id == item.id; still: ControlStyle.reduced-motion;
+            leaving: root.leaving-id == item.id;
+            picked => { TrashState.select(item.id); }
+            risen => { if root.leaving-id == item.id { TrashState.restore(item.id); } }
+        }
+    }
+
+    // Nothing deleted, or nothing that matches: an island and a calm line, centred on the lane.
+    if TrashState.loaded && TrashState.count-all == 0: Rectangle {
+        x: 40px; y: root.lane-top; width: root.width - 58px; height: root.lane-h;
+        fl1 := Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
+            Isle { key: "fresh"; size: 240px; down: fl1.down; }
+        }
+        Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 270px; width: parent.width; height: 62px; text: "Nothing in the void"; color: Tokens.ink; font-size: 46px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: (parent.width - min(parent.width, 700px)) / 2; y: max(0px, (parent.height - 430px) / 2) + 338px; width: min(parent.width, 700px); height: 56px; wrap: word-wrap; text: "Deleted things wait here for " + TrashState.keep-days + " days, then they are gone."; color: Tokens.muted; font-size: 20px; font-weight: 650; horizontal-alignment: center; }
+    }
+    if TrashState.loaded && TrashState.count-all > 0 && TrashState.items.length == 0: Rectangle {
+        x: 40px; y: root.lane-top; width: root.width - 58px; height: root.lane-h;
+        fl2 := Floating { x: (parent.width - self.width) / 2; y: max(0px, (parent.height - 430px) / 2); width: 240px; height: 240px; still: ControlStyle.reduced-motion;
+            Isle { key: "lost"; size: 240px; down: fl2.down; }
+        }
+        Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 270px; width: parent.width; height: 62px; text: "Nothing matches"; color: Tokens.ink; font-size: 46px; font-weight: 900; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 0px; y: max(0px, (parent.height - 430px) / 2) + 338px; width: parent.width; height: 30px; text: "Try another word, or another kind."; color: Tokens.muted; font-size: 20px; font-weight: 650; horizontal-alignment: center; }
+    }
+
+    // The bar for the chosen entry: its name and a sentence, then the three things to do with it.
+    if TrashState.items.length > 0: Rectangle {
+        x: 40px; y: root.height - 128px; width: root.width - 58px; height: 100px; border-radius: 30px; background: Tokens.glass;
+        Text { x: 34px; y: 18px; width: parent.width - 700px; height: 36px; text: TrashState.selected.title; color: Tokens.ink; font-size: 26px; font-weight: 850; vertical-alignment: center; overflow: elide; }
+        Text {
+            x: 34px; y: 56px; width: parent.width - 700px; height: 26px; overflow: elide; vertical-alignment: center;
+            text: TrashState.selected.kind-text + ", " + TrashState.selected.size-text + ". "
+                + root.ago-text(TrashState.selected.days, TrashState.keep-days) + ", " + root.gone-text(TrashState.selected.days) + ".";
+            color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        HorizontalLayout {
+            x: 0px; y: 0px; width: parent.width - 20px; height: parent.height; alignment: end; spacing: 10px;
+            VerticalLayout { alignment: center; Chip { text: "Empty trash"; danger: true; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.empty(); } } }
+            VerticalLayout { alignment: center; Chip { text: "Delete now"; icon: Icons.trash; quiet: true; enabled: !TrashState.busy; clicked => { TrashState.purge(TrashState.selected.id); } } }
+            VerticalLayout {
+                alignment: center;
+                Deed {
+                    text: "Restore"; icon: Icons.arrow-up; size: 26px; enabled: !TrashState.busy && TrashState.selected.can-restore;
+                    clicked => { root.leaving-id = TrashState.selected.id; }
+                }
+            }
+        }
+    }
+}

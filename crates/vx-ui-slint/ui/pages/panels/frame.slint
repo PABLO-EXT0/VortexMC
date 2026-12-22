@@ -1,10 +1,16 @@
-import { PanelStyle } from "style.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
 import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { PanelStyle } from "style.slint";
 
-// Shared popover surface: frosted glass over the blurred wallpaper. Panels inherit it and set their own width and height.
-export component PanelFrame inherits FrostPanel {
-    tint: #14171DFF;
-    tint-alpha: Tokens.frost-alpha-strong;
+// A sheet under the control pill. It drops 10 px into place and fades in; closing rises and fades out. The page
+// sets x (the sheet's right edge sits on the pill's), the sheet sets y.
+export component PanelFrame inherits Rectangle {
+    in property<bool> closing: false;
+    property<bool> entered: false;
+    init => { root.entered = true; }
+    background: Tokens.sheet;
     border-radius: PanelStyle.radius;
+    y: (root.entered && !root.closing) ? PanelStyle.top : PanelStyle.top - 10px;
+    opacity: (root.entered && !root.closing) ? 1 : 0;
+    animate y, opacity { duration: root.closing ? ControlStyle.fast : ControlStyle.slow; easing: ControlStyle.ease; }
 }

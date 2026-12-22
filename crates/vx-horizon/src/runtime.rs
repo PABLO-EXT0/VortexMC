@@ -429,7 +429,7 @@ impl Horizon {
     fn exclusive(&self) -> VxResult<std::sync::MutexGuard<'_, ()>> {
         self.busy
             .try_lock()
-            .map_err(|_| VxError::validation("Horizon is already installing or preparing"))
+            .map_err(|_| VxError::validation("Horizon is still installing or preparing a build. Wait for it to finish, then try again."))
     }
 
     pub fn install(&self, task: &Span) -> VxResult<Value> {
@@ -931,6 +931,8 @@ pub struct BuildUse {
     /// a Native instance pinned to its base build: it is never moved silently
     pub pinned: bool,
     pub running: bool,
+    /// The instance's present modded game was built on this build, but its next build will use another base.
+    pub until_rebuild: bool,
 }
 
 /// Why a build cannot be removed now. Empty means it can. A running user of the build blocks; so does a pin.
@@ -940,6 +942,11 @@ pub fn removal_blockers(build_id: &str, uses: &[BuildUse]) -> Vec<String> {
         .filter_map(|u| {
             if u.running {
                 Some(format!("{} is running on it. Stop it first.", u.label))
+            } else if u.until_rebuild {
+                Some(format!(
+                    "{} still plays a game built on it. Build its mods again first.",
+                    u.label
+                ))
             } else if u.pinned {
                 Some(format!(
                     "{} is pinned to it. Move it to another build first.",
@@ -1099,6 +1106,7 @@ mod tests {
             build: build.into(),
             pinned,
             running,
+            until_rebuild: false,
         }
     }
 
@@ -1116,6 +1124,19 @@ mod tests {
         assert!(blockers[1].contains("Instance pin") && blockers[1].contains("pinned"));
         assert!(removal_blockers("nightly-3", &uses).is_empty());
         assert!(removal_blockers("", &uses).is_empty());
+    }
+
+    #[test]
+    fn a_game_still_built_on_a_build_blocks_its_removal_until_rebuilt() {
+        let mut stale = use_of("native", "nightly-1", true, false);
+        stale.until_rebuild = true;
+        let uses = [stale, use_of("idle", "nightly-2", false, false)];
+        let blockers = removal_blockers("nightly-1", &uses);
+        assert_eq!(
+            blockers,
+            vec!["Instance native still plays a game built on it. Build its mods again first."]
+        );
+        assert!(removal_blockers("nightly-2", &uses).is_empty());
     }
 
     #[test]

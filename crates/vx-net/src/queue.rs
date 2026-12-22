@@ -27,6 +27,7 @@ fn hash_len(algo: &str) -> Option<usize> {
         "sha1" => Some(40),
         "sha256" => Some(64),
         "sha512" => Some(128),
+        "md5" => Some(32),
         _ => None,
     }
 }
@@ -135,7 +136,10 @@ impl DownloadQueue {
             Ok(rows)
         };
         match attempt() {
-            Ok(r) => r,
+            Ok(r) => {
+                *ok = true; // a later outage is logged again
+                r
+            }
             Err(e) => {
                 if is_corrupt(&e) {
                     set_aside(&self.db);

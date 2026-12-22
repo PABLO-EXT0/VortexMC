@@ -1,0 +1,131 @@
+// Screenshot tour only (`Motion@lab`): the motion primitives frozen in mid states, for review frames.
+// The tour runs with reduced-motion on, so each state is drawn at its fixed mid-animation geometry. The press
+// and pop states use geometry insets, not transform-scale, because the software renderer ignores transforms.
+import { ControlStyle } from "../controls/style.slint";
+import { Tokens, Type } from "../tokens.slint";
+import { Pressable } from "motion.slint";
+import { PlaySpinner } from "../controls/play_button.slint";
+
+component LabCaption inherits Text {
+    color: Tokens.muted;
+    font-family: Type.ui-family;
+    font-size: 15px;
+}
+
+component LabLabel inherits Text {
+    color: Tokens.ink;
+    font-family: Type.ui-family;
+    font-size: 18px;
+    font-weight: 600;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+}
+
+export component MotionLab inherits Rectangle {
+    background: #14171DFF;
+    width: 100%; height: 100%;
+
+    // Press: the resting button, then the pressed body inset 2 px per side (0.96), the card inset 1 px (0.98).
+    LabCaption { x: 60px; y: 40px; text: "Press: rest, pressed button (inset 2 px), pressed card (inset 1 px)"; }
+    Rectangle {
+        x: 60px; y: 90px; width: 240px; height: 56px; border-radius: ControlStyle.radius-control; background: Tokens.accent;
+        LabLabel { width: parent.width; height: parent.height; text: "Save"; color: ControlStyle.on-accent; }
+    }
+    Rectangle {
+        x: 340px + 2px; y: 90px + 2px; width: 236px; height: 52px; border-radius: ControlStyle.radius-control; background: Tokens.accent;
+        LabLabel { width: parent.width; height: parent.height; text: "Save"; color: ControlStyle.on-accent; }
+    }
+    Rectangle {
+        x: 620px + 1px; y: 90px + 1px; width: 238px; height: 54px; border-radius: ControlStyle.radius-control; background: Tokens.accent;
+        LabLabel { width: parent.width; height: parent.height; text: "Card"; color: ControlStyle.on-accent; }
+    }
+
+    // The live Pressable at rest (the tour is still, so no press is shown here).
+    LabCaption { x: 1320px; y: 190px; text: "Live Pressable (rest)"; }
+    Pressable {
+        x: 1320px; y: 240px; width: 240px; height: 56px;
+        Rectangle { width: parent.width; height: parent.height; border-radius: ControlStyle.radius-control; background: Tokens.accent;
+            LabLabel { width: parent.width; height: parent.height; text: "Pressable"; color: ControlStyle.on-accent; }
+        }
+    }
+
+    // Ripple at about half its radius, clipped to the rounded button.
+    LabCaption { x: 60px; y: 190px; text: "Ripple at 50%"; }
+    Rectangle {
+        x: 60px; y: 240px; width: 240px; height: 56px; border-radius: ControlStyle.radius-control; background: #FFFFFF10; clip: true;
+        Rectangle { x: 70px - 61.6px; y: 28px - 61.6px; width: 123.2px; height: 123.2px; border-radius: 61.6px; background: #FFFFFF2E; }
+        LabLabel { width: parent.width; height: parent.height; text: "Ripple"; }
+    }
+
+    // Pop menu at 0.94, anchored at its top-left (the body keeps its anchor point fixed).
+    LabCaption { x: 340px; y: 190px; text: "Pop menu at 0.94"; }
+    Rectangle {
+        x: 340px + 7.2px; y: 240px + 5.1px; width: 225.6px; height: 159.8px; border-radius: ControlStyle.radius-menu; background: ControlStyle.menu;
+        border-color: ControlStyle.edge; border-width: 1px; opacity: 0.6;
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; border-radius: ControlStyle.radius-menu; background: transparent;
+            Text { x: 18px; y: 18px; text: "Open profile"; color: Tokens.ink; font-family: Type.ui-family; font-size: 16px; }
+            Text { x: 18px; y: 62px; text: "Copy address"; color: Tokens.ink; font-family: Type.ui-family; font-size: 16px; }
+            Text { x: 18px; y: 106px; text: "Sign out"; color: Tokens.muted; font-family: Type.ui-family; font-size: 16px; }
+        }
+    }
+
+    // Focus ring half grown: border 1 px of 2 px, opacity 0.5.
+    LabCaption { x: 900px; y: 190px; text: "Focus ring half grown"; }
+    Rectangle {
+        x: 900px; y: 240px; width: 240px; height: 56px; border-radius: ControlStyle.radius-control; background: #FFFFFF14;
+        border-color: Tokens.accent; border-width: 1px; opacity: 0.5;
+        LabLabel { width: parent.width; height: parent.height; text: "Focused"; color: Tokens.muted; }
+    }
+
+    // Hover lift: a card lifted 3 px with the deeper shadow.
+    LabCaption { x: 60px; y: 360px; text: "Hover lift (3 px, deeper shadow)"; }
+    Rectangle {
+        x: 60px; y: 397px; width: 300px; height: 150px; border-radius: ControlStyle.radius-menu; background: #1E2530E6;
+        border-color: ControlStyle.edge; border-width: 1px;
+        drop-shadow-blur: 24px; drop-shadow-offset-y: 8px; drop-shadow-color: #00000066;
+        Text { x: 20px; y: 20px; text: "Instance card"; color: Tokens.ink; font-family: Type.ui-family; font-size: 18px; font-weight: 600; }
+    }
+
+    // Shimmer skeleton with the light band mid-sweep.
+    LabCaption { x: 480px; y: 440px; text: "Shimmer skeleton (band mid-sweep)"; }
+    Rectangle {
+        x: 480px; y: 480px; width: 360px; height: 36px; border-radius: ControlStyle.radius-control; background: #FFFFFF14; clip: true;
+        Rectangle { x: 150px; y: 0px; width: 144px; height: 36px; background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%); }
+    }
+    Rectangle {
+        x: 480px; y: 526px; width: 260px; height: 24px; border-radius: 6px; background: #FFFFFF14; clip: true;
+        Rectangle { x: 40px; y: 0px; width: 104px; height: 24px; background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF26 50%, #FFFFFF00 100%); }
+    }
+
+    // Staggered list: rows 0..5 mid-entrance (opacity and rise falling off per row, 35 ms apart).
+    LabCaption { x: 60px; y: 600px; text: "Staggered list (35 ms per row, mid-entrance)"; }
+    for row[i] in [0, 1, 2, 3, 4, 5]: Rectangle {
+        x: 60px; y: 640px + i * 60px + (1 - (i + 1) / 7) * 10px;
+        width: 520px; height: 48px; border-radius: 10px; background: #1E2530E6;
+        opacity: 1 - i * 0.14;
+        Text { x: 18px; width: 480px; height: parent.height; text: "Mod row " + (i + 1); color: Tokens.ink; font-family: Type.ui-family; font-size: 16px; vertical-alignment: center; }
+    }
+
+    // Count-up mid-count, and the Subtle values in words.
+    LabCaption { x: 660px; y: 600px; text: "CountUp mid-count (42 of 128)"; }
+    Text { x: 660px; y: 640px; text: "42"; color: Tokens.accent; font-family: Type.display-family; font-size: 54px; font-weight: 700; }
+    LabCaption { x: 660px; y: 720px; text: "Subtle: press inset 1 px, card 0.5 px, rise 5 px, spring is ease-out-quart"; }
+
+    // Launch morph mid-state: the Play button easing to a pill (width about 60% through), the spinner at 35%, and the
+    // success ring at half its growth (14 px out, fading), drawn at fixed geometry.
+    LabCaption { x: 900px; y: 340px; text: "Launch morph mid-state (pill 60%, spinner 35%, success ring 50%)"; }
+    Rectangle {
+        x: 900px - 7px; y: 380px - 7px; width: 340px + 14px; height: 56px + 14px; border-radius: 34px + 7px;
+        background: transparent; border-width: 2px; border-color: Tokens.accent.with-alpha(0.45);
+    }
+    Rectangle {
+        x: 900px; y: 380px; width: 340px; height: 56px; border-radius: 28px; background: Tokens.accent.transparentize(0.45); clip: true;
+        HorizontalLayout {
+            width: parent.width; height: parent.height; alignment: center; spacing: 12px;
+            PlaySpinner { size: 18px; phase: 0.35; dot-color: ControlStyle.on-accent; y: (parent.height - self.height) / 2; }
+            Text { text: "Launching…"; color: ControlStyle.on-accent; font-size: 24px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+        }
+    }
+    LabCaption { x: 900px; y: 452px; text: "Spinner at 35%: eight dots, comet tail behind the lead dot"; }
+}

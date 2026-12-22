@@ -1,71 +1,3 @@
-const HEAD: Spring = Spring {
-    k: 144.0,
-    c: 24.0,
-    m: 1.0,
-};
-const BODY: Spring = Spring {
-    k: 49.0,
-    c: 14.0,
-    m: 1.0,
-};
-
-const HEAD_TURN: f64 = 0.7;
-
-fn soft(x: f64) -> f64 {
-    (x * 1.4) / (0.4 + x.abs())
-}
-
-/// Where the figure looks, from the cursor (`cx`, `cy`), the figure's box `rect` (left, top, width, height) and the window.
-pub fn look_target(cx: f64, cy: f64, rect: (f64, f64, f64, f64), win: (f64, f64)) -> (f64, f64) {
-    let ex = rect.0 + rect.2 / 2.0;
-    let ey = rect.1 + rect.3 * 0.2; // eye line: the head is the top fifth of the figure
-    let rx_ = ex.max(win.0 - ex).max(1.0);
-    let ry_ = ey.max(win.1 - ey).max(1.0);
-    let nx = ((cx - ex) / rx_).clamp(-1.0, 1.0);
-    let ny = ((cy - ey) / ry_).clamp(-1.0, 1.0);
-    (soft(nx) * MAX_YAW, soft(ny) * MAX_PITCH)
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct Look {
-    pub yaw: SpringState,
-    pub pitch: SpringState,
-    pub body: SpringState,
-    pub tyaw: f64,
-    pub tpitch: f64,
-}
-
-pub fn step_look(s: &mut Look, dt: f64) {
-    step_spring(&mut s.yaw, s.tyaw, dt, HEAD);
-    step_spring(&mut s.pitch, s.tpitch, dt, HEAD);
-    step_spring(&mut s.body, s.tyaw * BODY_SHARE, dt, BODY);
-}
-
-pub fn look_settled(s: &Look) -> bool {
-    [
-        (s.yaw, s.tyaw),
-        (s.pitch, s.tpitch),
-        (s.body, s.tyaw * BODY_SHARE),
-    ]
-    .iter()
-    .all(|(v, to)| (v.x - to).abs() < REST && v.v.abs() < REST)
-}
-
-// ---- gestures.js --------------------------------------------------------------------------------------------------
-
-pub const WAVE_MS: f64 = 1500.0;
-/// 0 at the ends of the wave, 1 in the middle: the arm goes up, swings, comes down.
-pub fn wave_envelope(t: f64) -> f64 {
-    (t.min(1.0 - t) * 5.0).min(1.0)
-}
-
-/// What a press and release on the figure mean: a clean click (under 6 px, under 320 ms) waits 240 ms for a second one.
-pub const CLICK_PX: f64 = 6.0;
-pub const CLICK_MS: f64 = 320.0;
-pub const DOUBLE_MS: f64 = 240.0;
-pub fn is_clean_click(dx: f64, dy: f64, held_ms: f64) -> bool {
-    dx.hypot(dy) < CLICK_PX && held_ms < CLICK_MS
-}
 
 // ---- skin_model.js ------------------------------------------------------------------------------------------------
 
@@ -75,8 +7,6 @@ const IDLE_MS: f64 = 1000.0 / 30.0;
 /// How early the 16 ms timer may take a frame: without it two ticks (32 ms) miss the 33 ms pace and the walk judders.
 const EARLY_MS: f64 = 3.0;
 const BUSY_FOR_MS: f64 = 3000.0;
-const WALK_SPEED: f64 = 0.0032;
-const SWING: f64 = 0.5;
 const PITCH: f64 = -0.14;
 const SLOW_MS: f64 = 14.0;
 const FAST_ENOUGH_MS: f64 = 5.0;
@@ -114,10 +44,6 @@ pub fn rim_of(accent: &str) -> [f64; 3] {
     ]
 }
 
-fn wrap(a: f64) -> f64 {
-    a.sin().atan2(a.cos())
-}
-
 /// One frame to draw away from the figure: its pose, a copy of its model (tens of KB) and its pixel buffer.
 pub struct Job {
     buf: Buffer,
@@ -142,10 +68,6 @@ impl Job {
     }
 }
 
-/// Body yaw and zoom of the Home hero (the visible side face is on the viewer's left).
-pub const HERO_YAW: f64 = 0.9;
-pub const HERO_ZOOM: f64 = 0.82;
-const HERO_HEAD: f64 = -0.7;
 
 pub struct Figure {
     /// A `Job` holds the pixel buffer.
@@ -172,6 +94,10 @@ pub struct Figure {
     cursor_look: bool,
     look: Look,
     wave: f64,
+    /// Share of the walk cycle in 0..=1: 0 is the idle sway, 1 the stride shown while the pointer is over the figure.
+    walk: f64,
+    /// Target of `walk` (set by `set_walking`).
+    walking: bool,
     held: bool,
     pose_amount: f64,
     buf: Buffer,
@@ -229,11 +155,13 @@ impl Figure {
             cursor_look: false,
             look: Look::default(),
             wave: 0.0,
+            walk: 0.0,
+            walking: false,
             held: false,
             pose_amount: 0.0,
             buf: Buffer::default(),
             active: true,
-            still: false,
+            still: crate::is_motion_still(),
             dirty: true,
             busy_until: 0.0,
             last: 0.0,
@@ -280,13 +208,15 @@ impl Figure {
     }
 
     fn pose(&self, now: f64) -> Pose {
-        let sw = self.phase.sin() * SWING;
+        let sw = self.phase.sin() * crate::motion::swing_amp(self.walk);
         let p = self.pose_amount;
+        // breathing is a still-frame no-op: a reduced-motion figure keeps the pose the player set
+        let breath = if self.still { 0.0 } else { crate::motion::breath(now) };
         let mut bones: [Option<M3>; 7] = [None; 7];
         // the head turns at most ~40 degrees off the torso: a wider turn reads as a detached head
         bones[Bone::Head as usize] = Some(mul(
             &ry((self.look.yaw.x - self.look.body.x).clamp(-HEAD_TURN, HEAD_TURN)),
-            &rx(-self.look.pitch.x),
+            &rx(-self.look.pitch.x + 0.01 * breath),
         ));
         let mut arm_r = mul(&rz(0.09 + self.splay + 0.18 * p), &rx(sw));
         bones[Bone::ArmL as usize] =
@@ -297,22 +227,25 @@ impl Figure {
         if self.wave > 0.0 {
             let t = (now - self.wave) / WAVE_MS;
             if t < 1.0 {
+                // the arm goes up, waves twice (motion::wave_swing), and comes down into the idle pose
                 let e = wave_envelope(t);
                 arm_r = mul(
                     &rz((0.09 + self.splay + 0.18 * p) * (1.0 - e)
-                        + (std::f64::consts::PI * 0.86 + (t * 22.0).sin() * 0.2) * e),
+                        + (std::f64::consts::PI * 0.86 + crate::motion::wave_swing(t)) * e),
                     &rx(sw * (1.0 - e)),
                 );
             }
         }
         bones[Bone::ArmR as usize] = Some(arm_r);
-        let _ = IDENT;
+        // lift is in skin pixels (+ down); a breath is BREATH_PX output pixels, which is 32 / (fit * h) skin pixels
+        let px_per_skin = self.fit * self.buf.h.max(1) as f64 / 32.0;
+        let bob = crate::motion::breath_px(now) * (1.0 - self.still as u8 as f64) / px_per_skin;
         Pose {
             yaw: self.yaw + self.look.body.x,
             pitch: self.tilt,
             bones,
             fit: self.fit,
-            lift: self.lift_px,
+            lift: self.lift_px + bob,
             rim: self.rim,
         }
     }
@@ -320,6 +253,10 @@ impl Figure {
     /// Draw the current pose now; returns the RGBA bytes and their size.
     pub fn render(&mut self, now: f64) -> (&[u8], usize, usize) {
         let pose = self.pose(now);
+        if self.shadow {
+            // The shadow lies outside the figure's own pixels, which are all `draw_frame` wipes.
+            self.buf.px.fill(0);
+        }
         draw_frame(
             &mut self.buf,
             &self.faces,
@@ -341,25 +278,19 @@ impl Figure {
         self.look.pitch.x = pitch;
     }
 
+    /// Look at the figure from `yaw` and from above by `pitch` (radians).
+    pub fn set_view(&mut self, yaw: f64, pitch: f64) {
+        self.yaw = yaw;
+        self.tilt = -pitch;
+    }
+
+    /// Put the legs and arms at `phase` (radians) of a cycle: `walk` 0 is the idle sway, 1 a full stride.
+    pub fn set_stride(&mut self, walk: f64, phase: f64) {
+        self.walk = walk;
+        self.phase = phase;
+    }
+
     /// Draw a soft ground shadow under the feet of every frame made by `render`.
-    /// The Home hero pose: head facing the viewer over a turned body, arms flared, a wider hat brim.
-    /// Build the figure with `HERO_YAW` and `HERO_ZOOM`.
-    pub fn set_hero_pose(&mut self) {
-        self.set_head(HERO_HEAD, 0.0);
-        self.set_splay(0.26);
-        self.set_hat_grow(1.35);
-    }
-
-    /// Flare both arms out from the body by `radians` (the Home hero pose); the default is 0.
-    pub fn set_splay(&mut self, radians: f64) {
-        self.splay = radians;
-    }
-
-    /// Grow the hat layer by `grow` skin pixels (default 1.0) so a brim reads wider than the head.
-    pub fn set_hat_grow(&mut self, grow: f64) {
-        self.faces = build_faces_with(&self.skin, self.slim, self.cape.as_ref(), grow);
-    }
-
     pub fn set_shadow(&mut self, on: bool) {
         self.shadow = on;
     }
@@ -404,13 +335,24 @@ impl Figure {
     }
 
     pub fn set_still(&mut self, on: bool) {
-        self.still = on;
-        self.dirty = true;
+        if self.still != on {
+            self.still = on;
+            self.dirty = true;
+        }
     }
 
     /// A still figure with nothing new to show: the owner can stop its timer until the next change.
     pub fn asleep(&self) -> bool {
         self.still && !self.dirty
+    }
+
+    /// The player's last action is still playing out (a drag, its inertia, a wake), or a still figure has a change to show.
+    /// The owner keeps its clock running for these, even when the window has no keyboard focus.
+    pub fn restless(&self, now: f64) -> bool {
+        self.drag.is_some()
+            || self.spin.abs() > 1e-5
+            || now < self.busy_until
+            || (self.still && self.dirty)
     }
 
     pub fn wants_frame(&self, now: f64) -> bool {
@@ -434,7 +376,8 @@ impl Figure {
             self.pose_amount = if self.held { 1.0 } else { 0.0 };
             return true;
         }
-        self.phase += dt * WALK_SPEED;
+        self.walk += ((if self.walking { 1.0 } else { 0.0 }) - self.walk) * (dt * 0.004).min(1.0);
+        self.phase += dt * crate::motion::swing_rate(self.walk);
         if self.drag.is_none() && self.spin.abs() > 1e-5 {
             self.yaw += self.spin * dt;
             self.spin *= 0.994f64.powf(dt);
@@ -503,6 +446,17 @@ impl Figure {
             self.wake_default(now);
         }
     }
+    /// The pointer is over the figure (true) or has left it (false): the walk cycle eases in or back to the idle sway.
+    pub fn set_walking(&mut self, now: f64, on: bool) {
+        if self.still || self.walking == on {
+            return;
+        }
+        self.walking = on;
+        self.wake(now, 600.0);
+    }
+    pub fn walk(&self) -> f64 {
+        self.walk
+    }
     pub fn do_wave(&mut self, now: f64) {
         if self.still {
             return;
@@ -524,6 +478,17 @@ impl Figure {
     }
     pub fn tilt(&self) -> f64 {
         self.tilt
+    }
+
+    /// Takes the turn, tilt, walk pose and any drag in progress of `from`, so a new skin on the same figure keeps them.
+    pub fn carry_view(&mut self, from: &Figure, now: f64) {
+        self.yaw = from.yaw;
+        self.tilt = from.tilt;
+        self.spin = from.spin;
+        self.drag = from.drag;
+        self.walking = from.walking;
+        self.walk = from.walk;
+        self.wake_default(now);
     }
 
     /// Drag to turn (and tilt a little); the turn keeps going and slows down after you let go.

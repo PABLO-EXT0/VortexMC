@@ -2,11 +2,12 @@ use super::model;
 use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use super::tour;
-use slint::{ComponentHandle, Model};
+use serde_json::{json, Value};
+use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
-use vx_ui_instances::{self as inst, Filter, Sort};
-use vx_ui_slint::{AppWindow, BrokenRow, InstanceRow, InstancesState};
+use vx_ui_instances as inst;
+use vx_ui_slint::{AppWindow, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
@@ -25,8 +26,11 @@ fn play_base(i: &inst::Instance) -> Base {
 }
 
 /// Re-draw the Play buttons of the rows on screen, in place, so the list keeps its scroll and focus.
+/// The chosen instance's row is refreshed too, since the bar along the bottom shows its action.
 pub(crate) fn refresh_play(ui: &AppWindow) {
-    let rows = ui.global::<InstancesState>().get_instances();
+    let s = ui.global::<InstancesState>();
+    let rows = s.get_instances();
+    let selected = s.get_selected_id();
     MODEL.with(|m| {
         let m = m.borrow();
         for idx in 0..rows.row_count() {
@@ -37,69 +41,126 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
                 let (kind, label) = play_flow::cached_fields(row.id.as_str());
                 row.play_kind = kind.into();
                 row.play_label = label.into();
+                if row.id == selected {
+                    s.set_chosen(row.clone());
+                }
                 rows.set_row_data(idx, row);
             }
         }
     });
 }
 
-/// A Play error from this list shows in its error line.
-fn list_notice(ui: &AppWindow, message: String) {
-    ui.global::<InstancesState>()
-        .set_error_message(message.into());
+/// A Play or Stop error from this list shows as a line above the cards. It is not the load error.
+fn play_notice(ui: &AppWindow, message: String) {
+    ui.global::<InstancesState>().set_play_error(message.into());
 }
 
-/// Rebuilds the visible rows from the stored model and the toolbar state.
+/// A broken folder as an island: it has no numbers, and its action is Repair.
+fn broken_row(b: inst::BrokenRow) -> InstanceRow {
+    InstanceRow {
+        id: b.id.into(),
+        name: b.name.into(),
+        broken: true,
+        play_kind: "broken".into(),
+        play_label: "Repair needed".into(),
+        ..Default::default()
+    }
+}
+
+/// One instance as an island, with its Play button state.
+fn row(i: &inst::Instance) -> InstanceRow {
+    let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
+    InstanceRow {
+        id: i.id.clone().into(),
+        name: i.name.clone().into(),
+        loader: i.loader.clone().into(),
+        version: i.version.clone().into(),
+        playtime: i.playtime.clone().into(),
+        last_played: i.last_played.clone().into(),
+        cover: i
+            .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
+            .unwrap_or_default(),
+        running: i.running,
+        installing: i.installing,
+        downloading: i.downloading,
+        broken: i.broken,
+        play_kind: play_kind.into(),
+        play_label: play_label.into(),
+        worlds: i.world_count as i32,
+        screenshots: i.screenshot_count as i32,
+    }
+}
+
+/// Rebuilds the visible islands, the chosen one and the filter chips from the stored model and the toolbar state.
+/// A chip key that no longer has a chip (its instances were removed) falls back to All. Issues are the broken
+/// folders and the instances whose last launch failed; broken folders also show with All.
 fn show(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
-    let filter = match s.get_filter_key().to_ascii_lowercase().as_str() {
-        "modded" => Filter::Modded,
-        "vanilla" => Filter::Vanilla,
-        "horizon" => Filter::Horizon,
-        _ => Filter::All,
-    };
-    let sort = match s.get_sort_key().as_str() {
-        "name" => Sort::Name,
-        "played" => Sort::MostPlayed,
-        _ => Sort::RecentlyPlayed,
-    };
     MODEL.with(|m| {
         let m = m.borrow();
-        let rows: Vec<InstanceRow> = m
-            .visible(s.get_query().as_str(), filter, sort)
-            .iter()
-            .map(|i| {
-                let (play_kind, play_label) = play_flow::play_fields(&i.id, &play_base(i));
-                InstanceRow {
-                    id: i.id.clone().into(),
-                    name: i.name.clone().into(),
-                    loader: i.loader.clone().into(),
-                    version: i.version.clone().into(),
-                    playtime: i.playtime.clone().into(),
-                    last_played: i.last_played.clone().into(),
-                    cover: i
-                        .cover_image(vx_ui_skin::cover::INSTANCE_CARD_COVER)
-                        .unwrap_or_default(),
-                    running: i.running,
-                    installing: i.installing,
-                    downloading: i.downloading,
-                    broken: i.broken,
-                    play_kind: play_kind.into(),
-                    play_label: play_label.into(),
-                }
-            })
-            .collect();
-        s.set_instances(model(rows));
-        s.set_broken_instances(model(
-            m.broken_rows()
-                .into_iter()
-                .map(|b| BrokenRow {
-                    id: b.id.into(),
-                    name: b.name.into(),
-                    actionable: b.actionable,
-                })
+        let chips = m.filter_chips();
+        let mut key = s.get_filter_key().to_string();
+        if !chips.iter().any(|(k, _)| *k == key) {
+            key = "all".into();
+            s.set_filter_key("all".into());
+        }
+        let index = chips.iter().position(|(k, _)| *k == key).unwrap_or(0);
+        s.set_filter_index(index as i32);
+        s.set_filter_keys(model(
+            chips
+                .iter()
+                .map(|(k, _)| SharedString::from(k.as_str()))
                 .collect(),
         ));
+        s.set_filter_labels(model(
+            chips
+                .iter()
+                .map(|(_, l)| SharedString::from(l.as_str()))
+                .collect(),
+        ));
+        let issues = key == "issues";
+        let filter = if issues {
+            inst::Filter::All
+        } else {
+            inst::filter_from_key(&key)
+        };
+        let sort = inst::sort_from_key(&s.get_sort_key());
+        let query = s.get_query();
+        let mut rows: Vec<InstanceRow> = m
+            .visible(query.as_str(), filter, sort)
+            .iter()
+            .map(row)
+            .filter(|r| !issues || r.broken || r.play_kind == "failed")
+            .collect();
+        if key == "all" || issues {
+            let needle = query.trim().to_lowercase();
+            rows.extend(
+                m.broken_rows()
+                    .into_iter()
+                    .filter(|b| needle.is_empty() || b.name.to_lowercase().contains(&needle))
+                    .map(broken_row),
+            );
+        }
+        // The chosen island stays chosen while it is shown. Otherwise the last played one is, or the first.
+        let shown = |id: &str| rows.iter().any(|r| r.id.as_str() == id);
+        let selected = s.get_selected_id().to_string();
+        let pick = if shown(&selected) {
+            selected
+        } else {
+            m.hero()
+                .map(|h| h.id.clone())
+                .filter(|id| shown(id))
+                .or_else(|| rows.first().map(|r| r.id.to_string()))
+                .unwrap_or_default()
+        };
+        let chosen = rows
+            .iter()
+            .find(|r| r.id.as_str() == pick)
+            .cloned()
+            .unwrap_or_default();
+        s.set_selected_id(pick.into());
+        s.set_chosen(chosen);
+        s.set_instances(model(rows));
         s.set_error_message(m.error.clone().unwrap_or_default().into());
         s.set_loading(m.loading);
     });
@@ -115,6 +176,18 @@ fn tour_show(ui: &AppWindow, state: &str) {
     ));
     s.set_sort_open(state == "19-instances-sort");
     show(ui);
+}
+
+/// A call that changes an instance or a folder, then reloads the list. A failure shows in the page's line.
+fn change_call(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>) {
+    ui.global::<InstancesState>().set_play_error("".into());
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    bridge.spawn(method, args, move |result| {
+        vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+            Ok(_) => reload(&ui, &b),
+            Err(e) => play_notice(&ui, e.message),
+        });
+    });
 }
 
 pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
@@ -136,12 +209,21 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let s = ui.global::<InstancesState>();
-    let w = ui.as_weak();
-    s.on_changed(move |_, _| {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_changed(move |kind, value| {
+        inst::save_toolbar(&b, kind.as_str(), value.as_str());
         if let Some(ui) = w.upgrade() {
             show(&ui);
         }
     });
+    if !tour::enabled() {
+        inst::load_saved_toolbar(bridge, ui.as_weak(), |ui, (compact, sort, filter)| {
+            ui.global::<InstancesState>().set_compact(compact);
+            ui.global::<InstancesState>().set_sort_key(sort.into());
+            ui.global::<InstancesState>().set_filter_key(filter.into());
+            show(&ui);
+        });
+    }
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {
@@ -151,13 +233,66 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_launch(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::play(&ui, &b, id.as_str(), list_notice);
+            ui.global::<InstancesState>().set_play_error("".into());
+            play_flow::play(&ui, &b, id.as_str(), play_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_stop(move |id| {
         if let Some(ui) = w.upgrade() {
-            play_flow::stop(&ui, &b, id.as_str(), list_notice);
+            play_flow::stop(&ui, &b, id.as_str(), play_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_repair_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            change_call(
+                &ui,
+                &b,
+                "repair_broken_instance",
+                vec![json!(folder.as_str())],
+            );
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_remove_broken(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            change_call(
+                &ui,
+                &b,
+                "remove_broken_instance",
+                vec![json!(folder.as_str())],
+            );
+        }
+    });
+    // Removing an instance moves it to the trash, the same as its settings page does.
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_trash(move |id| {
+        if let Some(ui) = w.upgrade() {
+            change_call(
+                &ui,
+                &b,
+                "delete_instance",
+                vec![json!(id.as_str()), json!("trash")],
+            );
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_open_folder(move |id| {
+        if let Some(ui) = w.upgrade() {
+            ui.global::<InstancesState>().set_play_error("".into());
+            let weak = w.clone();
+            b.spawn(
+                "open_instance_folder",
+                vec![json!(id.as_str())],
+                move |result| {
+                    if let Err(e) = result {
+                        vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+                            play_notice(&ui, e.message)
+                        });
+                    }
+                },
+            );
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());

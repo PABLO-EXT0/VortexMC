@@ -76,6 +76,7 @@ fn sample_model() -> InstanceViewModel {
         subtitle: "Horizon   /   1.21.4".into(),
         cover: "bundled:lakeside".into(),
         instance_type: "horizon".into(),
+        horizon_channel: "nightly".into(),
         minecraft_version: "1.21.4".into(),
         loader: "Horizon".into(),
         loader_id: "horizon".into(),
@@ -95,29 +96,7 @@ fn sample_model() -> InstanceViewModel {
         health_finding_id: "fixture-finding".into(),
         java_options: String::new(),
         appearance_preset: String::new(),
-        mods: vec![
-            item(
-                "Terrain Tools",
-                "terrain-tools-1.4.2.zip",
-                "1.4.2",
-                "1.21.4",
-                true,
-            ),
-            item(
-                "Light Meter",
-                "light-meter-2.0.1.jar",
-                "2.0.1",
-                "1.21.4",
-                true,
-            ),
-            item(
-                "Map Markers",
-                "map-markers-1.8.0.jar",
-                "1.8.0",
-                "1.21.1",
-                false,
-            ),
-        ],
+        mods: fixture_mods(),
         resource_packs: vec![
             item("Soft Leaves", "soft-leaves.zip", "1.4.2", "1.21.4", true),
             item("Clear Water", "clear-water.zip", "2.0.1", "1.21.4", true),
@@ -132,6 +111,58 @@ fn sample_model() -> InstanceViewModel {
     }
 }
 
+/// Thirty mods, so the tile grid shows more rows than fit at once. Each leaves `icon_path` empty
+/// so the shots render distinct color-coded letter badges instead of cloned wallpapers.
+fn fixture_mods() -> Vec<ContentItem> {
+    const NAMES: [&str; 30] = [
+        "Terrain Tools",
+        "Light Meter",
+        "Map Markers",
+        "Shader Loader",
+        "Biome Atlas",
+        "Chest Sorter",
+        "Crafting Tweaks",
+        "Damage Numbers",
+        "Ender Storage",
+        "Fast Furnace",
+        "Glow Berries",
+        "Hunger Ticker",
+        "Inventory Plus",
+        "Journey Map",
+        "Key Bindings Pro",
+        "Lantern Lights",
+        "Mob Health Bars",
+        "Night Vision Lite",
+        "Ore Radar",
+        "Particle Dust",
+        "Quick Trade",
+        "Redstone Clock",
+        "Sky Islands",
+        "Torch Timer",
+        "Unicode Fixes",
+        "Villager Names",
+        "Wither Warning",
+        "XP Orbs",
+        "Yield Guide",
+        "Zoom Plus",
+    ];
+    NAMES
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let file = format!("{}-{}.jar", name.to_lowercase().replace(' ', "-"), i);
+            let game = if i % 6 == 5 { "1.21.1" } else { "1.21.4" };
+            item(
+                name,
+                &file,
+                &format!("{}.{}.{}", 1 + i % 3, i % 9, i % 5),
+                game,
+                i % 7 != 3,
+            )
+        })
+        .collect()
+}
+
 fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> ContentItem {
     ContentItem {
         id: file.into(),
@@ -143,5 +174,21 @@ fn item(name: &str, file: &str, version: &str, game: &str, enabled: bool) -> Con
         icon: String::new(),
         icon_path: String::new(),
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixture_mods_leave_icon_path_empty_for_letter_badges() {
+        let fixture = load_fixture("27-northstar-mods").expect("fixture loads");
+        assert!(!fixture.model.mods.is_empty());
+        assert!(fixture
+            .model
+            .mods
+            .iter()
+            .all(|item| item.icon_path.is_empty()));
     }
 }

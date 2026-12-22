@@ -1,0 +1,191 @@
+import { LogViewerState } from "state.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Tokens } from "../../tokens.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField } from "../../controls/inputs.slint";
+
+// The log viewer sheet: a centred glass sheet over a scrim, in the same look as the other dialogs.
+// Game view = an instance's console (live); Launcher view = the launcher's own log.
+// Opened by LogViewerState.open-game / open-launcher; Escape closes it.
+export component LogViewerSheet inherits Rectangle {
+    // False until created, so the sheet rises 16 px while fading in.
+    property<bool> entered: false;
+    property<bool> game: LogViewerState.source == "game";
+    property<bool> has-game: LogViewerState.instance-id != "";
+    property<int> count: LogViewerState.lines.length;
+    property<bool> follow: LogViewerState.follow;
+    // The scroll offset that shows the newest line (0 or negative).
+    property<length> bottom: min(0px, log-flick.height - log-flick.content-height);
+    property<string> state-label: LogViewerState.game-state == "running" ? "Running"
+        : LogViewerState.game-state == "launching" ? "Launching"
+        : LogViewerState.game-state == "crashed" ? "Crashed"
+        : LogViewerState.game-state == "stopped" ? "Stopped" : "";
+    property<color> state-color: LogViewerState.game-state == "running" ? #7BD88FFF
+        : LogViewerState.game-state == "launching" ? Tokens.accent
+        : LogViewerState.game-state == "crashed" ? Tokens.error : Tokens.muted;
+
+    init => { root.entered = true; fs.focus(); }
+    // Keep the newest line in view while following. Declared as changed handlers, not bindings, so scrolling stays free.
+    changed count => { if (LogViewerState.follow) { log-flick.content-y = root.bottom; } }
+    changed bottom => { if (LogViewerState.follow) { log-flick.content-y = root.bottom; } }
+    changed follow => { if (follow) { log-flick.content-y = root.bottom; } }
+
+    background: transparent;
+    // Scrim: fades in behind the sheet.
+    Rectangle {
+        x: 0px; y: 0px; width: root.width; height: root.height; background: root.entered ? #00000099 : #00000000;
+    }
+    // Swallows clicks on the page behind the sheet.
+    TouchArea { }
+
+    card := Rectangle {
+        background: Tokens.sheet; border-radius: 30px;
+        width: min(root.width - 96px, 1000px); height: min(root.height - 120px, 780px);
+        x: (root.width - self.width) / 2; y: (root.height - self.height) / 2 + (root.entered ? 0px : 16px);
+        opacity: root.entered ? 1 : 0;
+        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+
+        fs := FocusScope {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.Escape) { LogViewerState.close(); return accept; }
+                reject
+            }
+
+            // Header: title, then the instance name and state.
+            Text {
+                x: 36px; y: 28px; width: parent.width - 170px; height: 42px;
+                text: root.game ? "Game log" : "Launcher log";
+                color: Tokens.ink; font-family: "Nunito"; font-size: 26px; font-weight: 800; overflow: elide;
+            }
+            HorizontalLayout {
+                x: 36px; y: 72px; width: parent.width - 72px; height: 22px; spacing: 10px;
+                Text {
+                    text: root.game ? LogViewerState.instance-name : "The launcher's own log, newest at the bottom";
+                    color: Tokens.muted; font-family: "Nunito"; font-size: 15px; overflow: elide;
+                    horizontal-stretch: 1; vertical-alignment: center;
+                }
+                if root.game && root.state-label != "": Rectangle {
+                    width: 90px; height: 24px; border-radius: 12px; background: Tokens.fill;
+                    Text {
+                        x: 0px; y: 0px; width: parent.width; height: parent.height;
+                        text: root.state-label; color: root.state-color;
+                        font-family: "Nunito"; font-size: 14px; font-weight: 700;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Top right: Game / Launcher switch (only when an instance is known), then close.
+            if root.has-game: Rectangle {
+                x: parent.width - 296px; y: 30px; width: 220px; height: 40px; border-radius: 20px; background: Tokens.fill;
+                game-tab := TouchArea {
+                    x: 0px; y: 0px; width: parent.width / 2; height: parent.height; mouse-cursor: pointer;
+                    clicked => { LogViewerState.set-source("game"); }
+                }
+                launcher-tab := TouchArea {
+                    x: parent.width / 2; y: 0px; width: parent.width / 2; height: parent.height; mouse-cursor: pointer;
+                    clicked => { LogViewerState.set-source("launcher"); }
+                }
+                Rectangle {
+                    x: root.game ? 3px : parent.width / 2 + 0px; y: 3px; width: parent.width / 2 - 3px; height: parent.height - 6px;
+                    border-radius: 17px; background: Tokens.accent;
+                    animate x { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+                }
+                Text {
+                    x: 0px; y: 0px; width: parent.width / 2; height: parent.height; text: "Game";
+                    color: root.game ? Tokens.accent-ink : Tokens.ink; font-family: "Nunito"; font-size: 15px; font-weight: 700;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                Text {
+                    x: parent.width / 2; y: 0px; width: parent.width / 2; height: parent.height; text: "Launcher";
+                    color: root.game ? Tokens.ink : Tokens.accent-ink; font-family: "Nunito"; font-size: 15px; font-weight: 700;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+            close-box := Rectangle {
+                x: parent.width - 66px; y: 30px; width: 40px; height: 40px; border-radius: 20px;
+                background: close-area.pressed ? Tokens.fill-2 : close-area.has-hover ? Tokens.fill : #00000000;
+                Image {
+                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 16px; height: 16px;
+                    source: @image-url("../../icons/x.svg"); colorize: Tokens.ink;
+                }
+                close-area := TouchArea { mouse-cursor: pointer; clicked => { LogViewerState.close(); } }
+            }
+
+            // Toolbar: filter, count, actions.
+            TextField {
+                x: 36px; y: 110px; width: 400px; height: 44px;
+                text: LogViewerState.filter; placeholder: "Filter lines";
+                edited(value) => { LogViewerState.filter-changed(value); }
+                cleared => { LogViewerState.filter-changed(""); }
+            }
+            HorizontalLayout {
+                x: 36px; y: 110px; width: parent.width - 72px; height: 44px; spacing: 8px; alignment: end;
+                if !LogViewerState.follow: Button {
+                    label: "Follow"; kind: "secondary"; width: 100px; height: 40px;
+                    clicked => { LogViewerState.follow = true; }
+                }
+                Button {
+                    label: "Refresh"; kind: "secondary"; width: 110px; height: 40px;
+                    clicked => { LogViewerState.refresh(); }
+                }
+                Button {
+                    label: root.game ? "Export" : "Open logs folder"; kind: "secondary";
+                    width: root.game ? 110px : 170px; height: 40px;
+                    clicked => { LogViewerState.export(); }
+                }
+                if root.game: Button {
+                    label: "Open folder"; kind: "secondary"; width: 130px; height: 40px;
+                    clicked => { LogViewerState.open-folder(); }
+                }
+            }
+
+            // Body: the log lines on a dark well so the text reads clearly.
+            Rectangle {
+                x: 36px; y: 172px; width: parent.width - 72px; height: parent.height - 226px; border-radius: 18px;
+                background: Tokens.well;
+                log-flick := Flickable {
+                    x: 18px; y: 14px; width: parent.width - 36px; height: parent.height - 28px;
+                    content-height: log-column.preferred-height;
+                    // Scrolled up (away from the newest line) turns follow off; back at the bottom turns it on.
+                    changed content-y => { LogViewerState.follow = self.content-y <= root.bottom + 4px; }
+                    log-column := VerticalLayout {
+                        width: parent.width;
+                        spacing: 3px;
+                        for line in LogViewerState.lines : Text {
+                            text: line.text;
+                            color: line.level == "error" ? Tokens.error
+                                : line.level == "warn" ? Tokens.warn
+                                : line.level == "debug" ? Tokens.muted : Tokens.ink;
+                            font-family: "Nunito"; font-size: 14px; wrap: word-wrap; horizontal-alignment: left;
+                        }
+                    }
+                }
+                if LogViewerState.lines.length == 0 : Text {
+                    x: 0px; y: parent.height / 2 - 20px; width: parent.width; height: 40px;
+                    text: LogViewerState.filter != "" ? "No lines match the filter."
+                        : root.game ? "No output yet. Start the game and its log shows here."
+                        : "The launcher log is empty.";
+                    color: Tokens.muted; font-family: "Nunito"; font-size: 16px; horizontal-alignment: center;
+                }
+            }
+
+            // Status line at the foot of the sheet.
+            Text {
+                x: 36px; y: parent.height - 42px; width: parent.width - 260px; height: 20px;
+                text: LogViewerState.status;
+                color: LogViewerState.status-error ? Tokens.error : Tokens.muted;
+                font-family: "Nunito"; font-size: 14px; overflow: elide;
+            }
+            Text {
+                x: parent.width - 236px; y: parent.height - 42px; width: 200px; height: 20px;
+                text: LogViewerState.filter != "" ? "\{LogViewerState.lines.length} of \{LogViewerState.total-lines} lines"
+                    : "\{LogViewerState.total-lines} lines";
+                color: Tokens.muted; font-family: "Nunito"; font-size: 14px; horizontal-alignment: right; overflow: elide;
+            }
+        }
+    }
+}

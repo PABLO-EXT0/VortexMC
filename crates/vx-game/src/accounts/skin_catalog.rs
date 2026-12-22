@@ -27,6 +27,9 @@ const SCAN: usize = 20; // feed pages read while filtering by tag or arms
 const LIST_TTL: f64 = 900.0;
 const TEXTURE_TTL: f64 = 7.0 * 86400.0;
 const MAX_PNG: usize = 200_001;
+/// Minecraft's default skins have over a million uses each; browsing leaves them out (a search still finds them).
+const DEFAULT_SKIN_USES: i64 = 1_000_000;
+const BROWSE_PAGES: usize = 3; // feed pages one browse call may read
 static HASH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{16,64}$").unwrap());
 
 /// Mojang's public cape textures (id, name, texture hash), from Crit Launcher (MIT)
@@ -302,10 +305,12 @@ impl SkinCatalog {
             terms.join(",")
         );
         let v = self.cached(&key, LIST_TTL, || {
-            let (found, more) = self.laby_page(offset, size, order, &terms, model)?;
-            Ok(json!([found, more]))
+            let (found, more, next) = self.laby_page(offset, size, order, &terms, model)?;
+            Ok(json!([found, more, next]))
         })?;
-        Ok(json!({"skins": v[0], "has_more": v[1], "next_offset": offset + size}))
+        // older cache entries have no third item
+        let next = v[2].as_u64().map_or(offset + size, |n| n as usize);
+        Ok(json!({"skins": v[0], "has_more": v[1], "next_offset": next}))
     }
 
     fn laby_tag(&self, term: &str) -> VxResult<Option<Value>> {
@@ -343,7 +348,7 @@ impl SkinCatalog {
         order: &str,
         terms: &[String],
         model: &str,
-    ) -> VxResult<(Vec<Value>, bool)> {
+    ) -> VxResult<(Vec<Value>, bool, usize)> {
         let api = self.bases["laby"].clone();
         let tag = if terms.len() == 1 {
             self.laby_tag(&terms[0])?
@@ -394,7 +399,8 @@ impl SkinCatalog {
             let more = got.len() > offset + size || (!done && got.len() >= offset + size);
             Ok((got, more))
         };
-        let (matches, more, offset) = if let Some(t) = &tag {
+        // `next` is the feed offset after the last page read; the other feeds page by `size` from `offset`
+        let (matches, more, next) = if let Some(t) = &tag {
             let (m, more) = feed(
                 &format!(
                     "tag/{}",
@@ -407,15 +413,31 @@ impl SkinCatalog {
                 &|d| d.as_array().cloned(),
                 false,
             )?;
-            (m, more, offset)
+            (
+                m.into_iter().skip(offset).take(size).collect(),
+                more,
+                offset + size,
+            )
         } else if terms.is_empty() && model == "all" {
-            let q = format!("size={size}&offset={offset}&order={order}");
-            let res = Self::json(&format!("{api}/search/textures/skin?{q}"))?;
-            let Some(m) = res["results"].as_array().cloned() else {
-                return Err(net_err("laby.net sent an unexpected answer"));
-            };
-            let more = m.len() >= size;
-            (m, more, 0)
+            // the popular feed opens with the default skins: leave them out and read on while a page is thin
+            let (mut got, mut at, mut more) = (vec![], offset, false);
+            for _ in 0..BROWSE_PAGES {
+                let q = format!("size={size}&offset={at}&order={order}");
+                let res = Self::json(&format!("{api}/search/textures/skin?{q}"))?;
+                let Some(rows) = res["results"].as_array().cloned() else {
+                    return Err(net_err("laby.net sent an unexpected answer"));
+                };
+                more = rows.len() >= size;
+                at += rows.len();
+                got.extend(
+                    rows.into_iter()
+                        .filter(|r| r["use_count"].as_i64().unwrap_or(0) < DEFAULT_SKIN_USES),
+                );
+                if !more || got.len() * 2 >= size {
+                    break;
+                }
+            }
+            (got, more, at)
         } else {
             let (m, more) = feed(
                 "search/textures/skin",
@@ -423,10 +445,14 @@ impl SkinCatalog {
                 &|d| d["results"].as_array().cloned(),
                 true,
             )?;
-            (m, more, offset)
+            (
+                m.into_iter().skip(offset).take(size).collect(),
+                more,
+                offset + size,
+            )
         };
         let (mut out, mut seen) = (vec![], std::collections::HashSet::new());
-        for r in matches.iter().skip(offset).take(size) {
+        for r in &matches {
             let h = if r.is_object() {
                 vx_content_str_opt(&r["image_hash"]).to_lowercase()
             } else {
@@ -451,7 +477,7 @@ impl SkinCatalog {
             out.push(json!({"id": h, "name": if words.is_empty() { "Skin".to_string() } else { words.join(" ") }, "tags": tags, "slim": r["slim"] == true, "uses": uses,
                 "url": format!("{}/{h}.png", self.bases["laby_texture"])}));
         }
-        Ok((out, more))
+        Ok((out, more, next))
     }
 
     // --- Critical catalog ---

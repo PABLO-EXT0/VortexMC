@@ -7,7 +7,6 @@ use super::tour;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
 use std::cell::Cell;
-use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
     cache, display_label, ContentItem, Fixture, Health, InstanceController, InstanceIntent,
@@ -19,7 +18,7 @@ mod content;
 mod modpack;
 mod versions;
 
-use vx_ui_instance_more::{confirm, horizon_controls, page as more};
+use vx_ui_instance_more::{choices, confirm, horizon_controls, page as more, Tab};
 
 thread_local! {
     /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
@@ -103,6 +102,7 @@ fn apply_model(
     s.set_sessions(m.sessions.as_str().into());
     s.set_worlds(m.worlds.as_str().into());
     s.set_screenshots(m.screenshots.as_str().into());
+    s.set_mod_total(m.mods.len().to_string().into());
     s.set_minecraft_version(m.minecraft_version.as_str().into());
     s.set_loader(m.loader.as_str().into());
     s.set_instance_type(display_label(&m.instance_type).as_str().into());
@@ -114,6 +114,7 @@ fn apply_model(
     s.set_health_detail(m.health_detail.as_str().into());
     s.set_health_tone(m.health_tone.as_str().into());
     s.set_is_horizon(m.instance_type == "horizon");
+    s.set_is_nightly(m.horizon_channel == "nightly");
     s.set_page_status(status_name(&m.status).into());
     s.set_error_message(match m.status {
         PageStatus::Failed => m.health_title.as_str().into(),
@@ -188,22 +189,24 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     s.set_save_error(SharedString::default());
     let id = open_instance_id(ui);
+    if cache::with(&id, |_| ()).is_none() {
+        // Another instance's worlds and screenshots must not show while this one loads.
+        s.set_overview_worlds(model(Vec::new()));
+        s.set_overview_shots(model(Vec::new()));
+    }
     if id.is_empty() {
         s.set_page_status("failed".into());
         s.set_error_message("No instance is open.".into());
         return;
     }
-    let had_view = match cache::get(&id) {
-        Some(cached) => {
-            show_model(ui, &cached.model, &cached.pictures);
-            true
-        }
-        None => {
-            s.set_page_status("loading".into());
-            s.set_error_message(SharedString::default());
-            false
-        }
-    };
+    let had_view = cache::with(&id, |cached| {
+        show_model(ui, &cached.model, &cached.pictures);
+    })
+    .is_some();
+    if !had_view {
+        s.set_page_status("loading".into());
+        s.set_error_message(SharedString::default());
+    }
     let load = OVERVIEW_LOAD.with(|c| {
         let n = c.get() + 1;
         c.set(n);
@@ -211,33 +214,82 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     });
     let b = bridge.clone();
     let requested = id.clone();
-    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result, pictures| {
-        if !is_current(&ui, load, &requested) {
-            return;
-        }
-        match result {
-            Ok(m) => {
-                show_model(&ui, &m, &pictures);
-                cache::store(&requested, m, pictures);
-                load_presets(&ui, &b);
-                modpack::load(&ui, &b, &requested);
-                load_health(&ui, &b, load, &requested);
+    let pictures_requested = requested.clone();
+    InstanceController::new(bridge.clone()).load_progressive(
+        ui.as_weak(),
+        id,
+        move |ui, result, pictures| {
+            if !is_current(&ui, load, &requested) {
+                return;
             }
-            Err(ViewError::Backend(message)) if had_view => {
-                ui.global::<InstanceState>().set_save_error(message.into());
+            match result {
+                Ok(m) => {
+                    show_model(&ui, &m, &pictures);
+                    cache::store(&requested, m, pictures);
+                    load_presets(&ui, &b);
+                    load_overview_media(&ui, &b, &requested);
+                    modpack::load(&ui, &b, &requested);
+                    load_health(&ui, &b, load, &requested);
+                }
+                Err(ViewError::Backend(message)) if had_view => {
+                    ui.global::<InstanceState>().set_save_error(message.into());
+                }
+                Err(ViewError::Backend(message)) => {
+                    let s = ui.global::<InstanceState>();
+                    s.set_page_status("failed".into());
+                    s.set_error_message(message.into());
+                }
             }
-            Err(ViewError::Backend(message)) => {
-                let s = ui.global::<InstanceState>();
-                s.set_page_status("failed".into());
-                s.set_error_message(message.into());
+        },
+        move |ui, pictures| {
+            if is_current(&ui, load, &pictures_requested)
+                && cache::set_pictures(&pictures_requested, pictures)
+            {
+                // Re-read the active tab and query after decoding. A user can switch/search while icons load.
+                content::refresh(&ui);
             }
-        }
-    });
+        },
+    );
 }
 
 /// True while `load` is the newest load and `id` is still the open instance.
 fn is_current(ui: &AppWindow, load: u64, id: &str) -> bool {
     OVERVIEW_LOAD.with(|c| c.get() == load) && open_instance_id(ui) == id
+}
+
+/// Fills the overview's first worlds and newest screenshots for the instance `id`. A reply only lands while `id` is
+/// still the open instance, so a slow reply cannot show another instance's worlds.
+fn load_overview_media(ui: &AppWindow, bridge: &Bridge, id: &str) {
+    let owned = id.to_owned();
+    vx_ui_instance_more::load_into(bridge, id, Tab::Worlds, ui.as_weak(), {
+        let owned = owned.clone();
+        move |ui, result| {
+            if open_instance_id(&ui) != owned {
+                return;
+            }
+            if let Ok(data) = result {
+                let rows = &data.rows[..data.rows.len().min(3)];
+                ui.global::<InstanceState>()
+                    .set_overview_worlds(more::more_rows(rows));
+            }
+        }
+    });
+    vx_ui_instance_more::load_into(
+        bridge,
+        id,
+        Tab::Screenshots,
+        ui.as_weak(),
+        move |ui, result| {
+            if open_instance_id(&ui) != owned {
+                return;
+            }
+            if let Ok(data) = result {
+                let rows = &data.rows[..data.rows.len().min(4)];
+                ui.global::<InstanceState>()
+                    .set_overview_shots(more::more_rows(rows));
+            }
+        },
+    );
 }
 
 /// Runs the health check for the instance `load` shows. Only the newest load may fill the health line.
@@ -250,36 +302,19 @@ fn load_health(ui: &AppWindow, bridge: &Bridge, load: u64, id: &str) {
             if is_current(&ui, load, &id) {
                 cache::set_health(&id, &health);
                 apply_health(&ui, &health);
+                content::refresh(&ui);
             }
         },
     );
 }
 
-/// (id, name) for each preset in a `list_appearance_presets` reply (`{"presets":[{"name","file"}]}`).
-/// The id is the file name, which is what `update_instance` accepts as `appearance_preset`.
-fn preset_pairs(reply: &Value) -> Vec<(String, String)> {
-    reply["presets"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|p| {
-            let id = Path::new(p["file"].as_str().unwrap_or_default())
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or_default();
-            (
-                id.to_owned(),
-                p["name"].as_str().unwrap_or_default().to_owned(),
-            )
-        })
-        .collect()
-}
-
 /// Fills the appearance preset choices from the bridge (`list_appearance_presets`).
 fn load_presets(ui: &AppWindow, bridge: &Bridge) {
     let w = ui.as_weak();
-    bridge.spawn("list_appearance_presets", vec![], move |result| {
-        let pairs = result.map(|reply| preset_pairs(&reply)).unwrap_or_default();
+    choices::list_appearance_presets(bridge, move |result| {
+        let pairs = result
+            .map(|reply| choices::preset_pairs(&reply))
+            .unwrap_or_default();
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
             let s = ui.global::<InstanceState>();
             let ids: Vec<SharedString> = pairs.iter().map(|p| p.0.as_str().into()).collect();
@@ -324,6 +359,7 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
     s.on_launch(move || {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
+            ui.global::<InstanceState>().set_save_error("".into());
             play_flow::play(&ui, &b, &instance_id, page_notice);
         }
     });
@@ -332,6 +368,13 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
         if let Some(ui) = w.upgrade() {
             let instance_id = open_instance_id(&ui);
             play_flow::stop(&ui, &b, &instance_id, page_notice);
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_play_world(move |folder| {
+        if let Some(ui) = w.upgrade() {
+            let instance_id = open_instance_id(&ui);
+            play_flow::play_world(&ui, &b, &instance_id, folder.as_str(), page_notice);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
@@ -405,26 +448,6 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_join_server(move |address| {
-        if let Some(ui) = w.upgrade() {
-            let id = open_instance_id(&ui);
-            let args = vec![
-                json!(id),
-                json!(false),
-                Value::Null,
-                json!(address.as_str()),
-            ];
-            call(&ui, &b, "launch_instance", args, false);
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_launch_safe_mode(move || {
-        if let Some(ui) = w.upgrade() {
-            let id = open_instance_id(&ui);
-            call(&ui, &b, "launch_safe_mode", vec![json!(id)], false);
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_open_finding_content(move |finding| {
         if let Some(ui) = w.upgrade() {
             let id = open_instance_id(&ui);
@@ -490,7 +513,7 @@ fn send_java_options(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     wire_actions(ui, bridge);
     content::attach(ui, bridge);
-    more::attach(ui, bridge);
+    more::attach(ui, bridge, show_live);
     versions::attach(ui, bridge);
     modpack::attach(ui, bridge);
     horizon_controls::attach(
@@ -520,31 +543,4 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             }
         }
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::preset_pairs;
-    use serde_json::json;
-
-    #[test]
-    fn preset_pairs_reads_the_backend_list_and_uses_the_file_name_as_id() {
-        let reply = json!({"presets": [
-            {"name": "Night Cherry", "file": "/data/presets/night-cherry_2.json"},
-            {"name": "Plain", "file": "/data/presets/plain.json"}
-        ]});
-        assert_eq!(
-            preset_pairs(&reply),
-            vec![
-                ("night-cherry_2".to_owned(), "Night Cherry".to_owned()),
-                ("plain".to_owned(), "Plain".to_owned()),
-            ]
-        );
-    }
-
-    #[test]
-    fn preset_pairs_is_empty_for_a_missing_list() {
-        assert!(preset_pairs(&json!({"data": {"presets": []}})).is_empty());
-        assert!(preset_pairs(&json!(null)).is_empty());
-    }
 }

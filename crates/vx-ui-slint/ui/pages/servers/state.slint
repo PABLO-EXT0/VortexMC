@@ -1,4 +1,4 @@
-import { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "types.slint";
+import { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion, SavedServer, JoinInstance } from "types.slint";
 
 // Shared state of the Servers page. Rust (vx-ui-pages/src/servers.rs) fills it and answers the callbacks.
 // Strings that are shown as they are are already text; empty strings mean "nothing to show".
@@ -9,8 +9,19 @@ export global ServersState {
     in-out property<string> notice: "";                    // one line under the header: progress, saved, failures
     in-out property<[ServerCard]> servers: [];
     in-out property<string> selected-id: "";               // "" shows the list, an id shows that server's detail
+    // The saved servers, the instances to join them with, and the hosted server the panel features (-1 when none).
+    in-out property<[SavedServer]> saved: [];
+    in-out property<int> saved-selected: -1;               // the saved server Quick join targets
+    in-out property<[JoinInstance]> join-instances: [];
+    in-out property<int> join-index: 0;
+    in-out property<int> hosted-focus: -1;
+    // The saved servers the grid shows: `saved` after the search and the filter (Rust keeps it up to date).
+    in-out property<[SavedServer]> saved-shown: [];
+    in-out property<string> roster-query: "";
+    in-out property<string> roster-filter: "All";           // All | Online | Offline | Checking
     in-out property<bool> create-open: false;
     in-out property<bool> delete-open: false;
+    in-out property<bool> delete-permanent: false;       // true after the trash refused the server: the dialog deletes it for good
 
     // The detail header
     in-out property<string> detail-tab: "console";         // console | addons | settings | join
@@ -22,6 +33,7 @@ export global ServersState {
     in-out property<string> detail-players: "";
     in-out property<string> detail-uptime: "";
     in-out property<bool> detail-live: false;              // starting, running or stopping
+    in-out property<bool> detail-eula-accepted: false;     // eula.txt already accepts the EULA
     in-out property<bool> detail-can-start: true;
     in-out property<bool> detail-can-stop: false;
     in-out property<string> addon-label: "";               // "Mods" or "Plugins"; "" for Vanilla (no tab)
@@ -43,6 +55,7 @@ export global ServersState {
     in-out property<string> addon-versions-title: "";
     in-out property<[AddonVersion]> addon-versions: [];
     in-out property<bool> addon-busy: false;
+    in-out property<string> addon-confirm-remove: "";      // the add-on file whose Remove is waiting for Yes
 
     // Settings. A blank message of the day or player limit keeps the current value.
     in-out property<string> set-port: "";
@@ -58,6 +71,7 @@ export global ServersState {
 
     // New server dialog
     in-out property<string> create-name: "";
+    in-out property<string> create-preset: "";             // a type label to preselect on the next open ("" = Vanilla)
     in-out property<[string]> create-kinds: ["Vanilla", "Paper", "Purpur", "Fabric"];
     in-out property<string> create-kind-label: "Vanilla";
     in-out property<int> create-kind-index: 0;
@@ -67,7 +81,7 @@ export global ServersState {
     in-out property<bool> create-versions-loading: false;
     in-out property<string> create-port: "25565";
     in-out property<string> create-ram: "2048";
-    in-out property<bool> create-offline: true;
+    in-out property<bool> create-offline: false;
     in-out property<bool> create-eula: false;
     in-out property<string> create-name-error: "";
     in-out property<string> create-version-error: "";
@@ -84,6 +98,7 @@ export global ServersState {
     callback back-to-list();
     callback start-server(string);
     callback stop-server(string);
+    callback kill-server(string);
     callback tab-changed(string);
     callback console-send(string);
     callback open-create();
@@ -101,6 +116,12 @@ export global ServersState {
     callback addon-toggle(string, bool);
     callback addon-remove(string);
     callback copy-address();
+    callback saved-ping();
+    callback saved-add(string, string);                     // name, address
+    callback saved-remove(string);                          // saved server id
+    callback saved-choose(string);                          // saved server id: makes it the chosen one
+    callback roster-changed();                              // the search or the filter changed: Rust fills saved-shown
+    callback join-requested(string, string);                // address, instance id
     callback accept-eula(string);
     callback open-link(string);
 }

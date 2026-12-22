@@ -30,6 +30,7 @@ const PAGE_ROUTES: &[(&str, &str)] = &[
         vx_ui_notifications::ROUTE_ID,
         vx_ui_notifications::ROUTE_TITLE,
     ),
+    (vx_ui_trash::ROUTE_ID, vx_ui_trash::ROUTE_TITLE),
 ];
 
 fn route_title(id: &str) -> &'static str {
@@ -79,10 +80,11 @@ impl WindowOps for ChannelOps {
     fn set_progress(&self, state: &str, fraction: f64) {
         self.send(WindowCmd::Progress(state.to_string(), fraction))
     }
-    fn ask_close(&self, local: bool, horizon: bool) {
+    fn ask_close(&self, local: bool, horizon: bool, games: bool) {
         self.send(WindowCmd::AskClose(vx_ui_core::host::CloseAsk {
             local,
             horizon,
+            games,
         }))
     }
 }
@@ -116,13 +118,7 @@ fn configured_wallpaper(ctx: &Arc<AppContext>) -> Option<std::path::PathBuf> {
         .as_str()?
         .to_string();
     let appearance = vx_home::appearance::Appearance::new(ctx.clone());
-    let listed = appearance.list_wallpapers().ok()?;
-    let row = listed["wallpapers"]
-        .as_array()?
-        .iter()
-        .find(|row| row["id"].as_str() == Some(value.as_str()))?;
-    let path = std::path::PathBuf::from(row["path"].as_str()?);
-    if path.is_file() {
+    if let Some(path) = appearance.path_for(&value).filter(|p| p.is_file()) {
         return Some(path);
     }
     let direct = std::path::PathBuf::from(&value);
@@ -219,11 +215,12 @@ pub fn run(
         if !quit {
             return false;
         }
-        // A close the user picks (not a quit) with servers running asks first; the answer comes back as `on_close_answer`.
+        // A close the user picks (not a quit) with servers or games running asks first; the answer comes back as `on_close_answer`.
         if !close_app.window.quitting() {
             let (local, horizon) = close_app.running_servers();
-            if local || horizon {
-                close_app.window.ask_close(local, horizon);
+            let games = close_app.launch.launcher.any_running();
+            if local || horizon || games {
+                close_app.window.ask_close(local, horizon, games);
                 return false;
             }
         }
@@ -235,6 +232,7 @@ pub fn run(
         let (app, stop) = (answer_app.clone(), choice == "stop");
         // Stopping can take the server's grace period: it runs off the UI thread, and quit is safe to ask from any thread.
         std::thread::spawn(move || {
+            app.set_keep_games(!stop);
             if stop {
                 app.servers
                     .supervisor
@@ -307,7 +305,10 @@ pub fn run(
     let page_bridge = host.bridge.clone();
     let page_icons = host.icons.clone();
     match vx_ui_shell::run(host, move |ui| {
-        vx_ui_pages::attach(ui, page_bridge, page_icons)
+        // The log viewer sheet is window-wide, so it is wired here beside the pages.
+        let logs = vx_ui_logs::attach(ui, &page_bridge);
+        let pages = vx_ui_pages::attach(ui, page_bridge, page_icons);
+        Box::new((pages, logs)) as Box<dyn std::any::Any>
     }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

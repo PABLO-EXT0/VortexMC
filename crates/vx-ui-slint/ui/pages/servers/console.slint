@@ -1,53 +1,59 @@
 import { ServersState } from "state.slint";
-import { ControlStyle } from "../../controls/style.slint";
 import { Tokens } from "../../tokens.slint";
-import { Button } from "../../controls/buttons.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Chip } from "../../controls/kit.slint";
 import { TextField } from "../../controls/inputs.slint";
-import { FrostPanel } from "../../widgets/frost.slint";
 
-// The console tab: the server's output (newest at the bottom) and one line to send to the server.
+// The console: the server's output on a dark well, newest line at the bottom.
 export component ConsolePanel inherits Rectangle {
+    in property<bool> live: false;
+    background: Tokens.well;
+    border-radius: 22px;
+
+    property<length> err-h: ServersState.console-error == "" ? 0px : 26px;
+
+    Flickable {
+        x: 22px; y: 20px; width: max(0px, parent.width - 44px); height: max(0px, parent.height - 40px - root.err-h);
+        content-height: console-column.preferred-height;
+        content-y: min(0px, self.height - self.content-height);
+        console-column := VerticalLayout {
+            width: parent.width; spacing: 6px;
+            for line in ServersState.console-lines : Text {
+                text: line.text;
+                color: line.level == "error" ? Tokens.error : line.level == "warn" ? Tokens.warn : Tokens.ink;
+                font-family: "monospace"; font-size: 15px; wrap: word-wrap; horizontal-alignment: left;
+            }
+        }
+    }
+    if ServersState.console-lines.length == 0 : Text {
+        x: 24px; y: 20px; width: max(0px, parent.width - 48px); height: max(0px, parent.height - 40px);
+        text: root.live ? "Waiting for server output…" : "Start the server to see its output here.";
+        color: Tokens.muted; font-size: 16px; wrap: word-wrap;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    if ServersState.console-error != "" : Text {
+        x: 24px; y: parent.height - 30px; width: max(0px, parent.width - 48px); height: 22px;
+        text: ServersState.console-error; color: Tokens.error; font-size: 14px; font-weight: 650; overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+// The command line under the console: type a command for the running server and Send it.
+export component CommandLine inherits Rectangle {
     in property<bool> live: false;
     background: transparent;
 
-    // Strong frost so the console text stays readable over the wallpaper.
-    FrostPanel {
-        x: 0px; y: 0px; width: parent.width; height: parent.height - 62px; border-radius: 12px;
-        tint-alpha: Tokens.frost-alpha-strong;
-        Flickable {
-            x: 14px; y: 10px; width: parent.width - 28px; height: parent.height - 20px;
-            viewport-height: console-column.preferred-height;
-            console-column := VerticalLayout {
-                width: parent.width;
-                spacing: 2px;
-                for line in ServersState.console-lines : Text {
-                    text: line.text;
-                    color: line.level == "error" ? Tokens.error
-                        : line.level == "warn" ? ControlStyle.warning : #D9DCE3FF;
-                    font-family: "Inter"; font-size: 14px; wrap: word-wrap; horizontal-alignment: left;
-                }
-            }
-        }
-        if ServersState.console-lines.length == 0 : Text {
-            x: 0px; y: parent.height / 2 - 20px; width: parent.width; height: 40px;
-            text: root.live ? "Waiting for output…" : "The console shows output while the server runs.";
-            color: Tokens.muted; font-family: "Inter"; font-size: 15px; horizontal-alignment: center;
-        }
-    }
-
+    Image { x: 6px; y: (parent.height - self.height) / 2; width: 18px; height: 18px; source: Icons.chevron-right; colorize: root.live ? Tokens.ink : Tokens.muted; }
     TextField {
-        x: 0px; y: parent.height - 48px; width: parent.width - 116px; height: 40px;
-        text <=> ServersState.console-input; placeholder: root.live ? "Type a command, for example: say hello" : "Start the server to send commands";
+        x: 30px; y: 0px; width: max(0px, parent.width - 130px); height: 40px;
+        text <=> ServersState.console-input;
+        placeholder: root.live ? "Type a command, for example say hello" : "Start the server to send commands";
         disabled: !root.live;
         submitted => { ServersState.console-send(ServersState.console-input); }
     }
-    Button {
-        x: parent.width - 104px; y: parent.height - 48px; width: 104px; height: 40px;
-        label: "Send"; kind: "secondary"; disabled: !root.live || ServersState.console-input == "";
+    Chip {
+        x: parent.width - self.width; y: 0px; height: 40px; size: 16px; text: "Send";
+        quiet: true; enabled: root.live && ServersState.console-input != "";
         clicked => { ServersState.console-send(ServersState.console-input); }
-    }
-    if ServersState.console-error != "" : Text {
-        x: 0px; y: parent.height - 66px; width: parent.width; height: 16px;
-        text: ServersState.console-error; color: Tokens.error; font-family: "Inter"; font-size: 13px; overflow: elide;
     }
 }

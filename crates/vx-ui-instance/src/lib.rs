@@ -1,12 +1,20 @@
 //! Controller and view model for the instance detail page.
 pub mod cache;
+mod content_rules;
 mod model;
+pub mod modpack;
 mod screenshot;
+mod search;
 mod thumbnails;
 mod versions;
 
+pub use content_rules::{
+    add_action, clamp_scroll, conflict_text, find_item, item_detail, remove_intent, reveal_intent,
+    tab_items, toggle_intent, AddAction, MODS, RESOURCE_PACKS, SHADERS,
+};
 pub use model::{display_label, ContentItem, Health, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
+pub use search::{filtered_items, matches_query};
 pub use thumbnails::{bundled_image, decode_source, source_image, Pictures, BUNDLED_PREFIX};
 pub use versions::{
     can_change_version, confirm_problems, fit_note, list_versions_call, switch_version_call,
@@ -48,6 +56,40 @@ impl InstanceController {
                 .and_then(|instance| fetch_main(&reader, &instance_id, &instance));
             let pictures = result.as_ref().map(Pictures::decode).unwrap_or_default();
             upgrade_in_event_loop(weak, move |ui| done(ui, result, pictures));
+        });
+    }
+
+    /// Loads the view model first, then decodes only the source paths gathered from that model.
+    /// Both event-loop messages come from the same existing bridge worker, so pictures cannot race ahead
+    /// of the model/cache installation and no second worker is spawned.
+    pub fn load_progressive<T: ComponentHandle + 'static>(
+        &self,
+        weak: Weak<T>,
+        instance_id: String,
+        done: impl FnOnce(T, Result<InstanceViewModel, ViewError>, Pictures) + Send + 'static,
+        pictures_done: impl FnOnce(T, Pictures) + Send + 'static,
+    ) {
+        let bridge = self.bridge.clone();
+        let reader = bridge.clone();
+        let timer = std::env::var_os("VORTEXMC_UI_TOUR").map(|_| std::time::Instant::now());
+        bridge.spawn("get_instance", vec![json!(instance_id)], move |instance| {
+            let result = instance
+                .map_err(|e| ViewError::Backend(e.message))
+                .and_then(|instance| fetch_main(&reader, &instance_id, &instance));
+            if let (Some(start), Ok(vm)) = (timer, &result) {
+                eprintln!(
+                    "Tour instance data ready in {:?} ({} mods)",
+                    start.elapsed(),
+                    vm.mods.len()
+                );
+            }
+            let sources = result.as_ref().map(Pictures::sources).unwrap_or_default();
+            let picture_weak = weak.clone();
+            upgrade_in_event_loop(weak, move |ui| done(ui, result, Pictures::default()));
+            if !sources.is_empty() {
+                let pictures = Pictures::decode_sources(&sources);
+                upgrade_in_event_loop(picture_weak, move |ui| pictures_done(ui, pictures));
+            }
         });
     }
 
@@ -280,7 +322,9 @@ fn fetch_main(
             if horizon {
                 Ok(Value::Null)
             } else {
-                call_required(bridge, "list_mods", instance_id)
+                bridge
+                    .call("list_mods", vec![json!(instance_id), json!(false)])
+                    .map_err(|e| ViewError::Backend(e.message))
             }
         });
         let packs = scope.spawn(|| call_required(bridge, "packs_view", instance_id));

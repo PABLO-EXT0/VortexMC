@@ -1,42 +1,68 @@
-import { InstancesPage, InstanceRow, BrokenRow } from "../pages/instances.slint";
+import { InstancesPage, InstanceRow } from "../pages/instances.slint";
 import { Nav } from "nav.slint";
+import { TransferState } from "transfer.slint";
+import { NewInstanceState } from "new_instance.slint";
 
 export global InstancesState {
     in-out property<[InstanceRow]> instances: [];
-    in-out property<[BrokenRow]> broken-instances: [];
     in-out property<bool> loading: true;
     in-out property<bool> installing: false;
     in-out property<string> error-message: "";
+    in-out property<string> play-error: "";
     in-out property<string> query: "";
     in-out property<string> sort-key: "recent";
     in-out property<string> filter-key: "all";
+    in-out property<int> filter-index: 0;
+    in-out property<[string]> filter-keys: [];
+    in-out property<[string]> filter-labels: [];
+    in-out property<InstanceRow> chosen;
+    in-out property<string> selected-id: "";
     in-out property<bool> compact: false;
     in-out property<bool> sort-open: false;
     callback changed(string, string);
     callback launch(string);
     callback stop(string);
     callback retry();
+    callback repair-broken(string);
+    callback remove-broken(string);
+    callback trash(string);
+    callback open-folder(string);
 }
 
 export component InstancesHost inherits InstancesPage {
     instances: InstancesState.instances;
-    broken-instances: InstancesState.broken-instances;
     loading: InstancesState.loading;
     installing: InstancesState.installing;
     error-message: InstancesState.error-message;
+    play-error: InstancesState.play-error;
+    filter-keys: InstancesState.filter-keys;
+    filter-labels: InstancesState.filter-labels;
     query <=> InstancesState.query;
     sort-key <=> InstancesState.sort-key;
     filter-key <=> InstancesState.filter-key;
+    filter-index <=> InstancesState.filter-index;
     compact <=> InstancesState.compact;
     sort-open <=> InstancesState.sort-open;
+    chosen <=> InstancesState.chosen;
+    selected-id <=> InstancesState.selected-id;
     search-changed(text) => { InstancesState.changed("search", text); }
-    filter-changed(value) => { InstancesState.changed("filter", value); }
+    filter-chosen(index) => {
+        InstancesState.filter-key = InstancesState.filter-keys[index];
+        InstancesState.filter-index = index;
+        InstancesState.changed("filter", InstancesState.filter-keys[index]);
+    }
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }
-    create-requested => { Nav.go("discover"); }
+    repair-requested(id) => { InstancesState.repair-broken(id); }
+    remove-requested(id) => { InstancesState.remove-broken(id); }
+    trash-requested(id) => { InstancesState.trash(id); }
+    open-folder-requested(id) => { InstancesState.open-folder(id); }
+    create-requested => { NewInstanceState.show(0, ""); }
+    import-requested => { TransferState.open-import(); }
     launch-requested(id) => { InstancesState.launch(id); }
     stop-requested(id) => { InstancesState.stop(id); }
     settings-requested(id) => { Nav.open-instance(id, "settings"); }
     open-requested(id) => { Nav.open-instance(id, "overview"); }
+    duplicate-requested(id) => { NewInstanceState.show(1, id); }
 }

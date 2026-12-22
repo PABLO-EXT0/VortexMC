@@ -5,8 +5,17 @@ edition.workspace=true
 license-file.workspace=true
 [dependencies]
 vx-ui-slint.workspace=true
+vx-ui-world.workspace = true
 vx-ui-core.workspace=true
+vx-ui-bridge.workspace=true
+vx-ui-downloads.workspace=true
+vx-ui-notifications.workspace=true
+vx-ui-panels.workspace=true
+vx-core.workspace=true
 vx-ui-skin.workspace=true
 png="0.18"
 serde_json.workspace=true
 slint = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }

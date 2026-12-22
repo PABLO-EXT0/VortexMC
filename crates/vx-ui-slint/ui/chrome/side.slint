@@ -1,0 +1,190 @@
+import { Tokens } from "../tokens.slint";
+import { Nav } from "../host/nav.slint";
+import { HomeState } from "../host/home.slint";
+import { NewInstanceState } from "../host/new_instance.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { IconTap } from "../controls/icon.slint";
+import { Icons } from "../icons/icons.slint";
+import { World } from "../world/state.slint";
+import { Isle } from "../world/isle.slint";
+import { BouncyScroll } from "../widgets/scroll.slint";
+import { EditRow } from "side_edit.slint";
+import { Chip } from "../controls/kit.slint";
+import { SettingsState } from "../pages/settings/state.slint";
+import { LogViewerState } from "../pages/logs/state.slint";
+
+component SideRow inherits Rectangle {
+    in property<bool> on: false;
+    in property<string> label;
+    in property<length> text-x: 57px;
+    callback activated();
+    out property<bool> hovered: area.has-hover;
+    height: 55px; border-radius: 18px;
+    background: root.on ? Tokens.fill-2 : area.has-hover ? Tokens.fill : #FFFFFF00;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    area := TouchArea {
+        mouse-cursor: pointer; accessible-role: button; accessible-label: root.label;
+        accessible-action-default => { root.activated(); }
+        clicked => { root.activated(); }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(e) => { if e.text == Key.Return || e.text == " " { root.activated(); return accept; } reject }
+        }
+    }
+    if keys.has-focus: Rectangle { border-radius: 18px; border-width: 2px; border-color: Tokens.accent; }
+    Text {
+        x: root.text-x; width: parent.width - self.x - 34px; height: parent.height;
+        text: root.label; color: root.on || area.has-hover ? Tokens.ink : Tokens.muted; font-size: 18px; font-weight: 700;
+        vertical-alignment: center; overflow: elide;
+    }
+    @children
+}
+
+// The sidebar: a slice through the world to travel by, then the instances as small islands.
+export component SideBar inherits Rectangle {
+    in property<duration> travel;
+    border-radius: 30px;
+    background: Tokens.glass;
+
+    property<length> row-h: 55px;
+    property<length> top: 88px;
+    // Arranging the sidebar: rows get a handle and an eye.
+    in-out property<bool> editing: false;
+    property<int> pages: root.editing ? SettingsState.tab-labels.length : Nav.header-tabs.length;
+    property<string> here: Nav.route == "instance" ? "instances" : Nav.route;
+    // The page's place in the user's order; pages that are not in the list keep the last one, faded out.
+    property<bool> listed: !root.editing && Nav.route-slot < root.pages && Nav.header-tabs[Nav.route-slot].id == root.here;
+    property<length> slot-y: root.top + Nav.route-slot * root.row-h;
+    animate slot-y { duration: max(root.travel, ControlStyle.page); easing: cubic-bezier(0.45, 0.05, 0.2, 1.0); }
+    // How far above or below the grass each page is, like the height you see in the game.
+    pure function level(id: string) -> string {
+        id == "instances" ? "192" : id == "home" ? "128" : id == "servers" ? "64" : id == "discover" ? "12"
+            : id == "skin" ? "-38" : id == "horizon" ? "-60" : ""
+    }
+    // The slice of the map a page shows. The map starts at the Instances screen; every screen is 304 px of it.
+    pure function slice(id: string) -> int { (World.screen(id) - 1) * 304 }
+
+    TouchArea {
+        x: 14px; y: 14px; width: parent.width - 28px; height: 62px;
+        mouse-cursor: pointer; accessible-role: button; accessible-label: "VortexMC, go to Home";
+        accessible-action-default => { Nav.go("home"); }
+        clicked => { Nav.go("home"); }
+        Image { x: 15px; y: 10px; width: 42px; height: 42px; source: @image-url("vortex-swirl.png"); colorize: Tokens.ink; image-fit: contain; }
+        Text { x: 70px; y: 0px; height: parent.height; text: "VortexMC"; font-size: 24px; font-weight: 900; color: Tokens.ink; vertical-alignment: center; }
+    }
+
+    // The mark that travels with you: round the slice, and behind the page's name.
+    Rectangle {
+        x: 76px; y: root.slot-y + 2px; width: parent.width - 76px - 17px; height: 51px; border-radius: 25px;
+        background: Tokens.accent;
+        opacity: root.listed ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; }
+    }
+    if !root.editing: Rectangle { for tab[i] in Nav.header-tabs: Rectangle {
+        property<bool> on: root.here == tab.id;
+        init => { if self.on { Nav.route-slot = i; } }
+        changed on => { if self.on { Nav.route-slot = i; } }
+        x: 0px; y: root.top + i * root.row-h; width: parent.width; height: root.row-h;
+        Rectangle {
+            x: 25px; y: 0px; width: 38px; height: parent.height; clip: true;
+            background: Tokens.field.mix(#FFFFFFFF, 0.62);
+            border-top-left-radius: i == 0 ? 11px : 0px; border-top-right-radius: self.border-top-left-radius;
+            border-bottom-left-radius: i == root.pages - 1 ? 11px : 0px; border-bottom-right-radius: self.border-bottom-left-radius;
+            Image {
+                width: 38px; height: root.row-h; source: World.map; image-rendering: pixelated; image-fit: fill;
+                source-clip-x: 0; source-clip-width: 96; source-clip-y: root.slice(tab.id); source-clip-height: 304;
+            }
+        }
+        area := TouchArea {
+            x: 25px; width: parent.width - 42px; mouse-cursor: pointer;
+            accessible-role: button; accessible-label: tab.label;
+            accessible-action-default => { Nav.go(tab.id); }
+            clicked => { Nav.go(tab.id); }
+            keys := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => { if e.text == Key.Return || e.text == " " { Nav.go(tab.id); return accept; } reject }
+            }
+        }
+        Rectangle {
+            x: 76px; y: 2px; width: parent.width - 76px - 17px; height: 51px; border-radius: 25px;
+            background: !on && area.has-hover ? Tokens.fill : #FFFFFF00;
+            border-width: keys.has-focus ? 2px : 0px; border-color: Tokens.ink;
+            animate background { duration: ControlStyle.fast; }
+            // The mark is behind this name: it turns dark as the mark arrives, not when you click.
+            property<bool> under: root.listed && abs((root.slot-y - parent.y) / 1px) < 28;
+            Text {
+                x: 16px; height: parent.height; text: tab.label; font-size: 19.5px; font-weight: 750; vertical-alignment: center;
+                color: under ? Tokens.accent-ink : area.has-hover ? Tokens.ink : Tokens.muted;
+                animate color { duration: ControlStyle.fast; }
+            }
+            Text {
+                x: parent.width - self.width - 16px; height: parent.height; text: root.level(tab.id); font-size: 15px; font-weight: 700; vertical-alignment: center;
+                color: (under ? Tokens.accent-ink : Tokens.muted).with-alpha(0.75);
+            }
+        }
+    } }
+    if root.editing: Rectangle {
+        for label[i] in SettingsState.tab-labels: EditRow {
+            x: 14px; y: root.top + i * root.row-h; width: parent.width - 28px; pitch: root.row-h;
+            list: "pages"; index: i; count: root.pages; label: label; locked: label == "Home"; shown: SettingsState.tab-visible[i] || self.locked;
+            placed(to) => { SettingsState.action("place_tab", label + ":" + to); }
+            toggled(on) => { SettingsState.setting-changed("ui.tabs_hidden", label + (on ? ":visible" : ":hidden")); }
+        }
+    }
+    Rectangle {
+        x: 21px; y: root.slot-y; width: 46px; height: root.row-h; border-radius: 14px;
+        border-width: 3.5px; border-color: Tokens.accent;
+        opacity: root.listed ? 1 : 0;
+        animate opacity { duration: ControlStyle.normal; }
+    }
+
+    property<length> list-top: root.top + root.pages * root.row-h + 16px;
+    list := BouncyScroll {
+        x: 14px; y: root.list-top; width: parent.width - 28px; height: max(0px, parent.height - root.list-top - 72px);
+        content-height: ((root.editing ? HomeState.instances.length : HomeState.listed) + 1) * 60px;
+        interactive: !root.editing;
+        for instance[i] in HomeState.instances: SideRow {
+            property<string> kind: instance.play-kind;
+            y: instance.slot * 60px; width: list.width; visible: self.near && !root.editing && !instance.hidden;
+            property<bool> near: list.sees(self.y, self.height);
+            label: instance.name;
+            on: Nav.route == "instance" ? instance.id == Nav.instance-id : instance.id == HomeState.selected-id;
+            activated => {
+                if Nav.route == "home" { HomeState.select-instance(instance.id); } else { Nav.open-instance(instance.id, "overview"); }
+            }
+            Isle { key: near ? "@" + instance.id : ""; size: 45px; x: 7px; y: (parent.height - self.height) / 2; }
+            Rectangle {
+                visible: kind != "idle" && kind != "";
+                x: parent.width - 26px; y: (parent.height - 11px) / 2; width: 11px; height: 11px; border-radius: 5.5px;
+                background: kind == "running" ? Tokens.success : kind == "broken" || kind == "failed" ? Tokens.error : Tokens.warn;
+            }
+        }
+        if root.editing: Rectangle {
+            for instance[i] in HomeState.instances: EditRow {
+                x: 0px; y: i * 60px; width: list.width; pitch: 60px;
+                list: "instances"; index: i; count: HomeState.instances.length; label: instance.name; isle: "@" + instance.id; shown: !instance.hidden;
+                placed(to) => { HomeState.place-instance(instance.id, to); }
+                toggled(on) => { HomeState.hide-instance(instance.id, !on); }
+            }
+        }
+        SideRow {
+            visible: !root.editing;
+            y: HomeState.listed * 60px; width: list.width; label: "New instance";
+            activated => { NewInstanceState.show(0, ""); }
+            Image { x: 18px; y: (parent.height - 24px) / 2; width: 24px; height: 24px; source: Icons.plus; colorize: parent.hovered ? Tokens.ink : Tokens.muted; }
+        }
+    }
+
+    if root.editing: HorizontalLayout {
+        x: 14px; y: parent.height - 62px; height: 47px; width: parent.width - 28px; spacing: 8px;
+        Chip { width: 115px; quiet: true; text: "Reset"; clicked => { SettingsState.action("reset_tabs", ""); HomeState.reset-order(); } }
+        Chip { width: 115px; accent: true; icon: Icons.check; text: "Done"; clicked => { root.editing = false; } }
+    }
+    if !root.editing: HorizontalLayout {
+        x: 20px; y: parent.height - 60px; height: 47px; width: parent.width - 40px; spacing: 6px; alignment: start;
+        IconTap { icon: Icons.settings; label: "Settings"; tip-above: true; on: Nav.route == "settings"; clicked => { Nav.go("settings"); } }
+        IconTap { icon: Icons.trash; label: "Trash"; tip-above: true; on: Nav.route == "trash"; clicked => { Nav.go("trash"); } }
+        IconTap { icon: Icons.terminal; label: "Logs"; tip-above: true; clicked => { LogViewerState.open-launcher(); } }
+        IconTap { icon: Icons.pencil; label: "Edit the sidebar"; tip-above: true; clicked => { root.editing = true; } }
+    }
+}

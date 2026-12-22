@@ -54,6 +54,19 @@ pub fn set_health(id: &str, health: &Health) {
     });
 }
 
+/// Replaces the decoded image payload after the corresponding model has already been shown.
+/// The UI applies the returned pages from the cached value, so current tab/search state is preserved.
+pub fn set_pictures(id: &str, pictures: Pictures) -> bool {
+    CACHE.with(|c| {
+        if let Some((_, cached)) = c.borrow_mut().iter_mut().find(|(key, _)| key == id) {
+            cached.pictures = pictures;
+            true
+        } else {
+            false
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,5 +108,12 @@ mod tests {
         set_health("h", &Health::from_backend(&serde_json::Value::Null));
         assert_eq!(get("h").unwrap().model.health_title, "Health unavailable");
         assert!(get("missing").is_none());
+    }
+
+    #[test]
+    fn late_picture_enrichment_only_updates_an_existing_instance() {
+        store("pics", model("pics", "Pictures"), Pictures::default());
+        assert!(set_pictures("pics", Pictures::default()));
+        assert!(!set_pictures("expired", Pictures::default()));
     }
 }

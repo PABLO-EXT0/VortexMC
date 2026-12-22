@@ -35,6 +35,8 @@ pub const METHODS: &[&str] = &[
     "get_paths",
     "open_folder",
     "get_log_tail",
+    "list_tasks",
+    "restart_app",
 ];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -207,7 +209,6 @@ pub fn apply_setting(
             json!(value.parse::<u8>().unwrap_or(8).clamp(1, 32)),
         ),
         "downloads.resume" => ("downloads", "resume", json!(value)),
-        "home.java_major" => ("home", "java_major", json!(java_major_value(value))),
         "trash.keep_days" => {
             let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
             let patch = json!({
@@ -243,11 +244,6 @@ pub fn apply_setting(
     let mut patch = serde_json::Map::new();
     patch.insert(group.to_owned(), Value::Object(group_patch));
     bridge.call("set_config", vec![Value::Object(patch)])
-}
-
-/// The default Java major for a value from the Java page; anything unreadable falls back to 21.
-pub fn java_major_value(value: &str) -> i64 {
-    value.parse::<i64>().unwrap_or(21).clamp(8, 99)
 }
 
 /// Move a stepped preference to the next value on its ladder and persist it.
@@ -297,7 +293,13 @@ pub fn run_action(
     } else if action == "check_for_updates" {
         bridge.call("check_for_updates", vec![])?
     } else if action == "get_release_notes" {
-        bridge.call("get_release_notes", vec![value.unwrap_or(Value::Null)])?
+        // The page asks for the running version's notes; the bridge answers null when there are none.
+        let version = bridge.call("app_info", vec![])?["version"].clone();
+        bridge.call("get_release_notes", vec![version])?
+    } else if action == "export_diagnostics" {
+        // Preview holds the redacted files; saving writes them to the exports folder.
+        let preview = bridge.call("preview_diagnostics", vec![])?;
+        bridge.call("save_diagnostics", vec![preview["handle"].clone()])?
     } else if action.starts_with("install_java:") {
         let major = action
             .trim_start_matches("install_java:")
@@ -340,15 +342,6 @@ pub fn run_action(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn java_major_values_are_clamped_and_default_to_21() {
-        assert_eq!(java_major_value("17"), 17);
-        assert_eq!(java_major_value("8"), 8);
-        assert_eq!(java_major_value("2"), 8);
-        assert_eq!(java_major_value("500"), 99);
-        assert_eq!(java_major_value("nope"), 21);
-    }
 
     #[test]
     fn storage_report_keeps_real_horizon_parts_and_sorts_report_order() {

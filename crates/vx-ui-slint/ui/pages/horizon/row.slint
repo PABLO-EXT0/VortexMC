@@ -1,0 +1,47 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Isle } from "../../world/isle.slint";
+
+// A list row on the Horizon panel: a small island, a title with a line of detail, and the row's own buttons
+// (the children) on the right. Clicking the row itself does `clicked`. The row rises in when it appears.
+export component HorizonRow inherits Rectangle {
+    in property<string> isle;
+    in property<string> title;
+    in property<string> detail;
+    in property<int> slot: 0;
+    // Room the children take on the right, so the text stops before them.
+    in property<length> reserve: 120px;
+    // The row of the build the chosen instance runs: a soft fill behind it.
+    in property<bool> marked: false;
+    callback clicked();
+
+    property<bool> shown: false;
+    init => { root.shown = true; }
+
+    height: 66px; border-radius: 18px;
+    background: root.marked ? Tokens.fill : (area.has-hover ? Tokens.fill : #00000000);
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+    area := TouchArea {
+        width: parent.width; height: parent.height; mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    body := Rectangle {
+        width: parent.width; height: parent.height; background: transparent;
+        opacity: root.shown ? 1 : 0;
+        y: root.shown ? 0px : 14px;
+        animate opacity, y { duration: ControlStyle.slow; delay: min(root.slot, 10) * ControlStyle.stagger; easing: ControlStyle.ease; }
+
+        Isle { x: 12px; y: (parent.height - self.height) / 2; key: root.isle; size: 52px; }
+        Text {
+            x: 79px; y: 10px; width: max(0px, parent.width - 79px - root.reserve); height: 26px;
+            text: root.title; color: Tokens.ink; font-size: 19px; font-weight: 800; overflow: elide; vertical-alignment: center;
+        }
+        Text {
+            x: 79px; y: 36px; width: max(0px, parent.width - 79px - root.reserve); height: 22px;
+            text: root.detail; color: Tokens.muted; font-size: 15px; font-weight: 600; overflow: elide; vertical-alignment: center;
+        }
+        @children
+    }
+}

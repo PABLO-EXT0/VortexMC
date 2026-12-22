@@ -1,0 +1,16 @@
+import { ControlStyle } from "../controls/style.slint";
+import { World } from "../world/state.slint";
+import { HomeState } from "../host/home.slint";
+import { SkyText } from "../world/isle.slint";
+
+// The launcher's name under the island while it is built at start-up, with what is going on. It takes no input.
+export component SplashNote inherits Rectangle {
+    in property<bool> shown;
+    width: 360px; height: 72px;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    Image { x: 0px; width: 64px; height: 64px; source: @image-url("../chrome/vortex-swirl.png"); colorize: #FFFFFFFF; image-fit: contain; }
+    SkyText { x: 82px; y: 2px; height: 40px; width: parent.width - 82px; text: "VortexMC"; size: 33px; weight: 900; }
+    SkyText { x: 82px; y: 42px; height: 26px; width: parent.width - 82px; size: 18px; text: HomeState.loading ? "Finding your instances" : World.building != "" ? "Building your island" : "Ready"; }
+}

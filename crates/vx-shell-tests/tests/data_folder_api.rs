@@ -8,6 +8,8 @@ fn the_bridge_reports_and_refuses() {
     std::env::set_var("VORTEX_MS_LOGIN", "0");
     std::env::set_var("VORTEXMC_TOKEN_STORE", "memory");
     let d = tempfile::tempdir().unwrap();
+    // the pointer file lives in the per-OS default folder: keep it inside the test's temp folder
+    std::env::set_var("XDG_DATA_HOME", d.path().join("xdg"));
     let ctx = vx_core::context::AppContext::create(Some(d.path().join("home"))).unwrap();
     let app = vx_shell::app::App::build(ctx);
     let call = |m: &str| vx_shell::dispatch::dispatch(&app.registry, m, vec![]);
@@ -24,12 +26,23 @@ fn the_bridge_reports_and_refuses() {
     let p = picked.clone();
     *app.home.pick_folder.lock().unwrap() = Some(std::sync::Arc::new(move || Ok(Some(p.clone()))));
     let r = call("choose_data_folder");
+    // the move runs in a task; the pointer switches when it is done
+    let task = r["data"]["task"]["id"].as_str().unwrap().to_owned();
+    let t = app.ctx.tasks.get(&task).unwrap();
+    for _ in 0..1200 {
+        if t.finished() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    assert_eq!(t.state(), "done", "{r}");
+    let view = call("get_data_folder");
     assert_eq!(
-        r["data"]["pending"],
+        view["data"]["pending"],
         vx_core::security::resolve(&picked)
             .to_string_lossy()
             .to_string(),
-        "{r}"
+        "{view}"
     );
     *app.home.pick_folder.lock().unwrap() = Some(std::sync::Arc::new(|| Ok(None)));
     assert_eq!(

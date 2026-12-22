@@ -1,0 +1,15 @@
+[package]
+name = "vx-ui-transfer"
+description = "VortexMC import, world copy/move and config reset dialogs (TransferState)"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+slint = { workspace = true }
+vx-core.workspace = true
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+vx-ui-slint.workspace = true
+vx-ui-instance_more.workspace = true

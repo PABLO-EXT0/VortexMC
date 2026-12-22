@@ -93,25 +93,27 @@ impl Fixes {
             return Err(VxError::validation("Stop the game first"));
         }
         let out = match kind {
-            "disable" => self.toggle(id, &fix, false)?,
-            "enable" => self.toggle(id, &fix, true)?,
-            "remove" => self.remove(id, &fix)?,
+            "disable" => self.quick(id, || self.toggle(id, &fix, false))?,
+            "enable" => self.quick(id, || self.toggle(id, &fix, true))?,
+            "remove" => self.quick(id, || self.remove(id, &fix))?,
             "find" => json!({"message": "", "recheck": false}),
-            "clear_java" => {
-                self.patch(id, "java_path", json!(""), "VortexMC will choose the Java")?
-            }
+            "clear_java" => self.quick(id, || {
+                self.patch(id, "java_path", json!(""), "VortexMC will choose the Java")
+            })?,
             "set_memory" => {
                 let Some(mb) = fix["mb"].as_i64() else {
                     return Err(VxError::validation("Bad memory size"));
                 };
-                self.patch(
-                    id,
-                    "memory_mb",
-                    json!(mb),
-                    &format!("Memory set to {mb} MB"),
-                )?
+                self.quick(id, || {
+                    self.patch(
+                        id,
+                        "memory_mb",
+                        json!(mb),
+                        &format!("Memory set to {mb} MB"),
+                    )
+                })?
             }
-            "remove_jvm_args" => self.remove_jvm_args(id, &fix)?,
+            "remove_jvm_args" => self.quick(id, || self.remove_jvm_args(id, &fix))?,
             "update" => {
                 let Some(path) = fix["path"].as_str().map(String::from) else {
                     return Err(VxError::validation("Nothing to update"));
@@ -308,6 +310,18 @@ impl Fixes {
             json!(text.split_whitespace().collect::<Vec<_>>().join(" ")),
             "Removed from the Java arguments",
         )
+    }
+
+    /// Runs a quick synchronous change under the busy lock, so a task on the instance refuses it (and it
+    /// cannot start while the change runs). The game check stays in `apply_fix`.
+    fn quick(&self, id: &str, op: impl FnOnce() -> VxResult<Value>) -> VxResult<Value> {
+        let name = self
+            .instances
+            .get(id)
+            .ok()
+            .and_then(|i| i["name"].as_str().map(str::to_string))
+            .unwrap_or_else(|| id.to_string());
+        self.tasks.guard_instance(id, &name, None, op)
     }
 
     fn task(

@@ -1,0 +1,14 @@
+[package]
+name = "vx-ui-new_instance"
+description = "VortexMC New instance dialog controller: fills the version and copy-source lists and creates or copies an instance"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+slint = { workspace = true }
+vx-ui-bridge.workspace = true
+vx-ui-core.workspace = true
+vx-ui-slint.workspace = true
+vx-world.workspace = true

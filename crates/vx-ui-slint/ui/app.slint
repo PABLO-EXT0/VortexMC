@@ -1,16 +1,29 @@
-import { Header } from "chrome/header.slint";
+import { SideBar } from "chrome/side.slint";
+import { ControlPill } from "chrome/ctl.slint";
+import { BuildPill, BuildProgressPill } from "chrome/build_pill.slint";
+import { World } from "world/state.slint";
+import { WorldView } from "world/view.slint";
+import { CommandPalette } from "chrome/command_palette.slint";
 import { SkinPage } from "pages/skin.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { InstanceHost, InstanceState } from "host/instance.slint";
 import { InstanceMoreHost, InstanceMoreState } from "host/instance_more.slint";
-import { SettingsMoreHost, SettingsMoreState } from "host/settings_more.slint";
+import { SettingsMoreState } from "host/settings_more.slint";
 import { DiscoverPage } from "pages/discover.slint";
 import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
+import { MotionLab } from "widgets/motion-lab.slint";
+import { ControlsGallery } from "controls/gallery.slint";
+import { SplashNote } from "widgets/splash.slint";
 import { LaunchBlockedDialog, BlockedFinding } from "controls/launch_blocked_dialog.slint";
 import { ConfirmDialog } from "controls/confirm-dialog.slint";
+import { ServerDialog } from "pages/instance_more/server_dialog.slint";
+import { TransferState } from "host/transfer.slint";
+import { ImportDialog } from "pages/transfer/import.slint";
+import { WorldDialog } from "pages/transfer/world.slint";
+import { NewInstanceDialog } from "controls/new_instance_dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -20,40 +33,70 @@ import { PanelsHost, PanelsState } from "host/panels.slint";
 import { InstancesHost, InstancesState } from "host/instances.slint";
 import { ServersPage } from "pages/servers.slint";
 import { ServersState } from "pages/servers/state.slint";
-import { CloseState } from "host/close.slint";
-import { ActionButton } from "pages/horizon/action_button.slint";
+import { TrashPage } from "pages/trash.slint";
+import { TrashState } from "pages/trash/state.slint";
+import { CloseState, CloseDialog } from "host/close.slint";
+import { NewInstanceState } from "host/new_instance.slint";
+import { ToastStack } from "widgets/toast.slint";
+import { LogViewerState } from "pages/logs/state.slint";
+import { LogViewerSheet } from "pages/logs/viewer.slint";
 export { Tokens } from "tokens.slint";
+export { World, Spot, Band } from "world/state.slint";
+export { Toasts, ToastItem } from "widgets/toast.slint";
+export { BuildPill } from "chrome/build_pill.slint";
+export { LogViewerState } from "pages/logs/state.slint";
 export { HeaderTab } from "host/nav.slint";
 export { LogoTint } from "chrome/logo-tint.slint";
 export { SkinState } from "pages/skin/state.slint";
-export { HomeInstance } from "pages/home/types.slint";
+export { HomeInstance, HomeSigns } from "pages/home/types.slint";
 export { AccountRow } from "pages/accounts.slint";
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "pages/horizon.slint";
-export { InstanceRow, BrokenRow } from "pages/instances.slint";
+export { InstanceRow } from "pages/instances.slint";
 export { BlockedFinding, BlockedFix } from "controls/launch_blocked_dialog.slint";
-export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion } from "pages/servers/types.slint";
-export { PanelInstance, PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
-export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, CloseState }
-import "../assets/fonts/Inter.ttf";
-import "../assets/fonts/SpaceGrotesk.ttf";
+export { ServerCard, ConsoleLine, AddonItem, AddonHit, AddonVersion, SavedServer, JoinInstance } from "pages/servers/types.slint";
+export { TrashRow } from "pages/trash/state.slint";
+export { PanelLiveDownload, PanelStoppedGroup, PanelNotification, PanelAccount } from "pages/panels/types.slint";
+export { Nav, Chrome, HomeState, AccountsState, HorizonState, PanelsState, InstancesState, DiscoverState, DiscoverResult, SettingsState, InstanceState, InstanceMoreState, SettingsMoreState, ServersState, TrashState, CloseState, NewInstanceState }
+export { TransferState, TransferItem } from "host/transfer.slint";
+import "../assets/fonts/Nunito.ttf";
 import { Tokens } from "tokens.slint";
-import { Backdrop, FrostPanel } from "widgets/frost.slint";
+import { Backdrop } from "widgets/frost.slint";
+import { PageRoute } from "widgets/page-enter.slint";
 export component AppWindow inherits Window {
-    title: Chrome.window-title; default-font-family: "Inter"; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
+    title: Chrome.window-title; default-font-family: "Nunito"; default-font-weight: 600; no-frame: true; resize-border-width: root.resize-border; preferred-width: 1920px; preferred-height: 1080px;
     // Grab strip for resizing, logical px. shell.rs sets it to 6 OS px for the current design scale.
     in property<length> resize-border: 6px;
-    background: #10131AFF;
+    background: Tokens.bg;
     in-out property<string> route <=> Nav.route;
     in-out property<string> refresh-result <=> Chrome.refresh-result;
     in-out property<bool> window-maximized: false;
     in-out property<string> screenshot-state: "";
+    // A named screenshot-tour subview is selected after the normal page data has loaded.
+    in property<string> tour-variant: "";
+    changed tour-variant => {
+        root.palette-open = root.tour-variant == "jump";
+        AccountsState.show-add-dialog = root.tour-variant == "addaccount";
+        AccountsState.show-offline-dialog = root.tour-variant == "offline";
+        servers-page.roster-adding = root.tour-variant == "addserver";
+        horizon-host.active-view = root.tour-variant == "hbuilds" ? "builds"
+            : root.tour-variant == "hinstances" ? "instances"
+            : root.tour-variant == "hserver" ? "server"
+            : root.tour-variant == "houtput" ? "output" : "setup";
+        if root.tour-variant == "skins" { skin-page.section = "My skins"; }
+        if root.tour-variant == "catalog" { skin-page.section = "Catalog"; }
+        if root.tour-variant == "savedskins" { skin-page.section = "My skins"; }
+        if root.tour-variant == "capes" { skin-page.section = "Capes"; }
+    }
     in property<bool> linux: false;
     property<float> ui-scale: min(root.width / 1920px, root.height / 1080px);
-    property<length> chrome-height: Tokens.header-height * root.ui-scale;
-    in-out property<image> wallpaper: @image-url("../assets/wallpaper-placeholder.png");
-    in-out property<image> blurred-wallpaper <=> Backdrop.blurred;
-    // true once the real wallpaper is decoded: it fades in over the placeholder.
-    in-out property<bool> wallpaper-ready: false;
+    // The sidebar's strip on the left; pages use everything to the right of it.
+    property<length> side-width: 282px;
+    // The strip along the top that the control pill sits in, and that moves the window.
+    property<length> top-strip: 82px;
+
+    property<bool> palette-open: false;
+    // The screenshot tour shows the build pill from fixed data (`Home@building`, `Home@build-done`).
+    property<bool> build-demo: root.screenshot-state == "building" || root.screenshot-state == "build-done";
     // Forces every animation off (the CI screenshot tour sets it so shots never catch a transition).
     in property<bool> still: false;
     // The one "may not start" dialog for every Play button. Rust fills these and wires the callbacks (play_flow.rs).
@@ -71,72 +114,119 @@ export component AppWindow inherits Window {
     callback drag-window();
     callback resize-edge(string);
     property<bool> reduce-motion: SettingsState.reduced-motion || root.still;
-    init => { ControlStyle.reduced-motion = root.reduce-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; }
+    property<bool> subtle-motion: SettingsState.motion-style == "subtle";
+    // Nothing may hold the launcher up: whatever happens, the start-up show is over after three seconds.
+    Timer { interval: 3s; running: !World.arrived; triggered => { World.risen(); } }
+    init => { ControlStyle.reduced-motion = root.reduce-motion; ControlStyle.subtle = root.subtle-motion; Backdrop.window-width = root.width; Backdrop.window-height = root.height; PageRoute.current = root.route; World.goal = World.screen(root.route); World.from = root.route; last-route = root.route; }
     changed reduce-motion => { ControlStyle.reduced-motion = root.reduce-motion; }
+    changed subtle-motion => { ControlStyle.subtle = root.subtle-motion; }
     changed width => { Backdrop.window-width = root.width; }
     changed height => { Backdrop.window-height = root.height; }
-    // Page switch: the incoming page fades in and rises into place. Opacity on a page only costs a full-size
-    // layer while it is below 1, so the fade is short and ends at exactly 1 for the active page.
-    // Settings sections the Settings page draws itself; the others come from SettingsMoreHost.
-    property<bool> settings-core: SettingsState.section == "Appearance" || SettingsState.section == "Interface" || SettingsState.section == "Home & startup" || SettingsState.section == "Motion & sound" || SettingsState.section == "Tab order & visibility";
-    pure function lift(active: bool) -> length { active ? 0px : ControlStyle.rise * 1.6 * root.ui-scale }
-    pure function fade(active: bool) -> float { active ? 1.0 : 0.0 }
-    Image {
-        visible: wallpaper-image.opacity < 1;
-        source: @image-url("../assets/wallpaper-placeholder.png"); image-fit: ImageFit.cover; width: parent.width; height: parent.height;
+    // Changing page is a trip through the world: the camera travels to the new page's screen, longer for a longer way,
+    // and both pages move with it because each one hangs at its own screen.
+    property<string> last-route: "home";
+    changed route => {
+        PageRoute.current = root.route;
+        let far = abs(World.screen(root.route) - World.screen(root.last-route));
+        World.from = root.last-route;
+        World.travel = root.reduce-motion || far == 0 ? 0ms : root.subtle-motion ? 260ms : min(1200ms, 420ms + 150ms * far);
+        World.goal = World.screen(root.route);
+        root.last-route = root.route;
     }
-    wallpaper-image := Image {
-        source: root.wallpaper; image-fit: ImageFit.cover; width: parent.width; height: parent.height;
-        opacity: root.wallpaper-ready ? 1 : 0;
-        animate opacity { duration: ControlStyle.slow; easing: ease-out; }
-    }
-    // Background dimming (Settings > Wallpapers): a black veil over the wallpaper, under every page. 35 -> 0.28.
-    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #000000.with-alpha(SettingsState.dimming * 0.008); }
-    // Pages stay alive across routes (visible, never `if`) so their state survives navigation.
-    Rectangle {
-        y: root.chrome-height; height: parent.height - root.chrome-height; width: parent.width;
-        background: transparent;
-        HomeHost { visible: Nav.route == "home"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "home"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "home"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } width: max(0px, parent.width - 174px); height: max(0px, parent.height - 60px); ui-scale: root.ui-scale; }
-        DiscoverPage { visible: Nav.route == "discover"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "discover"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "discover"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        InstancesHost { visible: Nav.route == "instances"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "instances"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "instances"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        ServersPage { visible: Nav.route == "servers"; x: 86px * root.ui-scale; y: 58px * root.ui-scale + root.lift(Nav.route == "servers"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "servers"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SkinPage { visible: Nav.route == "skin"; x: 87px * root.ui-scale; y: 60px * root.ui-scale + root.lift(Nav.route == "skin"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "skin"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        AccountsHost { visible: Nav.route == "accounts"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "accounts"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "accounts"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        HorizonHost { visible: Nav.route == "horizon"; x: 86px * root.ui-scale; y: 75px * root.ui-scale + root.lift(Nav.route == "horizon"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(Nav.route == "horizon"); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsPage { visible: Nav.route == "settings" && root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(Nav.route == "settings"); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        SettingsMoreHost { visible: Nav.route == "settings" && !root.settings-core; x: 86px * root.ui-scale; y: 57px * root.ui-scale + root.lift(self.visible); animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; } opacity: root.fade(self.visible); animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; } }
-        InstanceHost {
-            visible: Nav.route == "instance";
-            x: 87px * root.ui-scale; selected-tab: Nav.instance-tab;
-            y: 53px * root.ui-scale + root.lift(self.visible);
-            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            opacity: root.fade(self.visible);
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
+    // Flips on every tick; the far clock (clouds, distant islands) follows on every second one.
+    private property<bool> far-tick: false;
+    // One slow clock for everything that floats. It stops when nothing may move or nobody can see it.
+    drift := Timer {
+        interval: 60ms;
+        running: World.awake && !root.reduce-motion && !root.subtle-motion && !SettingsState.lite;
+        triggered => {
+            World.clock += 0.06;
+            root.far-tick = !root.far-tick;
+            if root.far-tick { World.far-clock = World.clock; }
         }
     }
-    InstanceMoreHost {
-        visible: Nav.route == "instance" && (Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings");
-        x: 0px; instance-id: Nav.instance-id;
-        y: root.lift(self.visible);
-        animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        opacity: root.fade(self.visible);
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    pure function shows(page: string) -> bool {
+        Nav.route == page || (World.moving && World.from == page && World.screen(page) != World.goal)
     }
-    PanelsHost { visible: Nav.active-panel != ""; x: 0px; y: 0px; width: parent.width; height: parent.height; }
-    Header {
-        x: 0px; y: 0px; width: parent.width;
-        route: Nav.route; linux: root.linux; maximized: root.window-maximized; ui-scale: root.ui-scale; chrome-height: root.chrome-height; blurred-wallpaper: root.blurred-wallpaper;
-        has-unread: Chrome.has-unread; account-name: Chrome.account-name; signed-in: Chrome.signed-in; has-avatar: Chrome.has-avatar; avatar: Chrome.avatar;
-        navigate(name) => {
-            if (name == "downloads" || name == "notifications" || name == "account") { Nav.open-panel(name); }
-            else { Nav.go(name); }
+    pure function hang(page: string) -> length { round((World.screen(page) - world.cam) * root.height / 1phx) * 1phx }
+    shell-keys := FocusScope {
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        focus-on-click: false;
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if e.modifiers.control && e.text.to-lowercase() == "k" {
+                Nav.active-panel = "";
+                root.palette-open = !root.palette-open;
+                return accept;
+            }
+            reject
         }
-        window-action(action) => {
-            if (action == "refresh") { Nav.open-panel("refresh"); }
-            else { root.window-action(action); }
+        world := WorldView { x: 0px; y: 0px; width: root.width; height: root.height; quiet: SettingsState.lite || root.reduce-motion; }
+        // The window moves when you drag its top edge or any empty sky up there.
+        TouchArea {
+            x: 0px; y: 0px; width: root.width; height: root.top-strip;
+            pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.drag-window(); } }
+            double-clicked => { root.window-action("maximize"); }
         }
-        drag-window => { root.drag-window(); }
+        workspace := Rectangle {
+            x: root.side-width; y: 0px; width: max(0px, root.width - self.x); height: root.height;
+            background: #00000000;
+            HomeHost { visible: root.shows("home"); y: root.hang("home"); width: parent.width; height: parent.height; }
+            DiscoverPage { visible: root.shows("discover"); y: root.hang("discover"); width: parent.width; height: parent.height; }
+            InstancesHost { visible: root.shows("instances"); y: root.hang("instances"); width: parent.width; height: parent.height; }
+            servers-page := ServersPage { visible: root.shows("servers"); y: root.hang("servers"); width: parent.width; height: parent.height; }
+            TrashPage { visible: root.shows("trash"); y: root.hang("trash"); width: parent.width; height: parent.height; }
+            skin-page := SkinPage { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }
+            accounts-host := AccountsHost { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }
+            horizon-host := HorizonHost { visible: root.shows("horizon"); y: root.hang("horizon"); width: parent.width; height: parent.height; }
+            SettingsPage { visible: root.shows("settings"); y: root.hang("settings"); width: parent.width; height: parent.height; }
+            instance-page := InstanceHost {
+                visible: root.shows("instance"); y: root.hang("instance"); width: parent.width; height: parent.height;
+                selected-tab: Nav.instance-tab;
+                navigate-tab(tab) => { Nav.instance-tab = tab; InstanceMoreState.tab-changed(tab); }
+                // The saves, diagnostics and settings tabs fill the body the instance page leaves for them.
+                InstanceMoreHost {
+                    visible: Nav.instance-tab == "saves" || Nav.instance-tab == "diagnostics" || Nav.instance-tab == "settings";
+                    x: instance-page.body-x; y: instance-page.body-y; width: instance-page.body-w; height: instance-page.body-h;
+                    instance-id: Nav.instance-id;
+                }
+            }
+        }
+        SideBar { x: World.arrived ? 16px : -290px; animate x { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } y: 16px; width: 266px; height: root.height - 32px; travel: World.travel; }
+        control := ControlPill {
+            x: root.width - self.width - 16px; y: World.arrived ? 16px : -80px; animate y { duration: ControlStyle.slow * 1.4; easing: ControlStyle.spring; } maximized: root.window-maximized;
+            navigate(name) => { if Nav.active-panel == name { Nav.active-panel = ""; } else { Nav.open-panel(name); } }
+            quick-jump => { Nav.active-panel = ""; root.palette-open = !root.palette-open; }
+            window-action(action) => { if action == "refresh" { Nav.refresh-page(); } else { root.window-action(action); } }
+        }
+        // The build pill sits left of the control pill and never reaches the sidebar. It is up while a build runs and
+        // for a while after it ends.
+        if BuildPill.state != "" && !root.build-demo: BuildProgressPill {
+            pill-state: BuildPill.state; instance-id: BuildPill.instance-id; title: BuildPill.title; detail: BuildPill.detail;
+            progress: BuildPill.progress; playable: BuildPill.playable;
+            left: root.side-width + 12px; right: control.x - 12px;
+            play => { BuildPill.play(); }
+            open => { BuildPill.open(); }
+            dismiss => { BuildPill.dismiss(); }
+        }
+        if root.build-demo: BuildProgressPill {
+            pill-state: root.screenshot-state == "building" ? "running" : "done";
+            instance-id: "horizon-7f3a21";
+            title: root.screenshot-state == "building" ? "Building Northstar" : "Northstar is ready";
+            detail: root.screenshot-state == "building" ? "Compiling horizon-render (205 of 540), 6 min" : "The build is finished. You can play now.";
+            progress: 0.38; playable: root.screenshot-state == "build-done";
+            left: root.side-width + 12px; right: control.x - 12px;
+        }
+        ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
+        PanelsHost {
+            visible: Nav.active-panel != "";
+            x: 0px; y: 0px; width: root.width; height: root.height;
+        }
+        ToastStack { x: 0px; y: 0px; width: root.width; height: root.height; demo: root.screenshot-state == "toasts"; }
+        CommandPalette {
+            x: 0px; y: 0px; width: root.width; height: root.height; shown <=> root.palette-open; ui-scale: root.ui-scale;
+            dismissed => { shell-keys.focus(); }
+        }
     }
     if root.play-blocked-shown: LaunchBlockedDialog {
         x: 0px; y: 0px; width: root.width; height: root.height;
@@ -147,48 +237,50 @@ export component AppWindow inherits Window {
         status: root.play-blocked-status;
         fix(id, index) => { root.play-blocked-fix(id, index); }
         launch-anyway => { root.play-blocked-launch-anyway(); }
+        // Open the blocked instance on one of its tabs (diagnostics or settings); the dialog closes first.
+        open-tab(tab) => { root.play-blocked-close(); Nav.open-instance(root.play-blocked-instance, tab); }
         close => { root.play-blocked-close(); }
     }
-    ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
-    if CloseState.open: Rectangle {
-        // False until created, so the scrim fades in and the card rises 14 px while fading in.
-        property<bool> entered: false;
-        init => { self.entered = true; }
-        x: 0px; y: 0px; width: parent.width; height: parent.height; background: transparent;
-        Rectangle {
-            x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000099;
-            opacity: parent.entered ? 1 : 0;
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-        }
-        // swallows clicks on the page behind the prompt
-        TouchArea { }
-        FrostPanel {
-            tint-alpha: Tokens.frost-alpha-strong; border-radius: 18px;
-            x: (parent.width - 560px) / 2; y: (parent.height - 230px) / 2 + (parent.entered ? 0px : 14px); width: 560px; height: 230px;
-            opacity: parent.entered ? 1 : 0;
-            animate y { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
-            Text { x: 32px; y: 28px; text: "Stop the server too?"; color: Tokens.ink; font-family: "Inter"; font-size: 23px; font-weight: 700; }
-            Text { x: 32px; y: 72px; width: 496px; height: 60px; wrap: word-wrap; font-size: 15px; color: Tokens.muted;
-                text: CloseState.local ? "A server this launcher hosts is running. Closing the launcher stops it."
-                    : "The Horizon server is running. It keeps running after the launcher closes, unless you stop it.";
-            }
-            ActionButton { x: 32px; y: 152px; width: 120px; height: 46px; label: "Cancel";
-                clicked => { CloseState.open = false; }
-            }
-            if !CloseState.local: ActionButton { x: 226px; y: 152px; width: 150px; height: 46px; label: "Keep running";
-                clicked => { CloseState.open = false; root.window-action("close-keep"); }
-            }
-            ActionButton { x: CloseState.local ? 298px : 388px; y: 152px; width: CloseState.local ? 230px : 140px; height: 46px; primary: true;
-                label: CloseState.local ? "Stop the server and close" : "Stop server";
-                clicked => { CloseState.open = false; root.window-action("close-stop"); }
-            }
-        }
+    if CloseState.open: CloseDialog {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        answer(a) => { root.window-action(a); }
     }
+    if DiscoverState.install-confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: DiscoverState.install-confirm-title; message: DiscoverState.install-confirm-message; confirm-label: "Install anyway";
+        confirmed => { DiscoverState.install-confirm-accepted(); }
+        cancelled => { DiscoverState.install-confirm-cancelled(); }
+    }
+    // Import, world copy/move (crates/vx-ui-transfer). Below the confirm dialog, which may ask on top of them.
+    if TransferState.dialog == "import" : ImportDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if TransferState.dialog == "world" : WorldDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
     if InstanceMoreState.confirm-open : ConfirmDialog {
         width: parent.width; height: parent.height;
         title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
         confirmed => { InstanceMoreState.confirm-accepted(); }
         cancelled => { InstanceMoreState.confirm-cancelled(); }
     }
+    if InstanceMoreState.server-dialog-open : ServerDialog {
+        width: parent.width; height: parent.height;
+        title: InstanceMoreState.server-dialog-title;
+        name: InstanceMoreState.server-dialog-name; address: InstanceMoreState.server-dialog-address;
+        error: InstanceMoreState.server-dialog-error; busy: InstanceMoreState.server-dialog-busy;
+        saved(n, a) => { InstanceMoreState.server-saved(n, a); }
+        cancelled => { InstanceMoreState.server-cancelled(); }
+    }
+    if TrashState.confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: TrashState.confirm-title; message: TrashState.confirm-message; confirm-label: TrashState.confirm-label;
+        confirmed => { TrashState.confirm-open = false; TrashState.confirm-accepted(); }
+        cancelled => { TrashState.confirm-open = false; TrashState.confirm-cancelled(); }
+    }
+    if LogViewerState.open: LogViewerSheet { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    if NewInstanceState.open : NewInstanceDialog { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    // Screenshot tour only: `Motion@lab` shows the motion primitives frozen in mid states (widgets/motion-lab.slint).
+    if root.screenshot-state == "lab": MotionLab { x: 0px; y: 0px; width: parent.width; height: parent.height; }
+    // Screenshot tour only: `Controls@gallery` shows every shared control in its states (controls/gallery.slint).
+    if root.screenshot-state == "gallery": ControlsGallery { x: 0px; y: 0px; }
+    // Start-up: the world is there at once, your island is built while the launcher reads its instances, and then the
+    // sidebar and the pill come in. The tour shows it at Home@splash-mid.
+    SplashNote { y: root.height - self.height - 90px; x: (root.width - self.width) / 2; shown: !World.arrived; }
 }

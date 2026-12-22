@@ -1,0 +1,85 @@
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Deed } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Isle, Floating } from "../../world/isle.slint";
+
+// The chosen Horizon instance: its island, what is true of it now, and the one action that moves it on.
+// The action and its label come from the page, which knows what is missing.
+export component HorizonBar inherits Rectangle {
+    in property<string> isle;
+    in property<string> title;
+    in property<string> detail;
+    in property<string> action;
+    in property<bool> action-enabled: true;
+    in property<bool> launch: false;
+    in property<bool> show-open: false;
+    in property<bool> error: false;
+    in property<bool> busy: false;
+    in property<float> progress: -1;
+    in property<image> no-icon;
+    callback action-clicked();
+    callback open-clicked();
+
+    border-radius: 30px;
+    background: Tokens.glass;
+
+    bob := Floating {
+        x: 19px; width: 104px; height: art.height;
+        y: (parent.height - self.height) / 2 + self.lift;
+        phase: 0.2; period: 8;
+        still: ControlStyle.reduced-motion;
+        art := Isle { key: root.isle; size: 104px; down: bob.down; }
+    }
+
+    deed := Deed {
+        x: root.width - 22px - self.width; y: 24px; height: 71px;
+        text: root.action;
+        enabled: root.action-enabled;
+        icon: root.launch ? Icons.play-filled : root.no-icon;
+        clicked => { root.action-clicked(); }
+    }
+
+    open := Rectangle {
+        visible: root.show-open;
+        x: deed.x - 18px - self.width; y: 25px; width: 97px; height: 69px; border-radius: 35px;
+        background: open-area.has-hover ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Text {
+            width: parent.width; height: parent.height; text: "Open"; color: Tokens.ink;
+            font-size: 19px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center;
+        }
+        open-area := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-clicked(); }
+        }
+    }
+
+    // The text stops before the buttons, whichever are shown.
+    property<length> text-w: max(0px, (root.show-open ? open.x : deed.x) - 18px - 138px);
+
+    title-t := Text {
+        x: 138px; y: root.error ? 12px : 22px; width: root.text-w; height: 40px;
+        text: root.title; color: root.error ? Tokens.error : Tokens.ink;
+        font-size: 28px; font-weight: 800; vertical-alignment: center; overflow: elide;
+    }
+    // An error gets room for its whole message, in two lines.
+    detail-t := Text {
+        x: 138px; y: root.error ? 48px : 64px; width: root.text-w; height: root.error ? 58px : 26px;
+        text: root.detail; color: root.error ? Tokens.error : Tokens.muted;
+        font-size: 16px; font-weight: 600; wrap: root.error ? word-wrap : no-wrap;
+        vertical-alignment: root.error ? top : center; overflow: elide;
+    }
+
+    // Running work: a bar that fills with its progress, or a steady band while the length is not known.
+    if root.busy: Rectangle {
+        x: 138px; y: 98px; width: root.text-w; height: 6px; border-radius: 3px;
+        background: Tokens.border-strong;
+        Rectangle {
+            x: 0px; y: 0px; height: parent.height; border-radius: 3px;
+            width: root.progress >= 0 ? parent.width * min(1, root.progress) : parent.width;
+            background: root.progress >= 0 ? Tokens.accent : Tokens.accent.with-alpha(0.45);
+            animate width { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+        }
+    }
+}

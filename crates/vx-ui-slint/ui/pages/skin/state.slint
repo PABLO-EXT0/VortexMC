@@ -1,39 +1,68 @@
 // Data and callbacks for the Skin page. vx-shell fills the properties and handles the callbacks.
 export global SkinState {
-    in property<string> view: "Catalog";
-    in property<string> category: "Skins";
     in property<string> source: "laby";
     in property<string> player-name: "";
     in property<string> arm-model: "classic";
+    // "Classic arms, no cape": the arms and cape the account wears.
+    in property<string> look-line: "";
     in property<string> profile-state: "loading";
     in property<string> profile-message: "Loading skin profile…";
     in property<string> content-state: "loading";
     in property<string> status: "Loading skins…";
+    // Skin cards on My skins and Catalog: My skins shows all its saved skins, the Catalog every page loaded so far.
     in property<[string]> card-names: [];
+    // "Classic arms" or "Slim arms" under each skin (the shelf says "Wearing now" for the worn one).
+    in property<[string]> card-meta: [];
     in property<[bool]> card-saved: [];
+    in property<[bool]> card-active: [];
     in property<[image]> card-images: [];
+    // A card whose picture failed twice: its tile shows the person icon.
+    in property<[bool]> card-failed: [];
+    // Capes for the Capes section and tab, and the Favorites tab (already filtered by the page).
+    in property<[string]> cape-names: [];
+    in property<[bool]> cape-saved: [];
+    in property<[bool]> cape-active: [];
+    in property<[image]> cape-images: [];
+    in property<bool> cape-none-active: false;
+    in property<bool> cape-loading: false;
     in property<image> preview-image;
     in property<bool> has-preview: false;
     in property<bool> account-ready: false;
     in property<bool> busy: false;
     in property<bool> has-more: false;
+    // A further catalog page is on its way: the Load more chip reads Loading…
+    in property<bool> loading-more: false;
     in property<bool> has-custom: false;
     in property<string> custom-name: "";
     in property<string> file-error: "";
+    // Recent looks (the account's saved skins, newest first, up to four): name, "Classic · 2 days ago", head art.
+    in property<[string]> recent-names: [];
+    in property<[string]> recent-meta: [];
+    in property<[image]> recent-heads: [];
 
     callback choose-png();
     callback apply-current();
     callback reset-current();
-    callback change-view(string);
-    callback change-category(string);
+    callback reset-view();
     callback change-source(string);
     callback choose-model(string);
-    callback rotate(float);
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
     callback retry();
+    // The tab picked: My skins, Catalog, Favorites or Capes.
+    callback change-section(string);
+    // Search text and the arms filter ("any", "classic" or "slim") for the skin cards.
+    callback search(string);
+    callback arms-picked(string);
+    callback apply-cape(int);
+    callback remove-cape();
+    callback toggle-cape-saved(int);
+    callback apply-recent(int);
+    // Idle / Walk / Wave for the figure.
+    callback pose-picked(string);
     callback preview-drag-start(float, float);
     callback preview-drag-move(float, float);
     callback preview-drag-end();
+    callback preview-hover(bool);
 }

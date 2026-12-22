@@ -1,0 +1,141 @@
+import { ControlStyle } from "../../controls/style.slint";
+import { Button } from "../../controls/buttons.slint";
+import { TextField, ToggleSwitch, CheckBox } from "../../controls/inputs.slint";
+import { LinkHit } from "./link_hit.slint";
+import { Backdrop, FrostPanel } from "../../widgets/frost.slint";
+import { Pop } from "../../widgets/motion.slint";
+import { Tokens } from "../../tokens.slint";
+
+// Setup sheet for the dedicated server: world, port, offline mode, EULA. Cover the window with it (the host
+// sets width and height). Cancel, the × and Escape call cancel(); Set up calls submit(). It sets no values itself.
+export component HorizonServerSetupSheet inherits Rectangle {
+    in property<bool> configured: false;
+    in property<bool> busy: false;
+    in property<string> error-text: "";
+    in-out property<bool> eula: false;
+    in-out property<bool> offline: false;
+    in-out property<string> world: "world";
+    in-out property<string> port: "25565";
+    callback submit();
+    callback cancel();
+    callback open-eula();
+
+    // Escape cancels. It takes focus when the sheet opens and needs no size.
+    esc := FocusScope {
+        focus-on-click: false;
+        init => { esc.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { root.cancel(); return accept; }
+            reject
+        }
+    }
+
+    // Covers the whole window: the host sets the root size to the page, so offset it back to the window origin.
+    cover := Rectangle {
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Backdrop.window-width;
+        height: Backdrop.window-height;
+        background: ControlStyle.scrim;
+        TouchArea { }
+
+        Pop {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(560px, parent.width - 40px);
+            // Grows with a taller error line, up to the window.
+            height: min(500px + max(0px, err.height - 20px), parent.height - 40px);
+            FrostPanel {
+                width: parent.width;
+                height: parent.height;
+                tint: Tokens.surface;
+                tint-alpha: Tokens.frost-alpha-strong;
+                border-radius: Tokens.radius-panel;
+                edge: true;
+                card := Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    background: transparent;
+
+                    Text {
+                        x: 22px; y: 20px; width: parent.width - 66px; height: 30px;
+                        text: root.configured ? "Change server setup" : "Set up the dedicated server";
+                        color: ControlStyle.text; font-size: 19px; font-weight: 700;
+                    }
+                    Rectangle {
+                        x: parent.width - 42px; y: 12px; width: 28px; height: 28px; border-radius: 6px;
+                        background: close-area.has-hover ? ControlStyle.hover : #00000000;
+                        Text { text: "×"; color: ControlStyle.muted; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
+                        close-area := TouchArea { mouse-cursor: pointer; clicked => { root.cancel(); } }
+                    }
+
+                    Text {
+                        x: 22px; y: 62px; width: parent.width - 44px; height: 18px;
+                        text: "World name"; color: ControlStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center;
+                    }
+                    TextField { x: 22px; y: 84px; width: parent.width - 44px; text <=> root.world; placeholder: "world"; }
+                    Text {
+                        x: 22px; y: 132px; width: parent.width - 44px; height: 18px;
+                        text: "Port"; color: ControlStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center;
+                    }
+                    TextField { x: 22px; y: 154px; width: parent.width - 44px; text <=> root.port; placeholder: "25565"; }
+
+                    ToggleSwitch { x: 22px; y: 210px; checked <=> root.offline; }
+                    Text {
+                        x: 84px; y: 206px; width: 300px; height: 22px;
+                        text: "Offline mode"; color: ControlStyle.text; font-size: 14px; font-weight: 600; vertical-alignment: center;
+                    }
+                    Text {
+                        x: 84px; y: 228px; width: parent.width - 106px; height: 18px;
+                        text: "Off: players sign in with Microsoft. Recommended."; color: ControlStyle.muted; font-size: 14px;
+                        vertical-alignment: center; overflow: elide;
+                    }
+                    if root.offline: Rectangle {
+                        x: 22px; y: 258px; width: parent.width - 44px; height: 58px; border-radius: 8px;
+                        background: Tokens.warn.with-alpha(0.12); border-width: 1px; border-color: ControlStyle.warning.with-alpha(0.4);
+                        Text {
+                            x: 14px; y: 6px; width: parent.width - 28px; height: parent.height - 12px;
+                            text: "Anyone who can reach this port can join under any name, including yours. Use it only on a private network, with a whitelist.";
+                            color: ControlStyle.warning; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
+                        }
+                    }
+
+                    CheckBox {
+                        x: 22px; y: root.offline ? 332px : 268px; width: 440px;
+                        checked <=> root.eula;
+                        label: "I agree to the Minecraft End User License Agreement";
+                    }
+                    LinkHit {
+                        x: 22px; y: root.offline ? 362px : 298px; width: 130px; height: 24px; radius: 4px;
+                        clicked => { root.open-eula(); }
+                        Text {
+                            width: parent.width; height: parent.height; text: "Read the EULA"; color: ControlStyle.text;
+                            font-size: 14px; font-weight: 600; horizontal-alignment: left; vertical-alignment: center;
+                        }
+                    }
+
+                    // Sits 12 px above the buttons and grows upward with the sheet's taller text.
+                    err := Text {
+                        x: 22px; y: parent.height - 74px - self.height; width: parent.width - 44px;
+                        height: root.error-text != "" ? self.preferred-height : 0px;
+                        visible: root.error-text != "";
+                        text: root.error-text; color: ControlStyle.error; font-size: 14px; wrap: word-wrap; vertical-alignment: bottom;
+                    }
+                    Button { x: parent.width - 252px; y: parent.height - 62px; width: 110px; kind: "secondary"; label: "Cancel"; clicked => { root.cancel(); } }
+                    Button {
+                        x: parent.width - 132px; y: parent.height - 62px; width: 110px;
+                        label: root.busy ? "Saving" : (root.configured ? "Save" : "Set up");
+                        disabled: !root.eula || root.busy || root.world == "" || root.port == "";
+                        clicked => { root.submit(); }
+                    }
+
+                    // Border drawn over the frosted fill, so it stays visible.
+                    Rectangle {
+                        width: parent.width; height: parent.height; border-radius: Tokens.radius-panel;
+                        background: #00000000; border-width: 1px; border-color: ControlStyle.edge-strong;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -224,20 +224,32 @@ impl ContentServices {
         let notifications =
             Notifications::new(paths.root.join("notifications.json"), ctx.bus.clone());
         notifications.attach();
-        let n = notifications.clone();
-        *world_trash.notify.lock().unwrap() = Some(Box::new(move |title, body, tone, key| {
-            n.add(
-                "trash",
-                title,
-                body,
-                Add {
-                    tone,
-                    action: json!({"type": "open_world_trash"}),
-                    key,
-                    ..Default::default()
-                },
-            );
+        let inst = instances.clone();
+        *notifications.instance_name.lock().unwrap() = Some(Arc::new(move |iid: &str| {
+            let v = inst.get(iid).ok()?;
+            v["name"].as_str().map(str::to_owned)
         }));
+        let n = notifications.clone();
+        // The instance id in the action names the source line in the notification.
+        *world_trash.notify.lock().unwrap() =
+            Some(Box::new(move |title, body, tone, key, from| {
+                let action = if from.is_empty() {
+                    json!({"type": "open_world_trash"})
+                } else {
+                    json!({"type": "open_world_trash", "instance_id": from})
+                };
+                n.add(
+                    "trash",
+                    title,
+                    body,
+                    Add {
+                        tone,
+                        action,
+                        key,
+                        ..Default::default()
+                    },
+                );
+            }));
         let c = ctx.clone();
         let key: Arc<dyn Fn() -> vx_core::VxResult<String> + Send + Sync> = Arc::new(move || {
             c.secrets.curseforge_proxy().ok_or_else(|| {

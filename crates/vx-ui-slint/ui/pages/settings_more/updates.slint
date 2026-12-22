@@ -1,29 +1,31 @@
-import { SettingRow } from "common.slint";
+import { SetRow as Row, SetSwitch } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Icons } from "../../icons/icons.slint";
-import { ControlStyle } from "../../controls/style.slint";
-import { CheckMark } from "../../controls/glyphs.slint";
-import { Type } from "../../tokens.slint";
+import { Tokens } from "../../tokens.slint";
 
+// Updates: the state of the last check, whether checks run by themselves, and the release notes.
 export component UpdatesSection inherits Rectangle {
-    in property<color> accent;
-    in property<string> status: "Checking for updates…";
-    in property<bool> status-ok: false;
-    in property<bool> status-error: false;
-    in property<string> last-checked: "Never";
-    in property<bool> check-automatically: false;
     callback setting-changed(string, string);
     callback action-requested(string);
-    // Success: a filled mint circle with a dark check. Error: the outline warning icon.
-    Rectangle { x: 9px; y: 59px; width: 32px; height: 32px; border-radius: 16px; background: #99DFB1FF; visible: root.status-ok;
-        CheckMark { x: -1px; y: -1.5px; size: 34px; weight: 3; tint: #101216FF; }
+    background: transparent;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 80px; border-radius: 26px; background: Tokens.well;
+        Rectangle { x: 20px; y: 18px; width: 44px; height: 44px; border-radius: 15px; background: (SettingsMoreState.update-error ? Tokens.error : Tokens.success).with-alpha(0.18); visible: SettingsMoreState.update-ok || SettingsMoreState.update-error;
+            Image { x: 12px; y: 12px; width: 20px; height: 20px; source: SettingsMoreState.update-error ? Icons.circle-x : Icons.check; colorize: SettingsMoreState.update-error ? Tokens.error : Tokens.success; }
+        }
+        Text { x: 80px; y: 0px; width: parent.width - 100px; height: parent.height; text: SettingsMoreState.update-status; color: Tokens.ink; font-size: 19px; font-weight: 800; vertical-alignment: center; overflow: elide; }
     }
-    Image { x: 6px; y: 58px; width: 34px; height: 34px; source: Icons.circle-x; colorize: #f08a7aFF; visible: root.status-error; }
-    Text { x: (root.status-ok || root.status-error) ? 70px : 6px; y: 68px; text: root.status; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 24px; font-weight: Type.heading-weight; }
-    SettingRow { y: 152px; row-height: 98px; width: parent.width; label: "Check automatically"; key: "launcher.check_updates"; toggle: true; checked: root.check-automatically; accent: root.accent; changed(key, value) => { root.setting-changed(key, value); } }
-    Rectangle { y: 250px; width: parent.width; height: 98px;
-        Text { x: 0px; y: 27px; height: 44px; text: "Last checked   /   " + root.last-checked; color: #F0F0F2FF; font-family: Type.ui-family; font-size: Type.row-label; font-weight: Type.label-weight; vertical-alignment: center; }
-        Rectangle { x: parent.width - 212px; y: 25px; width: 212px; height: 44px; border-radius: 9px; background: check-area.pressed ? #34363cFF : (check-area.has-hover ? #303238FF : #25272cFF); animate background { duration: ControlStyle.fast; easing: ease-out; } border-color: #ffffff1c; border-width: 1px; Text { width: parent.width; height: parent.height; text: "Check now"; color: #f3f3f4FF; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; } check-area := TouchArea { mouse-cursor: pointer; clicked => { root.action-requested("check_for_updates"); } } }
-        Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: #ffffff14; }
+    Row {
+        y: 96px; width: parent.width; label: "Check automatically"; hint: "Once a day. You choose when to install.";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-check-updates; toggled(v) => { root.setting-changed("launcher.check_updates", v ? "true" : "false"); } }
     }
-    SettingRow { y: 348px; row-height: 98px; width: parent.width; label: "Release notes"; value: "What changed"; action: "get_release_notes"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    Row {
+        y: 188px; width: parent.width; label: "Last checked"; hint: SettingsMoreState.update-last-checked;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Check now"; icon: Icons.refresh-bold; accent: true; enabled: !SettingsMoreState.update-checking; clicked => { root.action-requested("check_for_updates"); } }
+    }
+    Row {
+        y: 280px; width: parent.width; label: "Release notes"; hint: "What changed in this version"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "What changed"; icon: Icons.file-text; quiet: true; clicked => { root.action-requested("get_release_notes"); } }
+    }
 }

@@ -1,0 +1,74 @@
+import { Tokens } from "../../tokens.slint";
+import { Chip, Deed, Fact } from "../../controls/kit.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// The chosen instance along the bottom: its name and state, its numbers, the menu, Manage and the big action.
+// A broken folder has no numbers, and its action is Repair.
+export component InstanceBar inherits Rectangle {
+    in property<string> name;
+    in property<string> status;
+    in property<color> status-color: Tokens.success;
+    in property<bool> broken: false;
+    in property<string> playtime;
+    in property<string> last-played;
+    in property<int> worlds;
+    in property<int> screenshots;
+    in property<string> play-kind: "idle";
+    in property<string> play-label: "Play";
+    callback manage();
+    callback more(length, length);
+    callback play();
+    callback stop();
+    callback repair();
+
+    property<bool> busy: root.play-kind == "launching" || root.play-kind == "stopping" || root.play-kind == "downloading" || root.play-kind == "busy";
+    property<bool> fix: root.play-kind == "broken";
+    background: Tokens.glass;
+    border-radius: 30px;
+
+    name-lbl := Text {
+        x: 33px; y: 17px; width: 300px; height: 34px;
+        text: root.name; color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center; overflow: elide;
+    }
+    status-row := Rectangle {
+        x: 33px; y: 56px; width: 300px; height: 22px; background: transparent;
+        Rectangle { x: 0px; y: 6.5px; width: 9px; height: 9px; border-radius: 4.5px; background: root.status-color; }
+        status-lbl := Text {
+            x: 17px; y: 0px; width: parent.width - 17px; height: parent.height;
+            text: root.status; color: root.status-color; font-size: 16px; font-weight: 700; vertical-alignment: center; overflow: elide;
+        }
+    }
+    property<length> block-w: min(300px, max(name-lbl.preferred-width, status-lbl.preferred-width + 27px));
+    property<length> facts-x: 33px + root.block-w + 46px;
+
+    facts := HorizontalLayout {
+        x: root.facts-x; y: 0px; width: max(0px, more.x - root.facts-x - 24px); height: root.height;
+        spacing: 38px; alignment: start;
+        visible: !root.broken;
+        Fact { value: root.playtime; name: "played"; size: 21px; }
+        Fact { value: root.last-played; name: "last opened"; size: 21px; }
+        Fact { value: "\{root.worlds}"; name: "worlds"; size: 21px; }
+        Fact { value: "\{root.screenshots}"; name: "screenshots"; size: 21px; }
+    }
+
+    deed := Deed {
+        x: root.width - 17px - self.width; y: (parent.height - self.height) / 2;
+        text: root.fix ? "Repair" : root.play-label;
+        icon: root.busy ? Icons.loader-circle : root.fix ? Icons.wrench : root.play-kind == "running" ? Icons.square : Icons.play-filled;
+        calm: root.busy;
+        clicked => {
+            if root.fix { root.repair(); } else if root.play-kind == "running" { root.stop(); } else if !root.busy { root.play(); }
+        }
+    }
+    manage := Chip {
+        x: deed.x - 14px - self.width; y: (parent.height - self.height) / 2;
+        text: "Manage"; quiet: true;
+        clicked => { root.manage(); }
+    }
+    more := IconTap {
+        x: manage.x - 10px - self.width; y: (parent.height - self.height) / 2;
+        size: 47px; mark: 26px; icon: Icons.ellipsis; label: "More"; tip-above: true;
+        clicked => { root.more(self.absolute-position.x + self.width / 2, self.absolute-position.y); }
+    }
+}

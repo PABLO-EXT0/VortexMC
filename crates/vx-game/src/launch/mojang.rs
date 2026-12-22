@@ -496,7 +496,7 @@ impl Mojang {
         Ok(root)
     }
 
-    /// Everything a version needs. Uses 0..0.9 of the task's progress. Returns (libraries, log item, log argument).
+    /// Everything a version needs. Uses 0..0.8 of the task's progress. Returns (libraries, log item, log argument).
     pub fn install(
         &self,
         meta: &Value,
@@ -504,6 +504,20 @@ impl Mojang {
         task: Option<&Task>,
         thorough: bool,
     ) -> VxResult<(Libraries, Option<Item>, String)> {
+        self.install_in(meta, game_dir, task, thorough, (0.0, 0.8))
+    }
+
+    /// As `install`, with its 0..0.8 progress mapped into `span`, so a loader launch can give the files the part of the
+    /// bar after its own steps (the progress never goes backwards).
+    pub fn install_in(
+        &self,
+        meta: &Value,
+        game_dir: &Path,
+        task: Option<&Task>,
+        thorough: bool,
+        span: (f64, f64),
+    ) -> VxResult<(Libraries, Option<Item>, String)> {
+        let at = |x: f64| span.0 + (span.1 - span.0) * x / 0.8;
         let libs = self.libraries(meta)?;
         let log_spec = self.logging_item(meta)?;
         let mut items = vec![self.client_item(meta)?];
@@ -520,7 +534,7 @@ impl Mojang {
             task,
             RunOpts {
                 label: "Game files",
-                span: (0.0, 0.3),
+                span: (at(0.0), at(0.3)),
                 thorough,
                 owner: "",
             },
@@ -543,7 +557,7 @@ impl Mojang {
                 missing.join(", ")
             )));
         }
-        self.install_assets(meta, game_dir, task, (0.3, 0.8))?;
+        self.install_assets(meta, game_dir, task, (at(0.3), at(0.8)))?;
         self.extract_natives(&meta.get("id").map(st).unwrap_or_default(), &libs.natives)?;
         Ok((libs, log_item, log_arg))
     }

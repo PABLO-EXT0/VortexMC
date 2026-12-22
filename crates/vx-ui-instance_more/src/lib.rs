@@ -1,7 +1,10 @@
 //! Controller and view model for instance save, diagnostics, and settings tabs.
+pub mod choices;
 pub mod confirm;
 pub mod horizon_controls;
 pub mod page;
+pub mod saves_actions;
+pub mod server_dialog;
 pub mod task_lines;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
@@ -36,6 +39,8 @@ pub struct MotdSpan {
 pub struct Diagnostics {
     pub findings: Vec<Row>,
     pub ignored: Vec<Row>,
+    // Ids of the findings whose severity is red. Ignoring one of these asks first.
+    pub red: Vec<String>,
     pub summary: String,
     pub last_check: String,
 }
@@ -48,6 +53,11 @@ pub struct Settings {
     pub jvm_args: String,
     pub width: i64,
     pub height: i64,
+    // The saved appearance preset id ("" for the global appearance).
+    pub appearance_preset: String,
+    // The instance picture (a file path or fixture key) and whether the player picked it.
+    pub cover: String,
+    pub cover_custom: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -157,49 +167,24 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
             })
         }
         Tab::Diagnostics => {
-            out.diagnostics.findings = value
+            out.diagnostics.red = value
                 .get("findings")
                 .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|v| Row {
-                            id: text(v, "id"),
-                            title: text(v, "title"),
-                            detail: text(v, "detail"),
-                            timestamp: 0,
-                            thumb: String::new(),
-                            auto: false,
-                            motd: Vec::new(),
-                            badge: String::new(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            out.diagnostics.ignored = value
-                .get("ignored")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|v| Row {
-                            id: text(v, "id"),
-                            title: text(v, "title"),
-                            detail: text(v, "detail"),
-                            timestamp: 0,
-                            thumb: String::new(),
-                            auto: false,
-                            motd: Vec::new(),
-                            badge: String::new(),
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+                .into_iter()
+                .flatten()
+                .filter(|v| v["severity"] == "red")
+                .map(|v| text(v, "id"))
+                .collect();
+            out.diagnostics.findings = finding_rows(&value, "findings");
+            out.diagnostics.ignored = finding_rows(&value, "ignored");
             let summary = &value["summary"];
             let counts = &summary["counts"];
-            let warnings = counts["amber"].as_u64().unwrap_or(0);
-            let errors = counts["red"].as_u64().unwrap_or(0);
-            out.diagnostics.summary = if errors > 0 {
-                format!("{errors} error{}", if errors == 1 { "" } else { "s" })
-            } else if warnings > 0 {
+            // The summary counts the same rows the Warnings tab lists, so it uses the tab's word ("warning").
+            let warnings = value
+                .get("findings")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            out.diagnostics.summary = if warnings > 0 {
                 format!("{warnings} warning{}", if warnings == 1 { "" } else { "s" })
             } else if counts.is_object() {
                 "All good".into()
@@ -223,10 +208,38 @@ fn parse(tab: Tab, _instance_id: &str, value: Value) -> TabData {
                 jvm_args: text(&value, "jvm_args"),
                 width: value.get("width").and_then(Value::as_i64).unwrap_or(0),
                 height: value.get("height").and_then(Value::as_i64).unwrap_or(0),
+                appearance_preset: text(&value, "appearance_preset"),
+                cover: text(&value, "cover"),
+                cover_custom: value
+                    .get("cover_custom")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             };
         }
     }
     out
+}
+
+/// Maps the array under `key` (`findings` or `ignored`) to diagnostic rows.
+fn finding_rows(value: &Value, key: &str) -> Vec<Row> {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|v| Row {
+                    id: text(v, "id"),
+                    title: text(v, "title"),
+                    detail: text(v, "detail"),
+                    timestamp: 0,
+                    thumb: String::new(),
+                    auto: false,
+                    motd: Vec::new(),
+                    badge: String::new(),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn list_rows(
@@ -251,7 +264,11 @@ fn list_rows(
                         .or_else(|| v.get("created"))
                         .and_then(|t| t.as_i64().or_else(|| t.as_f64().map(|n| n as i64)))
                         .unwrap_or(0),
-                    thumb: text(v, "icon"),
+                    // Worlds and servers have an icon file; a screenshot is drawn from its own file.
+                    thumb: match text(v, "icon") {
+                        icon if icon.is_empty() => text(v, "path"),
+                        icon => icon,
+                    },
                     auto: v.get("auto").and_then(Value::as_bool).unwrap_or(false),
                     motd: Vec::new(),
                     badge: String::new(),
@@ -471,16 +488,18 @@ pub fn settings_need_confirmation(java_path: &str, jvm_args: &str) -> bool {
 pub fn list_java(bridge: &Bridge, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
     bridge.spawn("list_java", vec![], done);
 }
-/// Launch the instance and connect to `address` (launch_instance takes it as its fourth argument).
+/// Launch the instance and connect to `address` (launch_instance takes it as its fourth argument). `confirmed` is
+/// true only after the person accepted a "launch anyway" prompt.
 pub fn join_server(
     bridge: &Bridge,
     id: &str,
     address: &str,
+    confirmed: bool,
     done: impl FnOnce(Result<Value, ApiError>) + Send + 'static,
 ) {
     bridge.spawn(
         "launch_instance",
-        vec![json!(id), json!(false), Value::Null, json!(address)],
+        vec![json!(id), json!(confirmed), Value::Null, json!(address)],
         done,
     );
 }
@@ -665,62 +684,8 @@ pub fn restore_backup(
 ) {
     bridge.spawn("restore_backup", vec![json!(id), json!(backup_id)], done);
 }
-/// The `world_backups` settings the Backups tab explains: whether a backup is made when the game closes,
-/// and how many automatic backups are kept per world.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BackupPolicy {
-    pub auto_on_exit: bool,
-    pub keep_auto: i64,
-}
-
-impl Default for BackupPolicy {
-    fn default() -> Self {
-        Self {
-            auto_on_exit: true,
-            keep_auto: 3,
-        }
-    }
-}
-
-impl BackupPolicy {
-    /// Reads the group from `get_config`. Missing fields take the config defaults; the count stays in 1..=20.
-    pub fn from_config(config: &Value) -> Self {
-        let group = &config["world_backups"];
-        let defaults = Self::default();
-        Self {
-            auto_on_exit: group["auto_on_exit"]
-                .as_bool()
-                .unwrap_or(defaults.auto_on_exit),
-            keep_auto: group["keep_auto"]
-                .as_i64()
-                .unwrap_or(defaults.keep_auto)
-                .clamp(1, 20),
-        }
-    }
-}
-
-/// The one-line hint at the top of the Backups tab.
-pub fn backup_hint(policy: BackupPolicy) -> String {
-    if policy.auto_on_exit {
-        format!(
-            "Worlds are backed up automatically when the game closes (last {} kept).",
-            policy.keep_auto
-        )
-    } else {
-        "Automatic backups are off. Worlds are only backed up when you choose Create backup.".into()
-    }
-}
-
-/// Reads the backup settings on a worker. `None` when the config could not be read, so the hint stays hidden.
-pub fn load_backup_policy(
-    bridge: &Bridge,
-    done: impl FnOnce(Option<BackupPolicy>) + Send + 'static,
-) {
-    bridge.spawn("get_config", vec![], move |result| {
-        done(result.ok().map(|config| BackupPolicy::from_config(&config)));
-    });
-}
-
+mod backup_policy;
+pub use backup_policy::{backup_hint, load_backup_policy, BackupPolicy};
 pub fn delete_backup(
     bridge: &Bridge,
     id: &str,

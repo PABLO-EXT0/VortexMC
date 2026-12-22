@@ -1,14 +1,33 @@
-import { SettingRow } from "common.slint";
-import { Type } from "../../tokens.slint";
+import { SetRow as Row } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { LogViewerState } from "../logs/state.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+import { Tokens } from "../../tokens.slint";
 
+// About: the version and platform, where the data lives, the log, and the libraries VortexMC is built with.
 export component AboutSection inherits Rectangle {
-    in property<color> accent;
-    in property<string> platform-text: "—";
     callback action-requested(string);
-    Text { x: 0px; y: 55px; text: "VortexMC"; color: #f5f5f6FF; font-family: Type.ui-family; font-size: 42px; font-weight: Type.heading-weight; }
-    Text { x: 0px; y: 128px; text: "Desktop launcher   /   Rust + Slint"; color: #b0b0b6FF; font-size: 20px; }
-    SettingRow { y: 197px; row-height: 95px; width: parent.width; label: "Platform"; value: root.platform-text; control-width: 279px; action: "noop"; accent: root.accent; }
-    SettingRow { y: 288px; row-height: 99px; width: parent.width; label: "Application data"; value: "Open folder"; action: "open_folder:data"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 383px; row-height: 99px; width: parent.width; label: "Diagnostics"; value: "Show log"; action: "get_log_tail"; accent: root.accent; activated(key) => { root.action-requested(key); } }
-    SettingRow { y: 482px; row-height: 95px; width: parent.width; label: "Slint"; value: "About Slint"; action: "about_slint"; accent: root.accent; last: true; activated(key) => { root.action-requested(key); } }
+    background: transparent;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 120px; border-radius: 26px; background: Tokens.well;
+        Text { x: 24px; y: 18px; width: parent.width - 48px; height: 44px; text: "VortexMC"; color: Tokens.ink; font-size: 34px; font-weight: 900; vertical-alignment: center; }
+        Text { x: 24px; y: 62px; width: parent.width - 48px; height: 24px; text: "Version " + SettingsMoreState.app-version; color: Tokens.ink; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+        Text { x: 24px; y: 86px; width: parent.width - 48px; height: 22px; text: "Desktop launcher, made with Rust and Slint"; color: Tokens.muted; font-size: 15.5px; font-weight: 650; vertical-alignment: center; }
+    }
+    Row {
+        y: 140px; width: parent.width; label: "Platform"; hint: SettingsMoreState.app-platform;
+    }
+    Row {
+        y: 232px; width: parent.width; label: "Application data"; hint: "Where VortexMC keeps its files";
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open folder"; icon: Icons.folder-open; quiet: true; clicked => { root.action-requested("open_folder:data"); } }
+    }
+    Row {
+        y: 324px; width: parent.width; label: "Launcher log"; hint: "Useful when something goes wrong";
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Show log"; icon: Icons.terminal; quiet: true; clicked => { LogViewerState.open-launcher(); } }
+    }
+    Row {
+        y: 416px; width: parent.width; label: "Slint"; hint: "The toolkit the interface is drawn with"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open website"; quiet: true; clicked => { root.action-requested("about_slint"); } }
+    }
 }

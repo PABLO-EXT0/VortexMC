@@ -1,18 +1,22 @@
-import { FrostPanel } from "../widgets/frost.slint";
+import { InstanceMoreState } from "instance_more.slint";
+import { MoreRow } from "../pages/instance_more/saves.slint";
+import { Chip } from "../controls/kit.slint";
 import { InstancePage } from "../pages/instance.slint";
 import { VersionPickerPanel } from "../pages/instance/versions.slint";
-import { InstanceActionButton } from "../pages/instance/action_button.slint";
 import { ControlStyle } from "../controls/style.slint";
-import { DialogFrame } from "../controls/surfaces.slint";
+import { DialogFrame, ScrollArea } from "../controls/surfaces.slint";
 import { ConfirmDialog } from "../controls/confirm-dialog.slint";
 import { Tokens } from "../tokens.slint";
-import { Nav } from "nav.slint";
+import { Nav, Chrome } from "nav.slint";
+import { LogViewerState } from "../pages/logs/state.slint";
 
 // Instance overview and content data. Rust fills it (vx-shell pages/instance.rs); InstanceHost binds the page to it.
 export global InstanceState {
     in-out property<string> instance-name: "";
     in-out property<string> subtitle: "";
     in-out property<string> content-tab: "mods";
+    // The installed-list search text. Rust filters the rows by it (vx-ui-pages instance/content.rs).
+    in-out property<string> item-query: "";
     in-out property<string> detail-mode: "list";
     in-out property<string> page-status: "loading";
     in-out property<string> error-message: "";
@@ -29,6 +33,10 @@ export global InstanceState {
     in-out property<string> health-title: "";
     in-out property<string> health-detail: "";
     in-out property<string> health-tone: "warning";
+    // Overview: the mod count, and the first worlds and latest screenshots (rows Rust loads for the overview).
+    in-out property<string> mod-total: "";
+    in-out property<[MoreRow]> overview-worlds: [];
+    in-out property<[MoreRow]> overview-shots: [];
     in-out property<string> mod-name: "";
     in-out property<string> mod-version: "";
     in-out property<string> mod-file: "";
@@ -38,6 +46,7 @@ export global InstanceState {
     in-out property<string> mod-state: "ready";
     in-out property<image> mod-icon;
     in-out property<bool> is-horizon: true;
+    in-out property<bool> is-nightly: false;
     in-out property<bool> downloading: false;
     in-out property<bool> profile-menu-open: false;
     in-out property<[string]> item-names: [];
@@ -46,6 +55,12 @@ export global InstanceState {
     in-out property<[string]> item-ids: [];
     in-out property<[bool]> item-enabled: [];
     in-out property<[image]> item-thumbnails: [];
+    // Per mod row: the health warning text ("" for none), its tone, peer titles, reason, and the Mods conflict banner text.
+    in-out property<[string]> item-warnings: [];
+    in-out property<[string]> item-warning-tones: [];
+    in-out property<[string]> item-warning-peers: [];
+    in-out property<[string]> item-warning-reasons: [];
+    in-out property<string> conflict-text: "";
     in-out property<image> cover;
     // Action results, the Java options text, the appearance preset and the first health finding.
     in-out property<string> save-error: "";
@@ -83,7 +98,7 @@ export global InstanceState {
     callback stop();
     callback fix-crash();
     in-out property<string> play-kind: "idle";
-    in-out property<string> play-label: "Launch";
+    in-out property<string> play-label: "Play";
     in-out property<string> crash-line: "";
     in-out property<bool> crash-has-fix: false;
     callback retry();
@@ -95,6 +110,7 @@ export global InstanceState {
     callback show-information(string);
     callback reveal-item(string);
     callback scroll-items(int);
+    callback search-items(string);
     callback toggle-mod-information(bool);
     callback remove-mod-information();
     callback reveal-mod-information();
@@ -107,7 +123,7 @@ export global InstanceState {
     // Horizon controls on the Content tab (horizon_controls.rs runs them).
     in-out property<[string]> base-build-ids: [];
     in-out property<[string]> base-build-names: [];
-    in-out property<[string]> base-build-versions: [];
+    in-out property<[string]> base-build-details: [];
     in-out property<string> base-build-current: "";
     in-out property<string> horizon-status-text: "";
     in-out property<bool> horizon-status-error: false;
@@ -116,8 +132,6 @@ export global InstanceState {
     callback check-base();
     callback prepare-game();
     callback build-mods();
-    callback join-server(string);
-    callback launch-safe-mode();
     callback open-finding-content(string);
     callback set-appearance-preset(string);
     callback save-java-options(string);
@@ -134,6 +148,7 @@ export global InstanceState {
     in-out property<bool> modpack-confirm-open: false;
     in-out property<string> modpack-confirm-title: "";
     in-out property<string> modpack-confirm-message: "";
+    callback play-world(string);
     callback modpack-check();
     callback modpack-update();
     callback modpack-confirm();
@@ -144,9 +159,12 @@ export component InstanceHost inherits InstancePage {
     instance-name: InstanceState.instance-name;
     subtitle: InstanceState.subtitle;
     content-tab: InstanceState.content-tab;
+    more-section: InstanceMoreState.section;
+    version-picker-open: InstanceState.versions-open;
     detail-mode: InstanceState.detail-mode;
     page-status: InstanceState.page-status;
     error-message: InstanceState.error-message;
+    save-error: InstanceState.save-error;
     playtime: InstanceState.playtime;
     sessions: InstanceState.sessions;
     worlds: InstanceState.worlds;
@@ -169,6 +187,7 @@ export component InstanceHost inherits InstancePage {
     mod-state: InstanceState.mod-state;
     mod-icon: InstanceState.mod-icon;
     is-horizon: InstanceState.is-horizon;
+    is-nightly: InstanceState.is-nightly;
     downloading: InstanceState.downloading;
     profile-menu-open: InstanceState.profile-menu-open;
     item-names: InstanceState.item-names;
@@ -177,9 +196,20 @@ export component InstanceHost inherits InstancePage {
     item-ids: InstanceState.item-ids;
     item-enabled: InstanceState.item-enabled;
     item-thumbnails: InstanceState.item-thumbnails;
+    item-warnings: InstanceState.item-warnings;
+    item-warning-tones: InstanceState.item-warning-tones;
+    item-warning-peers: InstanceState.item-warning-peers;
+    item-warning-reasons: InstanceState.item-warning-reasons;
+    conflict-text: InstanceState.conflict-text;
     item-switchable: InstanceState.item-switchable;
     operation-state: InstanceState.operation-state;
-    cover: InstanceState.cover;
+    instance-id: Nav.instance-id;
+    account-name: Chrome.account-name;
+    mod-total: InstanceState.mod-total;
+    overview-worlds: InstanceState.overview-worlds;
+    overview-shots: InstanceState.overview-shots;
+    health-finding-id: InstanceState.health-finding-id;
+    play-world(folder) => { InstanceState.play-world(folder); }
     change-version(path) => { InstanceState.open-versions(path); }
     play-kind: InstanceState.play-kind;
     play-label: InstanceState.play-label;
@@ -188,6 +218,7 @@ export component InstanceHost inherits InstancePage {
     launch-instance => { InstanceState.launch(); }
     stop-instance => { InstanceState.stop(); }
     fix-crash => { InstanceState.fix-crash(); }
+    open-log => { LogViewerState.open-game(Nav.instance-id, InstanceState.instance-name); }
     retry-load => { InstanceState.retry(); }
     toggle-item(path, enabled) => { InstanceState.toggle-item(path, enabled); }
     open-folder => { InstanceState.open-folder(); }
@@ -195,6 +226,10 @@ export component InstanceHost inherits InstancePage {
     check-updates => { InstanceState.check-updates(); }
     select-profile(profile) => { InstanceState.select-profile(profile); }
     back => { Nav.go("instances"); }
+    navigate-more(section) => {
+        InstanceMoreState.section = section;
+        InstanceMoreState.section-changed(section);
+    }
     item-scroll-offset: InstanceState.item-scroll-offset;
     navigate-content(tab) => { InstanceState.navigate-content(tab); }
     add-content => { InstanceState.add-content(); }
@@ -202,13 +237,15 @@ export component InstanceHost inherits InstancePage {
     show-information(path) => { InstanceState.show-information(path); }
     reveal-item(path) => { InstanceState.reveal-item(path); }
     scroll-items(offset) => { InstanceState.scroll-items(offset); }
+    item-query <=> InstanceState.item-query;
+    search-items(text) => { InstanceState.search-items(text); }
     toggle-mod-information(enabled) => { InstanceState.toggle-mod-information(enabled); }
     remove-mod-information => { InstanceState.remove-mod-information(); }
     reveal-mod-information => { InstanceState.reveal-mod-information(); }
     close-mod-information => { InstanceState.close-mod-information(); }
     base-build-ids: InstanceState.base-build-ids;
     base-build-names: InstanceState.base-build-names;
-    base-build-versions: InstanceState.base-build-versions;
+    base-build-details: InstanceState.base-build-details;
     base-build-current: InstanceState.base-build-current;
     horizon-status-text: InstanceState.horizon-status-text;
     horizon-status-error: InstanceState.horizon-status-error;
@@ -220,7 +257,8 @@ export component InstanceHost inherits InstancePage {
 
     // Change version picker (over the whole page) and the confirmation of a switch that has warnings.
     VersionPickerPanel {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
+        panel-x: root.panel-x; panel-w: root.panel-w;
         visible: InstanceState.versions-open && !InstanceState.confirm-open;
         title: InstanceState.versions-title; subtitle: InstanceState.versions-subtitle; note: InstanceState.versions-note;
         error: InstanceState.versions-error; loading: InstanceState.versions-loading; show-incompatible: InstanceState.versions-show-incompatible;
@@ -230,47 +268,59 @@ export component InstanceHost inherits InstancePage {
         toggle-incompatible => { InstanceState.toggle-incompatible(); }
         pick(id) => { InstanceState.pick-version(id); }
     }
-    if InstanceState.confirm-open: DialogFrame {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+    if InstanceState.confirm-open: confirm-frame := DialogFrame {
+        x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.confirm-title;
         description: "The install check found problems with this build. Read them before you switch.";
+        frame-width: 640px;
+        // Every problem shows and wraps; the list scrolls past 300 px or the room left in the window.
+        frame-height: confirm-frame.body-top + confirm-scroll.height + 28px + 44px + 36px;
         close => { InstanceState.cancel-switch(); }
-        for problem[i] in InstanceState.confirm-problems: Text {
-            x: 22px; y: 116px + i * 22px; width: parent.width - 44px; height: 22px;
-            text: "•  " + problem; color: ControlStyle.text; font-size: 14px; overflow: elide;
+        confirm-scroll := ScrollArea {
+            x: 36px; y: confirm-frame.body-top; width: confirm-frame.card-width - 72px;
+            height: min(confirm-list.preferred-height, 300px, root.height - 48px - confirm-frame.body-top - 108px);
+            content-height: confirm-list.preferred-height;
+            confirm-list := VerticalLayout {
+                x: 0px; y: 0px; width: parent.width; spacing: 8px;
+                for problem[i] in InstanceState.confirm-problems: Text {
+                    x: 0px; horizontal-stretch: 1; horizontal-alignment: left;
+                    text: "•  " + problem; color: ControlStyle.text; font-size: 16px; wrap: word-wrap;
+                }
+            }
         }
-        InstanceActionButton { x: 292px; y: 320px; width: 112px; height: 40px; label: "Cancel"; clicked => { InstanceState.cancel-switch(); } }
-        InstanceActionButton { x: 416px; y: 320px; width: 128px; height: 40px; label: "Switch anyway"; primary: true; clicked => { InstanceState.confirm-switch(); } }
+        Chip { x: confirm-frame.card-width - 36px - 288px; y: confirm-frame.card-height - 36px - 44px; width: 120px; height: 44px; text: "Cancel"; quiet: true; clicked => { InstanceState.cancel-switch(); } }
+        Chip { x: confirm-frame.card-width - 36px - 156px; y: confirm-frame.card-height - 36px - 44px; width: 156px; height: 44px; text: "Switch anyway"; accent: true; clicked => { InstanceState.confirm-switch(); } }
     }
 
-    // Modpack row under the Overview panels (only for an instance installed from a modpack).
-    if InstanceState.modpack-name != "" && root.selected-tab == "overview": FrostPanel {
-        x: 0px; y: 780px; width: 1392px; height: 56px;
-        border-radius: 16px;
+    // Modpack row at the foot of the Overview body (only for an instance installed from a modpack).
+    if InstanceState.modpack-name != "" && root.selected-tab == "overview": Rectangle {
+        x: root.body-x; y: root.body-y + root.body-h - 60px; width: root.body-w; height: 60px;
+        border-radius: 20px; background: Tokens.fill;
         Text {
-            x: 24px; y: 0px; width: 390px; height: parent.height;
+            x: 22px; y: 0px; width: 300px; height: parent.height;
             text: "Modpack: " + InstanceState.modpack-name + (InstanceState.modpack-version == "" ? "" : " " + InstanceState.modpack-version);
-            color: #FFFFFFFF; font-size: 16px; font-weight: 600; vertical-alignment: center; overflow: elide;
+            color: Tokens.ink; font-size: 17px; font-weight: 750; vertical-alignment: center; overflow: elide;
         }
         Text {
-            x: 430px; y: 0px; width: 556px; height: parent.height;
+            x: 340px; y: 0px; width: parent.width - 340px - 360px; height: parent.height;
             text: InstanceState.modpack-error != "" ? InstanceState.modpack-error : InstanceState.modpack-status;
-            color: InstanceState.modpack-error != "" ? Tokens.error : #C9C9CFFF; font-size: 15px; vertical-alignment: center; overflow: elide;
+            color: InstanceState.modpack-error != "" ? Tokens.error : Tokens.muted; font-size: 16px; font-weight: 600;
+            vertical-alignment: center; overflow: elide;
         }
-        InstanceActionButton {
-            x: 1004px; y: 10px; width: 168px; height: 36px; label: "Check for update";
-            disabled: InstanceState.modpack-busy || !InstanceState.modpack-can-update;
+        Chip {
+            x: parent.width - self.width - 180px; y: (parent.height - self.height) / 2; height: 44px; text: "Check for update";
+            enabled: !(InstanceState.modpack-busy || !InstanceState.modpack-can-update); quiet: true;
             clicked => { InstanceState.modpack-check(); }
         }
-        if InstanceState.modpack-available: InstanceActionButton {
-            x: 1184px; y: 10px; width: 184px; height: 36px; label: "Update to " + InstanceState.modpack-latest; primary: true;
-            disabled: InstanceState.modpack-busy;
+        if InstanceState.modpack-available: Chip {
+            x: parent.width - self.width - 14px; y: (parent.height - self.height) / 2; height: 44px; accent: true;
+            text: "Update to " + InstanceState.modpack-latest; enabled: !InstanceState.modpack-busy;
             clicked => { InstanceState.modpack-update(); }
         }
     }
     // The confirm step for an update: what changes, then Update or Cancel.
     if InstanceState.modpack-confirm-open: ConfirmDialog {
-        x: 0px; y: 0px; width: 1392px; height: 868px;
+        x: 0px; y: 0px; width: root.width; height: root.height;
         title: InstanceState.modpack-confirm-title;
         message: InstanceState.modpack-confirm-message;
         confirm-label: "Update";

@@ -1,0 +1,184 @@
+// Shared scroll container for every page list and grid. Replaces Flickable and ScrollArea in those places.
+// Slint 1.19 Flickable has no overscroll on desktop (its bounce is Auto, which is off outside iOS, and it is not
+// settable from .slint), so this keeps the Flickable API (content-y negative as it scrolls, content-height,
+// content-width, interactive) and adds the edge physics itself:
+//  - wheel and drag past an edge pull the content by up to `max-pull` px with resistance; it springs back on release
+//  - edges are hard clips (no dark fades)
+//  - a slim overlay thumb (no track) that shows while scrolling and fades out 800 ms after the last move; it widens on hover
+//  - wheel steps glide to their target over ControlStyle.normal instead of jumping
+// Everything draws from ControlStyle durations, so reduced motion turns the pull and the glide off.
+// Children go inside the viewport: `parent.width` is the content width, `parent.height` the visible height (as in
+// Flickable). Scroll position: `content-y` is 0 at the top and negative below it.
+import { ControlStyle } from "../controls/style.slint";
+
+export component BouncyScroll inherits Rectangle {
+    in property<length> content-width: root.width;
+    in property<length> content-height: 800px;
+    in-out property<length> content-y: 0px;
+    in property<bool> interactive: true;
+    in property<bool> disabled: false;
+    // The most the content can be pulled past an edge (px).
+    in property<length> max-pull: 24px;
+    out property<length> max-scroll: max(0px, root.content-height - root.height);
+    // Unresisted distance past the edge, from wheel steps (accumulates) or the drag (absolute). Resets on release.
+    property<length> overscroll: 0px;
+    property<bool> wheel-active: false;
+    property<bool> dragging: false;
+    property<length> drag-origin: 0px;
+    // Where the content is drawn: the logical position clamped to the range, animated for wheel steps.
+    property<length> clamp-y: max(-root.max-scroll, min(0px, root.content-y));
+
+    // The resisted pull. Held still while the user is wheeling or dragging, springs back once released.
+    property<length> pull: root.resisted(root.overscroll);
+
+    property<length> thumb-len: max(28px, (root.height - 8px) * min(1, root.height / max(1px, root.content-height)));
+    property<length> thumb-y: root.max-scroll <= 0px ? 0px : (-root.clamp-y / root.max-scroll) * (root.height - 8px - root.thumb-len);
+
+    // Where the content is drawn right now, for things that change as they scroll.
+    out property<length> drawn-y <=> body.y;
+    // Whether something at `y` in the content is on screen or about to be. Long lists show and draw only those.
+    public pure function sees(y: length, h: length) -> bool {
+        y + h > -body.y - 300px && y < root.height - body.y + 300px
+    }
+
+    function resisted(o: length) -> length {
+        if ControlStyle.reduced-motion {
+            return 0px;
+        }
+        return o >= 0px ? root.max-pull * (o / (o + root.max-pull)) : -(root.max-pull * (-o / (-o + root.max-pull)));
+    }
+    // One wheel step: glides the logical position; anything past an edge accumulates as overscroll.
+    function wheel-by(d: length) {
+        bar-timer.restart();
+        if root.max-scroll <= 0px {
+            return;
+        }
+        root.wheel-active = true;
+        hold-timer.restart();
+        let raw = root.content-y + d;
+        let next = max(-root.max-scroll, min(0px, raw));
+        root.overscroll = root.overscroll + (raw - next);
+        root.content-y = next;
+    }
+    // A drag or rail move: the position follows the pointer and the excess past an edge is the pull (not accumulated).
+    function drag-to(raw: length) {
+        bar-timer.restart();
+        if root.max-scroll <= 0px {
+            return;
+        }
+        let next = max(-root.max-scroll, min(0px, raw));
+        root.overscroll = raw - next;
+        root.content-y = next;
+    }
+    function release-pull() {
+        root.dragging = false;
+        root.wheel-active = false;
+        root.overscroll = 0px;
+    }
+
+    changed max-scroll => {
+        if root.content-y < -root.max-scroll {
+            root.content-y = -root.max-scroll;
+        }
+    }
+    // Any move (wheel, drag, or a caller setting the position) wakes the bar.
+    changed content-y => { bar-timer.restart(); }
+
+    clip: true;
+    background: transparent;
+
+    // Hold for the wheel: after the last step the pull lets go (spring back) and the wheel is no longer active.
+    hold-timer := Timer {
+        interval: 140ms;
+        triggered => {
+            root.wheel-active = false;
+            root.overscroll = 0px;
+        }
+    }
+    // The bar shows for 800 ms after the last move.
+    bar-timer := Timer {
+        interval: 800ms;
+        triggered => { self.running = false; }
+    }
+
+    // Input for the wheel and the drag. Declared first so the content (and its buttons) sits above it and takes clicks.
+    viewport := TouchArea {
+        enabled: root.interactive && !root.disabled;
+        scroll-event(e) => {
+            if root.max-scroll > 0px {
+                root.wheel-by(e.delta-y);
+            }
+            accept
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.drag-origin = root.content-y;
+                root.dragging = false;
+            }
+            if e.kind == PointerEventKind.up {
+                root.release-pull();
+            }
+        }
+        moved => {
+            if !self.pressed {
+                return;
+            }
+            if !root.dragging && abs(self.mouse-y - self.pressed-y) < 4px {
+                return;
+            }
+            root.dragging = true;
+            root.drag-to(root.drag-origin + (self.mouse-y - self.pressed-y));
+        }
+    }
+
+    // The content. Its height is the visible height, as for a Flickable's children; the scroll range is content-height.
+    body := Rectangle {
+        x: 0px;
+        y: root.clamp-y + root.pull;
+        animate y {
+            duration: root.dragging ? 0ms : root.wheel-active ? ControlStyle.normal : ControlStyle.release;
+            easing: ControlStyle.ease;
+        }
+        width: root.content-width;
+        height: root.height;
+        background: transparent;
+        @children
+    }
+
+    // The overlay thumb: hidden at rest, fades in while scrolling or while the pointer is over the area, and
+    // fades out 800 ms after the last move. It sits 3 px in from the right edge; there is no track behind it.
+    thumb := Rectangle {
+        x: parent.width - self.width - 3px;
+        y: 4px + root.thumb-y;
+        animate y { duration: root.dragging ? 0ms : ControlStyle.normal; easing: ControlStyle.ease; }
+        width: (rail.has-hover || rail.pressed) ? 6px : 4px;
+        height: root.thumb-len;
+        border-radius: self.width / 2;
+        background: (rail.has-hover || rail.pressed) ? #FFFFFF8C : #FFFFFF59;
+        opacity: (root.max-scroll > 0px && (bar-timer.running || viewport.has-hover || rail.has-hover || rail.pressed)) ? 1 : 0;
+        animate width, opacity, background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    // A strip along the right edge that drags the bar. It is only a hit area: the bar draws in `thumb`.
+    rail := TouchArea {
+        x: parent.width - 12px; y: 0px; width: 12px; height: parent.height;
+        enabled: !root.disabled && root.max-scroll > 0px;
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.drag-origin = root.content-y;
+                root.dragging = true;
+            }
+            if e.kind == PointerEventKind.up {
+                root.release-pull();
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.drag-to(root.drag-origin - (self.mouse-y - self.pressed-y) * root.content-height / max(1px, root.height));
+            }
+        }
+    }
+
+    opacity: root.disabled ? 0.55 : 1;
+}

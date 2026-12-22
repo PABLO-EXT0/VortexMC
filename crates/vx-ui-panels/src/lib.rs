@@ -12,6 +12,9 @@ pub use views::*;
 use serde_json::{json, Value};
 use vx_ui_bridge::{ApiError, Bridge};
 
+/// Side of an account head in the Account menu, in pixels (2x its 28 px slot, sharp on HiDPI).
+pub const ACCOUNT_HEAD_PX: u32 = 112;
+
 #[derive(Clone)]
 pub struct PanelController {
     bridge: Bridge,
@@ -101,18 +104,34 @@ impl PanelController {
         });
     }
 
-    pub fn load_instances(
+    /// The account's head (its skin's front face, 112 px like the header's), or None when it has no skin or the
+    /// skin does not decode. The Account menu shows it beside each name.
+    pub fn load_account_head(
         &self,
-        done: impl FnOnce(Result<Vec<InstanceRow>, ApiError>) + Send + 'static,
+        id: &str,
+        done: impl FnOnce(Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>) + Send + 'static,
     ) {
-        self.bridge.spawn("list_instances", vec![], move |result| {
-            done(result.map(|v| instances_view(&v)));
-        });
+        self.bridge
+            .spawn("get_account_skin", vec![json!(id)], move |result| {
+                let head = result
+                    .ok()
+                    .and_then(|value| value.get("data").and_then(Value::as_str).map(str::to_owned))
+                    .and_then(|data| {
+                        let texture = vx_ui_skin::decode_png_b64(data.trim())?;
+                        vx_ui_skin::head::head_pixels(&texture, ACCOUNT_HEAD_PX)
+                    });
+                done(head);
+            });
     }
 
     pub fn mark_all_read(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
         self.bridge
             .spawn("mark_all_notifications_read", vec![], done);
+    }
+
+    /// Removes the notifications that are already read; the unread ones stay.
+    pub fn clear_read(&self, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {
+        self.bridge.spawn("clear_read_notifications", vec![], done);
     }
 
     pub fn mark_read(&self, id: &str, done: impl FnOnce(Result<Value, ApiError>) + Send + 'static) {

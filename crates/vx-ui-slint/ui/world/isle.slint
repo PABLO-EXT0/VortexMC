@@ -1,0 +1,67 @@
+import { World } from "state.slint";
+import { ControlStyle } from "../controls/style.slint";
+
+// A floating island, `size` wide. `key` is `@<instance id>`, `?<server name>` or a design name. It is drawn for the
+// exact pixels it covers and appears when it is ready.
+export component Isle inherits Image {
+    in property<string> key;
+    in property<length> size: 100px;
+    in property<float> dim: 1;
+    // Follows `dim` at once instead of easing after it, for a page that moves `dim` itself.
+    in property<bool> prompt: false;
+    // Eighths of a pixel (0 to 7) to shift the picture right and down, for a float between whole pixels.
+    in property<int> right: 0;
+    in property<int> down: 0;
+    out property<int> px: round(root.size / 1phx);
+    private property<image> whole: World.isle(root.key, root.px, World.rev);
+    out property<bool> drawn: root.whole.width > 0;
+    source: root.right == 0 && root.down == 0 ? root.whole : World.glide(root.whole, root.right, root.down);
+    width: root.px * 1phx;
+    height: root.whole.width > 0 ? self.width * (root.whole.height / root.whole.width) : self.width;
+    image-rendering: pixelated;
+    opacity: root.drawn ? root.dim : 0;
+    animate opacity { duration: root.prompt ? 0ms : ControlStyle.normal; easing: ease-out; }
+}
+
+// Holds things that float: they rise and sink by `reach`. Pictures are drawn on whole pixels, so the rest of each
+// rise is shown by shifting them: `lift` is whole pixels and `down` the remaining eighths (0 to 7), for an `Isle`
+// with `down` set. Text and signs stay on whole pixels.
+export component Floating inherits Rectangle {
+    in property<float> phase: 0;
+    in property<float> period: 7;
+    in property<length> reach: 6.5px;
+    in property<bool> still: false;
+    // Distant: follows World.far-clock, which moves on half the ticks.
+    in property<bool> far: false;
+    private property<int> eighths: root.still ? 0 : round((root.far ? World.far-sway(root.phase, root.period) : World.sway(root.phase, root.period)) * (root.reach / 1phx) * 8);
+    out property<length> lift: floor(root.eighths / 8) * 1phx;
+    out property<int> down: root.eighths - floor(root.eighths / 8) * 8;
+    background: transparent;
+}
+
+// Text over the picture: a soft dark copy underneath keeps it readable on a bright sky.
+export component SkyText inherits Rectangle {
+    in property<string> text;
+    in property<length> size: 17px;
+    in property<int> weight: 700;
+    in property<color> ink: #FFFFFFFF;
+    in property<TextHorizontalAlignment> align: left;
+    in property<TextWrap> wrap: no-wrap;
+    in property<float> depth: 0.42;
+    // How wide the text is by itself.
+    out property<length> natural: face.preferred-width;
+    min-height: face.preferred-height;
+    preferred-width: face.preferred-width + 1px;
+    preferred-height: face.preferred-height;
+    background: transparent;
+    Text {
+        x: 0px; y: max(1px, root.size * 0.045); width: parent.width; height: parent.height;
+        text: root.text; font-size: root.size; font-weight: root.weight; color: #000000FF.with-alpha(root.depth);
+        horizontal-alignment: root.align; vertical-alignment: center; wrap: root.wrap; overflow: elide;
+    }
+    face := Text {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        text: root.text; font-size: root.size; font-weight: root.weight; color: root.ink;
+        horizontal-alignment: root.align; vertical-alignment: center; wrap: root.wrap; overflow: elide;
+    }
+}

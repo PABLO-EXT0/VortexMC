@@ -149,11 +149,21 @@ impl Mods {
     }
 
     pub fn list(&self, instance_id: &str) -> VxResult<Value> {
+        self.list_with_problems(instance_id, true)
+    }
+
+    /// The native page requests its full health report separately. In that case the first
+    /// list can be displayed without running the same checks twice. Launch checks are independent.
+    pub fn list_with_problems(&self, instance_id: &str, include_problems: bool) -> VxResult<Value> {
         let instance = self.instance(instance_id)?;
         let loader = instance["loader"].as_str().unwrap_or("");
         let mods = self.scan(instance_id, loader)?;
         // the lock is held only to clone the hook: the check itself runs unlocked, so lists of other instances do not wait
-        let hook = self.problems.lock().unwrap().clone();
+        let hook = if include_problems {
+            self.problems.lock().unwrap().clone()
+        } else {
+            None
+        };
         let found = match hook.as_ref().map(|f| f(instance_id)) {
             Some(Ok(f)) => f,
             Some(Err(e)) => {

@@ -330,12 +330,12 @@ impl Content {
             ));
         }
         let instance = self.instances.get(instance_id)?;
-        if instance["type"] == "horizon" {
-            return Err(VxError::validation("Horizon instances do not use Modrinth or CurseForge content: Horizon has no Fabric, Quilt, Forge or NeoForge mods."));
+        if instance["type"] == "horizon" && !horizon_takes(kind) {
+            return Err(VxError::validation("Horizon instances take Horizon mods, resource packs and shaders. Mods, data packs and modpacks from Modrinth or CurseForge need a Minecraft instance."));
         }
         if kind == "modpack" {
             return Err(VxError::validation(
-                "Installing modpacks is not available yet. Open it on the website for now.",
+                "Modpacks are installed as a new instance from Discover's modpack flow.",
             ));
         }
         if kind == "mod" && instance["loader"].as_str().unwrap_or("").is_empty() {

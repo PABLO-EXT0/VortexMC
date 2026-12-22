@@ -242,14 +242,11 @@ fn change(ui: &AppWindow, bridge: &Bridge, method: &str, args: Vec<Value>) {
         return;
     }
     let b = bridge.clone();
-    glue::call(
-        bridge,
-        method,
-        args,
-        ui.as_weak(),
-        move |ui, result| match result {
-            Ok(_) => load_installed(&ui, &b),
-            Err(e) => message(&ui, e.message),
-        },
-    );
+    glue::call(bridge, method, args, ui.as_weak(), move |ui, result| {
+        // Read the list again on failure too, so a switch that could not change snaps back.
+        if let Err(e) = result {
+            message(&ui, e.message);
+        }
+        load_installed(&ui, &b);
+    });
 }

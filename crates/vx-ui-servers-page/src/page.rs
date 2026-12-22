@@ -5,13 +5,15 @@
 mod addons;
 mod create;
 mod detail;
+mod fixture;
+mod saved;
 
 use serde_json::{json, Value};
-use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::time::Duration;
-use vx_core::events::Subscription;
+use vx_core::events::SubscriptionGuard;
 use vx_ui_bridge::Bridge;
 use vx_ui_servers::model::uptime_label;
 use vx_ui_servers::{
@@ -50,7 +52,7 @@ pub(super) struct Page {
     /// The last search's hits; an install takes its title from here.
     pub(super) hits: Vec<SearchHit>,
     /// Task watchers, by task id. Dropped when the task finishes.
-    pub(super) tasks: Vec<(String, Subscription)>,
+    pub(super) tasks: Vec<(String, SubscriptionGuard)>,
 }
 
 impl Page {
@@ -119,6 +121,15 @@ pub(super) fn task_error(event: &Value, fallback: &str) -> String {
         .to_string()
 }
 
+/// "2 GB RAM" for whole gigabytes, "1536 MB RAM" otherwise.
+fn ram_label(mb: u32) -> String {
+    if mb >= 1024 && mb.is_multiple_of(1024) {
+        format!("{} GB RAM", mb / 1024)
+    } else {
+        format!("{mb} MB RAM")
+    }
+}
+
 fn server_card(row: &ServerRow) -> ServerCard {
     let live = row.state.is_live();
     ServerCard {
@@ -135,7 +146,14 @@ fn server_card(row: &ServerRow) -> ServerCard {
             String::new()
         }
         .into(),
+        online: if live {
+            row.players.len().to_string()
+        } else {
+            "0".to_string()
+        }
+        .into(),
         uptime: uptime_label(row.uptime).into(),
+        ram: ram_label(row.ram_mb).into(),
         live,
         can_start: row.state.can_start(),
         can_stop: row.state.can_stop(),
@@ -144,8 +162,32 @@ fn server_card(row: &ServerRow) -> ServerCard {
 
 /// Shows the rows as cards.
 pub(super) fn show_list(ui: &AppWindow) {
+    thread_local! {
+        // The list model the page shows. Rows are updated in place, so a card keeps its identity between polls
+        // (focus, hover and a press in progress survive a status tick), see UI-HSS-19.
+        static CARDS: RefCell<Option<std::rc::Rc<VecModel<ServerCard>>>> = const { RefCell::new(None) };
+    }
     let cards = with(|p| p.servers.iter().map(server_card).collect::<Vec<_>>());
-    ui.global::<ServersState>().set_servers(model(cards));
+    let state = ui.global::<ServersState>();
+    let same_length = CARDS.with(|c| {
+        let c = c.borrow();
+        c.as_ref()
+            .filter(|vm| vm.row_count() == cards.len())
+            .cloned()
+    });
+    match same_length {
+        Some(vm) => {
+            for (i, card) in cards.into_iter().enumerate() {
+                vm.set_row_data(i, card);
+            }
+        }
+        None => {
+            let vm = std::rc::Rc::new(VecModel::from(cards));
+            CARDS.with(|c| *c.borrow_mut() = Some(vm.clone()));
+            state.set_servers(ModelRc::from(vm));
+        }
+    }
+    state.set_hosted_focus(with(|p| saved::focus_index(&p.servers)));
 }
 
 /// Shows the selected server's header, or returns to the list when it is gone.
@@ -168,6 +210,7 @@ pub(super) fn show_detail(ui: &AppWindow) {
     s.set_selected_id(row.id.clone().into());
     s.set_detail_tab(tab.into());
     s.set_detail_name(row.name.clone().into());
+    s.set_detail_eula_accepted(row.eula_accepted);
     s.set_detail_kind(row.kind.label().into());
     s.set_detail_version(row.mc_version.clone().into());
     s.set_detail_port(row.port.to_string().into());
@@ -204,6 +247,7 @@ pub(super) fn show_console(ui: &AppWindow) {
 /// Reloads the list. The first load shows "Loading"; later ones keep the cards on screen.
 pub(super) fn reload(ui: &AppWindow, bridge: &Bridge) {
     let seq = with(|p| p.list_seq.begin());
+    let b = bridge.clone();
     glue::load_list(bridge, ui.as_weak(), move |ui, result| {
         if !with(|p| p.list_seq.accept(seq)) {
             return;
@@ -215,6 +259,7 @@ pub(super) fn reload(ui: &AppWindow, bridge: &Bridge) {
                 s.set_page_status("ready".into());
                 show_list(&ui);
                 show_detail(&ui);
+                saved::reload(&ui, &b);
             }
             Err(e) => {
                 s.set_page_status("error".into());
@@ -305,7 +350,7 @@ fn poll_console(ui: &AppWindow, bridge: &Bridge) {
 }
 
 /// Reads the kinds once: the create dialog's type list is built from them.
-fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
+pub(super) fn load_kinds(ui: &AppWindow, bridge: &Bridge) {
     glue::load_kinds(bridge, ui.as_weak(), |ui, result| {
         let Ok(kinds) = result else {
             return;
@@ -361,6 +406,12 @@ pub fn attach(
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_kill_server(move |id| {
+        if let Some(ui) = w.upgrade() {
+            detail::kill(&ui, &b, id.to_string());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_tab_changed(move |tab| {
         if let Some(ui) = w.upgrade() {
             detail::change_tab(&ui, &b, tab.to_string());
@@ -393,13 +444,17 @@ pub fn attach(
     let w = ui.as_weak();
     s.on_delete_ask(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(true);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(true);
         }
     });
     let w = ui.as_weak();
     s.on_delete_cancel(move || {
         if let Some(ui) = w.upgrade() {
-            ui.global::<ServersState>().set_delete_open(false);
+            let s = ui.global::<ServersState>();
+            s.set_delete_permanent(false);
+            s.set_delete_open(false);
         }
     });
     let (w, b) = (ui.as_weak(), bridge.clone());
@@ -480,8 +535,16 @@ pub fn attach(
     let (w, b) = (ui.as_weak(), bridge.clone());
     on_route(Box::new(move |route: &str| {
         let active = route == "servers";
-        with(|p| p.active = active);
-        if active {
+        // A tour state shows its seeded rows; the bridge and the timers stay out of it.
+        let fixture = if active {
+            w.upgrade().and_then(|ui| fixture::current(&ui))
+        } else {
+            None
+        };
+        with(|p| p.active = active && fixture.is_none());
+        if let (Some(ui), Some(fixture)) = (w.upgrade(), fixture) {
+            fixture::show(&ui, fixture);
+        } else if active {
             if let Some(ui) = w.upgrade() {
                 reload(&ui, &b);
             }
@@ -489,6 +552,7 @@ pub fn attach(
     }));
 
     load_kinds(ui, bridge);
+    saved::attach(ui, bridge);
 
     let console_timer = Timer::default();
     let (w, b) = (ui.as_weak(), bridge.clone());

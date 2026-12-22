@@ -1,16 +1,41 @@
-import { ScrollArea } from "../controls/surfaces.slint";
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
+import { Chip } from "../controls/kit.slint";
+import { Icons } from "../icons/icons.slint";
+import { SkyText } from "../world/isle.slint";
 import { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
-import { HorizonHeader } from "horizon/header.slint";
-import { HorizonSetupCard } from "horizon/setup.slint";
-import { HorizonInstancesCard } from "horizon/instances.slint";
+import { HorizonStep, HorizonRung } from "horizon/steps.slint";
+import { HorizonBar } from "horizon/bar.slint";
 import { HorizonBuildsCard } from "horizon/builds.slint";
-import { HorizonDiskCard } from "horizon/disk.slint";
+import { HorizonInstancesCard } from "horizon/instances.slint";
 import { HorizonServerCard } from "horizon/server.slint";
+import { HorizonLogPanel } from "horizon/output.slint";
 
 export { HorizonBuild, HorizonDiskRow, HorizonInstance } from "horizon/types.slint";
 
-// Page is 1380 x 1035 on the 1920x1080 canvas (the host sets the origin). The header card stays fixed on top;
-// everything below it scrolls in a ScrollArea with an overlay scrollbar.
+// One tab of the panel. The highlight is drawn by the tab row, so it can slide between them.
+component HorizonTab inherits Rectangle {
+    in property<string> label;
+    in property<bool> chosen: false;
+    callback clicked();
+    width: caption.preferred-width + 40px;
+    height: 47px;
+    background: transparent;
+    caption := Text {
+        x: 20px; y: 0px; width: parent.width - 40px; height: parent.height;
+        text: root.label;
+        color: root.chosen ? Tokens.base : (area.has-hover ? Tokens.ink : Tokens.muted);
+        animate color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        font-size: 17px; font-weight: 750; horizontal-alignment: center; vertical-alignment: center;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Horizon: the four setup steps as a ladder on the left, the chosen instance on a bar, and one panel of tabs.
+// Every property and callback here is one the Rust side reads or sets through HorizonState.
 export component HorizonPage inherits Rectangle {
     in property<float> ui-scale: 1;
     in property<string> update-label: "Check for new build";
@@ -37,11 +62,24 @@ export component HorizonPage inherits Rectangle {
     in-out property<string> pending-remove-build-id: "";
     in property<string> server-label: "";
     in property<bool> server-offline: false;
+    in property<string> server-address: "";
+    in property<string> server-port: "25565";
+    in property<string> server-world: "world";
     in property<bool> server-can-start: false;
     in property<bool> server-can-stop: false;
-    // Header subtitle (the build in use) and the share of disk space Horizon uses, 0 to 1.
+    in property<bool> server-configured: false;
+    in property<bool> server-can-setup: false;
+    in property<bool> server-can-console: false;
     in property<string> subtitle: "";
+    in property<string> base-build-title: "";
+    in property<string> base-build-version: "";
+    in property<string> notice: "";
     in property<float> disk-used-fraction: 0;
+    in property<float> build-progress: -1;
+    in property<string> build-message: "";
+    in property<[string]> build-log: [];
+    in-out property<bool> scroll-to-end: false;
+
     callback server-start();
     callback server-stop();
     callback check-update();
@@ -50,68 +88,247 @@ export component HorizonPage inherits Rectangle {
     callback open-instances();
     callback open-instance(string);
     callback remove-build(string);
+    callback use-build(string, string);
     callback retry-step();
-    width: 1380px;
-    height: 1035px;
+    callback server-open-setup();
+    callback server-open-console();
+
     background: transparent;
 
-    // Body layout (page px): setup 0-204, instances 220-460, builds and disk from 476, server below them.
-    property<length> builds-h: max(360px, 108px + max(3, root.builds.length) * 66px);
-    property<length> body-h: 684px + root.builds-h;
+    in-out property<string> active-view: "builds";
 
-    HorizonHeader {
-        x: 0px; y: 0px; width: root.width; height: 104px;
-        subtitle: root.subtitle;
-        update-label: root.update-label;
-        busy: root.busy;
-        loading: root.loading;
-        update-clicked => {
-            if (root.update-available) { root.install-update(); } else { root.check-update(); }
+    // The four steps, and the first one not done yet (-1 when all four are).
+    property<bool> step-0-done: root.player-done && root.tools-done;
+    property<bool> step-1-done: root.builds.length > 0;
+    property<bool> step-2-done: root.prepared-done;
+    property<bool> step-3-done: root.played-done;
+    property<int> current: !root.step-0-done ? 0 : !root.step-1-done ? 1 : !root.step-2-done ? 2 : !root.step-3-done ? 3 : -1;
+    property<string> chosen-id: root.instances.length > 0 ? root.instances[0].id : "";
+    property<string> free-space: root.disk-rows.length > 4 ? root.disk-rows[4].value : "";
+
+    // Columns: the ladder is 430 wide at most, the panel takes what is left up to the rock wall at 1536.
+    property<length> right-edge: min(1536px, root.width - 38px);
+    property<length> left-w: max(300px, min(430px, (root.right-edge - 38px) * 0.3));
+    property<length> right-x: 38px + root.left-w + 43px;
+    property<length> right-w: max(0px, root.right-edge - root.right-x);
+
+    // The ladder fills the height from the top row to the bottom margin. Its current step is taller.
+    property<length> top-y: 156px;
+    property<length> bottom-y: max(root.top-y + 300px, root.height - 76px);
+    property<length> stack-h: root.bottom-y - root.top-y;
+    property<length> norm-h: (root.stack-h - 90px) * 0.23747;
+    property<length> cur-h: (root.stack-h - 90px) * 0.28760;
+    property<length> none-h: (root.stack-h - 90px) / 4;
+    property<length> h0: root.current == 0 ? root.cur-h : (root.current < 0 ? root.none-h : root.norm-h);
+    property<length> h1: root.current == 1 ? root.cur-h : (root.current < 0 ? root.none-h : root.norm-h);
+    property<length> h2: root.current == 2 ? root.cur-h : (root.current < 0 ? root.none-h : root.norm-h);
+    property<length> h3: root.current == 3 ? root.cur-h : (root.current < 0 ? root.none-h : root.norm-h);
+    property<length> y0: root.top-y;
+    property<length> y1: root.y0 + root.h0 + 30px;
+    property<length> y2: root.y1 + root.h1 + 30px;
+    property<length> y3: root.y2 + root.h2 + 30px;
+
+    // What the bar says is the next thing for the chosen instance.
+    property<string> bar-state: root.loading ? "loading" : root.error-text != "" ? "error" : root.busy ? "busy"
+        : !root.player-done ? "account" : !root.tools-done ? "tools" : !root.builds-installed ? "build"
+        : root.instances.length == 0 ? "instance" : !root.prepared-done ? "prepare" : "ready";
+    property<bool> builds-installed: root.builds.length > 0;
+    property<string> bar-isle: root.bar-state == "ready" || root.bar-state == "prepare" ? "@" + root.chosen-id
+        : root.bar-state == "build" || root.bar-state == "error" ? "z1"
+        : root.bar-state == "busy" ? "z2"
+        : root.bar-state == "instance" ? "fresh" : "z0";
+    property<string> bar-title: root.bar-state == "loading" ? "Checking Horizon"
+        : root.bar-state == "error" ? "Needs attention"
+        : root.bar-state == "busy" ? (root.instance-name == "" ? "Working on Horizon" : "Working on " + root.instance-name)
+        : root.bar-state == "account" ? "Sign in to start"
+        : root.bar-state == "tools" ? "Horizon is not set up"
+        : root.bar-state == "build" ? "Install a base build"
+        : root.bar-state == "instance" ? "No Horizon instance yet"
+        : root.bar-state == "prepare" ? root.instance-name + " needs a build"
+        : root.instance-name + " is ready";
+    property<string> bar-detail: root.bar-state == "loading" ? ""
+        : root.bar-state == "error" ? root.error-text
+        : root.bar-state == "busy" ? (root.build-message == "" ? "Horizon is working. This can take a few minutes." : root.build-message)
+        : root.bar-state == "account" ? "Horizon launches Minecraft with your Microsoft account."
+        : root.bar-state == "tools" ? "It runs Minecraft natively, without Java. Setup needs about 2 GB."
+        : root.bar-state == "build" ? "The base build is what every Horizon instance runs on."
+        : root.bar-state == "instance" ? "Attach one to launch Minecraft with Horizon."
+        : root.bar-state == "prepare" ? "Prepare the game files before you launch."
+        : root.base-build-title == "" ? "Runtime, mods and game files are prepared"
+        : "Plays " + root.base-build-title + ". Everything is prepared.";
+    property<string> bar-action: root.bar-state == "loading" ? "Loading"
+        : root.bar-state == "busy" ? "Working…"
+        : root.bar-state == "error" ? "Try again"
+        : root.bar-state == "account" ? "Open Accounts"
+        : root.bar-state == "tools" ? "Set up Horizon"
+        : root.bar-state == "build" ? "Install build"
+        : root.bar-state == "instance" ? "Open instances"
+        : root.bar-state == "prepare" ? "Prepare game"
+        : "Launch";
+
+    property<string> subtitle-text: (root.instance-version == "" ? "Minecraft" : "Minecraft " + root.instance-version)
+        + " running natively, no Java needed." + (root.free-space == "" ? "" : " " + root.free-space + " free.");
+
+    function step-detail(i: int) -> string {
+        // The step that is running says what it is doing.
+        if root.busy && root.current == i && root.build-message != "" { return root.build-message; }
+        if i == 0 {
+            return root.step-0-done ? "Account and tools ready" : (!root.player-done ? "Sign in to your account" : "Install the tools Horizon needs");
         }
+        if i == 1 {
+            if root.step-1-done { return root.base-build-version == "" ? root.base-build-title : root.base-build-title + " for " + root.base-build-version; }
+            return "Install a managed build";
+        }
+        if i == 2 {
+            if root.step-2-done { return root.instance-name + " is prepared"; }
+            if root.instances.length == 0 { return "Open Instances to attach one"; }
+            return "Prepare " + root.instance-name;
+        }
+        if root.step-3-done { return "Checked in " + root.instance-name; }
+        if root.instance-name == "" { return "Open an instance to check the build"; }
+        return "Open " + root.instance-name + " to check the build";
     }
 
-    ScrollArea {
-        x: 0px; y: 120px; width: root.width; height: root.height - 120px;
-        content-height: root.body-h;
+    function run-next() {
+        if root.error-text != "" { root.retry-step(); }
+        else if !root.player-done { root.setup-step(0); }
+        else if !root.tools-done { root.setup-step(1); }
+        else if !root.builds-installed { root.install-update(); }
+        else if !root.prepared-done { root.setup-step(2); }
+        else if !root.played-done {
+            if root.instances.length > 0 { root.setup-step(3); } else { root.open-instances(); }
+        }
+        else if root.update-available { root.install-update(); }
+        else { root.check-update(); }
+    }
+    function run-step(step: int) {
+        if root.busy { return; }
+        if step == 0 {
+            if !root.player-done { root.setup-step(0); } else { root.setup-step(1); }
+        } else if step == 1 {
+            if !root.builds-installed || root.update-available { root.install-update(); } else { root.check-update(); }
+        } else if step == 2 {
+            root.setup-step(2);
+        } else {
+            if root.instances.length > 0 { root.setup-step(3); } else { root.open-instances(); }
+        }
+    }
+    function bar-run() {
+        if root.bar-state == "error" { root.retry-step(); }
+        else if root.bar-state == "instance" { root.open-instances(); }
+        else if root.bar-state == "prepare" { root.run-step(2); }
+        else if root.bar-state == "ready" { root.run-step(3); }
+        else { root.run-next(); }
+    }
 
-        HorizonSetupCard {
-            x: 0px; y: 0px; width: parent.width; height: 204px;
-            player-done: root.player-done; tools-done: root.tools-done;
-            prepared-done: root.prepared-done; played-done: root.played-done;
-            current-step: root.current-step;
-            error-text: root.error-text;
-            setup-step(index) => { root.setup-step(index); }
-            retry-step => { root.retry-step(); }
+    // Header: the title sits on the world, the subtitle follows it, and the update check sits at the far right.
+    title := SkyText {
+        x: 38px; y: 79px; width: 260px; height: 56px;
+        text: "Horizon"; size: 46px; weight: 900; ink: Tokens.ink;
+    }
+    SkyText {
+        x: title.x + title.natural + 32px; y: 93px; width: max(0px, root.right-edge - self.x - 260px); height: 30px;
+        text: root.subtitle-text; size: 18px; weight: 600; ink: Tokens.muted;
+    }
+    Chip {
+        x: root.right-edge - self.width; y: 84px; height: 47px;
+        text: root.update-available ? root.update-label : "Check for new build";
+        icon: Icons.refresh-cw;
+        enabled: !root.busy;
+        clicked => { if root.update-available { root.install-update(); } else { root.check-update(); } }
+    }
+
+    // The ladder: four steps joined by rungs. Clicking a step does what that step needs.
+    for i in 4 : HorizonStep {
+        x: 38px; width: root.left-w;
+        y: i == 0 ? root.y0 : (i == 1 ? root.y1 : (i == 2 ? root.y2 : root.y3));
+        height: i == 0 ? root.h0 : (i == 1 ? root.h1 : (i == 2 ? root.h2 : root.h3));
+        isle: "z\{i}";
+        title: i == 0 ? "Prerequisites" : (i == 1 ? "Base build" : (i == 2 ? "Attach an instance" : "Launch"));
+        detail: root.step-detail(i);
+        done: i == 0 ? root.step-0-done : (i == 1 ? root.step-1-done : (i == 2 ? root.step-2-done : root.step-3-done));
+        current: root.current == i;
+        slot: i;
+        clicked => { root.run-step(i); }
+    }
+    for i in 3 : HorizonRung {
+        x: 38px + 73px - 18px;
+        y: i == 0 ? root.y0 + root.h0 : (i == 1 ? root.y1 + root.h1 : root.y2 + root.h2);
+    }
+
+    // The chosen instance: its island, its state, and the one action that moves it on.
+    bar := HorizonBar {
+        x: root.right-x; y: root.top-y; width: root.right-w; height: 119px;
+        isle: root.bar-isle;
+        title: root.bar-title;
+        detail: root.bar-detail;
+        action: root.bar-action;
+        action-enabled: !root.busy && root.bar-state != "loading" && root.bar-state != "busy";
+        launch: root.bar-state == "ready";
+        show-open: (root.bar-state == "ready" || root.bar-state == "prepare") && root.instances.length > 0;
+        error: root.bar-state == "error";
+        busy: root.busy;
+        progress: root.build-progress;
+        action-clicked => { root.bar-run(); }
+        open-clicked => { root.open-instance(root.chosen-id); }
+    }
+
+    // The panel of tabs. The highlight slides between them.
+    panel := Rectangle {
+        x: root.right-x; y: root.top-y + 136px; width: root.right-w;
+        height: max(0px, root.bottom-y - (root.top-y + 136px));
+        border-radius: 30px; background: Tokens.glass;
+
+        tabs := Rectangle {
+            x: 20px; y: 20px; height: 47px; width: t3.x + t3.width; background: transparent;
+            mark := Rectangle {
+                x: root.active-view == "builds" ? t0.x : (root.active-view == "instances" ? t1.x : (root.active-view == "server" ? t2.x : t3.x));
+                y: 0px; height: 47px;
+                width: root.active-view == "builds" ? t0.width : (root.active-view == "instances" ? t1.width : (root.active-view == "server" ? t2.width : t3.width));
+                border-radius: 23.5px; background: Tokens.ink;
+                animate x, width { duration: ControlStyle.release; easing: ControlStyle.spring; }
+            }
+            t0 := HorizonTab { x: 0px; label: "Managed builds"; chosen: root.active-view == "builds"; clicked => { root.active-view = "builds"; } }
+            t1 := HorizonTab { x: t0.x + t0.width + 8px; label: "Instances"; chosen: root.active-view == "instances"; clicked => { root.active-view = "instances"; } }
+            t2 := HorizonTab { x: t1.x + t1.width + 8px; label: "Local server"; chosen: root.active-view == "server"; clicked => { root.active-view = "server"; } }
+            t3 := HorizonTab { x: t2.x + t2.width + 8px; label: "Build output"; chosen: root.active-view == "output"; clicked => { root.active-view = "output"; } }
         }
-        HorizonInstancesCard {
-            x: 0px; y: 220px; width: parent.width; height: 240px;
-            instances: root.instances;
-            loading: root.loading;
-            open-instance(id) => { root.open-instance(id); }
-            see-all => { root.open-instances(); }
-        }
+
         HorizonBuildsCard {
-            x: 0px; y: 476px; width: 668px; height: root.builds-h;
-            builds: root.builds;
-            loading: root.loading;
+            visible: root.active-view == "builds";
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            builds: root.builds; instances: root.instances; loading: root.loading; busy: root.busy;
+            notice: root.notice; disk-used-fraction: root.disk-used-fraction;
+            free-space: root.free-space;
             pending-id <=> root.pending-remove-build-id;
             remove(id) => { root.remove-build(id); }
             install => { root.install-update(); }
+            use(instance, build) => { root.use-build(instance, build); }
         }
-        HorizonDiskCard {
-            x: 684px; y: 476px; width: 684px; height: root.builds-h;
-            rows: root.disk-rows;
-            loading: root.loading;
-            used-fraction: root.disk-used-fraction;
+        HorizonInstancesCard {
+            visible: root.active-view == "instances";
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            instances: root.instances; loading: root.loading;
+            open-instance(id) => { root.open-instance(id); }
+            see-all => { root.open-instances(); }
         }
         HorizonServerCard {
-            x: 0px; y: 476px + root.builds-h + 16px; width: parent.width; height: 168px;
-            server-label: root.server-label;
-            server-offline: root.server-offline;
-            can-start: root.server-can-start;
-            can-stop: root.server-can-stop;
+            visible: root.active-view == "server";
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            server-label: root.server-label; server-offline: root.server-offline; server-address: root.server-address;
+            server-port: root.server-port; server-world: root.server-world;
+            configured: root.server-configured; can-start: root.server-can-start; can-stop: root.server-can-stop;
+            can-setup: root.server-can-setup; can-console: root.server-can-console;
             start => { root.server-start(); }
             stop => { root.server-stop(); }
+            open-setup => { root.server-open-setup(); }
+            open-console => { root.server-open-console(); }
+        }
+        HorizonLogPanel {
+            visible: root.active-view == "output";
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            lines: root.build-log; busy: root.busy; progress: root.build-progress; message: root.build-message;
+            scroll-to-end <=> root.scroll-to-end;
         }
     }
 }

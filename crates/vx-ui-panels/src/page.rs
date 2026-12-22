@@ -1,13 +1,49 @@
+use serde_json::Value;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use vx_ui_bridge::Bridge;
 use vx_ui_core::model;
 use vx_ui_core::route::RouteDispatch;
 use vx_ui_core::upgrade_in_event_loop as on_ui;
 use vx_ui_slint::{
-    AppWindow, Chrome, Nav, PanelAccount, PanelInstance, PanelLiveDownload, PanelNotification,
-    PanelStoppedGroup, PanelsState,
+    AppWindow, Chrome, Nav, PanelAccount, PanelLiveDownload, PanelNotification, PanelStoppedGroup,
+    PanelsState, SettingsState,
 };
+
+thread_local! {
+    /// The action of each notification row on screen, by row id, so a click can run it.
+    static NOTIFICATION_ACTIONS: RefCell<HashMap<String, Value>> = RefCell::new(HashMap::new());
+}
+
+/// Runs what a notification is about: opens the instance (diagnostics for a crash or a repair), the Updates section,
+/// or the Trash page for a trashed world. A "Keep newest" action has its own button, so a click here does nothing for it.
+pub fn open_notification(ui: &AppWindow, action: &Value) {
+    let Some(intent) = crate::notification_intent(action) else {
+        return;
+    };
+    let nav = ui.global::<Nav>();
+    let open = |id: &str, tab: &str| {
+        if !id.is_empty() {
+            nav.invoke_open_instance(id.into(), tab.into());
+        }
+    };
+    let settings = |section: &str| {
+        nav.invoke_go("settings".into());
+        ui.global::<SettingsState>().set_section(section.into());
+    };
+    match intent {
+        crate::NotificationIntent::Analyze(id) | crate::NotificationIntent::Repair(id) => {
+            open(&id, "diagnostics")
+        }
+        crate::NotificationIntent::OpenInstance(id) => open(&id, "overview"),
+        crate::NotificationIntent::ViewUpdate => settings("Updates"),
+        crate::NotificationIntent::OpenWorldTrash => nav.invoke_go("trash".into()),
+        crate::NotificationIntent::KeepNewest(_) => return,
+    }
+    nav.set_active_panel("".into());
+}
 
 /// Brings the model a property already holds up to date with `rows`, row by row: only changed rows are written,
 /// extra rows are pushed, surplus rows removed. Returns `None` when the existing `VecModel` was updated in place
@@ -42,17 +78,26 @@ fn show_notifications(ui: &AppWindow, v: crate::NotificationsView) {
     let s = ui.global::<PanelsState>();
     s.set_unread_count(v.unread as i32);
     ui.global::<Chrome>().set_has_unread(v.unread > 0);
+    let actions = v
+        .rows
+        .iter()
+        .map(|r| (r.id.clone(), r.action.clone()))
+        .collect();
+    NOTIFICATION_ACTIONS.with(|m| *m.borrow_mut() = actions);
     let rows = v
         .rows
         .into_iter()
         .map(|r| PanelNotification {
             id: r.id.into(),
             title: r.title.into(),
+            meta: r.meta.into(),
             when: r.when.into(),
             icon: r.icon.into(),
             tone: r.tone.into(),
+            body: r.body.into(),
             unread: r.unread,
             action_label: r.action_label.into(),
+            keep_newest: r.keep_newest,
             instance_id: r.instance_id.into(),
         })
         .collect();
@@ -195,48 +240,87 @@ fn load_downloads(ui: &AppWindow, c: &crate::PanelController) {
     });
 }
 
+/// The head a row shows before its skin arrives: the tour's fixture head, else the default face.
+fn placeholder_head(name: &str) -> slint::Image {
+    let pixels = if vx_ui_skin::tour::enabled() {
+        vx_ui_skin::head::fixture_head_pixels(name, crate::ACCOUNT_HEAD_PX)
+    } else {
+        None
+    };
+    slint::Image::from_rgba8(
+        pixels.unwrap_or_else(|| vx_ui_skin::head::default_face_pixels(crate::ACCOUNT_HEAD_PX)),
+    )
+}
+
+/// The head an account row already shows, so a reload of the list does not blank the heads.
+fn shown_head(current: &ModelRc<PanelAccount>, id: &str) -> Option<slint::Image> {
+    (0..current.row_count())
+        .filter_map(|i| current.row_data(i))
+        .find(|row| row.id.as_str() == id)
+        .map(|row| row.avatar)
+}
+
+/// Puts a loaded head on the account row with this id. A row that has gone from the list is skipped.
+fn set_account_head(ui: &AppWindow, id: &str, avatar: slint::Image) {
+    let model = ui.global::<PanelsState>().get_accounts();
+    let Some(vm) = model.as_any().downcast_ref::<VecModel<PanelAccount>>() else {
+        return;
+    };
+    if let Some(i) =
+        (0..vm.row_count()).find(|&i| vm.row_data(i).is_some_and(|row| row.id.as_str() == id))
+    {
+        if let Some(mut row) = vm.row_data(i) {
+            row.avatar = avatar;
+            vm.set_row_data(i, row);
+        }
+    }
+}
+
+fn show_accounts(ui: &AppWindow, v: &crate::AccountsView) {
+    let s = ui.global::<PanelsState>();
+    let current = s.get_accounts();
+    let rows: Vec<PanelAccount> = v
+        .rows
+        .iter()
+        .map(|a| PanelAccount {
+            id: a.id.clone().into(),
+            label: crate::account_label(&a.name, &a.kind).into(),
+            active: a.active,
+            avatar: shown_head(&current, &a.id).unwrap_or_else(|| placeholder_head(&a.name)),
+        })
+        .collect();
+    if let Some(m) = sync_rows(current, rows) {
+        s.set_accounts(m);
+    }
+    s.set_loading(false);
+}
+
 fn load_accounts(ui: &AppWindow, c: &crate::PanelController) {
+    if tour_panel(ui, |ui, f| {
+        show_accounts(ui, &crate::accounts_view(&f.accounts))
+    }) {
+        return;
+    }
     let w = ui.as_weak();
+    let heads = c.clone();
     c.load_accounts(move |result| {
         on_ui(w, move |ui| match result {
             Ok(v) => {
-                let s = ui.global::<PanelsState>();
-                let rows = v
-                    .rows
-                    .iter()
-                    .map(|a| PanelAccount {
-                        id: a.id.clone().into(),
-                        label: crate::account_label(&a.name, &a.kind).into(),
-                        active: a.active,
-                    })
-                    .collect();
-                if let Some(m) = sync_rows(s.get_accounts(), rows) {
-                    s.set_accounts(m);
+                show_accounts(&ui, &v);
+                // Each account's own skin head arrives after the list, and lands on its row by id.
+                if vx_ui_skin::tour::enabled() {
+                    return;
                 }
-                s.set_loading(false);
-            }
-            Err(e) => fail(&ui, e.message),
-        });
-    });
-}
-
-fn load_instances(ui: &AppWindow, c: &crate::PanelController) {
-    let w = ui.as_weak();
-    c.load_instances(move |result| {
-        on_ui(w, move |ui| match result {
-            Ok(rows) => {
-                let s = ui.global::<PanelsState>();
-                let rows = rows
-                    .into_iter()
-                    .map(|r| PanelInstance {
-                        id: r.id.into(),
-                        name: r.name.into(),
-                    })
-                    .collect();
-                if let Some(m) = sync_rows(s.get_instances(), rows) {
-                    s.set_instances(m);
+                for a in &v.rows {
+                    let (id, w) = (a.id.clone(), ui.as_weak());
+                    heads.load_account_head(&a.id, move |pixels| {
+                        let Some(pixels) = pixels else { return };
+                        on_ui(w, move |ui| {
+                            let avatar = slint::Image::from_rgba8(pixels);
+                            set_account_head(&ui, &id, avatar);
+                        });
+                    });
                 }
-                s.set_loading(false);
             }
             Err(e) => fail(&ui, e.message),
         });
@@ -267,7 +351,6 @@ fn load_panel(ui: &AppWindow, c: &crate::PanelController, name: &str) {
         "downloads" => load_downloads(ui, c),
         "notifications" => load_notifications(ui, c),
         "account" => load_accounts(ui, c),
-        "instances" => load_instances(ui, c),
         "refresh" => check_updates(ui, c),
         _ => {}
     }
@@ -372,13 +455,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
         "notifications",
         |ctl, done| ctl.mark_all_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
     );
-    action!(
-        on_notification_activate,
-        "notifications",
-        |ctl, done, id| ctl.mark_read(id.as_str(), move |r| done(
-            r.map(|_| ()).map_err(|e| e.message)
-        ))
-    );
+    action!(on_clear_notifications_read, "notifications", |ctl, done| {
+        ctl.clear_read(move |r| done(r.map(|_| ()).map_err(|e| e.message)))
+    });
+    let (w, cc) = (ui.as_weak(), c.clone());
+    s.on_notification_activate(move |id| {
+        let Some(ui) = w.upgrade() else {
+            return;
+        };
+        let action = NOTIFICATION_ACTIONS
+            .with(|m| m.borrow().get(id.as_str()).cloned())
+            .unwrap_or(Value::Null);
+        open_notification(&ui, &action);
+        act(&ui, &cc, "notifications", |ctl, done| {
+            ctl.mark_read(id.as_str(), move |r| {
+                done(r.map(|_| ()).map_err(|e| e.message))
+            })
+        });
+    });
     action!(on_notification_dismiss, "notifications", |ctl, done, id| {
         ctl.dismiss_notification(id.as_str(), move |r| {
             done(r.map(|_| ()).map_err(|e| e.message))
@@ -399,20 +493,6 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) -> Rc
     s.on_retry_panel(move |name| {
         if let Some(ui) = w.upgrade() {
             load_panel(&ui, &cc, name.as_str());
-        }
-    });
-    let b = bridge.clone();
-    let w = ui.as_weak();
-    s.on_select_instance(move |id| {
-        // Same key the Home page persists its selection in.
-        b.spawn(
-            "set_config",
-            vec![serde_json::json!({"home_selected_instance_id": id.as_str()})],
-            |_| {},
-        );
-        if let Some(ui) = w.upgrade() {
-            ui.global::<PanelsState>().set_selected_instance(id.clone());
-            ui.global::<vx_ui_slint::HomeState>().set_selected_id(id);
         }
     });
     s.on_open_settings(|_| {});

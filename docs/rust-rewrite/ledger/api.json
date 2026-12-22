@@ -3434,6 +3434,31 @@
   }
  },
  {
+  "id": "api/horizon_use_build",
+  "kind": "api",
+  "source": "none (Rust-only; the Horizon builds page calls it)",
+  "phase": "9",
+  "status": "done",
+  "rust_path": "crates/vx-horizon/src/bridge.rs",
+  "test": "crates/vx-horizon/tests/channels.rs",
+  "notes": "Makes a build the instance runs on (Nightly pins it, Native moves its base); runs as a task. Added with the build picker.",
+  "signature": {
+   "class": "HorizonApi",
+   "args": [
+    "instance_id",
+    "build_id"
+   ],
+   "defaults": {
+    "build_id": "None"
+   },
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [],
+   "doc": ""
+  }
+ },
+ {
   "id": "api/horizon_convert_instance",
   "kind": "api",
   "source": "vortexmc/api_horizon_native.py:160",
@@ -4188,13 +4213,16 @@
   "status": "done",
   "rust_path": "crates/vx-content/src/content/bridge.rs",
   "test": "crates/vx-shell/tests/shell.rs::golden_validation_cases_match_for_phase5_and_6_methods",
-  "notes": "",
+  "notes": "Native callers fetching check_health separately may defer per-mod findings. The default still includes them.",
   "signature": {
    "class": "ModsApi",
    "args": [
-    "instance_id"
+    "instance_id",
+    "include_problems"
    ],
-   "defaults": {},
+   "defaults": {
+    "include_problems": "True"
+   },
    "varargs": false
   },
   "shape": {
@@ -5865,6 +5893,52 @@
   }
  },
  {
+  "id": "api/prev_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-home/src/appearance/cycle.rs",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
+  "id": "api/random_wallpaper",
+  "kind": "api",
+  "source": "appearance settings mockups 37-42, 51",
+  "phase": "7",
+  "status": "done",
+  "rust_path": "crates/vx-shell/src/home.rs",
+  "test": "crates/vx-home/src/appearance/cycle.rs",
+  "notes": "",
+  "signature": {
+   "class": "Api",
+   "args": [],
+   "defaults": {},
+   "varargs": false
+  },
+  "shape": {
+   "return_keys": [
+    "wallpaper",
+    "config"
+   ],
+   "doc": ""
+  }
+ },
+ {
   "id": "api/current_wallpaper",
   "kind": "api",
   "source": "appearance settings mockups 37-42, 51",
@@ -6003,6 +6077,7 @@
     "corner_radius",
     "scenery",
     "player_model",
+    "home_greeting",
     "skin_source",
     "sound_enabled",
     "sound_volume"
@@ -6400,18 +6475,21 @@
   "status": "done",
   "rust_path": "crates/vx-server/src/bridge.rs",
   "test": "crates/vx-server/tests/store.rs::delete_removes_the_folder_and_only_that",
-  "notes": "Removes the server folder from the store and nothing else.",
+  "notes": "Moves the server folder to the trash (kind server), or removes it for good when permanent is true.",
   "signature": {
    "class": "ServerApi",
    "args": [
-    "server_id"
+    "server_id",
+    "permanent"
    ],
-   "defaults": {},
+   "defaults": {
+    "permanent": "False"
+   },
    "varargs": false
   },
   "shape": {
    "return_keys": [],
-   "doc": "Deletes a server and returns true."
+   "doc": "Moves a server to the trash and returns the trash item; with permanent, deletes it for good and returns true."
   }
  },
  {

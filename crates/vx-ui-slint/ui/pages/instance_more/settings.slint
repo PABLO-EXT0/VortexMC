@@ -1,114 +1,12 @@
-import { FrostPanel } from "../../widgets/frost.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { OptionList } from "../../controls/field.slint";
+import { Chip } from "../../controls/kit.slint";
 import { Tokens } from "../../tokens.slint";
-import { MoreStyle } from "./style.slint";
+import { Icons } from "../../icons/icons.slint";
+import { SettingsInput, SettingsDropdown, MemoryInput, WindowSizeInput } from "./settings_fields.slint";
 
-// Text box for the name and JVM fields: centred text, placeholder in the main text colour (mockup 36).
-component SettingsInput inherits Rectangle {
-    in-out property<string> text;
-    in property<string> placeholder: "";
-    width: 212px;
-    height: 44px;
-    border-radius: MoreStyle.control-radius;
-    background: MoreStyle.control;
-    border-width: 1px;
-    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
-
-    input := TextInput {
-        x: 12px; y: 0px; width: root.width - 24px; height: root.height;
-        text <=> root.text;
-        color: MoreStyle.text; font-size: 17px;
-        horizontal-alignment: center; vertical-alignment: center;
-    }
-    if root.text == "" && root.placeholder != "": Text {
-        x: 12px; width: root.width - 24px; height: root.height; text: root.placeholder;
-        color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center;
-    }
-}
-
-// Closed dropdown: value left at 20 px, chevron at the right edge (mockup 36).
-component SettingsDropdown inherits Rectangle {
-    in property<string> value;
-    in property<bool> open: false;
-    callback toggle;
-    width: 212px;
-    height: 44px;
-    border-radius: MoreStyle.control-radius;
-    background: area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
-    animate background { duration: ControlStyle.fast; easing: ease-out; }
-    border-width: 1px;
-    border-color: (area.has-hover || root.open) ? Tokens.accent : #3A3C42FF;
-    animate border-color { duration: ControlStyle.fast; easing: ease-out; }
-
-    Text {
-        x: 20px; width: root.width - 56px; height: root.height; text: root.value;
-        color: MoreStyle.text; font-size: 17px; font-weight: 500; vertical-alignment: center; overflow: elide;
-    }
-    Text {
-        x: root.width - 32px; y: 5px; width: 14px; height: 20px; text: "⌄";
-        color: MoreStyle.muted; font-size: 20px; horizontal-alignment: center; vertical-alignment: center;
-    }
-    area := TouchArea { width: parent.width; height: parent.height; clicked => { root.toggle(); } }
-}
-
-// Memory: the number and "MB" share one centred line, as in mockup 36.
-component MemoryInput inherits Rectangle {
-    in-out property<string> text;
-    width: 212px;
-    height: 44px;
-    border-radius: MoreStyle.control-radius;
-    background: MoreStyle.control;
-    border-width: 1px;
-    border-color: input.has-focus ? Tokens.accent : #3A3C42FF;
-
-    // Zero-opacity copies of the strings give the widths used to centre the pair.
-    measure-value := Text { opacity: 0; text: root.text; font-size: 17px; }
-    measure-unit := Text { opacity: 0; text: "MB"; font-size: 17px; }
-    property<length> group: measure-value.preferred-width + 4px + measure-unit.preferred-width;
-    input := TextInput {
-        x: (root.width - root.group) / 2; y: 0px; width: measure-value.preferred-width + 8px; height: root.height;
-        text <=> root.text;
-        color: MoreStyle.text; font-size: 17px;
-        horizontal-alignment: left; vertical-alignment: center;
-    }
-    Text {
-        x: (root.width - root.group) / 2 + measure-value.preferred-width + 4px; y: 0px;
-        height: root.height; text: "MB"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center;
-    }
-}
-
-// Window size: "width × height" on one centred line, as in mockup 36.
-component WindowSizeInput inherits Rectangle {
-    in-out property<string> width-text;
-    in-out property<string> height-text;
-    width: 212px;
-    height: 44px;
-    border-radius: MoreStyle.control-radius;
-    background: MoreStyle.control;
-    border-width: 1px;
-    border-color: (width-input.has-focus || height-input.has-focus) ? Tokens.accent : #3A3C42FF;
-
-    measure-width := Text { opacity: 0; text: root.width-text; font-size: 17px; }
-    measure-height := Text { opacity: 0; text: root.height-text; font-size: 17px; }
-    measure-cross := Text { opacity: 0; text: "×"; font-size: 17px; }
-    property<length> group: measure-width.preferred-width + 4px + measure-cross.preferred-width + 4px + measure-height.preferred-width;
-    width-input := TextInput { x: (root.width - root.group) / 2; y: 0px; width: measure-width.preferred-width + 8px; height: root.height;
-        text <=> root.width-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
-    Text { x: (root.width - root.group) / 2 + measure-width.preferred-width + 4px; y: 0px; width: measure-cross.preferred-width; height: root.height;
-        text: "×"; color: MoreStyle.text; font-size: 17px; vertical-alignment: center;
-        visible: !(root.width-text == "" && root.height-text == ""); }
-    // Both fields empty means the game's default size: say so instead of showing 0 × 0.
-    if root.width-text == "" && root.height-text == "": Text {
-        width: root.width; height: root.height; text: "Default"; color: MoreStyle.text; font-size: 17px;
-        horizontal-alignment: center; vertical-alignment: center;
-    }
-    height-input := TextInput { x: (root.width - root.group) / 2 + measure-width.preferred-width + 8px + measure-cross.preferred-width; y: 0px;
-        width: measure-height.preferred-width + 8px; height: root.height;
-        text <=> root.height-text; color: MoreStyle.text; font-size: 17px; horizontal-alignment: left; vertical-alignment: center; }
-}
-
-// Rows sit on an 84 px pitch: row i top = 16 + 84 i, control top = 36 + 84 i (mockup 36).
+// The Settings tab of one instance: two columns of fields on the panel, the picture, and the footer with Delete,
+// Cancel and Save changes. Popups are declared last, so they draw above every field they open over.
 export component SettingsPanel inherits Rectangle {
     in-out property<string> instance-name;
     in-out property<string> memory-mb;
@@ -118,6 +16,8 @@ export component SettingsPanel inherits Rectangle {
     in-out property<string> window-height;
     in-out property<string> appearance-preset: "Automatic";
     in property<[string]> java-options: ["Automatic"];
+    in property<[string]> appearance-options: ["Automatic"];
+    in property<string> original-appearance-preset: "Automatic";
     in property<string> original-name: "";
     in property<string> original-memory-mb: "";
     in property<string> original-java-path: "";
@@ -126,82 +26,102 @@ export component SettingsPanel inherits Rectangle {
     in property<string> original-window-height: "";
     in property<string> save-error: "";
     in property<bool> saving: false;
+    in property<image> cover;
+    in property<bool> cover-custom: false;
     in-out property<bool> appearance-open: false;
     in-out property<bool> java-open: false;
     callback save(string, string, string, string, string, string, string);
     callback cancel;
     callback delete-instance;
+    callback pick-cover;
+    callback reset-cover;
 
-    // Appearance preset is a UI choice only: no backend key stores it per instance yet.
-    out property<bool> dirty: root.instance-name != root.original-name || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
+    // Geometry: two columns of fields on the body (24 px gutter), then the footer.
+    property<length> col-w: (root.width - 24px) / 2;
+    property<length> col1-x: 0px;
+    property<length> col2-x: root.col-w + 24px;
+    property<length> footer-y: root.height - 46px;
+    property<length> java-list-h: root.java-options.length * 40px + 8px;
+    // The Java list opens below its field, or above it when it would run past the panel's bottom.
+    property<length> java-list-y: (318px + root.java-list-h > root.height) ? (278px - 4px - root.java-list-h) : 318px;
+
+    out property<bool> dirty: root.instance-name != root.original-name || root.appearance-preset != root.original-appearance-preset || root.memory-mb != root.original-memory-mb || root.java-path != root.original-java-path || root.jvm-args != root.original-jvm-args || root.window-width != root.original-window-width || root.window-height != root.original-window-height;
     background: transparent;
+
+    // General: the name and the appearance preset, then the picture.
+    Text { x: root.col1-x; y: 0px; width: 300px; height: 30px; text: "General";
+        color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+    Text { x: root.col1-x; y: 44px; width: root.col-w; height: 22px; text: "Instance name";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 44px; width: root.col-w; height: 22px; text: "Appearance preset";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    SettingsInput { x: root.col1-x; y: 70px; width: root.col-w; text <=> root.instance-name; }
+    SettingsDropdown {
+        x: root.col2-x; y: 70px; width: root.col-w;
+        value: root.appearance-preset;
+        open: root.appearance-open;
+        toggle => { root.appearance-open = !root.appearance-open; root.java-open = false; }
+    }
+
+    Text { x: root.col1-x; y: 142px; width: root.col-w; height: 22px; text: "Instance picture";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    // The preview at 16:9. Without a picture it shows the default tile, never a wallpaper.
     Rectangle {
-        width: parent.width; height: 672px; border-radius: MoreStyle.panel-radius;
-        background: transparent;
-        // Backdrop only: the form's dropdown menus stay above it, unclipped.
-        FrostPanel { x: 0px; y: 0px; width: parent.width; height: parent.height; tint-alpha: Tokens.frost-alpha-strong; border-radius: MoreStyle.panel-radius; }
+        x: root.col1-x; y: 172px; width: 128px; height: 72px; border-radius: 16px; clip: true; background: Tokens.fill;
+        Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.cover; image-fit: ImageFit.cover; }
+        Image { x: (parent.width - 30px) / 2; y: (parent.height - 30px) / 2; width: 30px; height: 30px; visible: root.cover.width == 0;
+            source: Icons.image; colorize: Tokens.muted; }
+    }
+    Chip { x: root.col1-x + 144px; y: 186px; height: 44px; text: "Choose picture"; accent: true; clicked => { root.pick-cover(); } }
+    Chip { x: root.col1-x + 144px + 152px + 10px; y: 186px; height: 44px; text: "Remove"; quiet: true; visible: root.cover-custom;
+        clicked => { root.reset-cover(); } }
 
-        for label[i] in ["Instance name", "Appearance preset", "Memory limit", "Java path", "JVM arguments", "Window size"]: Rectangle {
-            x: 39px; y: 16px + i * 84px; width: parent.width - 84px; height: 84px; background: transparent;
-            Rectangle { x: 0px; y: 83px; width: parent.width; height: 1px; background: #2A2D35FF; }
-            Text { x: 0px; y: 0px; width: 500px; height: 84px; text: label; color: MoreStyle.text; font-size: 19.5px; vertical-alignment: center; }
-        }
+    // Runtime: memory and Java, then the JVM arguments and the window size.
+    Text { x: root.col1-x; y: 262px; width: 300px; height: 30px; text: "Runtime";
+        color: Tokens.ink; font-size: 22px; font-weight: 800; vertical-alignment: center; }
+    Text { x: root.col1-x; y: 304px; width: root.col-w; height: 22px; text: "Memory limit";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 304px; width: root.col-w; height: 22px; text: "Java path";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    MemoryInput { x: root.col1-x; y: 330px; width: root.col-w; text <=> root.memory-mb; }
+    SettingsDropdown {
+        x: root.col2-x; y: 330px; width: root.col-w;
+        value: root.java-path == "" ? "Automatic" : root.java-path;
+        open: root.java-open;
+        toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
+    }
+    Text { x: root.col1-x; y: 392px; width: root.col-w; height: 22px; text: "JVM arguments";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    Text { x: root.col2-x; y: 392px; width: root.col-w; height: 22px; text: "Window size";
+        color: Tokens.muted; font-size: 16px; font-weight: 650; vertical-alignment: center; }
+    SettingsInput { x: root.col1-x; y: 418px; width: root.col-w; text <=> root.jvm-args; placeholder: "Version defaults"; }
+    WindowSizeInput { x: root.col2-x; y: 418px; width: root.col-w; width-text <=> root.window-width; height-text <=> root.window-height; }
 
-        SettingsInput { x: parent.width - 257px; y: 36px; text <=> root.instance-name; }
-        SettingsDropdown {
-            x: parent.width - 257px; y: 120px;
-            value: root.appearance-preset;
-            open: root.appearance-open;
-            toggle => { root.appearance-open = !root.appearance-open; root.java-open = false; }
-        }
-        MemoryInput { x: parent.width - 257px; y: 204px; text <=> root.memory-mb; }
-        SettingsDropdown {
-            x: parent.width - 257px; y: 288px;
-            value: root.java-path == "" ? "Automatic" : root.java-path;
-            open: root.java-open;
-            toggle => { root.java-open = !root.java-open; root.appearance-open = false; }
-        }
-        SettingsInput { x: parent.width - 257px; y: 372px; text <=> root.jvm-args; placeholder: "Version defaults"; }
+    // Footer: Delete on the left; the save error, Cancel and Save changes on the right.
+    Chip { x: root.col1-x; y: root.footer-y; height: 44px; text: "Delete instance"; danger: true; quiet: true;
+        clicked => { root.delete-instance(); } }
+    if root.save-error != "": Text {
+        x: root.col1-x + 200px; y: root.footer-y; width: root.width - 200px - 380px; height: 44px;
+        text: root.save-error; color: Tokens.error; font-size: 16px; vertical-alignment: center; overflow: elide;
+    }
+    Chip { x: root.width - 322px; y: root.footer-y; width: 130px; height: 44px; text: "Cancel"; quiet: true;
+        clicked => { root.cancel(); } }
+    Chip { x: root.width - 180px; y: root.footer-y; width: 180px; height: 44px; accent: true;
+        text: root.saving ? "Saving…" : "Save changes";
+        enabled: root.dirty && !root.saving;
+        clicked => { if root.dirty && !root.saving { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } } }
 
-        WindowSizeInput { x: parent.width - 257px; y: 456px; width-text <=> root.window-width; height-text <=> root.window-height; }
-
-        if root.save-error != "": Text {
-            x: 39px; y: 536px; width: parent.width - 78px; text: root.save-error;
-            color: MoreStyle.danger; font-size: 15px; wrap: word-wrap;
-        }
-
-        delete-text := Text { x: 39px; y: 584px; text: "Delete instance"; font-weight: 600; color: delete-area.has-hover ? #FFC4BEFF : #FFA798FF; animate color { duration: ControlStyle.fast; easing: ease-out; }
-            font-size: 19px; vertical-alignment: center; }
-        delete-area := TouchArea { x: 39px; y: 576px; width: 150px; height: 36px; clicked => { root.delete-instance(); } }
-
-        Rectangle { x: parent.width - 398px; y: 573px; width: 144px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: cancel-area.has-hover ? MoreStyle.control-hover : MoreStyle.control;
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { width: parent.width; height: parent.height; text: "Cancel"; color: MoreStyle.text; font-size: 17px; horizontal-alignment: center; vertical-alignment: center; }
-            cancel-area := TouchArea { width: parent.width; height: parent.height; clicked => { root.cancel(); } }
-        }
-        // Save keeps its accent look as in mockup 36; the click is ignored until something changed.
-        Rectangle { x: parent.width - 238px; y: 573px; width: 192px; height: 49px; border-radius: MoreStyle.control-radius;
-            background: root.saving ? #766B5EFF : (save-area.has-hover ? Tokens.accent.mix(#FFFFFFFF, 0.8) : Tokens.accent);
-            animate background { duration: ControlStyle.fast; easing: ease-out; }
-            Text { width: parent.width; height: parent.height; text: root.saving ? "Saving…" : "Save changes";
-                color: root.saving ? #35312CFF : #17191EFF; font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-            save-area := TouchArea { width: parent.width; height: parent.height; enabled: root.dirty && !root.saving;
-                clicked => { root.save(root.instance-name, root.memory-mb, root.java-path, root.jvm-args, root.window-width, root.window-height, root.appearance-preset); } }
-        }
-
-        // Popups last so no later row paints over them.
-        if root.appearance-open: OptionList {
-            x: parent.width - 257px; y: 168px; width: 212px;
-            options: ["Automatic", "Dark", "Dim"];
-            current: root.appearance-preset;
-            picked(option) => { root.appearance-preset = option; root.appearance-open = false; }
-        }
-        if root.java-open: OptionList {
-            x: parent.width - 257px; y: 336px; width: 212px;
-            options: root.java-options;
-            current: root.java-path == "" ? "Automatic" : root.java-path;
-            picked(option) => { root.java-path = option == "Automatic" ? "" : option; root.java-open = false; }
-        }
+    // Popups last, so no later field paints over them.
+    if root.appearance-open: OptionList {
+        x: root.col2-x; y: 114px; width: root.col-w;
+        options: root.appearance-options;
+        current: root.appearance-preset;
+        picked(option) => { root.appearance-preset = option; root.appearance-open = false; }
+    }
+    if root.java-open: OptionList {
+        x: root.col2-x; y: root.java-list-y; width: root.col-w;
+        options: root.java-options;
+        current: root.java-path == "" ? "Automatic" : root.java-path;
+        picked(option) => { root.java-path = option == "Automatic" ? "" : option; root.java-open = false; }
     }
 }

@@ -3,6 +3,7 @@
 //! these on Slint globals lives in vx-ui-pages (`servers.rs`). Bridge names are the `server_*` methods of vx-server.
 
 pub mod addons;
+pub mod fixture;
 pub mod form;
 pub mod glue;
 pub mod model;

@@ -15,24 +15,10 @@
       "builtin": true
      },
      {
-      "id": "cherry-grove",
-      "name": "Cherry Grove",
-      "path": "<HOME>/appearance/wallpapers/cherry-grove.webp",
-      "accent": "#5651A0",
-      "builtin": true
-     },
-     {
       "id": "lakeside",
       "name": "Lakeside",
       "path": "<HOME>/appearance/wallpapers/lakeside.webp",
       "accent": "#974D15",
-      "builtin": true
-     },
-     {
-      "id": "cherry-dusk",
-      "name": "Cherry dusk",
-      "path": "<HOME>/appearance/wallpapers/cherry-dusk.webp",
-      "accent": "#A01F75",
       "builtin": true
      },
      {

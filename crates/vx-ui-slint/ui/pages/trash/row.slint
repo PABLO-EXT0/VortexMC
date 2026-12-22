@@ -1,0 +1,38 @@
+import { TrashRow } from "state.slint";
+import { Plate } from "../../controls/kit.slint";
+import { Isle, Floating } from "../../world/isle.slint";
+import { ControlStyle } from "../../controls/style.slint";
+
+// One deleted entry: an island (an instance or server) or a block (mods, packs, worlds), with its plate under it.
+// It hangs at its place on the depth line. Restoring makes it rise and fade before the list refreshes.
+export component TrashItem inherits Rectangle {
+    in property<TrashRow> entry;
+    in property<bool> chosen: false;
+    in property<length> plate-top: 0px;
+    in property<int> index: 0;
+    in property<bool> leaving: false;
+    in property<bool> still: false;
+    callback picked();
+    callback risen();
+    property<length> isle-size: root.entry.kind == "instance" || root.entry.kind == "server" ? 124px : 80px;
+    property<float> rise: root.leaving ? 1 : 0;
+    animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+    changed rise => { if root.rise > 0.99 { root.risen(); } }
+    width: 220px;
+    height: root.isle-size + 10px + 62px;
+    x: 0px;
+    y: root.plate-top - root.isle-size - 10px - 170px * root.rise;
+    opacity: 1 - root.rise * 0.9;
+
+    tf := Floating {
+        x: (parent.width - self.width) / 2; y: 0px; width: root.isle-size; height: art.height;
+        still: root.still; phase: root.index * 0.13;
+        art := Isle { key: root.entry.island; size: root.isle-size; down: tf.down; }
+    }
+    Plate {
+        x: (parent.width - self.width) / 2; y: root.isle-size + 10px;
+        title: root.entry.title; detail: root.entry.days == 1 ? "1 day left" : root.entry.days + " days left";
+        on: root.chosen; hovered: area.has-hover; most: 218px;
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.picked(); } }
+}

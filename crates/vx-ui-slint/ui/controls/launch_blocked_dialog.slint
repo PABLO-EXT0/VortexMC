@@ -1,5 +1,6 @@
+import { Tokens } from "../tokens.slint";
 import { Button } from "buttons.slint";
-import { ScrollArea, DialogFrame } from "surfaces.slint";
+import { DialogFrame, ScrollArea } from "surfaces.slint";
 import { ControlStyle } from "style.slint";
 
 // One fix the user can apply for a finding. index is passed back in fix(finding-id, index).
@@ -9,7 +10,7 @@ export struct BlockedFix {
 }
 
 // One reason the instance may not start. severity is "error", "warning" or anything else (shown as a note).
-// fixes is a nested list: each entry is one "Fix it" button.
+// fixes is a nested list: each entry is one fix button on the row (the first two show).
 export struct BlockedFinding {
     id: string,
     title: string,
@@ -18,10 +19,57 @@ export struct BlockedFinding {
     fixes: [BlockedFix],
 }
 
-// Pre-launch warning dialog. Built on DialogFrame, so Escape calls close() and the frame keeps its
-// fixed size (560 x 380 px). message shows in the frame's description line. findings scroll in the
-// middle. Footer: Cancel (close) and Launch anyway (launch-anyway). busy disables every button.
-// status shows one line above the footer when not empty.
+// One finding: a tinted mark, the title, a one-line detail, and up to two fix pills on the right.
+// Rows have a fixed height so the sheet can size itself to the number of findings.
+component BlockedRow inherits Rectangle {
+    in property<BlockedFinding> finding;
+    in property<bool> busy: false;
+    // Position in the list: rows fade and rise in one after another (ControlStyle.stagger, capped at 6).
+    in property<int> index: 0;
+    callback fix(int);
+    property<color> tone: root.finding.severity == "error" ? Tokens.error
+        : (root.finding.severity == "warning" ? Tokens.warn : Tokens.muted);
+    property<bool> shown: false;
+    init => { root.shown = true; }
+    height: 92px;
+    body := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        y: root.shown ? 0px : 6px;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; delay: min(root.index, 6) * ControlStyle.stagger; }
+        border-radius: 18px;
+        background: Tokens.fill;
+        Rectangle {
+            x: 18px; y: 18px; width: 10px; height: 10px; border-radius: 5px;
+            background: root.tone;
+        }
+        Text {
+            x: 40px; y: 12px; width: root.width - 40px - 196px; height: 26px;
+            text: root.finding.title; color: Tokens.ink; font-size: 17px; font-weight: 750;
+            vertical-alignment: center; overflow: elide;
+        }
+        // Two lines at most; a longer detail is cut with an ellipsis.
+        Text {
+            x: 40px; y: 38px; width: root.width - 40px - 196px; height: 46px;
+            text: root.finding.detail; color: Tokens.muted; font-size: 15px;
+            wrap: word-wrap; vertical-alignment: top; overflow: elide;
+        }
+        // Fix pills stack on the right; only the first two are shown.
+        for fix[i] in root.finding.fixes: Button {
+            visible: i < 2;
+            x: root.width - 18px - 176px; y: 12px + i * 40px;
+            width: 176px; height: 34px;
+            label: fix.label;
+            kind: "secondary";
+            disabled: root.busy;
+            clicked => { root.fix(fix.index); }
+        }
+    }
+}
+
+// Pre-launch warning. Escape calls close(). Four findings show at once, more scroll. The footer holds Open diagnostics
+// (the main action), Instance settings and Play anyway. busy disables every button; status is one line above them.
 export component LaunchBlockedDialog inherits DialogFrame {
     title: "This instance may not start";
     in property<string> message: "";
@@ -30,78 +78,60 @@ export component LaunchBlockedDialog inherits DialogFrame {
     in property<string> status: "";
     callback fix(string, int);
     callback launch-anyway();
+    callback open-tab(string);
 
+    // 98 px a row (92 px row and a 6 px gap), four rows at most.
+    property<length> list-h: root.findings.length == 0 ? 0px : min(root.findings.length, 4) * 98px - 6px;
     description: root.message;
+    frame-width: 680px;
+    frame-height: root.body-top + root.list-h + 130px + (root.status != "" ? 28px : 0px);
 
     ScrollArea {
-        x: 22px; y: 112px;
-        width: parent.width - 44px;
-        height: parent.height - 226px;
-        content-height: findings-list.preferred-height;
-
-        findings-list := VerticalLayout {
+        x: 24px; y: root.body-top;
+        width: root.card-width - 48px;
+        height: root.list-h;
+        content-height: max(root.list-h, root.findings.length * 98px - 6px);
+        VerticalLayout {
             width: parent.width;
-            spacing: 14px;
-            for finding in root.findings: VerticalLayout {
-                spacing: 6px;
-                Text {
-                    text: finding.title;
-                    color: finding.severity == "error" ? ControlStyle.error
-                        : (finding.severity == "warning" ? ControlStyle.warning : ControlStyle.text);
-                    font-size: 14px;
-                    font-weight: 700;
-                    wrap: word-wrap;
-                }
-                Text {
-                    text: finding.detail;
-                    color: ControlStyle.muted;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                }
-                for fix in finding.fixes: Button {
-                    width: parent.width;
-                    height: 32px;
-                    label: "Fix it: " + fix.label;
-                    kind: "secondary";
-                    disabled: root.busy;
-                    clicked => { root.fix(finding.id, fix.index); }
-                }
+            spacing: 6px;
+            for item[i] in root.findings: BlockedRow {
+                finding: item;
+                index: i;
+                busy: root.busy;
+                fix(index) => { root.fix(item.id, index); }
             }
         }
     }
-
     if root.status != "": Text {
-        x: 22px;
-        y: parent.height - 102px;
-        width: parent.width - 44px;
-        height: 18px;
-        text: root.status;
-        color: ControlStyle.muted;
-        font-size: 12px;
-        overflow: elide;
+        x: 36px; y: root.card-height - 36px - 44px - 14px - 22px;
+        width: root.card-width - 72px; height: 22px;
+        text: root.status; color: Tokens.muted; font-size: 15px; overflow: elide;
     }
-
-    Rectangle {
-        x: 22px; y: parent.height - 66px;
-        width: parent.width - 44px; height: 44px;
-        HorizontalLayout {
-            width: parent.width; height: parent.height;
-            spacing: 12px;
-            alignment: end;
-            Button {
-                label: "Cancel";
-                kind: "secondary";
-                width: 110px;
-                disabled: root.busy;
-                clicked => { root.close(); }
-            }
-            Button {
-                label: "Launch anyway";
-                kind: "primary";
-                width: 170px;
-                disabled: root.busy;
-                clicked => { root.launch-anyway(); }
-            }
+    HorizontalLayout {
+        x: 36px; y: root.card-height - 36px - 44px;
+        width: root.card-width - 72px; height: 44px;
+        spacing: 10px;
+        alignment: end;
+        Button {
+            label: "Play anyway";
+            kind: "secondary";
+            width: 140px;
+            disabled: root.busy;
+            clicked => { root.launch-anyway(); }
+        }
+        Button {
+            label: "Instance settings";
+            kind: "secondary";
+            width: 170px;
+            disabled: root.busy;
+            clicked => { root.open-tab("settings"); }
+        }
+        Button {
+            label: "Open diagnostics";
+            kind: "primary";
+            width: 190px;
+            disabled: root.busy;
+            clicked => { root.open-tab("diagnostics"); }
         }
     }
 }

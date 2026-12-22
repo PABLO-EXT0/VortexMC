@@ -6,8 +6,9 @@ use crate::lifecycle;
 use crate::manifest::{self, ServerManifest};
 use crate::props;
 use crate::validate;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use vx_content::trash::Trash;
 use vx_core::fsutil::{read_json, write_bytes, write_json};
 use vx_core::{VxError, VxResult};
 
@@ -132,8 +133,39 @@ impl ServerStore {
         Ok(id)
     }
 
+    /// Creates the server's folder now, atomically (`create_dir`, not `create_dir_all`): a folder that
+    /// already exists is refused. So two creates of one name cannot share a folder, and the create task
+    /// that later removes its folder on failure only removes its own.
+    pub fn reserve_dir(&self, id: &str, name: &str) -> VxResult<()> {
+        std::fs::create_dir_all(&self.root).map_err(|e| {
+            VxError::fs(format!(
+                "Cannot create the servers folder: {}",
+                vx_core::fsutil::os_error(&e, &self.root)
+            ))
+        })?;
+        let dir = self.dir(id)?;
+        match std::fs::create_dir(&dir) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(VxError::validation(
+                format!("A server called {name} already exists"),
+            )),
+            Err(e) => Err(VxError::fs(format!(
+                "Cannot create the server folder: {}",
+                vx_core::fsutil::os_error(&e, &dir)
+            ))),
+        }
+    }
+
     pub fn save(&self, m: &ServerManifest) -> VxResult<()> {
         write_json(&self.dir(&m.id)?.join(manifest::FILE), &m.to_json(), false)
+    }
+
+    /// Whether the server's eula.txt already accepts the EULA (UI-HSS-20).
+    pub fn eula_accepted(&self, id: &str) -> bool {
+        self.dir(id)
+            .ok()
+            .and_then(|d| std::fs::read_to_string(d.join(eula::FILE)).ok())
+            .is_some_and(|text| eula::is_accepted(&text))
     }
 
     /// Writes eula.txt with eula=true, for a person who has accepted the Minecraft EULA in the launcher.
@@ -143,19 +175,24 @@ impl ServerStore {
         write_bytes(&path, eula::text(true).as_bytes())
     }
 
-    /// Removes the whole folder. A running server is refused.
-    pub fn delete(&self, id: &str) -> VxResult<()> {
+    /// Deletes a server. A running server is refused. By default the folder moves to the trash (the trash
+    /// view JSON comes back); `permanent` removes it for good and returns `true`.
+    pub fn delete(&self, id: &str, permanent: bool, trash: &Trash) -> VxResult<Value> {
         let dir = self.dir(id)?;
-        self.get(id)?;
+        let m = self.get(id)?;
         if lifecycle::is_running(id) {
             return Err(VxError::error("Stop the server before deleting it"));
+        }
+        if !permanent {
+            return trash.put("server", &dir, &m.name, "", None);
         }
         std::fs::remove_dir_all(&dir).map_err(|e| {
             VxError::fs(format!(
                 "Could not remove the server folder: {}",
                 vx_core::fsutil::os_error(&e, &dir)
             ))
-        })
+        })?;
+        Ok(json!(true))
     }
 
     /// Applies `s` to the manifest and to server.properties, keeping every other line of the properties file.

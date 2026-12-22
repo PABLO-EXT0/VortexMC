@@ -112,10 +112,28 @@ impl Visit for Msg {
     }
 }
 
+/// The local UTC offset, read once in `setup_logging`. The `time` crate refuses to read it after the process has
+/// started other threads, so reading it per line would silently fall back to UTC.
+static LOCAL_OFFSET: OnceLock<Option<time::UtcOffset>> = OnceLock::new();
+
+/// The local UTC offset that `setup_logging` read, or UTC when it could not be read. Other crates use this rather
+/// than `time::UtcOffset::current_local_offset`, which fails once the process has more than one thread.
+pub fn local_offset() -> time::UtcOffset {
+    LOCAL_OFFSET
+        .get()
+        .copied()
+        .flatten()
+        .unwrap_or(time::UtcOffset::UTC)
+}
+
 fn asctime() -> String {
-    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    let utc = time::OffsetDateTime::now_utc();
+    let (now, zone) = match LOCAL_OFFSET.get().copied().flatten() {
+        Some(offset) => (utc.to_offset(offset), ""),
+        None => (utc, " UTC"),
+    };
     format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}:{:02},{:03}",
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02},{:03}{zone}",
         now.year(),
         u8::from(now.month()),
         now.day(),
@@ -139,7 +157,8 @@ struct VxLayer;
 impl<S: Subscriber> Layer<S> for VxLayer {
     fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
         let Some(sinks) = SINKS.get() else { return };
-        let mut s = sinks.lock().unwrap();
+        // A panic elsewhere must not stop all later logging: use the data even if the lock was poisoned.
+        let mut s = sinks.lock().unwrap_or_else(|e| e.into_inner());
         if *event.metadata().level() > s.level {
             return;
         }
@@ -157,7 +176,8 @@ impl<S: Subscriber> Layer<S> for VxLayer {
             &[],
         );
         if s.stderr {
-            eprintln!("{line}");
+            // A closed stderr (broken pipe) must not panic inside the logger.
+            let _ = writeln!(std::io::stderr(), "{line}");
         }
         if let Some(f) = s.file.as_mut() {
             f.write(&line);
@@ -178,6 +198,7 @@ pub fn setup_logging(logs_dir: &Path) -> RingBuffer {
         "ERROR" | "CRITICAL" => Level::ERROR,
         _ => Level::INFO,
     };
+    LOCAL_OFFSET.get_or_init(|| time::UtcOffset::current_local_offset().ok());
     let ring = RingBuffer::default();
     let sinks = Sinks {
         ring: ring.clone(),
@@ -186,7 +207,7 @@ pub fn setup_logging(logs_dir: &Path) -> RingBuffer {
         level,
     };
     match SINKS.get() {
-        Some(m) => *m.lock().unwrap() = sinks,
+        Some(m) => *m.lock().unwrap_or_else(|e| e.into_inner()) = sinks,
         None => {
             let _ = SINKS.set(Mutex::new(sinks));
             let _ = tracing_subscriber::registry().with(VxLayer).try_init();

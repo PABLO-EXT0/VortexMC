@@ -1,0 +1,275 @@
+import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "style.slint";
+import { DialogFrame, ScrollArea, SheetField } from "surfaces.slint";
+import { Button } from "buttons.slint";
+import { ToggleSwitch } from "inputs.slint";
+import { Floating, Isle } from "../world/isle.slint";
+import { Ghost } from "kit.slint";
+import { NewInstanceState } from "../host/new_instance.slint";
+import { TransferState } from "../host/transfer.slint";
+
+// A light pill that marks what is chosen (dark text on the light plate); the others sit on the sheet's fill.
+component SheetPill inherits Rectangle {
+    in property<string> text;
+    in property<bool> on: false;
+    in property<bool> disabled: false;
+    callback clicked();
+    property<bool> lit: area.has-hover && !root.disabled;
+    height: 40px; border-radius: 20px;
+    width: label.preferred-width + 36px;
+    opacity: root.disabled ? 0.55 : 1;
+    background: root.on ? Tokens.ink : (root.lit ? Tokens.fill-2 : Tokens.fill);
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    label := Text {
+        width: parent.width; height: parent.height;
+        text: root.text; font-size: 16px; font-weight: 750;
+        color: root.on ? Tokens.base : Tokens.ink;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: pointer;
+        accessible-role: button; accessible-label: root.text;
+        accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+    }
+}
+
+// One row of a choice list (versions, instances to copy): light when chosen, a fill that lights on hover.
+component ChoiceRow inherits Rectangle {
+    in property<string> text;
+    in property<string> detail: "";
+    in property<bool> on: false;
+    in property<bool> disabled: false;
+    callback clicked();
+    height: 44px; border-radius: 16px;
+    background: root.on ? Tokens.ink : (area.pressed ? Tokens.fill : (area.has-hover && !root.disabled ? Tokens.fill-2 : #00000000));
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    Text {
+        x: 16px; width: parent.width - 32px - (root.detail == "" ? 0px : 180px); height: parent.height;
+        text: root.text; color: root.on ? Tokens.base : Tokens.ink; font-size: 17px; font-weight: 750;
+        vertical-alignment: center; overflow: elide;
+    }
+    if root.detail != "": Text {
+        x: parent.width - 16px - 164px; width: 164px; height: parent.height;
+        text: root.detail; color: root.on ? Tokens.base.with-alpha(0.74) : Tokens.muted; font-size: 15px; font-weight: 650;
+        horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+    }
+    area := TouchArea {
+        enabled: !root.disabled; mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// "New instance": the island of the name on the left; create a fresh one, copy an existing one, or import one on the
+// right. All state lives in NewInstanceState; Rust fills the lists, names the island and does the work on submit().
+export component NewInstanceDialog inherits Rectangle {
+    property<bool> ready: !NewInstanceState.busy && (NewInstanceState.mode == 0 ? NewInstanceState.version-index >= 0 : NewInstanceState.source-index >= 0);
+
+    function try-submit() {
+        if root.ready && NewInstanceState.mode != 2 { NewInstanceState.submit(); }
+    }
+
+    // Moves the selection of the visible list by delta rows (clamped) and keeps the row in view.
+    function step(delta: int) {
+        if NewInstanceState.busy || NewInstanceState.mode == 2 { return; }
+        if NewInstanceState.mode == 0 {
+            let n = NewInstanceState.versions.length;
+            if n == 0 { return; }
+            let cur = NewInstanceState.version-index;
+            let next = max(0, min(n - 1, cur < 0 ? 0 : cur + delta));
+            NewInstanceState.version-index = next;
+            NewInstanceState.version-changed(next);
+            ver-scroll.scroll-y = max(0px, min(n * 46px - ver-scroll.height, next * 46px - 80px));
+        } else {
+            let n = NewInstanceState.sources.length;
+            if n == 0 { return; }
+            let cur = NewInstanceState.source-index;
+            let next = max(0, min(n - 1, cur < 0 ? 0 : cur + delta));
+            NewInstanceState.source-index = next;
+            NewInstanceState.source-changed(next);
+            src-scroll.scroll-y = max(0px, min(n * 46px - src-scroll.height, next * 46px - 80px));
+        }
+    }
+
+    dialog := DialogFrame {
+        width: parent.width;
+        height: parent.height;
+        title: "New instance";
+        frame-width: 920px;
+        frame-height: 740px;
+        close => { NewInstanceState.close(); }
+
+        key-focus := FocusScope {
+            x: 0px; y: 0px; width: 0px; height: 0px;
+            init => { self.focus(); }
+            key-pressed(e) => {
+                if e.text == Key.Return && root.ready { root.try-submit(); return accept; }
+                if e.text == Key.UpArrow { root.step(-1); return accept; }
+                if e.text == Key.DownArrow { root.step(1); return accept; }
+                reject
+            }
+        }
+
+        // The island of the name, floating on the left.
+        fl := Floating {
+            x: (260px - self.width) / 2; y: 92px + self.lift; width: 240px; height: art.height;
+            still: ControlStyle.reduced-motion;
+            art := Isle { key: NewInstanceState.preview-isle; size: 240px; down: fl.down; }
+        }
+        Text {
+            x: 24px; y: dialog.card-height - 36px - 44px - 150px; width: 212px; height: 90px;
+            visible: NewInstanceState.mode != 2;
+            text: NewInstanceState.mode == 1 ? "A copy looks like the instance it comes from."
+                : "The island follows the name and the loader.";
+            color: Tokens.muted; font-size: 16px; wrap: word-wrap; horizontal-alignment: center;
+        }
+
+        // Right column.
+        HorizontalLayout {
+            x: 300px; y: 92px; spacing: 8px;
+            SheetPill { text: "New"; on: NewInstanceState.mode == 0; clicked => { NewInstanceState.mode = 0; NewInstanceState.mode-changed(0); } }
+            SheetPill { text: "Copy existing"; on: NewInstanceState.mode == 1; disabled: NewInstanceState.busy; clicked => { NewInstanceState.mode = 1; NewInstanceState.mode-changed(1); } }
+            SheetPill { text: "Import"; on: NewInstanceState.mode == 2; disabled: NewInstanceState.busy; clicked => { NewInstanceState.mode = 2; NewInstanceState.mode-changed(2); } }
+        }
+
+        Text {
+            visible: NewInstanceState.mode != 2;
+            x: 300px; y: 168px; width: 300px; height: 22px;
+            text: "Name"; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        SheetField {
+            visible: NewInstanceState.mode != 2;
+            x: 300px; y: 196px; width: dialog.card-width - 336px;
+            text <=> NewInstanceState.name;
+            placeholder: NewInstanceState.name-hint == "" ? "Name" : NewInstanceState.name-hint;
+            disabled: NewInstanceState.busy;
+            edited => { NewInstanceState.name-edited(NewInstanceState.name); }
+            submitted => { root.try-submit(); }
+            cancelled => { NewInstanceState.close(); }
+        }
+
+        // Mode 0: loader, Minecraft version and snapshots.
+        if NewInstanceState.mode == 0: Text {
+            x: 300px; y: 268px; width: 300px; height: 22px;
+            text: "Loader"; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        if NewInstanceState.mode == 0: HorizontalLayout {
+            x: 300px; y: 296px; spacing: 8px;
+            for label[i] in NewInstanceState.loaders: SheetPill {
+                text: label; on: i == NewInstanceState.loader-index; disabled: NewInstanceState.busy;
+                clicked => { NewInstanceState.loader-index = i; NewInstanceState.loader-changed(i); }
+            }
+        }
+        if NewInstanceState.mode == 0: Text {
+            x: 300px; y: 360px; width: 300px; height: 22px;
+            text: "Minecraft version"; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        if NewInstanceState.mode == 0: ToggleSwitch {
+            x: dialog.card-width - 36px - 48px; y: 358px;
+            checked <=> NewInstanceState.show-snapshots;
+            disabled: NewInstanceState.busy;
+            changed(c) => { NewInstanceState.snapshots-changed(c); }
+        }
+        if NewInstanceState.mode == 0: Text {
+            x: dialog.card-width - 36px - 48px - 12px - 110px; y: 360px; width: 110px; height: 22px;
+            text: "Snapshots"; color: Tokens.muted; font-size: 16px; font-weight: 650; horizontal-alignment: right;
+        }
+        if NewInstanceState.mode == 0: SheetField {
+            x: 300px; y: 392px; width: dialog.card-width - 336px; height: 44px;
+            text <=> NewInstanceState.version-query;
+            placeholder: "Search versions";
+            disabled: NewInstanceState.busy;
+            edited => { NewInstanceState.version-query-changed(NewInstanceState.version-query); }
+        }
+        Rectangle {
+            visible: NewInstanceState.mode == 0;
+            x: 300px; y: 448px; width: dialog.card-width - 336px; height: dialog.card-height - 448px - 112px;
+            border-radius: 20px; background: Tokens.well;
+            ver-scroll := ScrollArea {
+                x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+                disabled: NewInstanceState.busy;
+                content-height: NewInstanceState.versions.length * 46px;
+                for item[index] in NewInstanceState.versions: ChoiceRow {
+                    x: 0px; y: index * 46px; width: parent.width;
+                    text: item; on: index == NewInstanceState.version-index; disabled: NewInstanceState.busy;
+                    clicked => { NewInstanceState.version-index = index; NewInstanceState.version-changed(index); }
+                }
+                VerticalLayout {
+                    visible: NewInstanceState.loading && NewInstanceState.versions.length == 0;
+                    x: 8px; y: 8px; width: parent.width - 16px; spacing: 8px;
+                    for bar in 4: Ghost { height: 36px; phase: bar * 0.2; }
+                }
+                Text {
+                    visible: NewInstanceState.versions.length == 0 && !NewInstanceState.loading;
+                    x: 0px; width: parent.width; height: parent.height;
+                    text: NewInstanceState.version-query != "" ? "No version matches" : "No versions";
+                    color: Tokens.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+        }
+
+        // Mode 1: copy an existing instance from a list.
+        if NewInstanceState.mode == 1: Text {
+            x: 300px; y: 266px; width: 300px; height: 22px;
+            text: "Instance to copy"; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        Rectangle {
+            visible: NewInstanceState.mode == 1;
+            x: 300px; y: 296px; width: dialog.card-width - 336px; height: dialog.card-height - 296px - 150px;
+            border-radius: 20px; background: Tokens.well;
+            src-scroll := ScrollArea {
+                x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+                disabled: NewInstanceState.busy;
+                content-height: NewInstanceState.sources.length * 46px;
+                for item[index] in NewInstanceState.sources: ChoiceRow {
+                    x: 0px; y: index * 46px; width: parent.width;
+                    text: item; on: index == NewInstanceState.source-index; disabled: NewInstanceState.busy;
+                    clicked => { NewInstanceState.source-index = index; NewInstanceState.source-changed(index); }
+                }
+                Text {
+                    visible: NewInstanceState.sources.length == 0;
+                    x: 0px; width: parent.width; height: parent.height;
+                    text: "No instances yet"; color: Tokens.muted; font-size: 16px; horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+        }
+        if NewInstanceState.mode == 1: Text {
+            x: 300px; y: dialog.card-height - 36px - 44px - 52px; width: dialog.card-width - 336px; height: 40px;
+            text: "Copies mods, worlds, settings and screenshots. Logs are left out.";
+            color: Tokens.muted; font-size: 15px; wrap: word-wrap;
+        }
+
+        // Mode 2: import opens the import sheet (other launchers, a folder, a zip or a modpack).
+        if NewInstanceState.mode == 2: Text {
+            x: 300px; y: 268px; width: dialog.card-width - 336px; height: 44px;
+            text: "Bring an instance in from another launcher, a folder, or a ZIP or modpack file.";
+            color: Tokens.muted; font-size: 16px; wrap: word-wrap;
+        }
+        if NewInstanceState.mode == 2: Rectangle {
+            x: 300px; y: 332px; width: dialog.card-width - 336px; height: 168px; border-radius: 20px; background: Tokens.well;
+            ChoiceRow { x: 8px; y: 8px; width: parent.width - 16px; text: "Import"; detail: "Choose a source"; clicked => { NewInstanceState.open = false; TransferState.open-import(); } }
+            ChoiceRow { x: 8px; y: 60px; width: parent.width - 16px; text: "Folder"; detail: "Any .minecraft folder"; clicked => { NewInstanceState.open = false; TransferState.open-import(); } }
+            ChoiceRow { x: 8px; y: 112px; width: parent.width - 16px; text: "ZIP or modpack"; detail: "Modrinth, CurseForge"; clicked => { NewInstanceState.open = false; TransferState.open-import(); } }
+        }
+
+        Text {
+            x: 36px; y: dialog.card-height - 36px - 44px + 12px; width: dialog.card-width - 72px - 300px; height: 40px;
+            visible: NewInstanceState.error != "";
+            text: NewInstanceState.error; color: Tokens.error; font-size: 15px; wrap: word-wrap; overflow: elide;
+        }
+        Button {
+            x: NewInstanceState.mode == 2 ? dialog.card-width - 36px - 120px : dialog.card-width - 36px - 150px - 12px - 120px;
+            y: dialog.card-height - 36px - 44px; width: 120px;
+            kind: "secondary"; label: "Cancel";
+            disabled: NewInstanceState.busy;
+            clicked => { NewInstanceState.close(); }
+        }
+        if NewInstanceState.mode != 2: Button {
+            x: dialog.card-width - 36px - 150px; y: dialog.card-height - 36px - 44px; width: 150px;
+            label: NewInstanceState.busy ? (NewInstanceState.mode == 0 ? "Creating…" : "Copying…")
+                : (NewInstanceState.mode == 0 ? "Create" : "Copy");
+            disabled: !root.ready;
+            clicked => { root.try-submit(); }
+        }
+    }
+}

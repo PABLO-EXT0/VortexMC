@@ -25,7 +25,11 @@ pub fn install(logs_dir: &Path) {
     }));
 }
 
-/// `crash-<unix millis>.txt` in `dir`; the folder is created if it is missing.
+/// Crash files kept in the logs folder; the oldest go first.
+const KEEP_CRASH_FILES: usize = 20;
+
+/// `crash-<unix millis>.txt` in `dir`; the folder is created if it is missing. Older crash files beyond
+/// `KEEP_CRASH_FILES` are removed, so a panic loop cannot fill the disk.
 fn write_crash_file(dir: &Path, text: &str) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let stamp = SystemTime::now()
@@ -33,7 +37,33 @@ fn write_crash_file(dir: &Path, text: &str) -> std::io::Result<PathBuf> {
         .map_or(0, |d| d.as_millis());
     let path = dir.join(format!("crash-{stamp}.txt"));
     std::fs::write(&path, text)?;
+    prune(dir, KEEP_CRASH_FILES);
     Ok(path)
+}
+
+/// Removes the oldest `crash-<millis>.txt` files so that at most `keep` remain. Other files are left alone.
+fn prune(dir: &Path, keep: usize) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut crashes: Vec<(u128, PathBuf)> = entries
+        .flatten()
+        .filter_map(|e| {
+            let path = e.path();
+            let name = path.file_name()?.to_str()?.to_owned();
+            let stamp = name
+                .strip_prefix("crash-")?
+                .strip_suffix(".txt")?
+                .parse()
+                .ok()?;
+            Some((stamp, path))
+        })
+        .collect();
+    crashes.sort();
+    let excess = crashes.len().saturating_sub(keep);
+    for (_, path) in crashes.into_iter().take(excess) {
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 #[cfg(test)]
@@ -51,6 +81,22 @@ mod tests {
             .to_string_lossy()
             .starts_with("crash-"));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "boom");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_the_newest_crash_files_are_kept() {
+        let dir = std::env::temp_dir().join(format!("vx-crash-prune-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for stamp in 1..=25u32 {
+            std::fs::write(dir.join(format!("crash-{stamp}.txt")), "x").unwrap();
+        }
+        std::fs::write(dir.join("notes.txt"), "keep me").unwrap();
+        prune(&dir, KEEP_CRASH_FILES);
+        assert!(!dir.join("crash-5.txt").exists());
+        assert!(dir.join("crash-6.txt").exists());
+        assert!(dir.join("crash-25.txt").exists());
+        assert!(dir.join("notes.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

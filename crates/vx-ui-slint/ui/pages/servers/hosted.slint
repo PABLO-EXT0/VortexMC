@@ -1,0 +1,205 @@
+import { ServerCard } from "types.slint";
+import { ServersState } from "state.slint";
+import { Tokens } from "../../tokens.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Chip, Fact } from "../../controls/kit.slint";
+import { IconTap } from "../../controls/icon.slint";
+import { ContextMenu } from "../../controls/menus.slint";
+import { Isle } from "../../world/isle.slint";
+import { Icons } from "../../icons/icons.slint";
+import { ConsolePanel, CommandLine } from "console.slint";
+import { AddonsPanel } from "addons.slint";
+import { SettingsPanel } from "settings.slint";
+import { JoinPanel } from "join.slint";
+import { CreateForm } from "create.slint";
+
+// One hosted server as a card: a small island, its name, kind and state. The chosen one has a dark ring.
+component HostedCard inherits Rectangle {
+    in property<ServerCard> server;
+    in property<bool> chosen: false;
+    callback picked();
+    width: 228px; height: 122px; border-radius: 24px;
+    background: root.chosen || touch.has-hover ? Tokens.fill-2 : Tokens.fill;
+    border-width: root.chosen ? 3px : 0px; border-color: Tokens.ink;
+    animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+    Isle {
+        key: "?" + root.server.name; size: 84px;
+        x: 12px; y: (parent.height - self.height) / 2 + 2px;
+    }
+    Text {
+        x: 106px; y: 22px; width: parent.width - 116px; height: 28px;
+        text: root.server.name; color: Tokens.ink; font-size: 18px; font-weight: 800; overflow: elide;
+    }
+    Text {
+        x: 106px; y: 50px; width: parent.width - 116px; height: 22px;
+        text: root.server.kind + " " + root.server.version; color: Tokens.muted; font-size: 15px; font-weight: 650; overflow: elide;
+    }
+    Rectangle {
+        x: 106px; y: 80px; width: 9px; height: 9px; border-radius: 4.5px;
+        background: root.server.live ? Tokens.success : Tokens.muted;
+    }
+    Text {
+        x: 122px; y: 74px; width: parent.width - 130px; height: 22px;
+        text: root.server.live ? "Live" : "Stopped"; color: root.server.live ? Tokens.success : Tokens.muted;
+        font-size: 15px; font-weight: 700; vertical-alignment: center;
+    }
+    touch := TouchArea { width: parent.width; height: parent.height; mouse-cursor: pointer; clicked => { root.picked(); } }
+}
+
+// The right-hand glass panel: your own servers. Above is the card row, then facts, the tabs and the chosen server's
+// content. "+" (or Create server) turns it into the form for a new one.
+export component HostedPanel inherits Rectangle {
+    background: Tokens.glass;
+    border-radius: 30px;
+
+    property<int> host: ServersState.hosted-focus >= 0 && ServersState.hosted-focus < ServersState.servers.length
+        ? ServersState.hosted-focus : ServersState.servers.length > 0 ? 0 : -1;
+    property<bool> has-host: root.host >= 0;
+    property<bool> creating: ServersState.create-open;
+    property<bool> menu-open: false;
+    property<bool> live: ServersState.detail-live;
+    property<bool> has-addons: ServersState.addon-label != "";
+    property<bool> has-content: root.has-host && !root.creating;
+    property<length> body-y: 344px;
+    property<length> body-h: max(0px, root.height - root.body-y - 84px);
+
+    // Opening a card loads its console, tabs and settings. The first server is opened when the panel shows.
+    init => { root.open-chosen(); }
+    changed host => { root.open-chosen(); }
+    function open-chosen() {
+        if root.has-host && ServersState.selected-id != ServersState.servers[root.host].id {
+            ServersState.open-server(ServersState.servers[root.host].id);
+        }
+    }
+
+    Text {
+        x: 26px; y: 26px; width: parent.width - 52px; height: 34px;
+        text: root.creating ? "New server" : "Your own servers";
+        color: Tokens.ink; font-size: 26px; font-weight: 800; vertical-alignment: center;
+    }
+
+    // The cards, scrolled sideways when there are many, and the round "+" that starts a new server.
+    if !root.creating && ServersState.servers.length > 0 : Flickable {
+        x: 26px; y: 72px; width: parent.width - 118px; height: 122px;
+        content-width: cards.preferred-width; content-height: self.height;
+        cards := HorizontalLayout {
+            x: 0px; y: 0px; width: self.preferred-width; height: parent.height; spacing: 12px;
+            for server[j] in ServersState.servers : HostedCard {
+                server: server; chosen: j == root.host;
+                picked => { ServersState.hosted-focus = j; }
+            }
+        }
+    }
+    if !root.creating && ServersState.servers.length > 0 : Rectangle {
+        x: parent.width - 92px; y: 100px; width: 66px; height: 66px; border-radius: 33px;
+        background: plus.has-hover ? Tokens.fill-2 : Tokens.fill;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Image { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: 26px; height: 26px; source: Icons.plus; colorize: Tokens.ink; }
+        plus := TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer; accessible-role: button; accessible-label: "Create a server";
+            clicked => { ServersState.open-create(); }
+        }
+    }
+
+    // No server of your own yet.
+    if !root.creating && ServersState.page-status == "ready" && ServersState.servers.length == 0 : Rectangle {
+        x: 26px; y: 72px; width: parent.width - 52px; height: 122px;
+        Text {
+            x: 0px; y: 0px; width: parent.width - 180px; height: parent.height;
+            text: "No servers of your own yet. Create one to host friends on this computer.";
+            color: Tokens.muted; font-size: 16px; font-weight: 600; wrap: word-wrap; vertical-alignment: center;
+        }
+        Chip {
+            x: parent.width - self.width; y: (parent.height - self.height) / 2; height: 47px;
+            accent: true; icon: Icons.plus; text: "Create server";
+            clicked => { ServersState.open-create(); }
+        }
+    }
+
+    // The form for a new server takes the place of the rest.
+    if root.creating : CreateForm { x: 26px; y: 72px; width: parent.width - 52px; height: parent.height - 72px - 24px; }
+
+    // Facts of the chosen server, and Start or Stop and the more menu.
+    if root.has-content && root.host >= 0 : HorizontalLayout {
+        x: 26px; y: 214px; width: parent.width - 52px; height: 48px; spacing: 30px; alignment: start;
+        Fact { value: root.live ? ServersState.servers[root.host].online : "0"; name: "players"; size: 22px; }
+        Fact { value: ServersState.detail-uptime == "" ? "Off" : ServersState.detail-uptime; name: "uptime"; size: 22px; }
+        Fact { value: ServersState.detail-port; name: "port"; size: 22px; }
+        Fact { value: ServersState.servers[root.host].ram; name: "memory"; size: 22px; }
+    }
+    if root.has-content && root.host >= 0 : Chip {
+        x: parent.width - 26px - 40px - 12px - self.width; y: 218px; height: 40px; size: 16px;
+        text: ServersState.detail-can-stop ? "Stop" : "Start";
+        icon: ServersState.detail-can-stop ? Icons.square : Icons.play-filled;
+        accent: !ServersState.detail-can-stop; quiet: ServersState.detail-can-stop;
+        enabled: ServersState.detail-can-stop || ServersState.detail-can-start;
+        clicked => {
+            if ServersState.detail-can-stop { ServersState.stop-server(ServersState.selected-id); }
+            else { ServersState.start-server(ServersState.selected-id); }
+        }
+    }
+    if root.has-content && root.host >= 0 : IconTap {
+        x: parent.width - 26px - 40px; y: 218px; size: 40px; mark: 20px; solid: true; icon: Icons.ellipsis;
+        label: "More"; tip: false;
+        clicked => { root.menu-open = !root.menu-open; }
+    }
+    // Tabs of the chosen server.
+    if root.has-content && root.host >= 0 : HorizontalLayout {
+        x: 26px; y: 282px; height: 40px; spacing: 8px; alignment: start;
+        Chip {
+            height: 40px; size: 16px; text: "Console"; icon: Icons.terminal;
+            on: ServersState.detail-tab == "console"; quiet: ServersState.detail-tab != "console";
+            clicked => { ServersState.tab-changed("console"); }
+        }
+        if root.has-addons : Chip {
+            height: 40px; size: 16px; text: "Add-ons"; icon: Icons.boxes;
+            on: ServersState.detail-tab == "addons"; quiet: ServersState.detail-tab != "addons";
+            clicked => { ServersState.tab-changed("addons"); }
+        }
+        Chip {
+            height: 40px; size: 16px; text: "Settings"; icon: Icons.settings;
+            on: ServersState.detail-tab == "settings"; quiet: ServersState.detail-tab != "settings";
+            clicked => { ServersState.tab-changed("settings"); }
+        }
+        Chip {
+            height: 40px; size: 16px; text: "Join info"; icon: Icons.network;
+            on: ServersState.detail-tab == "join"; quiet: ServersState.detail-tab != "join";
+            clicked => { ServersState.tab-changed("join"); }
+        }
+    }
+
+    // The chosen server's content.
+    if root.has-content && ServersState.detail-tab == "console" : ConsolePanel {
+        x: 26px; y: root.body-y; width: parent.width - 52px; height: root.body-h; live: root.live;
+    }
+    if root.has-content && ServersState.detail-tab == "console" : CommandLine {
+        x: 26px; y: root.height - 71px; width: parent.width - 52px; height: 40px; live: root.live;
+    }
+    if root.has-content && ServersState.detail-tab == "addons" : AddonsPanel {
+        x: 26px; y: root.body-y; width: parent.width - 52px; height: root.body-h; live: root.live;
+    }
+    if root.has-content && ServersState.detail-tab == "settings" : SettingsPanel {
+        x: 26px; y: root.body-y; width: parent.width - 52px; height: root.body-h; live: root.live;
+        eula-accepted: ServersState.detail-eula-accepted;
+    }
+    if root.has-content && ServersState.detail-tab == "join" : JoinPanel {
+        x: 26px; y: root.body-y; width: parent.width - 52px; height: root.body-h;
+    }
+
+    // Drawn last, so the menu sits over the tabs.
+    if root.menu-open : TouchArea {
+        x: -4000px; y: -4000px; width: 8000px; height: 8000px;
+        clicked => { root.menu-open = false; }
+    }
+    if root.menu-open : ContextMenu {
+        x: parent.width - 26px - 190px; y: 262px;
+        items: root.live ? ["Force stop", "Move to trash"] : ["Move to trash"];
+        disabled-index: root.live ? 1 : -1;
+        chosen(i) => {
+            root.menu-open = false;
+            if root.live && i == 0 { ServersState.kill-server(ServersState.selected-id); }
+            else if i == 1 || !root.live { ServersState.delete-ask(); }
+        }
+    }
+}
