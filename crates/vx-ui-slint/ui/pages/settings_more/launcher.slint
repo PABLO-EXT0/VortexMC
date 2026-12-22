@@ -14,20 +14,20 @@ export component LauncherSection inherits Rectangle {
         y: 92px; width: parent.width; label: "Get version lists early"; hint: "Makes new instances quicker to create";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-prefetch; toggled(v) => { root.setting-changed("launcher.prefetch", v ? "true" : "false"); } }
     }
-    Row {
+    if SettingsMoreState.tray-supported: Row {
         y: 184px; width: parent.width; label: "System tray icon"; hint: "Quick access while the window is closed";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-tray; toggled(v) => { root.setting-changed("launcher.tray", v ? "true" : "false"); } }
     }
-    Row {
+    if SettingsMoreState.tray-supported: Row {
         y: 276px; width: parent.width; label: "Keep running when closed"; hint: SettingsMoreState.cfg-tray ? "Closing the window leaves VortexMC in the tray" : "Needs the system tray icon";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-close-to-tray; disabled: !SettingsMoreState.cfg-tray; toggled(v) => { root.setting-changed("launcher.close_to_tray", v ? "true" : "false"); } }
     }
     Row {
-        y: 368px; width: parent.width; label: "Show on Discord"; hint: "Friends can see that you are playing";
+        y: SettingsMoreState.tray-supported ? 368px : 184px; width: parent.width; label: "Show on Discord"; hint: "Friends can see that you are playing";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-discord-rpc; toggled(v) => { root.setting-changed("launcher.discord_rpc", v ? "true" : "false"); } }
     }
     Row {
-        y: 460px; width: parent.width; label: "Discord shows"; hint: "What friends see next to your name"; last: true;
+        y: SettingsMoreState.tray-supported ? 460px : 276px; width: parent.width; label: "Discord shows"; hint: "What friends see next to your name"; last: true;
         ActionControl {
             x: parent.width - 240px - 4px; y: (parent.height - 46px) / 2; width: 240px; height: 46px;
             label: "Discord shows"; disabled: !SettingsMoreState.cfg-discord-rpc; dropdown: true;

@@ -343,6 +343,32 @@ fn migration_drops_old_look_keys_and_adds_the_minimal_appearance_defaults() {
     assert!(c.warnings().is_empty(), "{:?}", c.warnings());
 }
 
+#[test]
+fn reset_look_puts_back_the_look_and_keeps_the_wallpaper() {
+    let t = t();
+    let set = t.call(
+        "set_config",
+        vec![json!({"appearance":{"wallpaper":"windmill-dusk","glass":30,"blur":"high",
+            "wallpaper_dimming":60,"accent":"#123456","wallpaper_match_accent":false,
+            "theme":"midnight","theme_name":"Midnight","reduce_transparency":true,"font":"system"}})],
+    );
+    assert_eq!(set["ok"], true, "{set}");
+    let reset = t.call("reset_appearance", vec![]);
+    assert_eq!(reset["ok"], true, "{reset}");
+    let got = t.call("get_config", vec![]);
+    let ap = &got["data"]["appearance"];
+    assert_eq!(ap["glass"], 72);
+    assert_eq!(ap["blur"], "medium");
+    assert_eq!(ap["wallpaper_dimming"], 0);
+    assert_eq!(ap["accent"], vx_core::config::DEFAULT_ACCENT);
+    assert_eq!(ap["wallpaper_match_accent"], true);
+    assert_eq!(ap["theme"], "custom");
+    assert_eq!(ap["reduce_transparency"], false);
+    // Not part of "Reset look": the wallpaper and the font stay as they were.
+    assert_eq!(ap["wallpaper"], "windmill-dusk");
+    assert_eq!(ap["font"], "system");
+}
+
 // ---------- test_api ----------
 #[test]
 fn every_method_returns_envelope() {

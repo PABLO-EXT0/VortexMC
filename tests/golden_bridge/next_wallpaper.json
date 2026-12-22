@@ -16,7 +16,7 @@
      "wallpaper": "aurora",
      "wallpaper_rotate": "daily",
      "wallpaper_match_accent": true,
-     "wallpaper_dimming": 35,
+     "wallpaper_dimming": 0,
      "layout": "vortexmc",
      "navigation": "top_tabs",
      "density": "comfortable",

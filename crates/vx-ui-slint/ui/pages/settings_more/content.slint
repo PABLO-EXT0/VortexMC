@@ -2,6 +2,7 @@ import { SettingsMoreState } from "state.slint";
 import { Tokens } from "../../tokens.slint";
 import { ControlStyle } from "../../controls/style.slint";
 import { Chip } from "../../controls/kit.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 import { LauncherSection } from "launcher.slint";
 import { JavaSection } from "java.slint";
 import { DownloadsSection } from "downloads.slint";
@@ -11,13 +12,17 @@ import { UpdatesSection } from "updates.slint";
 import { AboutSection } from "about.slint";
 
 // Routes the sections the page shows from settings_more to their views (the page draws the title and the scroll)
-// and owns the confirm for the actions that delete data. Values and actions stay on SettingsMoreState.
+// and owns the two sheets: the confirm for actions that delete data, and the release notes. Values and actions
+// stay on SettingsMoreState. The sheets sit over the visible part of the panel (view-top, view-h), so they stay
+// in view when the section is scrolled.
 export component SettingsMoreContent inherits Rectangle {
     in property<string> section: "Launcher";
     in-out property<string> confirm-action: "";
+    in property<length> view-top: 0px;
+    in property<length> view-h: 0px;
     background: transparent;
     if root.section == "Launcher": LauncherSection { width: parent.width; height: parent.height; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } }
-    if root.section == "Java": JavaSection { width: parent.width; height: parent.height; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } action-requested(name) => { SettingsMoreState.action-requested(name); } }
+    if root.section == "Java": JavaSection { width: parent.width; height: parent.height; action-requested(name) => { SettingsMoreState.action-requested(name); } }
     if root.section == "Downloads": DownloadsSection { width: parent.width; height: parent.height; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } action-requested(name) => { SettingsMoreState.action-requested(name); } }
     if root.section == "Storage": StorageSection { width: parent.width; height: parent.height; setting-changed(key, value) => { SettingsMoreState.setting-changed(key, value); } action-requested(name) => { SettingsMoreState.action-requested(name); } }
     if root.section == "Security & privacy": SecuritySection { width: parent.width; height: parent.height; action-requested(name) => { SettingsMoreState.action-requested(name); } confirm-requested(name) => { root.confirm-action = name; } }
@@ -27,26 +32,73 @@ export component SettingsMoreContent inherits Rectangle {
     // Notices from Rust, under the section.
     Text { x: 4px; y: parent.height - 30px; width: parent.width - 8px; height: 24px; text: SettingsMoreState.notice; color: SettingsMoreState.notice-error ? Tokens.error : Tokens.muted; font-size: 15px; font-weight: 650; overflow: elide; visible: SettingsMoreState.notice != ""; }
 
+    // What each action does, in its own words. The texts wrap and the card grows to fit them.
+    property<string> confirm-title: root.confirm-action == "confirm:clear_caches" ? "Clear caches?"
+        : (root.confirm-action == "confirm:clear_stored_tokens" ? "Forget all sign-ins?"
+        : (root.confirm-action == "confirm:clear_audit_log" ? "Clear the activity log?" : "Confirm this action"));
+    property<string> confirm-text: root.confirm-action == "confirm:clear_caches" ? "Cached downloads and pictures are removed. They come back when needed."
+        : (root.confirm-action == "confirm:clear_stored_tokens" ? "Every saved account is signed out. You will need to sign in again."
+        : (root.confirm-action == "confirm:clear_audit_log" ? "The list of past activity is deleted." : ""));
+    property<string> confirm-chip: root.confirm-action == "confirm:clear_caches" ? "Clear caches"
+        : (root.confirm-action == "confirm:clear_stored_tokens" ? "Sign out" : "Clear log");
+
     // Actions that delete data wait for a second click. The scrim and Escape cancel.
     if root.confirm-action != "": Rectangle {
-        x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000078; border-radius: 20px;
+        x: 0px; y: root.view-top; width: parent.width; height: root.view-h; background: #00000078; border-radius: 20px;
         scrim := TouchArea { clicked => { root.confirm-action = ""; } }
         confirm-keys := FocusScope {
             focus-on-click: false; init => { confirm-keys.focus(); }
             key-pressed(e) => { if e.text == Key.Escape { root.confirm-action = ""; return accept; } reject }
         }
         Rectangle {
-            x: (parent.width - 440px) / 2; y: (parent.height - 190px) / 2; width: 440px; height: 190px; border-radius: 30px; background: Tokens.popover;
+            x: (parent.width - 440px) / 2; y: max(0px, (parent.height - self.height) / 2); width: 440px;
+            height: 70px + confirm-body.height + 28px + 47px + 26px; border-radius: 30px; background: Tokens.popover;
             TouchArea { }
-            Text { x: 30px; y: 26px; width: 380px; height: 34px; overflow: elide; text: root.confirm-action == "confirm:clear_caches" ? "Clear caches?" : (root.confirm-action == "confirm:clear_stored_tokens" ? "Forget all sign-ins?" : (root.confirm-action == "confirm:clear_audit_log" ? "Clear the activity log?" : "Confirm this action")); color: Tokens.ink; font-size: 21px; font-weight: 800; }
-            Text { x: 30px; y: 66px; width: 380px; height: 24px; text: "This action may remove stored data. Continue?"; color: Tokens.muted; font-size: 16px; font-weight: 650; }
-            Chip { x: 170px; y: 116px; text: "Cancel"; quiet: true; clicked => { root.confirm-action = ""; } }
-            Chip { x: 290px; y: 116px; text: "Continue"; danger: true; clicked => {
-                if root.confirm-action == "confirm:clear_caches" { SettingsMoreState.action-requested("clear_caches"); }
-                if root.confirm-action == "confirm:clear_stored_tokens" { SettingsMoreState.action-requested("clear_stored_tokens"); }
-                if root.confirm-action == "confirm:clear_audit_log" { SettingsMoreState.action-requested("clear_audit_log"); }
-                root.confirm-action = "";
-            } }
+            Text { x: 30px; y: 26px; width: 380px; height: 34px; overflow: elide; text: root.confirm-title; color: Tokens.ink; font-size: 21px; font-weight: 800; }
+            confirm-body := Text {
+                x: 30px; y: 70px; width: 380px; height: self.preferred-height; wrap: word-wrap;
+                text: root.confirm-text; color: Tokens.muted; font-size: 16px; font-weight: 650;
+            }
+            HorizontalLayout {
+                x: 30px; y: 70px + confirm-body.height + 28px; width: parent.width - 60px; height: 47px; alignment: end; spacing: 12px;
+                Chip { text: "Cancel"; quiet: true; clicked => { root.confirm-action = ""; } }
+                Chip { text: root.confirm-chip; danger: true; clicked => {
+                    if root.confirm-action == "confirm:clear_caches" { SettingsMoreState.action-requested("clear_caches"); }
+                    if root.confirm-action == "confirm:clear_stored_tokens" { SettingsMoreState.action-requested("clear_stored_tokens"); }
+                    if root.confirm-action == "confirm:clear_audit_log" { SettingsMoreState.action-requested("clear_audit_log"); }
+                    root.confirm-action = "";
+                } }
+            }
+        }
+    }
+
+    // The What changed sheet: the version, then the sections' headings and lines. Escape and the scrim close it.
+    if SettingsMoreState.release-open: Rectangle {
+        x: 0px; y: root.view-top; width: parent.width; height: root.view-h; background: #00000078; border-radius: 20px;
+        release-scrim := TouchArea { clicked => { SettingsMoreState.release-open = false; } }
+        release-keys := FocusScope {
+            focus-on-click: false; init => { release-keys.focus(); }
+            key-pressed(e) => { if e.text == Key.Escape { SettingsMoreState.release-open = false; return accept; } reject }
+        }
+        Rectangle {
+            x: (parent.width - 560px) / 2; y: max(0px, (parent.height - self.height) / 2); width: 560px;
+            height: min(600px, max(0px, parent.height - 40px)); border-radius: 30px; background: Tokens.popover;
+            TouchArea { }
+            Text { x: 30px; y: 26px; width: 500px; height: 34px; overflow: elide; text: SettingsMoreState.release-version; color: Tokens.ink; font-size: 21px; font-weight: 800; }
+            notes := BouncyScroll {
+                x: 30px; y: 76px; width: 500px; height: parent.height - 76px - 84px;
+                content-height: max(self.height, notes-col.preferred-height);
+                notes-col := VerticalLayout {
+                    width: 500px; spacing: 8px;
+                    for line[i] in SettingsMoreState.release-texts: Text {
+                        width: 500px; wrap: word-wrap;
+                        text: line; color: SettingsMoreState.release-heads[i] ? Tokens.ink : Tokens.muted;
+                        font-size: SettingsMoreState.release-heads[i] ? 17px : 16px;
+                        font-weight: SettingsMoreState.release-heads[i] ? 800 : 600;
+                    }
+                }
+            }
+            Chip { x: parent.width - self.width - 30px; y: parent.height - 66px; text: "Close"; quiet: true; clicked => { SettingsMoreState.release-open = false; } }
         }
     }
 }

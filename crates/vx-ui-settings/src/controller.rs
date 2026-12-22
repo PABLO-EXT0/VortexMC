@@ -67,13 +67,14 @@ fn thumbnails(wallpapers: &Result<Value, ApiError>) -> Thumbs {
     thumbs
 }
 
-/// A built-in theme: the appearance values it sets. `VortexMC` keeps the default accent.
+/// A built-in theme: the appearance values it sets. Picking one applies all of them at once.
 struct BuiltinTheme {
     name: &'static str,
     glass: i64,
     blur: &'static str,
     dimming: i64,
     accent: &'static str,
+    match_accent: bool,
 }
 
 const BUILTIN_THEMES: &[BuiltinTheme] = &[
@@ -81,29 +82,33 @@ const BUILTIN_THEMES: &[BuiltinTheme] = &[
         name: "VortexMC",
         glass: 72,
         blur: "medium",
-        dimming: 35,
+        dimming: 0,
         accent: DEFAULT_ACCENT,
+        match_accent: true,
     },
     BuiltinTheme {
         name: "Midnight",
-        glass: 60,
+        glass: 92,
         blur: "high",
-        dimming: 55,
+        dimming: 70,
         accent: "#7AA2F7",
+        match_accent: false,
     },
     BuiltinTheme {
         name: "Evening Glow",
-        glass: 80,
+        glass: 72,
         blur: "medium",
-        dimming: 40,
+        dimming: 25,
         accent: "#FF8A65",
+        match_accent: false,
     },
     BuiltinTheme {
         name: "Frost",
-        glass: 90,
-        blur: "high",
-        dimming: 20,
+        glass: 40,
+        blur: "low",
+        dimming: 0,
         accent: "#8BD3F7",
+        match_accent: false,
     },
 ];
 
@@ -117,8 +122,39 @@ impl BuiltinTheme {
             "blur": self.blur,
             "wallpaper_dimming": self.dimming,
             "accent": self.accent,
+            "wallpaper_match_accent": self.match_accent,
         }})
     }
+}
+
+/// Settings that the user changes by hand. Such a change makes the look custom, so the theme is saved as "custom".
+const BY_HAND: &[&str] = &[
+    "appearance.accent",
+    "appearance.wallpaper_match_accent",
+    "appearance.glass",
+    "appearance.blur",
+    "appearance.wallpaper_dimming",
+];
+
+/// Adds `"theme": "custom"` to a patch that sets a look value by hand.
+fn as_custom(patch: &mut Value) {
+    patch["appearance"]["theme"] = json!("custom");
+}
+
+/// The name a hand-made look gets when it leaves a built-in theme, so it is not saved under that theme's name.
+const HAND_MADE_NAME: &str = "My look";
+
+/// Dropdown choices: "Custom" only while the look is hand-made, then the named themes.
+fn theme_options(custom: bool, names: Vec<String>) -> ModelRc<SharedString> {
+    strings(theme_choices(custom, names))
+}
+
+fn theme_choices(custom: bool, names: Vec<String>) -> Vec<String> {
+    custom
+        .then(|| "Custom".to_string())
+        .into_iter()
+        .chain(names)
+        .collect()
 }
 
 /// Theme names for the dropdown: built-in themes first, then saved ones (duplicates skipped).
@@ -285,14 +321,9 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
 
     let current = ap["theme"].as_str().unwrap_or("custom");
     let names = theme_names(&m.presets);
-    s.set_theme(
-        names
-            .iter()
-            .find(|p| slug(p) == current)
-            .map_or("Custom", |p| p.as_str())
-            .into(),
-    );
-    s.set_theme_options(strings(std::iter::once("Custom".to_string()).chain(names)));
+    let named = names.iter().find(|p| slug(p) == current).cloned();
+    s.set_theme(named.clone().unwrap_or_else(|| "Custom".into()).into());
+    s.set_theme_options(theme_options(named.is_none(), names));
     s.set_theme_name(text(&ap["theme_name"], ""));
     s.set_accent_text(text(&ap["accent"], DEFAULT_ACCENT));
     let match_accent = flag(&ap["wallpaper_match_accent"], true);
@@ -315,7 +346,7 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
             .into(),
     );
     s.set_match_accent(match_accent);
-    s.set_dimming(int(&ap["wallpaper_dimming"], 35));
+    s.set_dimming(int(&ap["wallpaper_dimming"], 0));
     s.set_layout(
         label_for("appearance.layout", c)
             .unwrap_or("VortexMC")
@@ -333,12 +364,10 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     );
     s.set_font(label_for("appearance.font", c).unwrap_or("Inter").into());
     s.set_corner_radius(int(&ap["corner_radius"], 12));
-    s.set_title_bar(label_for("ui.title_bar", c).unwrap_or("Integrated").into());
     s.set_start_on(label_for("launcher.start_on", c).unwrap_or("Home").into());
     s.set_splash(flag(&c["ui"]["splash"], true));
     s.set_scenery(flag(&ap["scenery"], true));
     s.set_player_model(flag(&ap["player_model"], true));
-    s.set_home_greeting(flag(&ap["home_greeting"], true));
     s.set_skin_source(
         label_for("appearance.skin_source", c)
             .unwrap_or("Active account")
@@ -395,13 +424,30 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
 
 /// Run one backend call off the UI thread; on failure show the message, and refresh when asked or on failure.
 fn run(ui: &AppWindow, bridge: &Bridge, method: &'static str, args: Vec<Value>, reload: bool) {
+    run_noted(ui, bridge, method, args, reload, |_| None);
+}
+
+/// `run`, and on success a notice worked out from the result (None for no notice). A success clears the error
+/// and the old notice.
+fn run_noted(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    method: &'static str,
+    args: Vec<Value>,
+    reload: bool,
+    notice: fn(&Value) -> Option<String>,
+) {
     let (b, w) = (bridge.clone(), ui.as_weak());
     bridge.spawn(method, args, move |result| {
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
+            let s = ui.global::<SettingsState>();
             let failed = result.is_err();
-            if let Err(e) = result {
-                ui.global::<SettingsState>()
-                    .set_save_error(e.to_string().into());
+            match &result {
+                Ok(value) => {
+                    s.set_save_error("".into());
+                    s.set_notice(notice(value).unwrap_or_default().into());
+                }
+                Err(e) => s.set_save_error(e.to_string().into()),
             }
             if reload || failed {
                 refresh(&ui, &b);
@@ -477,6 +523,27 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             }
             _ => config_patch(key, value),
         };
+        let patch = match patch {
+            SettingPatch::Supported(mut p) if BY_HAND.contains(&key) => {
+                as_custom(&mut p);
+                // The dropdown shows Custom at once; the saved value follows in the same patch.
+                let s = ui.global::<SettingsState>();
+                let from_builtin = BUILTIN_THEMES
+                    .iter()
+                    .any(|t| t.name == s.get_theme().as_str());
+                if from_builtin {
+                    p["appearance"]["theme_name"] = json!(HAND_MADE_NAME);
+                    s.set_theme_name(HAND_MADE_NAME.into());
+                }
+                s.set_theme("Custom".into());
+                MODEL.with(|m| {
+                    let names = theme_names(&m.borrow().presets);
+                    s.set_theme_options(theme_options(true, names));
+                });
+                SettingPatch::Supported(p)
+            }
+            other => other,
+        };
         if key == "appearance.glass" {
             if let Ok(glass) = value.parse::<i64>() {
                 let reduce = ui.global::<SettingsState>().get_reduce_transparency();
@@ -521,20 +588,24 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
             "save_preset" if value.trim().is_empty() => ui
                 .global::<SettingsState>()
                 .set_save_error("Enter a theme name first.".into()),
-            "save_preset" => run(
+            "save_preset" => run_noted(
                 &ui,
                 &b,
                 "save_appearance_preset",
                 vec![json!(value.trim())],
                 true,
+                |v| v["name"].as_str().map(|n| format!("Saved as {n}")),
             ),
-            "import_preset" => run(&ui, &b, "import_appearance_preset", vec![], true),
-            "export_preset" => run(
+            "import_preset" => run_noted(&ui, &b, "import_appearance_preset", vec![], true, |v| {
+                v["name"].as_str().map(|n| format!("Imported {n}"))
+            }),
+            "export_preset" => run_noted(
                 &ui,
                 &b,
                 "export_appearance_preset",
                 vec![json!(value)],
                 false,
+                |v| v["path"].as_str().map(|_| "Theme shared".to_string()),
             ),
             "open_presets_folder" => run(&ui, &b, "open_appearance_presets_folder", vec![], false),
             "move_tab" => {
@@ -598,6 +669,51 @@ mod theme_tests {
             BUILTIN_THEMES[2].patch()["appearance"]["theme"],
             "evening-glow"
         );
+    }
+
+    #[test]
+    fn builtin_themes_set_every_look_value_they_name() {
+        let patch = BUILTIN_THEMES[1].patch();
+        let ap = &patch["appearance"];
+        assert_eq!(ap["glass"], 92);
+        assert_eq!(ap["blur"], "high");
+        assert_eq!(ap["wallpaper_dimming"], 70);
+        assert_eq!(ap["accent"], "#7AA2F7");
+        assert_eq!(ap["wallpaper_match_accent"], false);
+        // VortexMC follows the wallpaper; the others use their own accent.
+        assert_eq!(
+            BUILTIN_THEMES[0].patch()["appearance"]["wallpaper_match_accent"],
+            true
+        );
+        assert_eq!(
+            BUILTIN_THEMES[0].patch()["appearance"]["wallpaper_dimming"],
+            0
+        );
+        assert_eq!(BUILTIN_THEMES[3].patch()["appearance"]["glass"], 40);
+        assert_eq!(BUILTIN_THEMES[3].patch()["appearance"]["blur"], "low");
+    }
+
+    #[test]
+    fn custom_is_listed_only_for_a_hand_made_look() {
+        let names = theme_names(&["Midnight".to_owned()]);
+        let hand_made = theme_choices(true, names.clone());
+        assert_eq!(hand_made[0], "Custom");
+        assert_eq!(hand_made.len(), names.len() + 1);
+        let named = theme_choices(false, names.clone());
+        assert_eq!(named, names);
+    }
+
+    #[test]
+    fn by_hand_changes_save_the_look_as_custom() {
+        let mut patch = json!({"appearance": {"glass": 50}});
+        as_custom(&mut patch);
+        assert_eq!(
+            patch,
+            json!({"appearance": {"glass": 50, "theme": "custom"}})
+        );
+        assert!(BY_HAND.contains(&"appearance.glass"));
+        assert!(BY_HAND.contains(&"appearance.wallpaper_match_accent"));
+        assert!(!BY_HAND.contains(&"appearance.theme"));
     }
 
     #[test]

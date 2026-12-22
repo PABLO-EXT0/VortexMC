@@ -510,23 +510,25 @@ impl Appearance {
         });
     }
 
+    /// "Reset look": the accent, blur, opacity, dimming and theme go back to their defaults. The wallpaper and
+    /// the other settings stay as they are.
     pub fn reset(&self) -> VxResult<Value> {
-        let before = self.ctx.config.section("appearance")["wallpaper"]
-            .as_str()
-            .unwrap_or("lakeside")
-            .to_string();
+        const LOOK_KEYS: &[&str] = &[
+            "accent",
+            "wallpaper_match_accent",
+            "glass",
+            "blur",
+            "wallpaper_dimming",
+            "theme",
+            "theme_name",
+            "reduce_transparency",
+        ];
         let defaults = &vx_core::config::DEFAULTS["appearance"];
-        let updated = self.ctx.config.update(&json!({"appearance":defaults}))?;
-        let after = updated["appearance"]["wallpaper"]
-            .as_str()
-            .unwrap_or("lakeside");
-        if before != after {
-            self.record_rotation();
-            self.ctx
-                .bus
-                .emit("wallpaper_changed", json!({"wallpaper":after}));
-        }
-        Ok(updated)
+        let look: serde_json::Map<String, Value> = LOOK_KEYS
+            .iter()
+            .map(|key| ((*key).to_string(), defaults[*key].clone()))
+            .collect();
+        self.ctx.config.update(&json!({"appearance": look}))
     }
 
     pub fn list_presets(&self) -> VxResult<Value> {

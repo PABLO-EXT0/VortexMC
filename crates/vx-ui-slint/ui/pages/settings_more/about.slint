@@ -28,6 +28,6 @@ export component AboutSection inherits Rectangle {
     }
     Row {
         y: 416px; width: parent.width; label: "Slint"; hint: "The toolkit the interface is drawn with"; last: true;
-        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "About Slint"; quiet: true; clicked => { root.action-requested("about_slint"); } }
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open website"; quiet: true; clicked => { root.action-requested("about_slint"); } }
     }
 }

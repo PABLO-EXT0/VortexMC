@@ -6,7 +6,7 @@ export global SettingsMoreState {
     in-out property<string> storage-used: "—";
     in-out property<string> storage-free: "—";
     in-out property<float> storage-fill: 0;
-    in-out property<string> data-folder-value: "Manage folder";
+    in-out property<string> data-folder-value: "—";
     in-out property<string> data-folder-action: "choose_data_folder";
     in-out property<string> trash-days: "—";
     in-out property<string> trash-limit: "—";
@@ -14,6 +14,8 @@ export global SettingsMoreState {
     in-out property<string> backups-keep-auto: "3";
 
     // Launcher
+    // The tray exists on Windows only; the tray rows are hidden elsewhere.
+    in-out property<bool> tray-supported: false;
     in-out property<bool> cfg-minimize: false;
     in-out property<bool> cfg-prefetch: false;
     in-out property<bool> cfg-tray: false;
@@ -26,7 +28,7 @@ export global SettingsMoreState {
     in-out property<string> downloads-parallel: "—";
     in-out property<string> downloads-resume: "ask";
 
-    // Java: one entry per detected or managed runtime, in the same order in each model
+    // Java: the version picked for the install row (page-local, not saved); one entry per detected runtime
     in-out property<string> java-major: "21";
     in-out property<[string]> java-names: [];
     in-out property<[string]> java-subs: [];
@@ -62,6 +64,12 @@ export global SettingsMoreState {
     in-out property<float> usage-backups-fill: 0;
     in-out property<float> usage-screenshots-fill: 0;
     in-out property<float> usage-trash-fill: 0;
+
+    // What changed sheet: the notes as lines of text, a heading line marked in release-heads
+    in-out property<bool> release-open: false;
+    in-out property<string> release-version: "";
+    in-out property<[string]> release-texts: [];
+    in-out property<[bool]> release-heads: [];
 
     // Last failure or confirmation message for the page; empty when there is none
     in-out property<string> notice: "";

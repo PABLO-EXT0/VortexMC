@@ -62,36 +62,24 @@ export component StartupView inherits Rectangle {
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.player-model; toggled(v) => { root.changed("appearance.player_model", v ? "true" : "false"); } }
     }
     SetRow {
-        y: 368px; width: parent.width; label: "Show skin and greeting on Home"; hint: "Your skin and a greeting at the top of Home";
-        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsState.home-greeting; toggled(v) => { root.changed("appearance.home_greeting", v ? "true" : "false"); } }
-    }
-    SetRow {
-        y: 460px; width: parent.width; label: "Skin and cape"; hint: "Change them on the Player page"; last: true;
+        y: 368px; width: parent.width; label: "Skin and cape"; hint: "Change them on the Player page"; last: true;
         Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open Player"; icon: Icons.shirt; quiet: true; clicked => { root.action("navigate", "Skin"); } }
     }
 }
 
-// Sidebar: the title bar, and the order and visibility of the pages in the sidebar. Home can move but not hide.
+// Sidebar: the order and visibility of the pages in the sidebar. Home can move but not hide.
 export component SidebarView inherits Rectangle {
     callback changed(string, string);
     callback action(string, string);
     background: transparent;
     SetRow {
-        y: 0px; width: parent.width; label: "Title bar"; hint: "System uses the frame of your desktop";
-        SetSeg {
-            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
-            items: ["Integrated", "System"]; selected: SettingsState.title-bar == "System" ? 1 : 0;
-            picked(index) => { root.changed("ui.title_bar", self.items[index]); }
-        }
-    }
-    SetRow {
-        y: 92px; width: parent.width; label: "Pages and instances"; hint: "Move them with the arrows, and hide what you do not use"; last: true;
+        y: 0px; width: parent.width; label: "Pages and instances"; hint: "Move them with the arrows, and hide what you do not use"; last: true;
     }
     for label[index] in SettingsState.tab-labels: tab := Rectangle {
         property<bool> first: index == 0;
         property<bool> last: index == SettingsState.tab-labels.length - 1;
         property<bool> locked: label == "Home";
-        x: 0px; y: 184px + index * 68px; width: parent.width; height: 68px; border-radius: 16px;
+        x: 0px; y: 92px + index * 68px; width: parent.width; height: 68px; border-radius: 16px;
         background: tab-hover.has-hover ? Tokens.fill : transparent;
         animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
         tab-hover := TouchArea { width: parent.width - 220px; height: parent.height; }

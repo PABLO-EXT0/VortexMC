@@ -92,6 +92,7 @@ export component WallpapersView inherits Rectangle {
     }
 
     // Removing an imported picture asks first. Escape or the scrim cancels; Remove is the only way to delete it.
+    // The card grows with its text, and the buttons sit at the right with Cancel to the left of Remove.
     if root.confirm-remove != "": Rectangle {
         x: 0px; y: 0px; width: parent.width; height: parent.height; background: #00000078; border-radius: 20px;
         remove-scrim := TouchArea { clicked => { root.confirm-remove = ""; } }
@@ -100,12 +101,23 @@ export component WallpapersView inherits Rectangle {
             key-pressed(e) => { if e.text == Key.Escape { root.confirm-remove = ""; return accept; } reject }
         }
         Rectangle {
-            x: (parent.width - 440px) / 2; y: (parent.height - 190px) / 2; width: 440px; height: 190px; border-radius: 30px; background: Tokens.popover;
+            x: (parent.width - 440px) / 2; y: (parent.height - self.height) / 2; width: 440px;
+            height: remove-buttons.y + 47px + 26px; border-radius: 30px; background: Tokens.popover;
             TouchArea { }
-            Text { x: 30px; y: 26px; width: 380px; height: 34px; text: "Remove this wallpaper?"; color: Tokens.ink; font-size: 21px; font-weight: 800; }
-            Text { x: 30px; y: 66px; width: 380px; height: 24px; text: "The imported image is deleted."; color: Tokens.muted; font-size: 16px; font-weight: 650; }
-            Chip { x: 170px; y: 116px; text: "Cancel"; quiet: true; clicked => { root.confirm-remove = ""; } }
-            Chip { x: 290px; y: 116px; text: "Remove"; danger: true; clicked => { root.action("remove_wallpaper", root.confirm-remove); root.confirm-remove = ""; } }
+            remove-title := Text {
+                x: 30px; y: 26px; width: 380px; wrap: word-wrap; text: "Remove this wallpaper?";
+                color: Tokens.ink; font-size: 21px; font-weight: 800;
+            }
+            remove-note := Text {
+                x: 30px; y: remove-title.y + remove-title.preferred-height + 10px; width: 380px; wrap: word-wrap;
+                text: "The imported image is deleted."; color: Tokens.muted; font-size: 16px; font-weight: 650;
+            }
+            remove-buttons := HorizontalLayout {
+                x: 30px; y: remove-note.y + remove-note.preferred-height + 24px; width: 380px; height: 47px;
+                alignment: end; spacing: 12px;
+                Chip { text: "Cancel"; quiet: true; clicked => { root.confirm-remove = ""; } }
+                Chip { text: "Remove"; danger: true; clicked => { root.action("remove_wallpaper", root.confirm-remove); root.confirm-remove = ""; } }
+            }
         }
     }
 }

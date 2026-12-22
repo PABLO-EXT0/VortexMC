@@ -209,11 +209,6 @@ pub fn apply_setting(
             json!(value.parse::<u8>().unwrap_or(8).clamp(1, 32)),
         ),
         "downloads.resume" => ("downloads", "resume", json!(value)),
-        // The Java page's major lives under the UI config group (ui.home.java_major), not under a top-level "home".
-        "home.java_major" => {
-            let patch = json!({"ui": {"home": {"java_major": java_major_value(value)}}});
-            return bridge.call("set_config", vec![patch]);
-        }
         "trash.keep_days" => {
             let days = value.parse::<u16>().unwrap_or(30).clamp(1, 90);
             let patch = json!({
@@ -249,11 +244,6 @@ pub fn apply_setting(
     let mut patch = serde_json::Map::new();
     patch.insert(group.to_owned(), Value::Object(group_patch));
     bridge.call("set_config", vec![Value::Object(patch)])
-}
-
-/// The default Java major for a value from the Java page; anything unreadable falls back to 21.
-pub fn java_major_value(value: &str) -> i64 {
-    value.parse::<i64>().unwrap_or(21).clamp(8, 99)
 }
 
 /// Move a stepped preference to the next value on its ladder and persist it.
@@ -352,27 +342,6 @@ pub fn run_action(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn java_major_values_are_clamped_and_default_to_21() {
-        assert_eq!(java_major_value("17"), 17);
-        assert_eq!(java_major_value("8"), 8);
-        assert_eq!(java_major_value("2"), 8);
-        assert_eq!(java_major_value("500"), 99);
-        assert_eq!(java_major_value("nope"), 21);
-    }
-
-    #[test]
-    fn java_major_patch_is_accepted_by_the_config_schema() {
-        // The Java page saves under ui.home.java_major; a top-level "home" key is rejected by the config.
-        let path = std::env::temp_dir().join(format!("vx-java-major-{}.json", std::process::id()));
-        let store = vx_core::config::ConfigStore::new(&path);
-        store.load();
-        let patch = json!({"ui": {"home": {"java_major": java_major_value("8")}}});
-        let saved = store.update(&patch).expect("the Java major patch is valid");
-        assert_eq!(saved["ui"]["home"]["java_major"], json!(8));
-        let _ = std::fs::remove_file(&path);
-    }
 
     #[test]
     fn storage_report_keeps_real_horizon_parts_and_sorts_report_order() {

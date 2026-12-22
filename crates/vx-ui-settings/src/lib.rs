@@ -257,10 +257,6 @@ mod tests {
             json!({"appearance":{"wallpaper_rotate":"weekly"}})
         );
         assert_eq!(
-            patch("ui.title_bar", "System"),
-            json!({"ui":{"title_bar":false}})
-        );
-        assert_eq!(
             patch("launcher.start_on", "Last page"),
             json!({"launcher":{"start_on":"last"}})
         );
@@ -281,7 +277,7 @@ mod tests {
 
     #[test]
     fn labels_round_trip_and_pick_the_first_match() {
-        let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"},"ui":{"title_bar":false}});
+        let cfg = json!({"appearance":{"density":"comfortable","wallpaper_rotate":"daily"}});
         assert_eq!(label_for("appearance.density", &cfg), Some("Comfortable"));
         assert_eq!(
             label_for("appearance.wallpaper_rotate", &cfg),
@@ -292,7 +288,6 @@ mod tests {
             label_for("appearance.wallpaper_rotate", &weekly),
             Some("Weekly")
         );
-        assert_eq!(label_for("ui.title_bar", &cfg), Some("System"));
     }
 
     #[test]
