@@ -111,10 +111,10 @@ export component NewInstanceDialog inherits Rectangle {
         }
 
         // The island of the name, floating on the left.
-        Floating {
+        fl := Floating {
             x: (260px - self.width) / 2; y: 92px + self.lift; width: 240px; height: art.height;
             still: ControlStyle.reduced-motion;
-            art := Isle { key: NewInstanceState.preview-isle; size: 240px; }
+            art := Isle { key: NewInstanceState.preview-isle; size: 240px; down: fl.down; }
         }
         Text {
             x: 24px; y: dialog.card-height - 36px - 44px - 150px; width: 212px; height: 90px;

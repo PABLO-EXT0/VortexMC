@@ -24,12 +24,12 @@ export component HorizonBar inherits Rectangle {
     border-radius: 30px;
     background: Tokens.glass;
 
-    Floating {
+    bob := Floating {
         x: 19px; width: 104px; height: art.height;
         y: (parent.height - self.height) / 2 + self.lift;
         phase: 0.2; period: 8;
         still: ControlStyle.reduced-motion;
-        art := Isle { key: root.isle; size: 104px; }
+        art := Isle { key: root.isle; size: 104px; down: bob.down; }
     }
 
     deed := Deed {

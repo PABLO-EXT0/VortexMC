@@ -133,11 +133,17 @@ export component AppWindow inherits Window {
         World.goal = World.screen(root.route);
         root.last-route = root.route;
     }
+    // Flips on every tick; the far clock (clouds, distant islands) follows on every second one.
+    private property<bool> far-tick: false;
     // One slow clock for everything that floats. It stops when nothing may move or nobody can see it.
     drift := Timer {
         interval: 60ms;
         running: World.awake && !root.reduce-motion && !root.subtle-motion && !SettingsState.lite;
-        triggered => { World.clock += 0.06; }
+        triggered => {
+            World.clock += 0.06;
+            root.far-tick = !root.far-tick;
+            if root.far-tick { World.far-clock = World.clock; }
+        }
     }
     pure function shows(page: string) -> bool {
         Nav.route == page || (World.moving && World.from == page && World.screen(page) != World.goal)

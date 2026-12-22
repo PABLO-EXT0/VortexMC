@@ -37,12 +37,12 @@ export component HorizonStep inherits Rectangle {
             y: area.pressed ? 2px : (area.has-hover ? -2px : 0px);
             animate y { duration: ControlStyle.press; easing: ControlStyle.ease; }
 
-            Floating {
+            bob := Floating {
                 x: 10px; width: root.scene; height: art.height;
                 y: (parent.height - self.height) / 2 + self.lift;
                 phase: root.slot * 0.31; period: 6.5 + root.slot * 0.4;
                 still: ControlStyle.reduced-motion;
-                art := Isle { key: root.isle; size: root.scene; }
+                art := Isle { key: root.isle; size: root.scene; down: bob.down; }
             }
 
             VerticalLayout {

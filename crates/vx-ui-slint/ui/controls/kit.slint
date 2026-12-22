@@ -126,9 +126,9 @@ export component Scene inherits Rectangle {
     in property<length> size: 340px;
     property<length> tall: art.height + 24px + 66px + 60px + 24px + 60px;
     property<length> top: max(0px, (root.height - root.tall) / 2);
-    Floating {
+    fl := Floating {
         x: (parent.width - self.width) / 2; y: root.top + self.lift; width: root.size; height: art.height; still: ControlStyle.reduced-motion;
-        art := Isle { key: root.isle; size: root.size; }
+        art := Isle { key: root.isle; size: root.size; down: fl.down; }
     }
     SkyText { y: root.top + art.height + 24px; width: parent.width; height: 62px; text: root.title; size: 46px; weight: 900; align: center; }
     // Two lines at most: the height is set, as a wrapped text reports no height of its own here.

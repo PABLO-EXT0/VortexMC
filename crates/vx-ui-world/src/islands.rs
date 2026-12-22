@@ -3,6 +3,7 @@
 //!
 //! Keys: `@<instance id>`, `?<server name>`, or a design from `vx_world::islands`, with `~<n>` for a variant.
 //! `/left` or `/right` at the end asks for that half of the island torn in two.
+use crate::glide;
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -245,6 +246,7 @@ pub fn attach(ui: &AppWindow) {
         }
     });
     world.on_design(|key, _| split(&resolve(&key)).0.into());
+    world.on_glide(|picture, right, down| glide::glide(&picture, right, down));
     world.on_stand(|key, width, _| {
         let (at, _) = find(&(resolve(&key), width.max(0) as u32), |e| e.stand);
         at.map_or(
