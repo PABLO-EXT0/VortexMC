@@ -6463,11 +6463,11 @@ dependencies = [
 
 [[package]]
 name = "vx-accent"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "vx-content"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -6494,7 +6494,7 @@ dependencies = [
 
 [[package]]
 name = "vx-core"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "fancy-regex",
@@ -6523,7 +6523,7 @@ dependencies = [
 
 [[package]]
 name = "vx-discord"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "uuid",
@@ -6532,7 +6532,7 @@ dependencies = [
 
 [[package]]
 name = "vx-game"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -6564,7 +6564,7 @@ dependencies = [
 
 [[package]]
 name = "vx-health"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -6586,7 +6586,7 @@ dependencies = [
 
 [[package]]
 name = "vx-home"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -6609,7 +6609,7 @@ dependencies = [
 
 [[package]]
 name = "vx-horizon"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "blake2",
@@ -6638,7 +6638,7 @@ dependencies = [
 
 [[package]]
 name = "vx-import"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -6662,7 +6662,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ledger"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -6670,7 +6670,7 @@ dependencies = [
 
 [[package]]
 name = "vx-net"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
@@ -6693,7 +6693,7 @@ dependencies = [
 
 [[package]]
 name = "vx-server"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "hex",
  "md-5",
@@ -6712,7 +6712,7 @@ dependencies = [
 
 [[package]]
 name = "vx-shell"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "dbus",
@@ -6762,7 +6762,7 @@ dependencies = [
 
 [[package]]
 name = "vx-shell-tests"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "dbus",
@@ -6792,7 +6792,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-accounts"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "png",
@@ -6807,7 +6807,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-bridge"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
@@ -6817,7 +6817,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-build_pill"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6828,7 +6828,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-core"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "image",
  "serde_json",
@@ -6839,7 +6839,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-discover"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -6854,7 +6854,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-discover-model"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "chrono",
  "serde",
@@ -6864,11 +6864,11 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-downloads"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "vx-ui-frame"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "slint",
  "windows-sys 0.61.2",
@@ -6876,7 +6876,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-home"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6888,7 +6888,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-horizon"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6901,7 +6901,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-instance"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6912,7 +6912,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-instance_more"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6926,7 +6926,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-instances"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6937,7 +6937,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-logs"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6949,7 +6949,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-new_instance"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6961,11 +6961,11 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-notifications"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "vx-ui-pages"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -6995,7 +6995,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-panels"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -7008,7 +7008,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-servers"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7019,7 +7019,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-servers-page"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7031,7 +7031,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-settings"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -7045,7 +7045,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-settings_more"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7059,7 +7059,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-shell"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "png",
  "serde_json",
@@ -7078,7 +7078,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-skin"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -7095,7 +7095,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-skin-file"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "base64 0.22.1",
  "rfd",
@@ -7103,14 +7103,14 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-skin-motion"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "slint",
 ]
 
 [[package]]
 name = "vx-ui-skin-page"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7125,7 +7125,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-slint"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "slint",
  "slint-build",
@@ -7133,7 +7133,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-transfer"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7146,7 +7146,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-trash"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "slint",
@@ -7158,7 +7158,7 @@ dependencies = [
 
 [[package]]
 name = "vx-ui-world"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "slint",
  "vx-ui-core",
@@ -7168,7 +7168,7 @@ dependencies = [
 
 [[package]]
 name = "vx-world"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "walkdir"
@@ -8161,7 +8161,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "serde_json",
  "vx-core",

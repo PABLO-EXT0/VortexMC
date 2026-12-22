@@ -4,6 +4,27 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-22
+
+### Added
+- **A new look, Skylands:** The whole launcher is redrawn. Each instance is a floating island, the scenery changes every day, and the colours follow it.
+- **Your own servers:** Create and run a Minecraft server on this computer from the Servers page.
+- **Player page:** Skins and accounts are on one page. The catalog shows whole skins in 3D, and a skin you choose shows at once.
+- **Horizon progress:** A bar at the top of every page shows how far a Horizon build is and says when it is ready to play.
+- **Sidebar editing:** Drag pages and instances into the order you like, or hide them.
+
+### Changed
+- **Horizon builds:** Use switches the build of the instance you choose, and each build says which instances use it. Modded instances need Build mods again after a switch.
+- **Notifications:** Each one says what happened, to which instance, and how long it took.
+- **Settings:** Theme presets, dimming and opacity now take effect. Settings that did nothing are removed.
+- **Accent colour:** Match accent to wallpaper is turned on once with this update. You can turn it off in Settings.
+
+### Fixed
+- **Pop-ups:** Text no longer runs out of its box or gets cut off.
+- **Accounts:** The name and skin change as soon as you switch account.
+- **Settings file:** A settings file that is busy or cannot be read is left as it is instead of being replaced.
+- **Windows install script:** It stops if the download has no checksum to verify.
+
 ## [1.3.3] - 2026-12-16
 
 ### Added
