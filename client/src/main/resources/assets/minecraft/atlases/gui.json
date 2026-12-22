@@ -1,0 +1,8 @@
+{
+  "sources": [
+    { "type": "single", "resource": "vortexclient:gui/sprites/panel", "sprite": "vortexclient:panel" },
+    { "type": "single", "resource": "vortexclient:gui/sprites/panel_outline", "sprite": "vortexclient:panel_outline" },
+    { "type": "single", "resource": "vortexclient:gui/sprites/pill", "sprite": "vortexclient:pill" },
+    { "type": "single", "resource": "vortexclient:gui/sprites/swirl", "sprite": "vortexclient:swirl" }
+  ]
+}

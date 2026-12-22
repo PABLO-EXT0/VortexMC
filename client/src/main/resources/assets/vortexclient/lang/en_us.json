@@ -1,0 +1,8 @@
+{
+  "vortexclient.mod.name": "Vortex Client",
+  "vortexclient.hud.editor.title": "HUD layout",
+  "vortexclient.speedtest.title": "Speed test",
+  "vortexclient.button.done": "Done",
+  "vortexclient.button.cancel": "Cancel",
+  "vortexclient.button.reset": "Reset"
+}
