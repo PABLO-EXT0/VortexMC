@@ -4,6 +4,7 @@ import { Chip } from "../../controls/kit.slint";
 import { SearchField } from "../../controls/inputs.slint";
 import { Dropdown } from "../../controls/menus.slint";
 import { SkyText } from "../../world/isle.slint";
+import { BouncyScroll } from "../../widgets/scroll.slint";
 import { SkinState } from "state.slint";
 import { ShelfTile } from "tile.slint";
 import { Icons } from "../../icons/icons.slint";
@@ -11,8 +12,8 @@ import { Icons } from "../../icons/icons.slint";
 // The right column of the Player page: the tabs, search and filter, the skins and capes grids (three to a row),
 // and the Load more paging. Positions are the mockup's, relative to the column's left edge at the top of the page.
 export component SkinShelf inherits Rectangle {
-    // My skins, Catalog, Favorites or Capes.
-    in-out property<string> section: "My skins";
+    // My skins, Catalog, Favorites or Capes. The page opens on the Catalog.
+    in-out property<string> section: "Catalog";
     in-out property<string> query: "";
     in-out property<string> arms: "Any arms";
     property<[string]> tabs: ["My skins", "Catalog", "Favorites", "Capes"];
@@ -25,18 +26,19 @@ export component SkinShelf inherits Rectangle {
     // The "No cape" tile leads the Capes and Favorites grids.
     property<int> nocape: root.tab == 3 ? 1 : 0;
     property<int> card-count: SkinState.card-names.length;
-    property<bool> paged: SkinState.has-more || SkinState.has-back;
-    property<length> pager-h: root.paged ? 64px : 0px;
+    // One skin card row: the picture box (190) and the name and state under it.
+    property<length> cell-h: 271px;
+    property<length> pager-h: SkinState.has-more ? 64px : 0px;
     // Rows of skin cards: at least two while they load, so the capes section sits where the mockup has it.
     property<int> card-rows: root.card-count == 0 ? 2 : floor((root.card-count + 2) / 3);
-    property<length> grid-bottom: 227px * root.card-rows;
+    property<length> grid-bottom: root.cell-h * root.card-rows;
     // The capes section (My skins and Catalog): a heading, then the first three capes.
     property<length> capes-y: root.grid-bottom + root.pager-h - 14px;
     property<length> capes-tiles-y: root.capes-y + 60px;
     property<int> cape-slots: SkinState.cape-names.length + root.nocape;
     property<length> body-h: root.capes-tab
-        ? 227px * floor((root.cape-slots + 2) / 3) + 40px
-        : max(root.grid-bottom + root.pager-h + 20px, root.capes-tiles-y + (SkinState.cape-names.length > 0 ? 227px : 0px) + 20px);
+        ? root.cell-h * floor((root.cape-slots + 2) / 3) + 40px
+        : max(root.grid-bottom + root.pager-h + 20px, root.capes-tiles-y + (SkinState.cape-names.length > 0 ? root.cell-h : 0px) + 20px);
 
     background: transparent;
 
@@ -63,7 +65,9 @@ export component SkinShelf inherits Rectangle {
     // --- search and filter ---------------------------------------------------------------------------------------
     SearchField {
         x: 0px; y: 147px; width: root.capes-tab ? 499px : 352px; height: 43px;
-        placeholder: root.capes-tab ? "Search capes" : "Search skins";
+        placeholder: root.capes-tab ? "Search capes"
+            : root.section == "Catalog" ? (SkinState.source == "critical" ? "Search by name" : "Search by tag")
+            : "Search skins";
         text <=> root.query;
         edited(text) => { SkinState.search(text); }
         cleared => { SkinState.search(""); }
@@ -85,7 +89,8 @@ export component SkinShelf inherits Rectangle {
     }
 
     // --- the grid ------------------------------------------------------------------------------------------------
-    Flickable {
+    // Rows are drawn only while they are near the visible part (`scroll.sees`); the rest are hidden.
+    scroll := BouncyScroll {
         x: 0px; y: 208px; width: root.width; height: max(0px, root.height - 208px - 34px);
         content-width: root.width;
         content-height: root.body-h;
@@ -93,13 +98,14 @@ export component SkinShelf inherits Rectangle {
         // Loading: the shapes of the cards it will show.
         for k[i] in [0, 1, 2, 3, 4, 5]: ShelfTile {
             visible: root.skins-tab && SkinState.content-state == "loading";
-            x: 5px + mod(i, 3) * 173px; y: floor(i / 3) * 227px;
+            x: 5px + mod(i, 3) * 173px; y: floor(i / 3) * root.cell-h;
             ghost: true; phase: i * 0.3;
         }
         for name[i] in SkinState.card-names: ShelfTile {
-            visible: root.skins-tab && SkinState.content-state == "ready";
-            x: 5px + mod(i, 3) * 173px; y: floor(i / 3) * 227px;
+            visible: root.skins-tab && SkinState.content-state == "ready" && scroll.sees(floor(i / 3) * root.cell-h, root.cell-h);
+            x: 5px + mod(i, 3) * 173px; y: floor(i / 3) * root.cell-h;
             picture: SkinState.card-images[i];
+            failed: SkinState.card-failed[i];
             name: name;
             state: SkinState.card-active[i] ? "Wearing now" : SkinState.card-meta[i];
             active: SkinState.card-active[i];
@@ -116,12 +122,10 @@ export component SkinShelf inherits Rectangle {
             clicked => { SkinState.retry(); }
         }
         if root.skins-tab && SkinState.has-more: Chip {
-            x: 5px; y: root.grid-bottom + 6px; height: 47px; text: "Load more";
-            clicked => { SkinState.load-more(); }
-        }
-        if root.skins-tab && SkinState.has-back: Chip {
-            x: 5px + (SkinState.has-more ? 200px : 0px); y: root.grid-bottom + 6px; height: 47px; text: "Previous";
-            clicked => { SkinState.go-back(); }
+            x: 5px; y: root.grid-bottom + 6px; height: 47px;
+            text: SkinState.loading-more ? "Loading…" : "Load more";
+            enabled: !SkinState.loading-more;
+            clicked => { if !SkinState.loading-more { SkinState.load-more(); } }
         }
 
         // The capes section under the skins, the whole list on the Capes tab.
@@ -138,10 +142,13 @@ export component SkinShelf inherits Rectangle {
             clicked => { SkinState.remove-cape(); }
         }
         for name[i] in SkinState.cape-names: ShelfTile {
-            visible: root.skins-tab ? i < 3 && SkinState.cape-names.length > 0 : true;
+            visible: root.skins-tab
+                ? i < 3 && SkinState.cape-names.length > 0
+                : scroll.sees(floor((i + root.nocape) / 3) * root.cell-h, root.cell-h);
             x: 5px + mod(i + root.nocape, 3) * 173px;
-            y: root.skins-tab ? root.capes-tiles-y : floor((i + root.nocape) / 3) * 227px;
+            y: root.skins-tab ? root.capes-tiles-y : floor((i + root.nocape) / 3) * root.cell-h;
             picture: SkinState.cape-images[i];
+            pixel-art: true;
             name: name;
             state: SkinState.cape-active[i] ? "Wearing now" : "";
             active: SkinState.cape-active[i];

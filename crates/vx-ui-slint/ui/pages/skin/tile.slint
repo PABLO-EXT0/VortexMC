@@ -3,8 +3,8 @@ import { ControlStyle } from "../../controls/style.slint";
 import { Ghost } from "../../controls/kit.slint";
 import { Icons } from "../../icons/icons.slint";
 
-// One skin or cape on the shelf: a square picture with a heart in its top right corner, then its name and state.
-// The cell is 146 wide and 227 tall; the picture is the top 146.
+// One skin or cape on the shelf: the picture with a heart in its top right corner, then its name and state. The
+// picture box is 146 wide and 190 tall; a skin is its whole figure (contain), a cape its front (pixelated).
 export component ShelfTile inherits Rectangle {
     in property<image> picture;
     in property<string> name;
@@ -16,17 +16,21 @@ export component ShelfTile inherits Rectangle {
     in property<float> phase: 0;
     // The "No cape" tile: the picture is a cross instead of art.
     in property<bool> none: false;
+    // The picture could not be drawn: a person icon stands in for it.
+    in property<bool> failed: false;
+    // Capes are pixel art; skins are drawn smooth.
+    in property<bool> pixel-art: false;
     in property<bool> enabled: true;
     callback clicked();
     callback heart-clicked();
 
-    width: 146px; height: 227px;
+    width: 146px; height: 271px;
     background: transparent;
 
-    if root.ghost: Ghost { x: 0px; y: 0px; width: parent.width; height: 146px; phase: root.phase; }
+    if root.ghost: Ghost { x: 0px; y: 0px; width: parent.width; height: 190px; phase: root.phase; }
 
     Rectangle {
-        x: 0px; y: 0px; width: 146px; height: 146px;
+        x: 0px; y: 0px; width: 146px; height: 190px;
         border-radius: 22px;
         clip: true;
         background: area.has-hover && root.enabled ? Tokens.fill-2 : Tokens.glass;
@@ -34,14 +38,22 @@ export component ShelfTile inherits Rectangle {
         border-width: root.active ? 3px : 0px;
         border-color: Tokens.ink;
         animate border-color { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        // Waiting for the picture: a faint shimmer.
+        if !root.ghost && !root.none && !root.failed && root.picture.width == 0: Ghost {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; phase: root.phase; opacity: 0.5;
+        }
         Image {
-            x: 12px; y: 12px; width: parent.width - 24px; height: parent.height - 24px;
-            source: root.picture; image-fit: contain; image-rendering: pixelated;
-            visible: !root.none;
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            source: root.picture; image-fit: contain;
+            image-rendering: root.pixel-art ? ImageRendering.pixelated : ImageRendering.smooth;
+            visible: !root.none && !root.failed;
             opacity: root.picture.width > 0 ? 1 : 0;
         }
         if root.none: Image {
-            x: 43px; y: 43px; width: 60px; height: 60px; source: Icons.x; colorize: Tokens.muted;
+            x: 43px; y: 65px; width: 60px; height: 60px; source: Icons.x; colorize: Tokens.muted;
+        }
+        if root.failed: Image {
+            x: 43px; y: 65px; width: 60px; height: 60px; source: Icons.user-round; colorize: Tokens.muted;
         }
         area := TouchArea {
             width: parent.width; height: parent.height;
@@ -67,12 +79,12 @@ export component ShelfTile inherits Rectangle {
         }
     }
     if !root.ghost: Text {
-        x: 0px; y: 158px; width: parent.width; height: 26px;
+        x: 0px; y: 198px; width: parent.width; height: 26px;
         text: root.name; color: Tokens.ink; font-size: 18px; font-weight: 800;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
     if !root.ghost && root.state != "": Text {
-        x: 0px; y: 184px; width: parent.width; height: 24px;
+        x: 0px; y: 224px; width: parent.width; height: 24px;
         text: root.state; color: Tokens.muted; font-size: 15px; font-weight: 650;
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }

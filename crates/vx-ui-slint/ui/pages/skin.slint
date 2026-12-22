@@ -10,8 +10,8 @@ import { AccountsState } from "../host/accounts.slint";
 // the mockup's 1638 x 1080 and scrolls when the window is smaller than that.
 export component SkinPage inherits Rectangle {
     in property<float> ui-scale: 1;
-    // My skins, Catalog, Favorites or Capes: the tab the right column shows.
-    in-out property<string> section: "My skins";
+    // My skins, Catalog, Favorites or Capes: the tab the right column shows. The page opens on the Catalog.
+    in-out property<string> section: "Catalog";
     width: 100%;
     height: 100%;
     background: transparent;
@@ -24,10 +24,12 @@ export component SkinPage inherits Rectangle {
     property<length> shelf-x: root.page-w - 604px;
     property<length> mid-x: (root.left-x + root.left-w + root.shelf-x) / 2;
 
+    // Not interactive: the figure's drag must not be taken by this scroller. The wheel still scrolls the page.
     Flickable {
         x: 0px; y: 0px; width: root.width; height: root.height;
         content-width: root.page-w;
         content-height: root.page-h;
+        interactive: false;
 
         Rectangle {
             x: 0px; y: 0px; width: root.page-w; height: root.page-h;
