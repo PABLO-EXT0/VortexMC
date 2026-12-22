@@ -8,7 +8,6 @@ license-file.workspace = true
 serde_json.workspace = true
 vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
-vx-ui-home.workspace = true
 vx-ui-skin.workspace = true
 slint = { workspace = true, features = ["image-default-formats"] }
 

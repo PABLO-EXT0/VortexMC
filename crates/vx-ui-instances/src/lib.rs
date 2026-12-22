@@ -8,19 +8,14 @@ use vx_ui_skin::cover::{Picture, INSTANCE_CARD_COVER};
 pub mod filter;
 pub use filter::{filter_from_key, Filter};
 
-/// The generated cover (a bundled wallpaper picked by id) for an instance with no picture, as a Slint image.
-fn generated_cover(id: &str, size: (u32, u32)) -> Option<slint::Image> {
-    vx_ui_home::cover_art::picture(id, size).into_image()
-}
-
-/// The cover at `size`: the custom picture when it reads, else the bundled wallpaper generated for the instance.
-fn picture_for(instance: &Instance, size: (u32, u32)) -> CoverPicture {
-    let custom = instance
+/// The cover at `size`, only when the player set a custom picture that reads. None otherwise.
+fn picture_for(instance: &Instance, size: (u32, u32)) -> Option<CoverPicture> {
+    instance
         .cover
         .as_deref()
         .map(|path| Picture::decode(path, size))
-        .filter(|p| p.pixels.is_ok());
-    CoverPicture(custom.unwrap_or_else(|| vx_ui_home::cover_art::picture(&instance.id, size)))
+        .filter(|p| p.pixels.is_ok())
+        .map(CoverPicture)
 }
 
 /// A card cover decoded on the bridge worker at `INSTANCE_CARD_COVER`. Equal when the source path is equal.
@@ -51,7 +46,7 @@ pub struct Instance {
     /// Unix seconds of the last play, or 0 when never played. Drives the Recent chip and the hero.
     pub last_played_s: i64,
     pub cover: Option<String>,
-    /// The cover, decoded off the UI thread by `Model::decode_covers`. None when there is no cover file.
+    /// The cover, decoded off the UI thread by `Model::decode_covers`. None when there is no custom picture that reads.
     pub cover_picture: Option<CoverPicture>,
     pub world_count: usize,
     pub screenshot_count: usize,
@@ -62,25 +57,18 @@ pub struct Instance {
     /// The name of the task holding the instance (the backend's `busy_task`), or None.
     pub busy_task: Option<String>,
     pub broken: bool,
-    /// Screenshot fixture only: a bundled wallpaper id used as the cover art.
-    pub fixture_cover: Option<&'static str>,
 }
 
 impl Instance {
     /// The Slint image for the card cover. A cover decoded by `Model::decode_covers` is wrapped without
-    /// any file read (its size is `INSTANCE_CARD_COVER`, so `size` only applies to the fallback decode).
-    /// None means no cover: the card draws its palette gradient and a small item icon.
+    /// any file read. None means no cover: the card draws its palette gradient and a small item icon.
     pub fn cover_image(&self, size: (u32, u32)) -> Option<slint::Image> {
-        if let Some(name) = self.fixture_cover {
-            return fixture_cover(name);
-        }
         if let Some(picture) = &self.cover_picture {
             return picture.0.clone().into_image();
         }
         self.cover
             .as_deref()
             .and_then(|path| vx_ui_skin::cover::cover_image(path, size))
-            .or_else(|| generated_cover(&self.id, size))
     }
 }
 
@@ -165,7 +153,6 @@ impl Model {
                         .map(str::to_owned),
                     broken: false,
                     cover_picture: None,
-                    fixture_cover: None,
                 }
             })
             .collect();
@@ -185,10 +172,12 @@ impl Model {
     }
 
     /// Decodes every cover at the card's drawn size. Call on the worker thread, before the model reaches the UI.
-    /// An instance with no custom cover, or one that cannot be read, gets its generated bundled wallpaper.
+    /// Only instances with a custom cover that reads are decoded; the rest are left alone.
     pub fn decode_covers(&mut self) {
         for instance in &mut self.instances {
-            instance.cover_picture = Some(picture_for(instance, INSTANCE_CARD_COVER));
+            if instance.cover.is_some() {
+                instance.cover_picture = picture_for(instance, INSTANCE_CARD_COVER);
+            }
         }
     }
 
@@ -283,20 +272,6 @@ pub fn screenshot_states() -> &'static [&'static str] {
     ]
 }
 
-/// Cover per fixture row, in the order of the fixture rows below.
-const FIXTURE_COVERS: [Option<&str>; 6] = [
-    Some("lakeside"),
-    Some("windmill-dusk"),
-    Some("tropical-cove"),
-    Some("windmill-dusk"),
-    Some("lakeside"),
-    Some("aurora"),
-];
-
-fn fixture_cover(name: &str) -> Option<slint::Image> {
-    vx_ui_home::decode_cover(&format!("builtin:{name}"), vx_ui_skin::cover::HOME_COVER).into_image()
-}
-
 /// Deterministic fixtures are exposed only to the screenshot harness.
 pub fn screenshot_fixture(state: &str) -> Model {
     if state == "loading" {
@@ -373,7 +348,6 @@ pub fn screenshot_fixture(state: &str) -> Model {
                 downloading: false,
                 busy_task: None,
                 broken: false,
-                fixture_cover: FIXTURE_COVERS[i],
                 last_played_s: unix_now() - age,
             })
             .collect(),
@@ -696,13 +670,11 @@ mod tests {
             .as_ref()
             .is_some_and(|p| p.0.pixels.is_ok()));
         assert!(shot_row.cover_image(INSTANCE_CARD_COVER).is_some());
-        // No cover, an empty path and an unreadable file all get a bundled wallpaper, never a broken image.
-        assert!(bare
-            .cover_picture
-            .as_ref()
-            .is_some_and(|p| p.0.pixels.is_ok()));
-        assert!(empty.cover.is_none() && empty.cover_image(INSTANCE_CARD_COVER).is_some());
-        assert!(gone.cover_image(INSTANCE_CARD_COVER).is_some());
+        // No cover, an empty path and an unreadable file get no picture at all: never a wallpaper.
+        assert!(bare.cover_picture.is_none() && bare.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(empty.cover.is_none() && empty.cover_picture.is_none());
+        assert!(empty.cover_image(INSTANCE_CARD_COVER).is_none());
+        assert!(gone.cover_picture.is_none() && gone.cover_image(INSTANCE_CARD_COVER).is_none());
         std::fs::remove_dir_all(&dir).ok();
     }
 

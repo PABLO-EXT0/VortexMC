@@ -10,6 +10,7 @@ use vx_ui_slint::{AppWindow, Chrome, DiscoverState, Nav, SettingsState, Tokens, 
 
 mod blur;
 mod close;
+mod frame_times;
 mod header_feed;
 mod position;
 mod single_instance;
@@ -285,6 +286,10 @@ pub fn run(
     // A fixed tour decodes its own scenery. A second, asynchronous startup decode
     // could otherwise replace it partway through a long review.
     let review_wallpaper = tour_enabled && fixed.is_some();
+    // The window is covered, or the player is in another one (usually the game): nothing drifts by itself then, so an
+    // open launcher costs no CPU.
+    let away = std::rc::Rc::new(std::cell::Cell::new(false));
+    let aside = away.clone();
     let report = std::rc::Rc::new(move || {
         let Some(window) = event_weak.upgrade() else {
             return;
@@ -295,7 +300,9 @@ pub fn run(
             native.is_maximized() || window.get_screenshot_state() == "07-home-maximized";
         let minimized = native.is_minimized();
         window.set_window_maximized(maximized);
-        window.global::<World>().set_awake(!minimized);
+        window
+            .global::<World>()
+            .set_awake(!minimized && !aside.get());
         // winit's own factor is the monitor's; Slint's factor is ours once the design canvas is applied.
         let Some(os_scale) = native.with_winit_window(|w| w.scale_factor()) else {
             return;
@@ -425,12 +432,18 @@ pub fn run(
         use slint::winit_030::{winit::event::WindowEvent as WinitEvent, EventResult};
         let report = report.clone();
         ui.window().on_winit_window_event(move |_, event| {
+            match event {
+                WinitEvent::Focused(focused) => away.set(!focused),
+                WinitEvent::Occluded(true) => away.set(true),
+                _ => {}
+            }
             if matches!(
                 event,
                 WinitEvent::Resized(_)
                     | WinitEvent::Moved(_)
                     | WinitEvent::ScaleFactorChanged { .. }
                     | WinitEvent::Occluded(_)
+                    | WinitEvent::Focused(_)
             ) {
                 // Read the state after Slint has applied the event.
                 let report = report.clone();
@@ -487,6 +500,7 @@ pub fn run(
             }
         })
         .map_err(|e| e.to_string())?;
+    frame_times::start_from_env();
     // CI can request a comma-separated route tour. The window is sized by VORTEXMC_UI_TOUR_SIZE (default: the
     // 1920x1080 design canvas). Entries: `route`, `route@state`, `settings/<section>`, `instance/<tab>`,
     // `instance=<id>/<tab>` (opens that instance through `Nav.open-instance`; tab defaults to overview), or a

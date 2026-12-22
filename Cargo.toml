@@ -43,6 +43,7 @@ vx-ui-discover = { path = "crates/vx-ui-discover" }
 vx-ui-instances = { path = "crates/vx-ui-instances" }
 vx-ui-servers = { path = "crates/vx-ui-servers" }
 vx-ui-servers-page = { path = "crates/vx-ui-servers-page" }
+vx-ui-skin-page = { path = "crates/vx-ui-skin-page" }
 vx-ui-trash = { path = "crates/vx-ui-trash" }
 vx-ui-accounts = { path = "crates/vx-ui-accounts" }
 vx-ui-horizon = { path = "crates/vx-ui-horizon" }

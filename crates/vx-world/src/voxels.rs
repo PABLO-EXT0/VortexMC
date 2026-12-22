@@ -85,12 +85,12 @@ impl World {
                 if d > f64::from(r) {
                     continue;
                 }
-                let deep = (f64::from(r) - d) * 1.15 * crust.depth + self.rng.next() * 2.2;
+                let deep = (f64::from(r) - d) * 1.15 * crust.depth + self.rng.roll() * 2.2;
                 self.set(x, y, 0, top(x, y, d));
                 for k in 1..=(deep as i32).max(1) {
                     let block = if k < 2 {
                         crust.under
-                    } else if !crust.ores.is_empty() && self.rng.next() < 0.16 {
+                    } else if !crust.ores.is_empty() && self.rng.roll() < 0.16 {
                         self.rng.pick(crust.ores)
                     } else {
                         crust.rock
@@ -117,7 +117,7 @@ impl World {
             let q: i32 = if k < 1 { 2 } else { 1 };
             for i in -q..=q {
                 for j in -q..=q {
-                    let ragged = if k == 2 || self.rng.next() < 0.4 {
+                    let ragged = if k == 2 || self.rng.roll() < 0.4 {
                         0
                     } else {
                         -1
@@ -214,8 +214,8 @@ impl World {
     pub fn scatter(&mut self, count: usize, items: &[Block], on: &[Block]) {
         let r = f64::from(self.radius);
         for _ in 0..count {
-            let x = ((self.rng.next() * 2.0 - 1.0) * r) as i32;
-            let y = ((self.rng.next() * 2.0 - 1.0) * r) as i32;
+            let x = ((self.rng.roll() * 2.0 - 1.0) * r) as i32;
+            let y = ((self.rng.roll() * 2.0 - 1.0) * r) as i32;
             if self.get(x, y, 0).is_some_and(|g| on.contains(&g)) && self.get(x, y, 1).is_none() {
                 let item = self.rng.pick(items);
                 self.set(x, y, 1, item);

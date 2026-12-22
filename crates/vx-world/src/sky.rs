@@ -66,7 +66,7 @@ pub fn sky(sharp: &Rgba, blurred: &Rgba, field: u32, (width, height): (u32, u32)
     let mut strip = Vec::with_capacity((w * h * SCREENS * 3) as usize);
     // Every other screen is mirrored, so the seams match.
     let look = |y: f32| {
-        if y as u32 % 2 == 0 {
+        if (y as u32).is_multiple_of(2) {
             y.fract()
         } else {
             1.0 - y.fract()
@@ -158,11 +158,11 @@ fn stars(
     let cell = (w / 408).max(1);
     for _ in 0..count {
         let (x, y) = (
-            (rng.next() * f64::from(w)) as u32,
-            (rng.next() * f64::from(h)) as u32,
+            (rng.roll() * f64::from(w)) as u32,
+            (rng.roll() * f64::from(h)) as u32,
         );
         let color = shade(rng.pick(colors), 1.0);
-        let (shine, wide) = (rng.next(), if rng.next() < 0.12 { 2 } else { 1 });
+        let (shine, wide) = (rng.roll(), if rng.roll() < 0.12 { 2 } else { 1 });
         for dy in 0..cell {
             for dx in 0..cell * wide {
                 put(x + dx, y + dy, color, shine);

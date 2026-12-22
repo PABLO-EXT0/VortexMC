@@ -13,7 +13,9 @@ fn main() {
     let dir = std::env::args().nth(1).unwrap_or_else(|| ".".into());
     let over_grey = |p: &vx_world::Rgba| -> Vec<u8> {
         p.data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|c| {
                 [0, 1, 2].map(|i| {
                     ((u32::from(c[i]) * u32::from(c[3]) + 90 * (255 - u32::from(c[3]))) / 255) as u8

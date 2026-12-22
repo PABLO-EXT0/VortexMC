@@ -24,6 +24,7 @@ vx-ui-settings.workspace = true
 vx-ui-settings_more.workspace = true
 vx-ui-new_instance.workspace = true
 vx-ui-servers-page.workspace = true
+vx-ui-skin-page.workspace = true
 vx-ui-panels.workspace = true
 vx-ui-instance.workspace = true
 vx-ui-instance_more.workspace = true

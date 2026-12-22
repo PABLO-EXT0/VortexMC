@@ -25,15 +25,15 @@ impl Painter {
     }
 
     fn noise(&mut self, colors: &[u32], amp: f64) {
-        self.each(|_, _, r| (r.pick(colors), 1.0 - amp / 2.0 + r.next() * amp));
+        self.each(|_, _, r| (r.pick(colors), 1.0 - amp / 2.0 + r.roll() * amp));
     }
 
     fn specks(&mut self, base: &[u32], dots: &[u32], count: usize) {
         self.noise(base, 0.12);
         for _ in 0..count {
             let (x, y) = (
-                (self.rng.next() * 16.0) as usize,
-                (self.rng.next() * 16.0) as usize,
+                (self.rng.roll() * 16.0) as usize,
+                (self.rng.roll() * 16.0) as usize,
             );
             let color = self.rng.pick(dots);
             self.set(x, y, color, 1.0);
@@ -44,7 +44,7 @@ impl Painter {
     fn coat(&mut self, colors: &[u32], depth: usize, k: f64) {
         self.noise(DIRT, 0.14);
         for x in 0..SIZE {
-            let d = depth + (self.rng.next() * 3.0) as usize;
+            let d = depth + (self.rng.roll() * 3.0) as usize;
             for y in 0..d {
                 let color = self.rng.pick(colors);
                 self.set(x, y, color, k);
@@ -110,7 +110,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 r.pick(DEEP)
             };
-            (c, 0.94 + r.next() * 0.1)
+            (c, 0.94 + r.roll() * 0.1)
         }),
         "cobble" => p.each(|x, y, r| {
             let v =
@@ -122,13 +122,13 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 0x5e6167
             };
-            (c, 0.94 + r.next() * 0.12)
+            (c, 0.94 + r.roll() * 0.12)
         }),
         "water" => p.each(|x, y, r| {
             let v = sin(x as f64 * 0.8 + sin(y as f64 * 0.9) * 1.6);
             (
                 if v > 0.75 { 0x8fe0ee } else { 0x3fa9d4 },
-                0.95 + r.next() * 0.08,
+                0.95 + r.roll() * 0.08,
             )
         }),
         "lava" => p.each(|x, y, r| {
@@ -140,25 +140,25 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 0xf2641c
             };
-            (c, 0.96 + r.next() * 0.06)
+            (c, 0.96 + r.roll() * 0.06)
         }),
         "log" => p.each(|x, _, r| {
             (
                 if x % 4 == 0 { 0x4c361f } else { 0x6d5130 },
-                0.9 + r.next() * 0.16,
+                0.9 + r.roll() * 0.16,
             )
         }),
         "logTop" => p.each(|x, y, r| {
             let ring = (x as f64 - 7.5).abs().max((y as f64 - 7.5).abs()) % 3.0;
             (
                 if ring < 1.5 { 0xb58d55 } else { 0x94703f },
-                0.95 + r.next() * 0.08,
+                0.95 + r.roll() * 0.08,
             )
         }),
         "palm" => p.each(|_, y, r| {
             (
                 if y % 5 == 0 { 0x7a5a34 } else { 0xa8824e },
-                0.92 + r.next() * 0.12,
+                0.92 + r.roll() * 0.12,
             )
         }),
         "plank" => planks(p, 0x7d5a33, [0xb58a55, 0xa97e4b, 0xbf9560]),
@@ -172,7 +172,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
                 } else {
                     0xeceef3
                 },
-                0.97 + r.next() * 0.04,
+                0.97 + r.roll() * 0.04,
             )
         }),
         "window" => p.each(|x, y, _| {
@@ -192,13 +192,13 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             let v = sin(x as f64 * 0.8 + sin(y as f64 * 0.7) * 2.0);
             (
                 if v > 0.3 { 0xc77bff } else { 0x7d2fd6 },
-                0.92 + r.next() * 0.16,
+                0.92 + r.roll() * 0.16,
             )
         }),
         "farm" => p.each(|x, _, r| {
             (
                 if x % 4 < 2 { 0x5b3c25 } else { 0x6f4b30 },
-                0.92 + r.next() * 0.14,
+                0.92 + r.roll() * 0.14,
             )
         }),
         "redLamp" => p.each(|x, y, r| {
@@ -209,7 +209,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 0xffb09c
             };
-            (c, 0.95 + r.next() * 0.08)
+            (c, 0.95 + r.roll() * 0.08)
         }),
         "amethyst" => p.each(|x, y, r| {
             let (x, y) = (x as f64, y as f64);
@@ -223,7 +223,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 0x6f45b4
             };
-            (c, 0.94 + r.next() * 0.12)
+            (c, 0.94 + r.roll() * 0.12)
         }),
         "lamp" => p.each(|x, y, r| {
             let c = if edge(x, y) {
@@ -235,7 +235,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 0xffbf5e
             };
-            (c, 0.94 + r.next() * 0.12)
+            (c, 0.94 + r.roll() * 0.12)
         }),
         "brick" => p.each(|x, y, r| {
             let row = y >> 2;
@@ -245,7 +245,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 [0xa8553f, 0xb8614a, 0x994a37][(row * 5 + (shift >> 3) * 3) % 3]
             };
-            (c, 0.92 + r.next() * 0.14)
+            (c, 0.92 + r.roll() * 0.14)
         }),
         "magma" => p.each(|x, y, r| {
             let (x, y) = (x as f64, y as f64);
@@ -260,7 +260,7 @@ fn paint_patterned(p: &mut Painter, name: &str) {
             } else {
                 r.pick(&[0x48201d, 0x38181a])
             };
-            (c, 0.94 + r.next() * 0.1)
+            (c, 0.94 + r.roll() * 0.1)
         }),
         "iron" => p.each(|_, y, r| {
             (
@@ -268,19 +268,19 @@ fn paint_patterned(p: &mut Painter, name: &str) {
                 if y % 5 == 4 {
                     0.82
                 } else {
-                    0.96 + r.next() * 0.07
+                    0.96 + r.roll() * 0.07
                 },
             )
         }),
         "copper" => p.each(|x, y, r| {
-            let c = if r.next() < 0.16 {
+            let c = if r.roll() < 0.16 {
                 0x5fa890
             } else if x % 8 == 7 || y % 8 == 7 {
                 0xa4563a
             } else {
                 0xd5805c
             };
-            (c, 0.94 + r.next() * 0.12)
+            (c, 0.94 + r.roll() * 0.12)
         }),
         "shelf" => p.each(|x, y, _| {
             const BOOKS: [u32; 6] = [0xa33b32, 0x3d6fa8, 0x4f8f46, 0xc49a3c, 0x7a4c93, 0xd8d0bd];
@@ -311,7 +311,7 @@ fn planks(p: &mut Painter, gap: u32, wood: [u32; 3]) {
         } else {
             wood[((x >> 2) ^ (y >> 2)) % 3]
         };
-        (c, 0.94 + r.next() * 0.1)
+        (c, 0.94 + r.roll() * 0.1)
     });
 }
 
@@ -320,7 +320,7 @@ fn tiles(p: &mut Painter, gap: u32, clay: &[u32]) {
         let joint = y % 4 == 3 || (x + (y >> 2) * 4) % 8 == 7;
         (
             if joint { gap } else { r.pick(clay) },
-            0.95 + r.next() * 0.08,
+            0.95 + r.roll() * 0.08,
         )
     });
 }
@@ -347,7 +347,7 @@ fn diamond(p: &mut Painter) {
         } else {
             r.pick(&[0x4d4f58, 0x575963, 0x45474f])
         };
-        (c, 0.92 + r.next() * 0.14)
+        (c, 0.92 + r.roll() * 0.14)
     });
     for (x, y) in [(3, 3), (10, 2), (6, 8), (12, 10), (3, 12)] {
         for (a, b, c) in [

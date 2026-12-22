@@ -7,10 +7,7 @@ use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cmp::Ordering;
 use vx_ui_bridge::{ApiError, Bridge};
-use vx_ui_skin::cover::Picture;
 use vx_ui_slint::AppWindow;
-
-pub mod cover_art;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HomeViewModel {
@@ -93,68 +90,37 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
         };
     }
     let rows = [
-        (
-            "northstar",
-            "Northstar",
-            "Horizon",
-            "1.21.4",
-            720.0,
-            "builtin:lakeside",
-        ),
-        (
-            "lakeside",
-            "Lakeside",
-            "Fabric",
-            "1.21.1",
-            86_400.0,
-            "builtin:lakeside",
-        ),
+        ("northstar", "Northstar", "Horizon", "1.21.4", 720.0),
+        ("lakeside", "Lakeside", "Fabric", "1.21.1", 86_400.0),
         (
             "better-adventures",
             "Better Adventures",
             "Fabric",
             "1.20.1",
             259_200.0,
-            "builtin:tropical-cove",
         ),
-        (
-            "sky-factory",
-            "Sky Factory",
-            "Forge",
-            "1.20.1",
-            432_000.0,
-            "builtin:windmill-dusk",
-        ),
-        (
-            "winterhold",
-            "Winterhold",
-            "Quilt",
-            "1.21.1",
-            604_800.0,
-            "builtin:aurora",
-        ),
+        ("sky-factory", "Sky Factory", "Forge", "1.20.1", 432_000.0),
+        ("winterhold", "Winterhold", "Quilt", "1.21.1", 604_800.0),
     ];
     let recent: Vec<InstanceViewModel> = rows
         .iter()
-        .map(
-            |(id, name, loader, version, age, cover)| InstanceViewModel {
-                id: (*id).into(),
-                name: (*name).into(),
-                loader: (*loader).into(),
-                version: (*version).into(),
-                last_played: now - age,
-                played_label: relative_time(now - age, now),
-                total: "84h 12m".into(),
-                screenshots: 24,
-                cover: Some((*cover).into()),
-                icon: None,
-                icon_data: None,
-                cover_custom: false,
-                state: "stopped".into(),
-                downloading: false,
-                busy_task: None,
-            },
-        )
+        .map(|(id, name, loader, version, age)| InstanceViewModel {
+            id: (*id).into(),
+            name: (*name).into(),
+            loader: (*loader).into(),
+            version: (*version).into(),
+            last_played: now - age,
+            played_label: relative_time(now - age, now),
+            total: "84h 12m".into(),
+            screenshots: 24,
+            cover: None,
+            icon: None,
+            icon_data: None,
+            cover_custom: false,
+            state: "stopped".into(),
+            downloading: false,
+            busy_task: None,
+        })
         .collect();
     let instances = recent.clone();
     HomeViewModel {
@@ -303,15 +269,6 @@ fn figure_loop(
             Frame::clone_from_slice(rgba, width as u32, height as u32)
         })
         .collect()
-}
-
-/// Cover art for a Home card, decoded at `size`, as a worker-safe `Picture`. Fixtures name a bundled
-/// picture as `builtin:<name>`; anything else is a file path.
-pub fn decode_cover(cover: &str, size: (u32, u32)) -> Picture {
-    let Some(name) = cover.strip_prefix("builtin:") else {
-        return Picture::decode(cover, size);
-    };
-    cover_art::named(name, size)
 }
 
 /// Persist the Home card selection in the approved launcher config key.

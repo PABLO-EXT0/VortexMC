@@ -54,10 +54,10 @@ fn cells(columns: usize, rng: &mut Rng) -> Vec<Vec<Cell>> {
                     } else {
                         "netherrack"
                     };
-                    if block == "stone" && rng.next() < 0.22 {
+                    if block == "stone" && rng.roll() < 0.22 {
                         block = rng.pick(&["coal", "gold", "emerald", "copper", "diamond", "gold"]);
                     }
-                    if block == "netherrack" && rng.next() < 0.16 {
+                    if block == "netherrack" && rng.roll() < 0.16 {
                         block = rng.pick(&["magma", "gold", "magma"]);
                     }
                     let room = screen > 2 && q > 0 && q < ROWS - 1 && x > 4 && x < wall;
@@ -167,7 +167,7 @@ fn tile(
     cell: Cell,
 ) {
     let back = match cell.screen {
-        3 if rng.next() < 0.1 => rng.pick(&["coal", "gold", "emerald", "copper"]),
+        3 if rng.roll() < 0.1 => rng.pick(&["coal", "gold", "emerald", "copper"]),
         3 => "stone",
         4 => "amethyst",
         _ => "obsidian",
@@ -243,11 +243,11 @@ fn flora(columns: usize, rng: &mut Rng) -> Rgba {
         }
     };
     for _ in 0..columns * 9 / 5 {
-        let x = (rng.next() * width as f64) as i64;
-        let tall = 2 + (rng.next() * 6.0) as usize;
+        let x = (rng.roll() * width as f64) as i64;
+        let tall = 2 + (rng.roll() * 6.0) as usize;
         let blade = rng.pick(&[0x6fb342, 0x8acb57, 0x5c9c3b]);
         fill(x, TILE - tall, 1, tall, blade);
-        if rng.next() < 0.35 {
+        if rng.roll() < 0.35 {
             let petal = rng.pick(&[0xff6b5e, 0xffffff, 0xffd95c, 0xc9a0ff]);
             fill(x - 1, TILE - 2 - tall, 3, 3, petal);
         }

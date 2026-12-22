@@ -37,13 +37,13 @@ impl Rng {
     }
 
     /// The next number in 0..1.
-    pub fn next(&mut self) -> f64 {
+    pub fn roll(&mut self) -> f64 {
         self.0 = self.0 * 16_807 % 2_147_483_647;
         self.0 as f64 / 2_147_483_647.0
     }
 
     pub fn pick<T: Copy>(&mut self, items: &[T]) -> T {
-        items[((self.next() * items.len() as f64) as usize).min(items.len() - 1)]
+        items[((self.roll() * items.len() as f64) as usize).min(items.len() - 1)]
     }
 }
 

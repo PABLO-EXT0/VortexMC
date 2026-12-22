@@ -369,8 +369,10 @@ pub fn fit(src: &Rgba, width: u32, height: u32) -> Rgba {
             }
         }
         for (out, px) in data[y * dw * 4..][..dw * 4]
-            .chunks_exact_mut(4)
-            .zip(line.chunks_exact(4))
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(line.as_chunks::<4>().0.iter())
         {
             if px[3] > 0.002 {
                 for c in 0..3 {
@@ -480,8 +482,10 @@ pub fn tear(picture: &mut Rgba, left: bool) {
 fn lay(under: &mut Rgba, over: &Rgba) {
     for (a, b) in under
         .data
-        .chunks_exact_mut(4)
-        .zip(over.data.chunks_exact(4))
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(over.data.as_chunks::<4>().0.iter())
     {
         match b[3] {
             0 => {}
@@ -567,7 +571,14 @@ mod tests {
             }
             lay(&mut sum, &full);
         }
-        let solid = |p: &Rgba| p.data.chunks_exact(4).filter(|c| c[3] > 128).count() as f64;
+        let solid = |p: &Rgba| {
+            p.data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|c| c[3] > 128)
+                .count() as f64
+        };
         let (a, b) = (solid(&whole), solid(&sum));
         assert!((a - b).abs() / a < 0.02, "{a} and {b}");
     }

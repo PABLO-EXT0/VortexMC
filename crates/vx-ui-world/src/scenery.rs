@@ -44,7 +44,9 @@ pub fn paint(key: &str, sharp: &Rgba, blurred: &Rgba, size: (u32, u32)) -> Scene
         palette::from_pixels(
             sharp
                 .data
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .step_by(7)
                 .map(|p| [p[0], p[1], p[2]]),
         )

@@ -10,10 +10,11 @@ use std::time::{Duration, Instant};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_skin::content::Kind;
 use vx_ui_skin::decode_png_b64;
-use vx_ui_skin::head::{cape_front_pixels, head_pixels};
+use vx_ui_skin::head::head_pixels;
 use vx_ui_skin::page::{spawn_intent, tidy_error, Card, IdlePreview, Intent, Model, View};
 use vx_ui_skin::upload::{self, PickedSkin};
 
+mod capes;
 mod dressing;
 
 /// Tour only: the bundled skin of the tour account, used as the pending file.
@@ -45,8 +46,6 @@ thread_local! {
     static FILE_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
     /// True while the file dialog is open, so a second click does not open another.
     static PICKING: Cell<bool> = const { Cell::new(false) };
-    /// Favourite cape ids from the backend, applied to the cape cards.
-    static FAV_IDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 fn now_ms() -> f64 {
@@ -78,14 +77,6 @@ fn profile_text(state: &'static str) -> (&'static str, &'static str) {
 fn face_image(data: Option<&str>) -> slint::Image {
     data.and_then(decode_png_b64)
         .and_then(|t| head_pixels(&t, FACE_PX))
-        .map(slint::Image::from_rgba8)
-        .unwrap_or_default()
-}
-
-/// A cape card picture: the front of the cape.
-fn cape_image(data: Option<&str>) -> slint::Image {
-    data.and_then(decode_png_b64)
-        .and_then(|t| cape_front_pixels(&t))
         .map(slint::Image::from_rgba8)
         .unwrap_or_default()
 }
@@ -144,7 +135,7 @@ fn show(ui: &AppWindow) {
         s.set_cape_images(model(
             capes
                 .iter()
-                .map(|c| cape_image(c.texture.as_deref()))
+                .map(|c| capes::cape_image(c.texture.as_deref()))
                 .collect(),
         ));
         s.set_cape_none_active(m.active_cape.is_none());
@@ -191,7 +182,7 @@ fn fetch(ui: &AppWindow, bridge: &Bridge, intent: Intent, kind: Kind, gen: u64) 
                 Err(e) => m.accept_error(e.message),
             }
         });
-        mark_favourites();
+        capes::mark_favourites();
         show(&ui);
         fetch_textures(&ui, &b, gen);
     });
@@ -214,51 +205,6 @@ fn fetch_textures(ui: &AppWindow, bridge: &Bridge, gen: u64) {
             }
         });
     }
-}
-
-/// Downloads the picture of each cape that has none yet, then shows the list again.
-fn fetch_cape_textures(ui: &AppWindow, bridge: &Bridge) {
-    for (index, intent) in MODEL.with(|m| m.borrow().missing_cape_textures()) {
-        spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
-            let Ok(value) = result else { return };
-            let Some(data) = value.as_str().map(str::to_owned) else {
-                return;
-            };
-            if FIXTURE.with(Cell::get) {
-                return;
-            }
-            let stored = MODEL.with(|m| m.borrow_mut().accept_cape_texture(index, data));
-            if stored {
-                show(&ui);
-            }
-        });
-    }
-}
-
-/// Loads the cape list once; it is shown in the Capes section and on the Capes and Favorites tabs.
-fn load_capes(ui: &AppWindow, bridge: &Bridge) {
-    MODEL.with(|m| m.borrow_mut().capes_loading = true);
-    show(ui);
-    let b = bridge.clone();
-    spawn_intent(
-        bridge,
-        ui.as_weak(),
-        Model::cape_list_call(),
-        move |ui, result| {
-            if FIXTURE.with(Cell::get) {
-                return;
-            }
-            match result {
-                Ok(value) => {
-                    MODEL.with(|m| m.borrow_mut().accept_capes(&value));
-                    mark_favourites();
-                }
-                Err(_) => MODEL.with(|m| m.borrow_mut().capes_loading = false),
-            }
-            show(&ui);
-            fetch_cape_textures(&ui, &b);
-        },
-    );
 }
 
 /// Reads the account list and loads the active account's profile and figure.
@@ -387,51 +333,6 @@ fn after_profile_change(ui: &AppWindow, bridge: &Bridge, result: Result<Value, A
     }
 }
 
-/// Applies the favourite ids to the cape cards on screen. Skin cards are not touched.
-fn mark_favourites() {
-    FAV_IDS.with(|f| {
-        MODEL.with(|m| m.borrow_mut().mark_favourite_capes(&f.borrow()));
-    });
-}
-
-fn accept_favourites(value: &Value) {
-    let ids = value
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|v| v.as_str().map(str::to_owned))
-        .collect();
-    FAV_IDS.with(|f| *f.borrow_mut() = ids);
-    mark_favourites();
-}
-
-fn load_cape_favourites(ui: &AppWindow, bridge: &Bridge) {
-    spawn_intent(
-        bridge,
-        ui.as_weak(),
-        Model::cape_favourites_call(),
-        move |ui, result| {
-            if FIXTURE.with(Cell::get) {
-                return;
-            }
-            if let Ok(value) = result {
-                accept_favourites(&value);
-            }
-            show(&ui);
-        },
-    );
-}
-
-/// Adds or removes the cape from favourites; the backend returns the full list.
-fn toggle_cape_favourite(ui: &AppWindow, bridge: &Bridge, index: i32) {
-    let Some(card) = cape_at(index) else { return };
-    let intent = Model::cape_favourite_call(&card.id, !card.saved);
-    act(ui, bridge, intent, |_, _, result| match result {
-        Ok(value) => accept_favourites(&value),
-        Err(e) => fail(e),
-    });
-}
-
 fn set_file_error(message: impl Into<String>) {
     FILE_ERROR.with(|e| *e.borrow_mut() = message.into());
 }
@@ -519,34 +420,6 @@ fn save_card(ui: &AppWindow, bridge: &Bridge, card: Card, png: String) {
 
 fn card_at(index: i32) -> Option<Card> {
     MODEL.with(|m| m.borrow().card_on_screen(usize::try_from(index).ok()?))
-}
-
-/// The cape at `index` in the list the page shows (the favourites on the Favorites tab).
-fn cape_at(index: i32) -> Option<Card> {
-    MODEL.with(|m| {
-        m.borrow()
-            .visible_capes()
-            .get(usize::try_from(index).ok()?)
-            .cloned()
-    })
-}
-
-/// Equips the cape at `index`, or no cape when `cape` is None. Offline accounts use their own cape call.
-fn equip_cape(ui: &AppWindow, bridge: &Bridge, cape: Option<String>) {
-    let intent = MODEL.with(|m| {
-        let m = m.borrow();
-        let offline = m.account_type == "offline";
-        m.equip_cape_call(cape.as_deref(), offline)
-    });
-    if let Some(intent) = intent {
-        act(ui, bridge, intent, after_profile_change);
-    }
-}
-
-fn apply_cape(ui: &AppWindow, bridge: &Bridge, index: i32) {
-    if let Some(card) = cape_at(index) {
-        equip_cape(ui, bridge, Some(card.id));
-    }
 }
 
 fn apply_card(ui: &AppWindow, bridge: &Bridge, index: i32) {
@@ -717,24 +590,7 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         });
         show(&ui);
     });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_apply_cape(move |index| {
-        if let Some(ui) = w.upgrade() {
-            apply_cape(&ui, &b, index);
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_remove_cape(move || {
-        if let Some(ui) = w.upgrade() {
-            equip_cape(&ui, &b, None);
-        }
-    });
-    let (w, b) = (ui.as_weak(), bridge.clone());
-    s.on_toggle_cape_saved(move |index| {
-        if let Some(ui) = w.upgrade() {
-            toggle_cape_favourite(&ui, &b, index);
-        }
-    });
+    capes::attach(ui, bridge);
     let w = ui.as_weak();
     s.on_reset_view(move || {
         if let Some(ui) = w.upgrade() {
@@ -835,6 +691,5 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     start_figure(ui);
     reload(ui, bridge);
     load_account(ui, bridge);
-    load_capes(ui, bridge);
-    load_cape_favourites(ui, bridge);
+    capes::load(ui, bridge);
 }

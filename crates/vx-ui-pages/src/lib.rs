@@ -9,7 +9,6 @@ mod instance;
 mod instances;
 mod play_flow;
 mod settings;
-mod skin;
 mod start_route;
 
 use slint::ComponentHandle;
@@ -63,7 +62,7 @@ pub fn attach(
     vx_ui_horizon::page::attach(ui, &bridge, &mut routes);
     instances::attach(ui, &bridge, &mut routes);
     vx_ui_new_instance::attach(ui, &bridge);
-    skin::attach(ui, &bridge, &mut routes);
+    vx_ui_skin_page::attach(ui, &bridge, &mut routes);
     instance::attach(ui, &bridge, &mut routes);
     settings::attach(ui, &mut routes);
     vx_ui_settings_more::page::attach(ui, &bridge, &mut routes);

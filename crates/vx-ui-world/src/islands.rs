@@ -92,7 +92,7 @@ fn premultiply(picture: &vx_world::Rgba) -> SharedPixelBuffer<Rgba8Pixel> {
     for (out, px) in buffer
         .make_mut_slice()
         .iter_mut()
-        .zip(picture.data.chunks_exact(4))
+        .zip(picture.data.as_chunks::<4>().0.iter())
     {
         let a = u16::from(px[3]);
         let k = |v: u8| ((u16::from(v) * a + 127) / 255) as u8;
