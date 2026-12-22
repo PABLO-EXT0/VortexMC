@@ -1,6 +1,7 @@
 //! Which island an instance or a server gets. The choice follows its name and loader, so it never changes by itself,
 //! and instances in one library avoid sharing a design while there are unused ones.
 use crate::islands::{BIG, SERVERS};
+use std::collections::HashMap;
 
 /// Words in a name that point at a design.
 const HINTS: [(&str, &[&str]); 10] = [
@@ -92,15 +93,42 @@ fn preferred(name: &str, loader: &str) -> &'static str {
     }
 }
 
-/// Picks for a whole library. `rows` are `(id, name, loader)`; the answer is in the same order.
-pub fn library(rows: &[(&str, &str, &str)]) -> Vec<Pick> {
-    // Oldest id first, so adding an instance does not move the others.
+/// What an instance's island is chosen from.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Row<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub loader: &'a str,
+    /// When it was made, in seconds.
+    pub created: f64,
+    /// The id of the instance it is a copy of, or empty.
+    pub copied_from: &'a str,
+}
+
+/// Picks for a whole library, in the order of `rows`. A copy looks like the instance it comes from.
+pub fn library(rows: &[Row]) -> Vec<Pick> {
+    // Oldest first, so adding an instance does not change the others.
     let mut order: Vec<usize> = (0..rows.len()).collect();
-    order.sort_by_key(|i| rows[*i].0);
+    order.sort_by(|a, b| {
+        let (a, b) = (&rows[*a], &rows[*b]);
+        a.created.total_cmp(&b.created).then_with(|| a.id.cmp(b.id))
+    });
+    let mut done: HashMap<&str, Pick> = HashMap::new();
     let mut used = [0u32; BIG.len()];
     let mut picks = vec![(BIG[0], 0); rows.len()];
     for i in order {
-        let (_, name, loader) = rows[i];
+        let Row {
+            id,
+            name,
+            loader,
+            copied_from,
+            ..
+        } = rows[i];
+        if let Some(same) = done.get(copied_from).copied() {
+            picks[i] = same;
+            done.insert(id, same);
+            continue;
+        }
         let want = preferred(name, loader);
         let wanted = BIG.iter().position(|b| *b == want).unwrap_or(0);
         let least = used.iter().copied().min().unwrap_or(0);
@@ -114,6 +142,7 @@ pub fn library(rows: &[(&str, &str, &str)]) -> Vec<Pick> {
                 .unwrap_or(wanted)
         };
         picks[i] = (BIG[slot], used[slot]);
+        done.insert(id, picks[i]);
         used[slot] += 1;
     }
     picks
@@ -128,13 +157,49 @@ pub fn server(name: &str) -> &'static str {
 mod tests {
     use super::*;
 
+    fn row<'a>(id: &'a str, name: &'a str, loader: &'a str) -> Row<'a> {
+        Row {
+            id,
+            name,
+            loader,
+            ..Row::default()
+        }
+    }
+
+    #[test]
+    fn a_copy_looks_like_its_source_and_a_new_instance_changes_no_other() {
+        let mut rows = vec![
+            row("m", "Nether Rush", "Quilt"),
+            row("z", "Tower", "Fabric"),
+        ];
+        rows[0].created = 1.0;
+        rows[1].created = 2.0;
+        let before = library(&rows);
+        // Both ids sort first; the copy has a name of its own.
+        for (id, name, from, created) in [("a", "Other", "z", 3.0), ("b", "Copy again", "a", 4.0)] {
+            rows.push(Row {
+                created,
+                copied_from: from,
+                ..row(id, name, "Fabric")
+            });
+        }
+        rows.push(Row {
+            created: 5.0,
+            ..row("c", "Fresh", "Fabric")
+        });
+        let after = library(&rows);
+        assert_eq!(after[..2], before[..]);
+        assert_eq!((after[2], after[3]), (before[1], before[1]));
+        assert!(!after[..4].contains(&after[4]));
+    }
+
     #[test]
     fn names_choose_a_fitting_island_and_a_library_does_not_repeat() {
         let rows = [
-            ("a", "Nether Rush", "Quilt"),
-            ("b", "Polar Night", "Horizon"),
-            ("c", "Nether Two", "Fabric"),
-            ("d", "Plain", "Vanilla"),
+            row("a", "Nether Rush", "Quilt"),
+            row("b", "Polar Night", "Horizon"),
+            row("c", "Nether Two", "Fabric"),
+            row("d", "Plain", "Vanilla"),
         ];
         let picks = library(&rows);
         assert_eq!(picks[0].0, "netherrush");
@@ -148,10 +213,7 @@ mod tests {
     #[test]
     fn a_big_library_repeats_designs_as_new_variants() {
         let ids: Vec<String> = (0..25).map(|i| format!("i{i:02}")).collect();
-        let rows: Vec<_> = ids
-            .iter()
-            .map(|id| (id.as_str(), id.as_str(), "Fabric"))
-            .collect();
+        let rows: Vec<_> = ids.iter().map(|id| row(id, id, "Fabric")).collect();
         let picks = library(&rows);
         let mut unique = picks.clone();
         unique.sort_unstable();

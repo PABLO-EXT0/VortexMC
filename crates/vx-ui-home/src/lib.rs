@@ -34,6 +34,9 @@ pub struct InstanceViewModel {
     pub loader: String,
     pub version: String,
     pub last_played: f64,
+    /// When it was made, and the id of the instance it is a copy of (or empty). They choose its island.
+    pub created: f64,
+    pub copied_from: String,
     pub played_label: String,
     /// Total time played, empty before the first launch.
     pub total: String,
@@ -110,6 +113,8 @@ pub fn fixture(state: &str, now: f64) -> HomeViewModel {
             loader: (*loader).into(),
             version: (*version).into(),
             last_played: now - age,
+            created: 0.0,
+            copied_from: String::new(),
             played_label: relative_time(now - age, now),
             total: "84h 12m".into(),
             screenshots: 24,
@@ -407,6 +412,8 @@ fn instance_from_value(row: &Value, now: f64) -> InstanceViewModel {
         loader: display_loader(row["loader"].as_str().unwrap_or("")),
         version: row["mc_version"].as_str().unwrap_or("").into(),
         last_played: played,
+        created: row["created"].as_f64().unwrap_or(0.0),
+        copied_from: row["copied_from"].as_str().unwrap_or_default().into(),
         played_label: relative_time(played, now),
         total: total_time(row["playtime_s"].as_f64().unwrap_or(0.0)),
         screenshots: row["screenshot_count"].as_u64().unwrap_or(0),

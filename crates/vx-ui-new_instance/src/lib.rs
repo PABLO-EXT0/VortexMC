@@ -82,7 +82,11 @@ fn preview_key(mode: i32, source_id: Option<String>, name: &str, loader_index: i
         .and_then(|i| LOADER_NAMES.get(i))
         .copied()
         .unwrap_or("vanilla");
-    let (design, variant) = vx_world::pick::library(&[("new", name, loader)])[0];
+    let (design, variant) = vx_world::pick::library(&[vx_world::pick::Row {
+        name,
+        loader,
+        ..Default::default()
+    }])[0];
     format!("{design}~{variant}")
 }
 

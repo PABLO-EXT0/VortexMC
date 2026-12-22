@@ -116,7 +116,13 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     let library: Vec<_> = vm
         .instances
         .iter()
-        .map(|i| (i.id.as_str(), i.name.as_str(), i.loader.as_str()))
+        .map(|i| vx_ui_world::Row {
+            id: &i.id,
+            name: &i.name,
+            loader: &i.loader,
+            created: i.created,
+            copied_from: &i.copied_from,
+        })
         .collect();
     vx_ui_world::set_library(ui, &library);
     let state = ui.global::<HomeState>();

@@ -80,8 +80,10 @@ export component HomePage inherits Rectangle {
     // The selected island is being built (start-up, or a new instance).
     property<bool> rising: World.building != "";
     property<bool> playing: World.bands.length > 0;
-    property<float> rise: root.playing ? 1 : 0;
+    // Set by hand: only the slices read it, so a binding would first be evaluated, already at its end, when they appear.
+    property<float> rise: 0;
     animate rise { duration: root.playing ? 1100ms : 0ms; easing: linear; }
+    changed playing => { root.rise = root.playing ? 1 : 0; }
     property<bool> settled: !root.rising && World.arrived && root.shift < 0.2;
     changed rising => { if root.rising { World.build(World.building, isle.px); } }
     Timer { interval: 1240ms; running: root.playing; triggered => { World.risen(); } }
@@ -122,8 +124,8 @@ export component HomePage inherits Rectangle {
             y: -hub.y - 20px; height: (hub.y + 20px + hub.size * 0.5) * self.reach;
             background: @linear-gradient(90deg, Tokens.accent-hi.with-alpha(0) 0%, Tokens.accent-hi.with-alpha(0.75) 30%, Tokens.accent-hi.with-alpha(0.75) 70%, Tokens.accent-hi.with-alpha(0) 100%);
         }
-        if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
-        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; dim: root.rising || root.torn > 0.001 ? 0 : 1 - root.shift * 0.85; }
+        if root.shift > 0.01: Isle { key: root.old-key; size: hub.size; prompt: true; dim: root.shift; x: -root.side * (260px + (1 - root.shift) * 160px); }
+        isle := Isle { key: root.some ? "@" + root.here.id : ""; size: hub.size; prompt: true; dim: root.rising || root.torn > 0.001 ? 0 : 1 - root.shift * 0.85; }
         // After a crash the island breaks in two and smokes; it closes again when the crash is dealt with.
         if root.torn > 0.001: Rectangle {
             Isle { key: isle.key + "/left"; size: hub.size; x: round(-26px * root.torn / 1phx) * 1phx; y: round(18px * root.torn / 1phx) * 1phx; }

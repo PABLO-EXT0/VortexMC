@@ -46,13 +46,13 @@ thread_local! {
     static LIBRARY: RefCell<HashMap<String, String>> = RefCell::default();
 }
 
-/// Gives every instance its island. `rows` are `(id, name, loader)`.
-pub fn set_library(ui: &AppWindow, rows: &[(&str, &str, &str)]) {
+/// Gives every instance its island.
+pub fn set_library(ui: &AppWindow, rows: &[vx_world::pick::Row]) {
     let picks = vx_world::pick::library(rows);
     let map: HashMap<String, String> = rows
         .iter()
         .zip(picks)
-        .map(|((id, ..), (design, variant))| ((*id).to_owned(), format!("{design}~{variant}")))
+        .map(|(row, (design, variant))| (row.id.to_owned(), format!("{design}~{variant}")))
         .collect();
     let changed = LIBRARY.with_borrow_mut(|old| {
         let changed = *old != map;

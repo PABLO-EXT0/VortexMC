@@ -7,6 +7,8 @@ export component Isle inherits Image {
     in property<string> key;
     in property<length> size: 100px;
     in property<float> dim: 1;
+    // Follows `dim` at once instead of easing after it, for a page that moves `dim` itself.
+    in property<bool> prompt: false;
     out property<int> px: round(root.size / 1phx);
     out property<bool> drawn: self.source.width > 0;
     source: World.isle(root.key, root.px, World.rev);
@@ -14,7 +16,7 @@ export component Isle inherits Image {
     height: self.source.width > 0 ? self.width * (self.source.height / self.source.width) : self.width;
     image-rendering: pixelated;
     opacity: root.drawn ? root.dim : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ease-out; }
+    animate opacity { duration: root.prompt ? 0ms : ControlStyle.normal; easing: ease-out; }
 }
 
 // Holds things that float: they rise and sink by `reach`, in whole pixels so nothing blurs or repaints for nothing.

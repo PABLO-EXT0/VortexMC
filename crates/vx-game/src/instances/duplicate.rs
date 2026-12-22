@@ -60,6 +60,8 @@ impl Instances {
         let mut data = source;
         data["id"] = json!(new_id);
         data["name"] = json!(name);
+        // The launcher draws a copy as the same island.
+        data["copied_from"] = json!(id);
         data["created"] = json!(vx_core::now());
         data["last_played"] = Value::Null;
         data["playtime_s"] = json!(0);
@@ -113,6 +115,7 @@ mod tests {
         let new_id = copy["id"].as_str().unwrap();
         assert_ne!(new_id, id);
         assert_eq!(copy["name"], json!("Survival two"));
+        assert_eq!(inst.get(new_id).unwrap()["copied_from"], json!(id));
         assert_eq!(copy["playtime_s"], json!(0));
         assert_eq!(copy["sessions"], json!(0));
         assert_eq!(copy["longest_session_s"], json!(0));

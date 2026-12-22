@@ -5,4 +5,5 @@ mod scenery;
 
 pub use islands::{attach, set_library};
 pub use scenery::{color, paint, show, Scenery};
+pub use vx_world::pick::Row;
 pub use vx_world::Rgba;
