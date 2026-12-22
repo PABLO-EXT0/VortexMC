@@ -17,13 +17,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - **Horizon builds:** Use switches the build of the instance you choose, and each build says which instances use it. Modded instances need Build mods again after a switch.
 - **Notifications:** Each one says what happened, to which instance, and how long it took.
 - **Settings:** Theme presets, dimming and opacity now take effect. Settings that did nothing are removed.
-- **Accent colour:** Match accent to wallpaper is turned on once with this update. You can turn it off in Settings.
+- **Accent colour:** The accent follows your wallpaper after this update. To keep one colour, pick it in Settings.
 
 ### Fixed
 - **Pop-ups:** Text no longer runs out of its box or gets cut off.
 - **Accounts:** The name and skin change as soon as you switch account.
 - **Settings file:** A settings file that is busy or cannot be read is left as it is instead of being replaced.
-- **Windows install script:** It stops if the download has no checksum to verify.
+- **Security:** Two libraries that read downloaded data are updated to versions with security fixes.
 
 ## [1.3.3] - 2026-12-16
 
