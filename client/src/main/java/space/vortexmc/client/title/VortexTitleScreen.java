@@ -35,7 +35,7 @@ import space.vortexmc.client.hud.HudFeature;
 import space.vortexmc.client.speedtest.SpeedTestFeature;
 import space.vortexmc.client.ui.VxButton;
 import space.vortexmc.client.ui.VxDraw;
-import space.vortexmc.client.title.mixin.TitleScreenAccessor;
+import space.vortexmc.client.mixin.title.TitleScreenAccessor;
 import space.vortexmc.client.ui.VxTheme;
 
 /**

@@ -1,4 +1,4 @@
-package space.vortexmc.client.title.mixin;
+package space.vortexmc.client.mixin.title;
 
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
