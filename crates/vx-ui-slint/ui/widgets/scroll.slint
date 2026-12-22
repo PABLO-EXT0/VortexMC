@@ -34,6 +34,13 @@ export component BouncyScroll inherits Rectangle {
     property<length> thumb-len: max(28px, (root.height - 8px) * min(1, root.height / max(1px, root.content-height)));
     property<length> thumb-y: root.max-scroll <= 0px ? 0px : (-root.clamp-y / root.max-scroll) * (root.height - 8px - root.thumb-len);
 
+    // Where the content is drawn right now, for things that change as they scroll.
+    out property<length> drawn-y <=> body.y;
+    // Whether something at `y` in the content is on screen or about to be. Long lists show and draw only those.
+    public pure function sees(y: length, h: length) -> bool {
+        y + h > -body.y - 300px && y < root.height - body.y + 300px
+    }
+
     function resisted(o: length) -> length {
         if ControlStyle.reduced-motion {
             return 0px;

@@ -12,7 +12,7 @@ use vx_ui_slint::{AppWindow, Band, Spot, World};
 use vx_world::{islands, iso};
 
 /// Pictures kept, counted in bytes. The ones asked for longest ago go first.
-const CACHE_BYTES: usize = 24 << 20;
+const CACHE_BYTES: usize = 16 << 20;
 const WORKERS: usize = 3;
 
 type Key = (String, u32);
@@ -39,6 +39,8 @@ thread_local! {
     static CACHE: RefCell<HashMap<Key, Entry>> = RefCell::default();
     static ASKED: RefCell<HashSet<Key>> = RefCell::default();
     static CLOCK: Cell<u64> = const { Cell::new(0) };
+    /// `CLOCK` when the bindings were last told to ask again. What they asked for since then is on screen.
+    static ASKED_AGAIN: Cell<u64> = const { Cell::new(0) };
     static BUMP: Cell<bool> = const { Cell::new(false) };
     /// The island of every instance: `design~variant` by instance id.
     static LIBRARY: RefCell<HashMap<String, String>> = RefCell::default();
@@ -122,6 +124,7 @@ fn draw((design, width): &Key) -> Drawn {
 }
 
 fn bump(ui: &AppWindow) {
+    ASKED_AGAIN.set(CLOCK.get());
     let world = ui.global::<World>();
     world.set_rev(world.get_rev().wrapping_add(1));
 }
@@ -143,8 +146,10 @@ fn store(ui: &AppWindow, key: Key, drawn: Drawn) {
         );
         let mut total: usize = cache.values().map(|e| e.bytes).sum();
         while total > CACHE_BYTES && cache.len() > 1 {
+            // Never one that is on screen: it would be asked for again at once, and pushed out again, for ever.
             let Some(oldest) = cache
                 .iter()
+                .filter(|(_, e)| e.used < ASKED_AGAIN.get())
                 .min_by_key(|(_, e)| e.used)
                 .map(|(k, _)| k.clone())
             else {

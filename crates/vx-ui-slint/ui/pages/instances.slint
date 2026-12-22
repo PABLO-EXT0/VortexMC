@@ -155,7 +155,7 @@ export component InstancesPage inherits Rectangle {
     changed sort-key => { sort-dd.value = root.sort-label(root.sort-key); sort-dd.selected-index = root.sort-index(root.sort-key); }
 
     // --- the islands, four to a row, scrolling under the top row ------------------------------------------------------
-    BouncyScroll {
+    isles := BouncyScroll {
         x: 0px; y: 0px; width: root.width; height: root.grid-h;
         content-height: root.content-h;
         visible: !root.compact && root.instances.length > 0;
@@ -163,7 +163,11 @@ export component InstancesPage inherits Rectangle {
             x: root.left + root.col-w * (mod(index, 4) * 1.0);
             y: root.grid-top + root.row-h * floor(index / 4.0);
             width: root.col-w; height: root.row-h;
-            key: "@" + item.id; title: item.name; detail: root.detail-of(item);
+            property<bool> near: !root.compact && isles.sees(self.y, self.height);
+            // Its name fades out before it would pass behind the chips.
+            opacity: clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);
+            visible: self.near;
+            key: self.near ? "@" + item.id : ""; title: item.name; detail: root.detail-of(item);
             state: root.state-of(item); state-color: root.state-color-of(item);
             chosen: item.id == root.selected-id;
             isle-size: root.isle-size; phase: index * 1.3; still: root.still; index: index;
@@ -174,13 +178,15 @@ export component InstancesPage inherits Rectangle {
     }
 
     // The list view: the same instances as rows on glass.
-    BouncyScroll {
+    rows := BouncyScroll {
         x: root.left; y: 150px; width: root.content-w; height: max(0px, root.bar-y - 162px);
         content-height: root.instances.length * 88px + 8px;
         visible: root.compact && root.instances.length > 0;
         for item[index] in root.instances: InstanceListRow {
             x: 0px; y: 88px * (index * 1.0); width: parent.width; height: 76px;
-            key: "@" + item.id; title: item.name; detail: root.detail-of(item);
+            property<bool> near: root.compact && rows.sees(self.y, self.height);
+            visible: self.near;
+            key: self.near ? "@" + item.id : ""; title: item.name; detail: root.detail-of(item);
             state: root.state-of(item); state-color: root.state-color-of(item); status: root.status-of(item);
             playtime: item.playtime; last-played: item.last_played;
             play-kind: item.play_kind; play-label: item.play_label; broken: item.broken;
@@ -195,9 +201,12 @@ export component InstancesPage inherits Rectangle {
     }
 
     // --- the top row: filter chips and search -------------------------------------------------------------------------
-    property<length> chips-w: min(760px, chips.preferred-width);
-    chips-row := Rectangle {
-        x: root.left; y: 24px; width: root.chips-w; height: 47px; clip: true; background: transparent;
+    // With many loaders the chips take the whole row up to the window's controls, and search moves to the row below.
+    property<bool> crowded: chips.preferred-width > 760px;
+    property<length> chips-w: min(root.crowded ? max(400px, root.width - 620px) : 760px, chips.preferred-width);
+    chips-row := Flickable {
+        x: root.left; y: 24px; width: root.chips-w; height: 47px;
+        content-width: chips.preferred-width; content-height: 47px; interactive: chips.preferred-width > root.chips-w;
         chips := HorizontalLayout {
             x: 0px; y: 0px; height: parent.height; spacing: 10px; alignment: start;
             for label[i] in root.filter-labels: Chip {
@@ -207,7 +216,7 @@ export component InstancesPage inherits Rectangle {
         }
     }
     SearchField {
-        x: root.left + root.chips-w + 12px; y: 22px; width: 202px; height: 50px; placeholder: "Search";
+        x: root.crowded ? root.left : root.left + root.chips-w + 12px; y: root.crowded ? 97px : 22px; width: 202px; height: 50px; placeholder: "Search";
         text <=> root.query;
         edited(t) => { root.search-changed(t); }
     }
