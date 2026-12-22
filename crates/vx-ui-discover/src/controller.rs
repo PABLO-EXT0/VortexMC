@@ -4,7 +4,6 @@
 use crate::cascade::{
     cascade_horizon, kind_label, loader_label, settle_instance, show_categories, source_label,
 };
-use crate::tint;
 use crate::{
     advance_page, can_load_more, category_slug, kind_from_label, loader_from_label, mark_installed,
     model::format_downloads, more_pages, results_summary, review, sort_from_label,
@@ -19,13 +18,14 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
-use vx_ui_skin::cover::Picture;
 use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav, NewInstanceState};
 
 #[path = "icon_load.rs"]
 mod icon_load;
 #[path = "icon_pool.rs"]
 mod icon_pool;
+#[path = "wall.rs"]
+mod wall;
 
 /// Resolves a picture URL to a cached local file (blocking). None leaves the card icon blank.
 /// Only http(s) URLs are passed in; the shell's resolver returns files from the launcher's own icon cache.
@@ -49,7 +49,7 @@ pub(crate) struct Ctl {
     pub(crate) installed: Option<(String, serde_json::Value)>,
     /// Keyed by picture URL. A present key with None means requested and blank (or still loading).
     /// The picture is decoded on the icon worker, so the UI thread only wraps it.
-    pub(crate) icon_pictures: HashMap<String, Option<Picture>>,
+    pub(crate) icon_pictures: HashMap<String, Option<icon_load::Icon>>,
     /// Icon URLs with a fetch running now, so a re-render does not start the same fetch twice.
     pub(crate) icon_inflight: HashSet<String>,
     /// Keys of `icon_pictures` in arrival order, for the `ICON_MEMORY` limit.
@@ -57,6 +57,8 @@ pub(crate) struct Ctl {
     /// The rows on screen and the icon URL behind each one ("" for none), so an arriving icon updates only its row.
     pub(crate) results_model: Option<Rc<VecModel<DiscoverResult>>>,
     pub(crate) row_urls: Vec<String>,
+    /// Rows of the list on screen that `add_rows` has not put on the wall yet.
+    pub(crate) rows_coming: VecDeque<DiscoverResult>,
     /// The raw category list (`[{slug, name, sources}]`) for the content kind on the page. The menu names and the
     /// slug sent to the search both come from it.
     pub(crate) category_rows: serde_json::Value,
@@ -450,11 +452,7 @@ pub(crate) fn push(ui: &AppWindow) {
         )
     });
     paging.apply(ui);
-    // Kept, so an icon that arrives later can update its own row without rebuilding the list.
-    let model = Rc::new(VecModel::from(rows));
-    with(|c| c.results_model = Some(model.clone()));
-    ui.global::<DiscoverState>()
-        .set_results(ModelRc::new(model));
+    wall::show_rows(ui, rows);
     ui.global::<DiscoverState>().set_result_state(state.into());
     ui.global::<DiscoverState>().set_error_source(source.into());
     ui.global::<DiscoverState>()
@@ -725,19 +723,18 @@ pub(crate) fn install(ui: &AppWindow, bridge: &Bridge, id: &str, force: bool) {
 /// One result card. `pack_version` is the picker label for a modpack card (None for other kinds).
 fn row(
     item: &ResultItem,
-    pictures: &HashMap<String, Option<Picture>>,
+    icons: &HashMap<String, Option<icon_load::Icon>>,
     pack_version: Option<String>,
 ) -> DiscoverResult {
     // Only http(s) picture URLs are fetched and cached. Any other icon string is never opened as a
     // file, so a remote value cannot make the UI thread read a network or arbitrary local path.
     // A URL is blank until its background fetch lands.
-    let picture = if is_url(&item.icon) {
-        pictures.get(&item.icon).and_then(Option::as_ref)
-    } else {
-        None
-    };
-    let tint = picture.and_then(tint::block_tint);
-    let icon = picture.cloned().and_then(Picture::into_image);
+    let icon = icons
+        .get(&item.icon)
+        .filter(|_| is_url(&item.icon))
+        .cloned()
+        .flatten()
+        .unwrap_or_default();
     DiscoverResult {
         id: item.id.as_str().into(),
         title: item.title.as_str().into(),
@@ -745,8 +742,9 @@ fn row(
         horizon: item.source == "horizon",
         category: item.category.as_str().into(),
         updated: item.relative_updated.as_str().into(),
-        icon: icon.unwrap_or_default(),
-        tint: tint.unwrap_or_default(),
+        icon: icon.small,
+        icon_large: icon.large,
+        tint: icon.tint,
         installed: item.installed,
         compatible: item.compatible != Some(false),
         can_install: item.can_install,

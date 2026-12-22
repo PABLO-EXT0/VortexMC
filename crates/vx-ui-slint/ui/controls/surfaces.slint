@@ -21,9 +21,8 @@ export component DialogFrame inherits Rectangle {
     out property<length> card-width: min(root.frame-width, root.width - 48px);
     out property<length> card-height: min(root.frame-height, root.height - 48px);
     init => { self.entered = true; }
-    background: #00000099;
-    opacity: root.lit ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ease-out-quart; }
+    // The dim is there at once and only the sheet moves: fading it would repaint the whole window every frame.
+    background: root.lit ? #00000099 : #00000000;
     scrim := TouchArea { }
     card := Rectangle {
         x: (parent.width - self.width) / 2;

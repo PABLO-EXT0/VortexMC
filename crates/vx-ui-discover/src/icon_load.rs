@@ -1,13 +1,54 @@
 //! Discover card icons: fetches the pictures on screen in parallel, and puts each one on its row as soon as it is decoded.
 use super::icon_pool::{self, ICON_WORKERS};
 use super::{is_url, with, Ctl};
+use crate::tint;
 use slint::{ComponentHandle, Model};
 use vx_ui_core::upgrade_in_event_loop;
-use vx_ui_skin::cover::{Picture, DISCOVER_ICON};
+use vx_ui_skin::cover::Picture;
 use vx_ui_slint::AppWindow;
 
-/// Decoded icons kept in memory for the session (about 11 KB each at 52 px). Older ones are dropped and reload from disk.
-const ICON_MEMORY: usize = 512;
+/// Decoded icons kept in memory for the session (about 100 KB each). Older ones are dropped and reload from disk.
+const ICON_MEMORY: usize = 120;
+/// The sizes tiles.slint and detail.slint draw an icon at.
+const SMALL: f32 = 78.0;
+const LARGE: f32 = 141.0;
+
+/// A project's icon at both sizes, with the colour of its block.
+#[derive(Clone, Default)]
+pub(crate) struct Icon {
+    pub small: slint::Image,
+    pub large: slint::Image,
+    pub tint: slint::Color,
+}
+
+/// An icon as the worker leaves it.
+struct Decoded {
+    small: Picture,
+    large: Picture,
+    tint: Option<slint::Color>,
+}
+
+impl Decoded {
+    fn read(path: &str, scale: f32) -> Self {
+        let at = |size: f32| {
+            let px = ((size * scale).round() as u32).max(1);
+            Picture::decode(path, (px, px))
+        };
+        let small = at(SMALL);
+        Self {
+            tint: tint::block_tint(&small),
+            large: at(LARGE),
+            small,
+        }
+    }
+    fn wrap(self) -> Option<Icon> {
+        Some(Icon {
+            small: self.small.into_image()?,
+            large: self.large.into_image()?,
+            tint: self.tint.unwrap_or_default(),
+        })
+    }
+}
 
 /// Fetches the pictures of the cards on screen. Up to `ICON_WORKERS` run at once, and each one is shown as soon as
 /// it is decoded. Each URL is requested once per session (until it leaves the memory limit), so a failed picture
@@ -34,27 +75,28 @@ pub(super) fn fetch_missing_icons(ui: &AppWindow) {
         return;
     }
     let weak = ui.as_weak();
+    let scale = ui.window().scale_factor();
     // Runs on a worker: the fetch (or disk read) and the decode happen off the UI thread.
     let work = move |url: String| {
-        let picture =
-            icons(&url).map(|path| Picture::decode(&path.to_string_lossy(), DISCOVER_ICON));
+        let picture = icons(&url).map(|path| Decoded::read(&path.to_string_lossy(), scale));
         upgrade_in_event_loop(weak.clone(), move |_ui| land_icon(url, picture));
     };
     icon_pool::run_jobs(urls, ICON_WORKERS, work);
 }
 
 /// Runs on the UI thread when one icon is ready (or has failed for good).
-fn land_icon(url: String, picture: Option<Picture>) {
+fn land_icon(url: String, picture: Option<Decoded>) {
+    let icon = picture.and_then(Decoded::wrap);
     with(|c| {
         c.icon_inflight.remove(&url);
-        remember_icon(c, url, picture);
+        remember_icon(c, url, icon);
     });
     show_landed_icons();
 }
 
 /// Stores a decoded icon, dropping the oldest ones past `ICON_MEMORY`.
-fn remember_icon(c: &mut Ctl, url: String, picture: Option<Picture>) {
-    if c.icon_pictures.insert(url.clone(), picture).is_none() {
+fn remember_icon(c: &mut Ctl, url: String, icon: Option<Icon>) {
+    if c.icon_pictures.insert(url.clone(), icon).is_none() {
         c.icon_order.push_back(url);
     }
     while c.icon_order.len() > ICON_MEMORY {
@@ -66,7 +108,7 @@ fn remember_icon(c: &mut Ctl, url: String, picture: Option<Picture>) {
 
 /// Sets the pictures that just arrived on the rows that are still blank. Other rows keep their state, so
 /// the list does not rebuild and the cards that are already shown do not replay their entrance.
-fn show_landed_icons() {
+pub(super) fn show_landed_icons() {
     with(|c| {
         let Some(model) = c.results_model.clone() else {
             return;
@@ -81,11 +123,10 @@ fn show_landed_icons() {
             if item.icon.size().width > 0 {
                 continue;
             }
-            let Some(Some(picture)) = c.icon_pictures.get(url) else {
-                continue;
-            };
-            if let Some(image) = picture.clone().into_image() {
-                item.icon = image;
+            if let Some(Some(icon)) = c.icon_pictures.get(url) {
+                item.icon = icon.small.clone();
+                item.icon_large = icon.large.clone();
+                item.tint = icon.tint;
                 model.set_row_data(i, item);
             }
         }

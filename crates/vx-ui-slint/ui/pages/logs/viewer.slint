@@ -8,7 +8,7 @@ import { TextField } from "../../controls/inputs.slint";
 // Game view = an instance's console (live); Launcher view = the launcher's own log.
 // Opened by LogViewerState.open-game / open-launcher; Escape closes it.
 export component LogViewerSheet inherits Rectangle {
-    // False until created, so the scrim fades in and the sheet rises 16 px while fading in.
+    // False until created, so the sheet rises 16 px while fading in.
     property<bool> entered: false;
     property<bool> game: LogViewerState.source == "game";
     property<bool> has-game: LogViewerState.instance-id != "";
@@ -33,9 +33,7 @@ export component LogViewerSheet inherits Rectangle {
     background: transparent;
     // Scrim: fades in behind the sheet.
     Rectangle {
-        x: 0px; y: 0px; width: root.width; height: root.height; background: #00000099;
-        opacity: root.entered ? 1 : 0;
-        animate opacity { duration: ControlStyle.slow; easing: ControlStyle.ease; }
+        x: 0px; y: 0px; width: root.width; height: root.height; background: root.entered ? #00000099 : #00000000;
     }
     // Swallows clicks on the page behind the sheet.
     TouchArea { }

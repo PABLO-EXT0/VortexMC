@@ -292,7 +292,7 @@ fn on_done(ui: &AppWindow, result: Result<Value, ApiError>) {
             g.set_open(false);
             if let Some(id) = value["id"].as_str() {
                 // Home builds the new island up and shows how its download goes.
-                ui.global::<HomeState>().set_fresh_id(id.into());
+                ui.global::<HomeState>().invoke_welcome(id.into());
                 ui.global::<Nav>().invoke_go("home".into());
             }
         }

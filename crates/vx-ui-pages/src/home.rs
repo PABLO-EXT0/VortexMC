@@ -131,17 +131,28 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
     // A new launcher has never played anything: the first instance is the one to show.
     let fresh = state.get_fresh_id().to_string();
     let made = !fresh.is_empty() && vm.instances.iter().any(|i| i.id == fresh);
-    let selected = Some(if made { fresh } else { vm.selected_id.clone() })
-        .filter(|id| !id.is_empty())
-        .or_else(|| vm.instances.first().map(|i| i.id.clone()))
-        .unwrap_or_default();
-    state.set_selected_id(selected.as_str().into());
-    state.set_selected(place_of(&state, &selected));
+    // Once the page shows an instance, only the player (or `welcome`) picks another: a reload that began before the
+    // choice was saved must not undo it.
+    let current = state.get_selected_id().to_string();
+    let kept = vm.instances.iter().any(|i| i.id == current);
+    let selected = Some(if made {
+        fresh
+    } else if kept {
+        current
+    } else {
+        vm.selected_id.clone()
+    })
+    .filter(|id| !id.is_empty())
+    .or_else(|| vm.instances.first().map(|i| i.id.clone()))
+    .unwrap_or_default();
     let world = ui.global::<World>();
     if made {
         state.set_fresh_id("".into());
+        world.set_building(format!("@{selected}").into());
     }
-    if (made || !world.get_arrived()) && world.get_building().is_empty() {
+    state.set_selected_id(selected.as_str().into());
+    state.set_selected(place_of(&state, &selected));
+    if !world.get_arrived() && world.get_building().is_empty() {
         if selected.is_empty() {
             world.invoke_risen();
         } else {
@@ -392,6 +403,18 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             load_signs(&ui, &b);
         }
         vx_ui_home::persist_selection(&b, id.as_str(), |_| {});
+    });
+    let (b, w) = (bridge.clone(), ui.as_weak());
+    state.on_welcome(move |id| {
+        let Some(ui) = w.upgrade() else { return };
+        let state = ui.global::<HomeState>();
+        if place_of(&state, &id) < 0 {
+            // Not in the list yet: the next reload finds it.
+            state.set_fresh_id(id);
+            return reload(&ui, &b);
+        }
+        ui.global::<World>().set_building(format!("@{id}").into());
+        state.invoke_select_instance(id);
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_place_instance(move |id, to| {

@@ -132,7 +132,7 @@ pub fn parse_search_for_target(
                 } else {
                     str_field(hit, "source")
                 },
-                title: str_field(hit, "title"),
+                title: plain(&str_field(hit, "title")),
                 author: if horizon {
                     String::new()
                 } else {
@@ -145,7 +145,7 @@ pub fn parse_search_for_target(
                 } else {
                     relative_time(updated)
                 },
-                summary: str_field(hit, "summary"),
+                summary: plain(&str_field(hit, "summary")),
                 downloads: hit.get("downloads").and_then(Value::as_u64).unwrap_or(0),
                 compatible,
                 installed: hit
@@ -327,6 +327,26 @@ pub fn filter_compatible(items: &[ResultItem], show_incompatible: bool) -> Vec<R
         .collect()
 }
 
+/// `text` without emoji. Authors put them in names; the launcher's font has none, and looking for one that does holds
+/// the window up. A text made of nothing else stays as it is.
+fn plain(text: &str) -> String {
+    let emoji = |c: char| {
+        matches!(c as u32,
+            0x200D | 0x20E3 | 0x2190..=0x21FF | 0x2300..=0x23FF | 0x2460..=0x27BF
+            | 0x2900..=0x2BFF | 0xFE00..=0xFE0F | 0x1F000..=0x1FFFF | 0xE0000..=0xE007F)
+    };
+    if !text.contains(emoji) {
+        return text.to_owned();
+    }
+    let kept = text.replace(emoji, " ");
+    let kept = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    if kept.is_empty() {
+        text.to_owned()
+    } else {
+        kept
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,5 +455,16 @@ mod tests {
             parsed.items[0].icon,
             "https://horizon-rust.github.io/horizon-mods/icons/nova.png"
         );
+    }
+
+    #[test]
+    fn names_lose_their_emoji_and_nothing_else() {
+        assert_eq!(plain("Jade \u{1F50D}"), "Jade");
+        assert_eq!(plain("\u{2728} Glow \u{2764}\u{FE0F} up"), "Glow up");
+        assert_eq!(
+            plain("Xaero's  \u{4E16}\u{754C}™"),
+            "Xaero's  \u{4E16}\u{754C}™"
+        );
+        assert_eq!(plain("\u{1F525}"), "\u{1F525}");
     }
 }

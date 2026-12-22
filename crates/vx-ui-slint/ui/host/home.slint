@@ -33,6 +33,7 @@ export global HomeState {
     callback dismiss-crash(string);
     // An instance that was just made: Home goes to it and builds its island up.
     in-out property<string> fresh-id: "";
+    callback welcome(string);
     // How many instances the sidebar shows, and arranging them there.
     in-out property<int> listed: 0;
     callback place-instance(string, int);

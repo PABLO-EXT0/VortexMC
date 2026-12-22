@@ -17,9 +17,7 @@ export component CommandPalette inherits Rectangle {
     in property<float> ui-scale: 1;
     callback dismissed();
     visible: root.shown;
-    background: #00000099;
-    opacity: root.shown ? 1 : 0;
-    animate opacity { duration: ControlStyle.normal; easing: ControlStyle.ease; }
+    background: root.shown ? #00000099 : #00000000;
     property<string> query: "";
     property<int> selection: 0;
     property<int> activation: 0;

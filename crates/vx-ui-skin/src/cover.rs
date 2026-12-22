@@ -8,8 +8,6 @@ use std::path::Path;
 
 /// Instances page: the card cover band (InstanceStyle.card-width x card-cover-height).
 pub const INSTANCE_CARD_COVER: (u32, u32) = (416, 158);
-/// Discover result tiles (result_card.slint, 52 x 52).
-pub const DISCOVER_ICON: (u32, u32) = (52, 52);
 /// Horizon cover tile (horizon.slint, 56 px; 44 px in compact mode).
 pub const HORIZON_COVER: (u32, u32) = (56, 56);
 

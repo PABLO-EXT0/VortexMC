@@ -48,7 +48,7 @@ fn generated_label_does_not_collide_with_a_real_name() {
 #[test]
 fn an_icon_that_is_not_an_http_url_is_never_opened_as_a_file() {
     // Even a path that exists on disk stays blank: only http(s) URLs go through the icon fetch.
-    let pictures: HashMap<String, Option<Picture>> = HashMap::new();
+    let pictures: HashMap<String, Option<icon_load::Icon>> = HashMap::new();
     for icon in [
         "/etc/hosts",
         "\\\\host\\share\\x.png",

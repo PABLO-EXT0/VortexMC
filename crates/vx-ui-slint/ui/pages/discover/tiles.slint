@@ -41,9 +41,9 @@ export component DiscoverTile inherits Rectangle {
             if root.kind == 2: Image {
                 x: parent.width * 0.08;
                 y: parent.height * 0.075;
-                width: parent.width * 0.39;
+                width: 141px;
                 height: self.width;
-                source: root.item.icon;
+                source: root.item.icon-large;
                 image-fit: contain;
             }
             if root.kind == 2: VerticalLayout {
@@ -81,7 +81,7 @@ export component DiscoverTile inherits Rectangle {
                 spacing: 8px;
                 HorizontalLayout {
                     alignment: center;
-                    Image { width: 66px; height: 66px; source: root.item.icon; image-fit: contain; }
+                    Image { width: 78px; height: 78px; source: root.item.icon; image-fit: contain; }
                 }
                 Text { text: root.item.title; color: #FFFFFFFF; font-size: 18px; font-weight: 800; horizontal-alignment: center; wrap: word-wrap; overflow: elide; }
                 Text { text: root.item.count; color: #FFFFFFE6; font-size: 16px; font-weight: 600; horizontal-alignment: center; }

@@ -253,9 +253,9 @@ export component NewInstanceDialog inherits Rectangle {
         }
 
         Text {
-            x: 36px; y: dialog.card-height - 36px - 44px + 12px; width: 240px; height: 20px;
+            x: 36px; y: dialog.card-height - 36px - 44px + 12px; width: dialog.card-width - 72px - 300px; height: 40px;
             visible: NewInstanceState.error != "";
-            text: NewInstanceState.error; color: Tokens.error; font-size: 15px; overflow: elide;
+            text: NewInstanceState.error; color: Tokens.error; font-size: 15px; wrap: word-wrap; overflow: elide;
         }
         Button {
             x: NewInstanceState.mode == 2 ? dialog.card-width - 36px - 120px : dialog.card-width - 36px - 150px - 12px - 120px;
