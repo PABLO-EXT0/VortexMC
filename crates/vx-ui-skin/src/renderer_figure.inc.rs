@@ -346,6 +346,15 @@ impl Figure {
         self.still && !self.dirty
     }
 
+    /// The player's last action is still playing out (a drag, its inertia, a wake), or a still figure has a change to show.
+    /// The owner keeps its clock running for these, even when the window has no keyboard focus.
+    pub fn restless(&self, now: f64) -> bool {
+        self.drag.is_some()
+            || self.spin.abs() > 1e-5
+            || now < self.busy_until
+            || (self.still && self.dirty)
+    }
+
     pub fn wants_frame(&self, now: f64) -> bool {
         let quick = self.still || now < self.busy_until || self.in_motion();
         self.active
@@ -469,6 +478,17 @@ impl Figure {
     }
     pub fn tilt(&self) -> f64 {
         self.tilt
+    }
+
+    /// Takes the turn, tilt, walk pose and any drag in progress of `from`, so a new skin on the same figure keeps them.
+    pub fn carry_view(&mut self, from: &Figure, now: f64) {
+        self.yaw = from.yaw;
+        self.tilt = from.tilt;
+        self.spin = from.spin;
+        self.drag = from.drag;
+        self.walking = from.walking;
+        self.walk = from.walk;
+        self.wake_default(now);
     }
 
     /// Drag to turn (and tilt a little); the turn keeps going and slows down after you let go.

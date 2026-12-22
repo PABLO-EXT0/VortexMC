@@ -9,13 +9,15 @@ export global SkinState {
     in property<string> profile-message: "Loading skin profile…";
     in property<string> content-state: "loading";
     in property<string> status: "Loading skins…";
-    // Skin cards on My skins and Catalog, one page at a time.
+    // Skin cards on My skins and Catalog: My skins shows all its saved skins, the Catalog every page loaded so far.
     in property<[string]> card-names: [];
     // "Classic arms" or "Slim arms" under each skin (the shelf says "Wearing now" for the worn one).
     in property<[string]> card-meta: [];
     in property<[bool]> card-saved: [];
     in property<[bool]> card-active: [];
     in property<[image]> card-images: [];
+    // A card whose picture failed twice: its tile shows the person icon.
+    in property<[bool]> card-failed: [];
     // Capes for the Capes section and tab, and the Favorites tab (already filtered by the page).
     in property<[string]> cape-names: [];
     in property<[bool]> cape-saved: [];
@@ -28,7 +30,8 @@ export global SkinState {
     in property<bool> account-ready: false;
     in property<bool> busy: false;
     in property<bool> has-more: false;
-    in property<bool> has-back: false;
+    // A further catalog page is on its way: the Load more chip reads Loading…
+    in property<bool> loading-more: false;
     in property<bool> has-custom: false;
     in property<string> custom-name: "";
     in property<string> file-error: "";
@@ -46,7 +49,6 @@ export global SkinState {
     callback apply-card(int);
     callback toggle-saved(int);
     callback load-more();
-    callback go-back();
     callback retry();
     // The tab picked: My skins, Catalog, Favorites or Capes.
     callback change-section(string);

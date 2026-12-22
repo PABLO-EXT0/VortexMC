@@ -19,6 +19,11 @@ pub const HEAD_PX: u32 = 112;
 pub struct Latest(AtomicU64);
 
 impl Latest {
+    /// For a `static`: the token starts at zero, so the first `begin` hands out 1.
+    pub const fn new() -> Self {
+        Self(AtomicU64::new(0))
+    }
+
     pub fn begin(&self) -> u64 {
         self.0.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -28,11 +33,16 @@ impl Latest {
     }
 }
 
-static LATEST: Latest = Latest(AtomicU64::new(0));
+static LATEST: Latest = Latest::new();
 
 /// Starts a header update and returns its token. Used by the Accounts page reload, which also loads heads.
 pub fn begin() -> u64 {
     LATEST.begin()
+}
+
+/// True while `token` is still the newest header update (no later one has started).
+pub fn is_current(token: u64) -> bool {
+    LATEST.is_current(token)
 }
 
 /// The head shown for an account before (or instead of) its own skin: the tour's fixture skin, else the default face.

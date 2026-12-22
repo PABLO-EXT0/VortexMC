@@ -22,7 +22,8 @@ impl IdlePreview {
         cape: Option<Texture>,
     ) -> Self {
         let key = swap::skin_key(&skin.data, skin.w, skin.h, skin.k, slim);
-        let fade_from = swap::take_previous(key);
+        // Reduced motion shows the new skin at once, so no fade is kept.
+        let fade_from = swap::take_previous(key).filter(|_| !crate::is_motion_still());
         let mut figure = Figure::new(
             width, height, dpr, skin, slim, accent, cape, -1.0, 0.88, 0.0,
         );
@@ -49,6 +50,11 @@ impl IdlePreview {
     pub fn wave(&mut self, now_ms: f64) {
         self.figure.do_wave(now_ms);
     }
+    /// True while the crossfade runs or the figure still plays out the player's last action. The owner's clock keeps
+    /// running then, even without keyboard focus, so the fade always reaches its last frame; otherwise it can stop.
+    pub fn restless(&self, now_ms: f64) -> bool {
+        self.fade_from.is_some() || self.figure.restless(now_ms)
+    }
     pub fn tick(&mut self, now_ms: f64) -> bool {
         self.set_still(crate::is_motion_still());
         self.figure.tick(now_ms)
@@ -56,6 +62,9 @@ impl IdlePreview {
     pub fn turn_quarter(&mut self, now_ms: f64, direction: f64) {
         self.figure
             .turn(now_ms, direction * std::f64::consts::FRAC_PI_2);
+    }
+    pub fn carry_view(&mut self, from: &IdlePreview, now_ms: f64) {
+        self.figure.carry_view(&from.figure, now_ms);
     }
     pub fn drag_start(&mut self, now_ms: f64, x: f64, y: f64) {
         self.figure.drag_start(now_ms, x, y);
@@ -128,5 +137,58 @@ impl IdlePreview {
         }
         swap::remember(self.key, &picture);
         slint::Image::from_rgba8(picture)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn skin(seed: u8) -> Texture {
+        let (w, h) = (64, 64);
+        let d = (0..w * h * 4)
+            .map(|i| {
+                if i % 4 == 3 {
+                    255
+                } else {
+                    seed.wrapping_add((i / 4) as u8)
+                }
+            })
+            .collect();
+        Texture::from_rgba(d, w, h)
+    }
+
+    /// A figure over a remembered, different skin stays restless until its fade and wave are over, then goes quiet.
+    /// A drag makes it restless again.
+    #[test]
+    fn restless_until_the_fade_and_wave_end_then_quiet() {
+        // The old skin's picture, drawn at the same size the new figure will use, is what the new one fades from.
+        let mut before = IdlePreview::new(200.0, 400.0, 1.0, skin(10), false, "", None);
+        before.render(0.0);
+
+        let mut p = IdlePreview::new(200.0, 400.0, 1.0, skin(90), false, "", None);
+        assert!(p.restless(0.0), "the old picture fades in");
+        let mut t = 0.0;
+        while t < 1000.0 && p.restless(t) && t < crate::motion::FADE_MS + 40.0 {
+            p.render(t);
+            t += 16.0;
+        }
+        assert!(p.fade_from.is_none(), "the fade reached its end");
+        assert!(p.restless(t), "the wave still plays out");
+
+        let quiet_at = 6000.0;
+        assert!(!p.restless(quiet_at), "quiet once the wave has passed");
+
+        p.drag_start(quiet_at, 10.0, 10.0);
+        assert!(p.restless(quiet_at + 1.0), "a drag is restless");
+        p.drag_end(quiet_at + 50.0);
+        assert!(
+            p.restless(quiet_at + 100.0),
+            "the wake after a drag is restless"
+        );
+        assert!(
+            !p.restless(quiet_at + 50.0 + 3500.0),
+            "quiet again after a few seconds"
+        );
     }
 }

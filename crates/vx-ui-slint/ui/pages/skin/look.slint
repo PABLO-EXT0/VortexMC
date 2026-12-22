@@ -32,7 +32,9 @@ export component SkinLook inherits Rectangle {
     SkyText {
         x: 0px; y: 75px; width: root.width; height: 80px;
         text: root.title; weight: 900; depth: 0.3;
-        size: root.title.character-count > 18 ? 46px : root.title.character-count > 12 ? 54px : 62px;
+        // Sized so a 16-character name plus "'s skin" fits the 394px column (Nunito Black, measured).
+        size: root.title.character-count > 18 ? 30px : root.title.character-count > 14 ? 38px
+            : root.title.character-count > 12 ? 48px : 62px;
     }
     SkyText {
         x: 2px; y: 161px; width: root.width; height: 28px;

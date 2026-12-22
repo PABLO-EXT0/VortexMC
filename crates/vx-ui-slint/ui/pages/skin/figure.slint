@@ -56,7 +56,9 @@ export component SkinFigure inherits Rectangle {
             pointer-event(event) => {
                 if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
                     root.drag-start(self.mouse-x / 1px, self.mouse-y / 1px);
-                } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                } else if event.button == PointerEventButton.left
+                    && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    // A cancelled press (the pointer is taken away) ends the drag like a release.
                     root.drag-end();
                 }
             }

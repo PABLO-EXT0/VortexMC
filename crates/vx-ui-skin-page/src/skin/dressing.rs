@@ -1,7 +1,7 @@
 //! Dressing room extras for the Skin page: Recent looks (the account's saved skins, newest first), the Idle / Walk /
 //! Wave pose, and the My skins / Catalog / Favorites / Capes tabs. The request rules live in vx_ui_skin; page state stays in
 //! skin.rs, which this file reaches through `super`.
-use super::{act, after_profile_change, reload, show as show_only, with_figure, MODEL};
+use super::{reload, show as show_only, with_figure, MODEL};
 use crate::model;
 use serde_json::Value;
 use slint::{ComponentHandle, Image, SharedString};
@@ -137,23 +137,23 @@ fn ago(secs: f64) -> String {
     format!("{n} {unit}{plural} ago")
 }
 
-/// Applies the recent look at `index` the way a My skins card applies: the saved PNG is uploaded to the account.
+/// Applies the recent look at `index` the way a My skins card applies: it is worn at once, then uploaded.
 fn apply(ui: &AppWindow, bridge: &Bridge, index: i32) {
     let card = LOOKS.with(|l| {
         usize::try_from(index)
             .ok()
             .and_then(|i| l.borrow().get(i).map(|look| look.card.clone()))
     });
-    let Some(card) = card else { return };
-    let Some(intent) = MODEL.with(|m| m.borrow().apply_card_call(&card)) else {
-        return;
-    };
-    act(ui, bridge, intent, after_profile_change);
+    if let Some(card) = card {
+        super::apply::wear_and_upload(ui, bridge, card);
+    }
 }
 
 /// A tab picked in the right column. My skins and Catalog load their skin cards; Capes and Favorites only choose
 /// which of the loaded capes the page shows.
 fn change_section(ui: &AppWindow, bridge: &Bridge, section: &str) {
+    // A search still waiting for its pause does not run on the new tab; the query text stays.
+    super::catalog::stop_search();
     match section {
         "Capes" | "Favorites" => {
             MODEL.with(|m| m.borrow_mut().favourites_only = section == "Favorites");

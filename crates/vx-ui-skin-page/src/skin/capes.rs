@@ -1,9 +1,11 @@
 //! Cape list for the Skin page: the cape cards, the favourites tab, and equipping a cape. Request rules and the view
 //! model live in vx_ui_skin; page state stays in skin.rs, which this file reaches through `super`.
 use super::{act, after_profile_change, fail, show, FIXTURE, MODEL};
+use crate::model;
 use serde_json::Value;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use vx_ui_bridge::Bridge;
 use vx_ui_skin::decode_png_b64;
 use vx_ui_skin::head::cape_front_pixels;
@@ -13,31 +15,70 @@ use vx_ui_slint::{AppWindow, SkinState};
 thread_local! {
     /// Favourite cape ids from the backend, applied to the cape cards.
     static FAV_IDS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// Cape pictures by cape id, so a cape is decoded once and not again each time the list shows.
+    static PICS: RefCell<HashMap<String, SharedPixelBuffer<Rgba8Pixel>>> = RefCell::new(HashMap::new());
 }
 
-/// A cape card picture: the front of the cape.
-pub fn cape_image(data: Option<&str>) -> slint::Image {
-    data.and_then(decode_png_b64)
-        .and_then(|t| cape_front_pixels(&t))
-        .map(slint::Image::from_rgba8)
-        .unwrap_or_default()
+/// A cape's picture: the front of the cape. Runs on a worker thread.
+fn cape_pixels(data: &str) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    decode_png_b64(data).and_then(|t| cape_front_pixels(&t))
 }
 
-/// Downloads the picture of each cape that has none yet, then shows the list again.
+/// The pictures of the capes on the page, in its order. A cape whose art has not arrived shows an empty picture.
+pub fn cape_images(capes: &[Card]) -> ModelRc<Image> {
+    model(
+        capes
+            .iter()
+            .map(|c| {
+                PICS.with(|p| p.borrow().get(&c.id).cloned())
+                    .map(Image::from_rgba8)
+                    .unwrap_or_default()
+            })
+            .collect(),
+    )
+}
+
+/// The picture of the worn cape, if one is known: the profile's own, else the catalog's once it has loaded.
+pub fn worn_png(m: &Model) -> Option<&str> {
+    let id = m.active_cape.as_deref()?;
+    let profile = m
+        .profile_capes
+        .iter()
+        .find(|cape| cape.id == id)
+        .and_then(|cape| cape.texture.as_deref());
+    profile.or_else(|| {
+        m.capes
+            .iter()
+            .find(|cape| cape.id == id)
+            .and_then(|cape| cape.texture.as_deref())
+    })
+}
+
+/// Downloads the picture of each cape that has none yet. The picture is drawn on the bridge worker; the UI thread
+/// stores it and shows the list again.
 fn fetch_cape_textures(ui: &AppWindow, bridge: &Bridge) {
     for (index, intent) in MODEL.with(|m| m.borrow().missing_cape_textures()) {
-        spawn_intent(bridge, ui.as_weak(), intent, move |ui, result| {
+        let weak = ui.as_weak();
+        bridge.spawn(intent.method, intent.args, move |result| {
             let Ok(value) = result else { return };
             let Some(data) = value.as_str().map(str::to_owned) else {
                 return;
             };
-            if FIXTURE.with(Cell::get) {
-                return;
-            }
-            let stored = MODEL.with(|m| m.borrow_mut().accept_cape_texture(index, data));
-            if stored {
-                show(&ui);
-            }
+            let picture = cape_pixels(&data);
+            vx_ui_core::upgrade_in_event_loop(weak, move |ui| {
+                if FIXTURE.with(Cell::get) {
+                    return;
+                }
+                let id = MODEL.with(|m| m.borrow().capes.get(index).map(|c| c.id.clone()));
+                let stored = MODEL.with(|m| m.borrow_mut().accept_cape_texture(index, data));
+                if let (true, Some(id), Some(picture)) = (stored, id, picture) {
+                    PICS.with(|p| p.borrow_mut().insert(id, picture));
+                }
+                if stored {
+                    super::worn_cape_arrived(&ui, index);
+                    show(&ui);
+                }
+            });
         });
     }
 }
@@ -164,7 +205,15 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
     });
 }
 
-/// Loads the cape list and the favourite ids. Called once at the end of the page's attach.
+/// True when the cape list is empty and no load is on its way: a visit to the page loads it.
+pub fn needs_load() -> bool {
+    MODEL.with(|m| {
+        let m = m.borrow();
+        m.capes.is_empty() && !m.capes_loading
+    })
+}
+
+/// Loads the cape list and the favourite ids. Called on a visit to the page while the list is empty.
 pub fn load(ui: &AppWindow, bridge: &Bridge) {
     load_capes(ui, bridge);
     load_cape_favourites(ui, bridge);

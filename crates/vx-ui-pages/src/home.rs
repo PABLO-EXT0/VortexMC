@@ -3,6 +3,8 @@ use super::play_flow::{self, Base};
 use super::route::RouteDispatch;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Image, Model};
+use vx_ui_accounts::header::Latest;
+use vx_ui_accounts::seen::{classify, seen_of, Change, Seen};
 use vx_ui_bridge::Bridge;
 use vx_ui_home::{HomeViewModel, InstanceViewModel, Player};
 use vx_ui_slint::{AppWindow, Chrome, HomeInstance, HomeSigns, HomeState, World};
@@ -311,15 +313,22 @@ fn show_player(ui: &AppWindow, player: Player) {
     world.set_walk(images(player.walk));
 }
 
+/// The newest Home reload and the newest figure load. A reply from an older one is dropped.
+static RELOAD_LATEST: Latest = Latest::new();
+static FIGURE_LATEST: Latest = Latest::new();
+
 fn load_player(ui: &AppWindow, bridge: &Bridge, account_id: String) {
     let dpr = f64::from(ui.window().scale_factor());
+    let token = FIGURE_LATEST.begin();
     vx_ui_home::load_player(
         bridge.clone(),
         account_id,
         dpr,
         ui.as_weak(),
-        |ui, player| {
-            show_player(&ui, player);
+        move |ui, player| {
+            if FIGURE_LATEST.is_current(token) {
+                show_player(&ui, player);
+            }
         },
     );
 }
@@ -352,22 +361,29 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
     }
     ui.global::<HomeState>().set_loading(true);
     let b = bridge.clone();
+    let token = RELOAD_LATEST.begin();
     vx_ui_home::load(
         bridge.clone(),
         ui.as_weak(),
         vx_ui_home::now(),
-        move |ui, result| match result {
-            Ok(vm) => {
-                let account_id = vm.account_id.clone();
-                apply(&ui, vm);
-                load_signs(&ui, &b);
-                load_player(&ui, &b, account_id);
+        move |ui, result| {
+            // A stale reply is dropped; the newest reload still clears the loading state.
+            if !RELOAD_LATEST.is_current(token) {
+                return;
             }
-            Err(e) => {
-                ui.global::<World>().invoke_risen();
-                let state = ui.global::<HomeState>();
-                state.set_loading(false);
-                state.set_error_text(e.message.into());
+            match result {
+                Ok(vm) => {
+                    let account_id = vm.account_id.clone();
+                    apply(&ui, vm);
+                    load_signs(&ui, &b);
+                    load_player(&ui, &b, account_id);
+                }
+                Err(e) => {
+                    ui.global::<World>().invoke_risen();
+                    let state = ui.global::<HomeState>();
+                    state.set_loading(false);
+                    state.set_error_text(e.message.into());
+                }
             }
         },
     );
@@ -375,20 +391,29 @@ pub(crate) fn reload(ui: &AppWindow, bridge: &Bridge) {
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
     let state = ui.global::<HomeState>();
-    // An account switch changes the figure on the island: reload Home when the account list is published.
+    // An account switch changes the figure on the island: reload Home when the account list is published. A new
+    // skin on the same account only redraws the figure.
     let (b, w) = (bridge.clone(), ui.as_weak());
-    let last = std::sync::Mutex::new(None::<String>);
+    let last = std::sync::Mutex::new(None::<Seen>);
     let _ = bridge.on("accounts", move |data| {
-        // Token refreshes publish too; only a change of the active account needs a reload.
-        let active = data["active"].as_str().map(str::to_owned);
-        let mut seen = last.lock().unwrap_or_else(|e| e.into_inner());
-        if *seen == active {
-            return;
-        }
-        *seen = active;
-        drop(seen);
+        // Token refreshes publish too; they change nothing here.
+        let now = seen_of(data);
+        let change = {
+            let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
+            let change = classify(last.as_ref(), &now);
+            *last = Some(now);
+            change
+        };
         let b = b.clone();
-        let _ = w.upgrade_in_event_loop(move |ui| reload(&ui, &b));
+        match change {
+            Change::Nothing => {}
+            Change::Reload => {
+                let _ = w.upgrade_in_event_loop(move |ui| reload(&ui, &b));
+            }
+            Change::Figure(id) => {
+                let _ = w.upgrade_in_event_loop(move |ui| load_player(&ui, &b, id));
+            }
+        }
     });
     let (b, w) = (bridge.clone(), ui.as_weak());
     state.on_retry(move || {

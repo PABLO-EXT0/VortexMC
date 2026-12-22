@@ -3,6 +3,7 @@ pub const ROUTE_ID: &str = "accounts";
 pub const ROUTE_TITLE: &str = "Accounts";
 pub mod header;
 pub mod page;
+pub mod seen;
 use serde_json::{json, Value};
 use std::cmp::{max, min};
 use vx_ui_bridge::{ApiError, Bridge};

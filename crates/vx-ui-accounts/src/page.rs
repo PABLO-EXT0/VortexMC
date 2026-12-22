@@ -30,7 +30,13 @@ fn tour_figure(name: &str) -> (slint::Image, bool) {
     (slint::Image::from_rgba8(pixels), true)
 }
 
-fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
+/// The newest Accounts page list request. A reply from an older request is dropped, so it cannot put back what a
+/// newer one replaced. Separate from the header's token: both run on every `accounts` event.
+static LIST_LATEST: header::Latest = header::Latest::new();
+
+/// Applies a list reply. `head` is the header token taken when the request started; the header part is shown only
+/// while no newer header update has started since, and `list` is the list request the avatars belong to.
+fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel, head: u64, list: u64) {
     let state = ui.global::<AccountsState>();
     // A fresh successful load replaces any error left by an earlier failed action.
     state.set_message("".into());
@@ -71,15 +77,21 @@ fn apply(ui: &AppWindow, bridge: &Bridge, m: crate::AccountsModel) {
     state.set_accounts(model(rows));
     state.set_selected(selected as i32);
     state.set_loading(false);
-    let token = header::begin();
-    header::show_account(ui, &m);
+    if header::is_current(head) {
+        header::show_account(ui, &m);
+    }
     // Live accounts load their real skins; the tour has no skin bridge and keeps its fixture heads.
     if !tour::enabled() {
-        if let Some((id, name)) = header::head_target(&m) {
-            header::load_head(bridge, ui, id, name, token);
+        if header::is_current(head) {
+            if let Some((id, name)) = header::head_target(&m) {
+                header::load_head(bridge, ui, id, name, head);
+            }
         }
         for a in m.accounts.iter() {
-            crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), |ui, id, figure| {
+            crate::load_avatar(bridge, ui.as_weak(), a.id.clone(), move |ui, id, figure| {
+                if !LIST_LATEST.is_current(list) {
+                    return;
+                }
                 let Some(img) = figure else { return };
                 let state = ui.global::<AccountsState>();
                 let rows: Vec<AccountRow> = slint::Model::iter(&state.get_accounts())
@@ -109,18 +121,27 @@ fn tour_show(ui: &AppWindow, bridge: &Bridge, state: &str) {
         s.set_loading(false);
         s.set_message(f.message.as_str().into());
     } else {
-        apply(ui, bridge, f.model);
+        let (head, list) = (header::begin(), LIST_LATEST.begin());
+        apply(ui, bridge, f.model, head, list);
     }
 }
 
 fn reload(ui: &AppWindow, bridge: &Bridge) {
     let b = bridge.clone();
-    crate::load(bridge, ui.as_weak(), move |ui, result| match result {
-        Ok(m) => apply(&ui, &b, m),
-        Err(e) => {
-            let state = ui.global::<AccountsState>();
-            state.set_loading(false);
-            state.set_message(e.into());
+    // Both tokens are taken when the request starts, so a reply that comes back late cannot overwrite a newer one.
+    let (head, list) = (header::begin(), LIST_LATEST.begin());
+    crate::load(bridge, ui.as_weak(), move |ui, result| {
+        // A stale reply is dropped; the newest request still clears the loading state when it answers.
+        if !LIST_LATEST.is_current(list) {
+            return;
+        }
+        match result {
+            Ok(m) => apply(&ui, &b, m, head, list),
+            Err(e) => {
+                let state = ui.global::<AccountsState>();
+                state.set_loading(false);
+                state.set_message(e.into());
+            }
         }
     });
 }
