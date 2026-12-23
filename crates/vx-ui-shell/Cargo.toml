@@ -9,6 +9,7 @@ vx-ui-world.workspace = true
 vx-ui-core.workspace=true
 vx-ui-bridge.workspace=true
 vx-ui-downloads.workspace=true
+vx-ui-frame.workspace=true
 vx-ui-notifications.workspace=true
 vx-ui-panels.workspace=true
 vx-core.workspace=true

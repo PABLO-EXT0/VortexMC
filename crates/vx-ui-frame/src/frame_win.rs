@@ -1,6 +1,6 @@
 //! Windows implementation; calls run on Slint's UI thread.
 
-use super::{toggled_maximized, Edge};
+use super::{fit_in_area, toggled_maximized, Edge};
 use slint::winit_030::{
     winit::{
         raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -9,34 +9,36 @@ use slint::winit_030::{
     WinitWindowAccessor,
 };
 use slint::Window;
+use std::cell::Cell;
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::{
         Dwm::{
             DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE,
         },
-        Gdi::ScreenToClient,
+        Gdi::{
+            GetMonitorInfoW, InvalidateRect, MonitorFromWindow, MONITORINFO,
+            MONITOR_DEFAULTTONEAREST,
+        },
     },
     UI::{
         Controls::MARGINS,
         Shell::{DefSubclassProc, SetWindowSubclass},
         WindowsAndMessaging::{
-            GetClientRect, GetWindowLongPtrW, IsZoomed, SetWindowLongPtrW, SetWindowPos,
-            ShowWindow, GWL_STYLE, HTMAXBUTTON, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE,
-            SWP_NOZORDER, SW_MAXIMIZE, SW_RESTORE, WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP,
-            WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+            GetWindowLongPtrW, GetWindowPlacement, SetWindowLongPtrW, SetWindowPlacement,
+            GWL_STYLE, WINDOWPLACEMENT, WM_NCACTIVATE, WM_NCPAINT, WM_SETICON, WM_SETTEXT,
+            WS_VISIBLE,
         },
     },
 };
 
 const DWMWCP_DONOTROUND: u32 = 1;
 const DWMWCP_ROUND: u32 = 2;
-const SNAP_SUBCLASS_ID: usize = 1;
-// Where chrome/ctl.slint puts the maximise button, in design px from the window's top right corner. The design canvas
-// is 1920x1080 and is fitted to the window.
-const DESIGN: (f64, f64) = (1920.0, 1080.0);
-const MAXIMIZE_FROM_RIGHT: std::ops::Range<f64> = 73.0..120.0;
-const MAXIMIZE_FROM_TOP: std::ops::Range<f64> = 22.0..69.0;
+const FRAME_SUBCLASS_ID: usize = 1;
+// Undocumented theme messages that paint the classic caption and frame. The client area covers the whole window, so
+// there is nothing for them to paint.
+const WM_NCUAHDRAWCAPTION: u32 = 0x00AE;
+const WM_NCUAHDRAWFRAME: u32 = 0x00AF;
 
 fn resize_direction(edge: Edge) -> ResizeDirection {
     match edge {
@@ -51,6 +53,11 @@ fn resize_direction(edge: Edge) -> ResizeDirection {
     }
 }
 
+thread_local! {
+    /// The (hwnd, maximised) pair the frame look was last applied for. Calls all run on the UI thread.
+    static APPLIED: Cell<Option<(isize, bool)>> = const { Cell::new(None) };
+}
+
 fn hwnd_of(native: &NativeWindow) -> Option<HWND> {
     match native.window_handle().ok()?.as_raw() {
         RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as HWND),
@@ -58,56 +65,61 @@ fn hwnd_of(native: &NativeWindow) -> Option<HWND> {
     }
 }
 
+/// Sets the frame look and the window subclass. The window usually does not exist yet at setup, because Slint
+/// creates the winit window when the UI is shown, so this often does nothing. `sync_state`, called on a timer, does
+/// the install.
 pub(super) fn setup(window: &Window) {
     window.with_winit_window(|native| {
         native.set_decorations(false);
-        if let Some(hwnd) = hwnd_of(native) {
-            // Snap Layouts: the maximise button answers WM_NCHITTEST with HTMAXBUTTON (see snap_subclass).
-            unsafe { SetWindowSubclass(hwnd, Some(snap_subclass), SNAP_SUBCLASS_ID, 0) };
-            apply_frame_style(hwnd, native.is_maximized());
-        }
+        apply_frame(native, native.is_maximized());
     });
 }
 
-/// Re-applies the frame after an OS-driven maximise or restore (Win+Up, Aero Snap, title-bar
-/// double-click). Returns the maximised state so the UI can follow it.
+/// Re-applies the frame look after an OS-driven maximise or restore (Win+Up, Aero Snap, title-bar
+/// double-click). Returns the maximised state so the UI can follow it. This is also where the subclass is installed
+/// once the window exists.
 pub(super) fn sync_state(window: &Window) -> bool {
     window
         .with_winit_window(|native| {
             let maximized = native.is_maximized();
-            if let Some(hwnd) = hwnd_of(native) {
-                apply_frame_style(hwnd, maximized);
-            }
+            apply_frame(native, maximized);
             maximized
         })
         .unwrap_or(false)
 }
 
-fn apply_frame_style(hwnd: HWND, maximized: bool) {
-    // Keep the native sizing frame for Aero Snap while restored. A maximized window must have
-    // neither a resize border nor rounded corners. Winit may restore styles of its own, so the
-    // desired style is recomputed from the live bits every time instead of being cached.
-    unsafe {
-        let current = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-        let mut style = (current & !WS_CAPTION) | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
-        if maximized {
-            style &= !WS_THICKFRAME;
-        } else {
-            style |= WS_THICKFRAME;
+/// Sets the frame look on the window: the subclass, the corner preference and the DWM shadow margin.
+///
+/// If the window is not the one last applied to (first time, or Slint recreated it), the subclass is installed and
+/// the client area is invalidated, so anything Windows painted over it before is redrawn. The corner preference and
+/// margins are set again only when the (hwnd, maximised) pair changes.
+///
+/// The window styles are never edited here: no WS_CAPTION, WS_THICKFRAME or other caption or sizing style. They
+/// belong to winit, which sets them when it creates the window. Toggling WS_CAPTION or WS_THICKFRAME by hand turns off
+/// DWM's frame rendering, so Windows paints an old-style title bar over the client area, and changing styles
+/// mid-maximise disturbs the maximise transition. winit already makes the client area of an undecorated window cover
+/// the whole window (WM_NCCALCSIZE). The one bit that is changed is WS_VISIBLE, and only inside `without_painting`,
+/// for the length of one DefSubclassProc call; it is restored before that returns.
+fn apply_frame(native: &NativeWindow, maximized: bool) {
+    let Some(hwnd) = hwnd_of(native) else {
+        return;
+    };
+    let key = hwnd as isize;
+    let previous = APPLIED.with(Cell::get);
+    if previous.map(|(stored, _)| stored) != Some(key) {
+        unsafe {
+            SetWindowSubclass(hwnd, Some(frame_subclass), FRAME_SUBCLASS_ID, 0);
+            InvalidateRect(hwnd, std::ptr::null(), 0);
         }
-        if style != current {
-            SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
-            SetWindowPos(
-                hwnd,
-                std::ptr::null_mut(),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
-            );
-        }
+    }
+    if previous != Some((key, maximized)) {
+        set_frame_look(hwnd, maximized);
+    }
+    APPLIED.with(|applied| applied.set(Some((key, maximized))));
+}
 
+fn set_frame_look(hwnd: HWND, maximized: bool) {
+    unsafe {
         let preference = if maximized {
             DWMWCP_DONOTROUND
         } else {
@@ -122,28 +134,94 @@ fn apply_frame_style(hwnd: HWND, maximized: bool) {
             std::mem::size_of::<u32>() as u32,
         );
 
-        // A one-pixel glass margin gives the frameless window its DWM shadow; none when maximised.
-        let margin = if maximized { 0 } else { 1 };
+        // A one-pixel glass margin at the bottom gives the frameless window its DWM shadow. Only the bottom: a top
+        // margin would let DWM draw a caption. It stays when maximised too: with no margin at all, Windows painted the
+        // classic caption over the launcher. The app's own opaque pixels cover the line.
         let margins = MARGINS {
-            cxLeftWidth: margin,
-            cxRightWidth: margin,
-            cyTopHeight: margin,
-            cyBottomHeight: margin,
+            cxLeftWidth: 0,
+            cxRightWidth: 0,
+            cyTopHeight: 0,
+            cyBottomHeight: 1,
         };
         let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
     }
 }
 
-/// True when a point, relative to the client area's top-left in physical px, is over the maximise button.
-fn maximize_hit((x, y): (i32, i32), (width, height): (i32, i32)) -> bool {
-    let (w, h) = (f64::from(width), f64::from(height));
-    let scale = (w / DESIGN.0).min(h / DESIGN.1);
-    scale > 0.0
-        && MAXIMIZE_FROM_TOP.contains(&(f64::from(y) / scale))
-        && MAXIMIZE_FROM_RIGHT.contains(&((w - f64::from(x)) / scale))
+/// Moves the restored position of the window into the work area of its monitor, shrunk to `share` of it. Returns
+/// early on any failed call.
+pub(super) fn keep_in_work_area(window: &Window, share: f64) {
+    window.with_winit_window(|native| {
+        if let Some(hwnd) = hwnd_of(native) {
+            fit_restored_position(hwnd, share);
+        }
+    });
 }
 
-unsafe extern "system" fn snap_subclass(
+fn fit_restored_position(hwnd: HWND, share: f64) -> Option<()> {
+    unsafe {
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if monitor.is_null() {
+            return None;
+        }
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return None;
+        }
+        let mut placement: WINDOWPLACEMENT = std::mem::zeroed();
+        placement.length = std::mem::size_of::<WINDOWPLACEMENT>() as u32;
+        if GetWindowPlacement(hwnd, &mut placement) == 0 {
+            return None;
+        }
+
+        // rcNormalPosition is in workspace coordinates: screen coordinates minus the offset of the work area from
+        // the monitor. The work area is converted the same way before fitting.
+        let offset_x = info.rcWork.left - info.rcMonitor.left;
+        let offset_y = info.rcWork.top - info.rcMonitor.top;
+        let work = info.rcWork;
+        let area = (
+            work.left - offset_x,
+            work.top - offset_y,
+            work.right - offset_x,
+            work.bottom - offset_y,
+        );
+        let normal = placement.rcNormalPosition;
+        let rect = (normal.left, normal.top, normal.right, normal.bottom);
+        let fitted = fit_in_area(rect, area, share);
+        if fitted != rect {
+            placement.rcNormalPosition = RECT {
+                left: fitted.0,
+                top: fitted.1,
+                right: fitted.2,
+                bottom: fitted.3,
+            };
+            if SetWindowPlacement(hwnd, &placement) == 0 {
+                return None;
+            }
+        }
+        Some(())
+    }
+}
+
+/// Runs `call`, a DefSubclassProc call, with WS_VISIBLE cleared, so that DefWindowProc does not paint the classic
+/// caption. Windows paints it for WM_NCACTIVATE, WM_SETTEXT and WM_SETICON while the window is visible, and the
+/// caption it paints lands on the top of the launcher. WS_VISIBLE is set again only if it was set before, and the
+/// style is read again afterwards, so a value changed by the call is not written back stale.
+unsafe fn without_painting(hwnd: HWND, call: impl FnOnce() -> LRESULT) -> LRESULT {
+    let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    let was_visible = style & (WS_VISIBLE as isize) != 0;
+    if was_visible {
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style & !(WS_VISIBLE as isize));
+    }
+    let result = call();
+    if was_visible {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_VISIBLE as isize);
+    }
+    result
+}
+
+unsafe extern "system" fn frame_subclass(
     hwnd: HWND,
     msg: u32,
     wparam: WPARAM,
@@ -152,36 +230,17 @@ unsafe extern "system" fn snap_subclass(
     _data: usize,
 ) -> LRESULT {
     match msg {
-        WM_NCHITTEST => {
-            // Screen coordinates, signed 16-bit each, packed into lparam.
-            let mut point = POINT {
-                x: (lparam & 0xFFFF) as i16 as i32,
-                y: ((lparam >> 16) & 0xFFFF) as i16 as i32,
-            };
-            let mut client = RECT {
-                left: 0,
-                top: 0,
-                right: 0,
-                bottom: 0,
-            };
-            if ScreenToClient(hwnd, &mut point) != 0 && GetClientRect(hwnd, &mut client) != 0 {
-                let size = (client.right - client.left, client.bottom - client.top);
-                if maximize_hit((point.x, point.y), size) {
-                    return HTMAXBUTTON as LRESULT;
-                }
-            }
+        // The client area covers the whole window, so there is nothing outside it to paint.
+        WM_NCPAINT => return 0,
+        // These theme messages paint the classic caption and frame, which do not exist here.
+        WM_NCUAHDRAWCAPTION | WM_NCUAHDRAWFRAME => return 0,
+        // lparam -1: DefWindowProc must not repaint the caption. winit still sees the message, for focus.
+        WM_NCACTIVATE => {
+            return without_painting(hwnd, || DefSubclassProc(hwnd, msg, wparam, -1));
         }
-        // The system would draw and track a classic caption button that does not exist here.
-        // Handle the click ourselves: toggle on release, swallow the press.
-        WM_NCLBUTTONDOWN if wparam == HTMAXBUTTON as WPARAM => return 0,
-        WM_NCLBUTTONUP if wparam == HTMAXBUTTON as WPARAM => {
-            let command = if IsZoomed(hwnd) != 0 {
-                SW_RESTORE
-            } else {
-                SW_MAXIMIZE
-            };
-            ShowWindow(hwnd, command);
-            return 0;
+        // DefWindowProc paints the caption for these too, so they run without painting as well.
+        WM_SETTEXT | WM_SETICON => {
+            return without_painting(hwnd, || DefSubclassProc(hwnd, msg, wparam, lparam));
         }
         _ => {}
     }
@@ -203,11 +262,7 @@ pub(super) fn start_resize(window: &Window, edge: Edge) {
 pub(super) fn toggle_maximize(window: &Window) {
     let maximized = toggled_maximized(window.is_maximized());
     window.set_maximized(maximized);
-    window.with_winit_window(|native| {
-        if let Some(hwnd) = hwnd_of(native) {
-            apply_frame_style(hwnd, maximized);
-        }
-    });
+    window.with_winit_window(|native| apply_frame(native, maximized));
 }
 
 pub(super) fn minimize(window: &Window) {
@@ -244,19 +299,5 @@ mod tests {
             resize_direction(Edge::SouthWest),
             ResizeDirection::SouthWest
         );
-    }
-
-    #[test]
-    fn maximize_hit_covers_only_the_maximize_button() {
-        // On the design canvas the button spans x 1800..1847 and y 22..69.
-        let canvas = (1920, 1080);
-        assert!(maximize_hit((1801, 22), canvas));
-        assert!(maximize_hit((1847, 68), canvas));
-        assert!(!maximize_hit((1799, 40), canvas));
-        assert!(!maximize_hit((1848, 40), canvas));
-        assert!(!maximize_hit((1820, 20), canvas));
-        // A window 1.5 times as large: everything is drawn 1.5 times as large.
-        assert!(maximize_hit((2730, 60), (2880, 1620)));
-        assert!(!maximize_hit((2690, 60), (2880, 1620)));
     }
 }

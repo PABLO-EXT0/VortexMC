@@ -37,6 +37,9 @@ pub(super) fn toggle_maximize(window: &Window) {
     window.set_maximized(toggled_maximized(window.is_maximized()));
 }
 
+/// Nothing to do on Unix: the compositor places windows, so they never open over the taskbar.
+pub(super) fn keep_in_work_area(_window: &Window, _share: f64) {}
+
 pub(super) fn minimize(window: &Window) {
     window.set_minimized(true);
 }

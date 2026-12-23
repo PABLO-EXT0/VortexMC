@@ -398,6 +398,9 @@ pub fn run(
                     }
                 }
             });
+            if done.is_some() && !tour_fixed {
+                vx_ui_frame::keep_in_work_area(native, MAX_MONITOR_SHARE);
+            }
             winit_setup.set(done.is_some());
         }
         // Placement is reported in OS units, the same units the window is asked for.
