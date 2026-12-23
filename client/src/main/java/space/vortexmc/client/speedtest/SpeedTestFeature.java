@@ -1,5 +1,6 @@
 package space.vortexmc.client.speedtest;
 
+import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -13,6 +14,8 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import space.vortexmc.client.cheats.Cheat;
+import space.vortexmc.client.cheats.Cheats;
 import space.vortexmc.client.feature.FeatureGroup;
 import space.vortexmc.client.speedtest.SpeedTestSequence.Outcome;
 import space.vortexmc.client.speedtest.SpeedTestSequence.StopReason;
@@ -91,11 +94,19 @@ public final class SpeedTestFeature {
         }
     }
 
-    /** Start pressed on the intro. Only runs in the player's own world. */
+    /**
+     * Start pressed on the intro. Only runs in the player's own world. XRAY, FULL_BRIGHT and MOB_FINDER change what is
+     * drawn, so they are switched off first; the session then waits for the chunks to rebuild before it measures.
+     */
     static void start() {
         Minecraft mc = Minecraft.getInstance();
         if (isActive() || mc.player == null || !FeatureGroup.OWN_WORLD_ONLY.isAvailable(FeatureGroup.inOwnWorld(mc))) {
             return;
+        }
+        for (Cheat cheat : List.of(Cheat.XRAY, Cheat.FULL_BRIGHT, Cheat.MOB_FINDER)) {
+            if (Cheats.isOn(cheat)) {
+                Cheats.toggle(cheat);
+            }
         }
         session = SpeedTestSession.begin(mc, mc.options, targetFps(mc));
     }

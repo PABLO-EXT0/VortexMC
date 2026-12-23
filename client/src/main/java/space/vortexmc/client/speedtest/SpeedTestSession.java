@@ -175,7 +175,15 @@ final class SpeedTestSession {
         countLiveFrame(nowNanos);
         switch (wait) {
             case WARMUP -> {
-                if (nowNanos - phaseStartNanos >= WARMUP_NANOS) {
+                // The warm-up is at least WARMUP_NANOS and also waits for the chunks to settle, so the first
+                // measurement is never taken while the level is still rebuilding.
+                boolean quiet = chunksQuiet(nowNanos);
+                long elapsed = nowNanos - phaseStartNanos;
+                if (elapsed >= WARMUP_NANOS && (quiet || elapsed >= SETTLE_MAX_NANOS)) {
+                    if (!quiet) {
+                        LOGGER.warn("Chunks did not settle within {} s, measuring anyway",
+                            SETTLE_MAX_NANOS / 1_000_000_000L);
+                    }
                     wait = Wait.NONE;
                     advance(sequence.onReady());
                 }
@@ -193,17 +201,11 @@ final class SpeedTestSession {
                 }
             }
             case SETTLE -> {
-                // Busy means chunks are still being compiled or the loaded chunk count moved since the last frame.
-                int chunks = loadedChunks();
-                if (chunksBusy() || chunks != lastChunkCount) {
-                    quietSinceNanos = nowNanos;
-                }
-                lastChunkCount = chunks;
+                boolean quiet = chunksQuiet(nowNanos);
                 long elapsed = nowNanos - phaseStartNanos;
-                boolean quiet = elapsed >= SETTLE_MIN_NANOS && nowNanos - quietSinceNanos >= SETTLE_QUIET_NANOS;
-                if (quiet) {
+                if (quiet && elapsed >= SETTLE_MIN_NANOS) {
                     LOGGER.info("Speed test settled after {} s, {} chunks loaded, compile queue empty",
-                        String.format(Locale.ROOT, "%.2f", elapsed / 1e9), chunks);
+                        String.format(Locale.ROOT, "%.2f", elapsed / 1e9), loadedChunks());
                     wait = Wait.NONE;
                     advance(sequence.onReady());
                 } else if (elapsed >= SETTLE_MAX_NANOS) {
@@ -397,6 +399,19 @@ final class SpeedTestSession {
             liveFrames = 0;
             liveWindowStart = now;
         }
+    }
+
+    /**
+     * Tracks the chunk work: busy means chunks are still being compiled or the loaded chunk count moved since the last
+     * frame. Returns true once that has stayed still for SETTLE_QUIET_NANOS.
+     */
+    private boolean chunksQuiet(long nowNanos) {
+        int chunks = loadedChunks();
+        if (chunksBusy() || chunks != lastChunkCount) {
+            quietSinceNanos = nowNanos;
+        }
+        lastChunkCount = chunks;
+        return nowNanos - quietSinceNanos >= SETTLE_QUIET_NANOS;
     }
 
     private boolean chunksBusy() {
