@@ -34,6 +34,11 @@ public final class HudFeature {
         Minecraft.getInstance().gui.setScreen(new HudEditorScreen(parent));
     }
 
+    /** The key category shared by every Vortex Client key, so the cheats keys sit beside the editor key. */
+    public static KeyMapping.Category keyCategory() {
+        return CATEGORY;
+    }
+
     /** The key that opens and closes the editor. Null before {@link #init()}. */
     static KeyMapping editorKey() {
         return editorKey;

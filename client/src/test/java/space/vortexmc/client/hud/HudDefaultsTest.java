@@ -24,6 +24,19 @@ class HudDefaultsTest {
     }
 
     @Test
+    void activeCheatsListSitsTopRightAwayFromTheFpsPanel() {
+        Box fps = HudPlacement.resolve(HudDefaults.fps(), W, H, 60, HudMetrics.PANEL_HEIGHT);
+        Box coords = HudPlacement.resolve(HudDefaults.coordinates(), W, H, 120, HudMetrics.PANEL_HEIGHT);
+        int widest = 120;
+        int tallest = HudMetrics.PANEL_HEIGHT * 4;
+        Box cheats = HudPlacement.resolve(HudDefaults.cheats(), W, H, widest, tallest);
+        assertEquals(W - HudMetrics.MARGIN, cheats.right());
+        assertEquals(HudMetrics.MARGIN, cheats.y());
+        assertFalse(overlaps(cheats, fps));
+        assertFalse(overlaps(cheats, coords));
+    }
+
+    @Test
     void coordinatesSitUnderTheFpsPanel() {
         Box fps = HudPlacement.resolve(HudDefaults.fps(), W, H, 60, HudMetrics.PANEL_HEIGHT);
         Box coords = HudPlacement.resolve(HudDefaults.coordinates(), W, H, 120, HudMetrics.PANEL_HEIGHT);
@@ -33,7 +46,7 @@ class HudDefaultsTest {
 
     @Test
     void defaultsAreEnabledAtFullScale() {
-        for (HudElementSettings s : List.of(HudDefaults.fps(), HudDefaults.coordinates(), HudDefaults.keystrokes())) {
+        for (HudElementSettings s : List.of(HudDefaults.fps(), HudDefaults.coordinates(), HudDefaults.keystrokes(), HudDefaults.cheats())) {
             assertTrue(s.enabled);
             assertEquals(1F, s.scale);
         }

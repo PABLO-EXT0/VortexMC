@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import space.vortexmc.client.VortexClient;
+import space.vortexmc.client.cheats.ActiveCheatsHudElement;
 import space.vortexmc.client.config.HudElementSettings;
 import space.vortexmc.client.config.VortexConfig;
 
@@ -12,7 +13,8 @@ public final class HudElements {
     private static final List<HudElement> ALL = List.of(
         new FpsHudElement(),
         new CoordinatesHudElement(),
-        new KeystrokesHudElement()
+        new KeystrokesHudElement(),
+        new ActiveCheatsHudElement()
     );
 
     /** Ids whose defaults were already checked against the loaded settings. */

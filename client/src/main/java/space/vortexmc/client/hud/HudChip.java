@@ -13,15 +13,16 @@ import space.vortexmc.client.ui.VxTheme;
  * An on/off toggle in the editor. On: an accent outline over a light accent fill, with ink text. Off: the glass
  * fill of a secondary button, with muted text. The solid accent is kept for the one primary button, Done.
  */
-final class HudChip extends AbstractButton {
+public final class HudChip extends AbstractButton {
     /** Share of the accent in the fill of an on chip. */
-    static final float LIT_FILL_ALPHA = 0.22F;
+    public static final float LIT_FILL_ALPHA = 0.22F;
 
     private final int accent;
     private final BooleanSupplier on;
     private final Runnable toggle;
 
-    HudChip(int x, int y, int width, int height, Component message, int accent, BooleanSupplier on, Runnable toggle) {
+    /** A chip that is lit while {@code on} is true, and runs {@code toggle} when pressed. */
+    public HudChip(int x, int y, int width, int height, Component message, int accent, BooleanSupplier on, Runnable toggle) {
         super(x, y, width, height, message);
         this.accent = accent;
         this.on = on;

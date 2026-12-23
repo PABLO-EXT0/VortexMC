@@ -17,4 +17,10 @@ class FeatureGroupTest {
         assertTrue(FeatureGroup.OWN_WORLD_ONLY.isAvailable(true));
         assertFalse(FeatureGroup.OWN_WORLD_ONLY.isAvailable(false));
     }
+
+    @Test
+    void soloWorldOnlyRunsOnlyInSoloWorld() {
+        assertTrue(FeatureGroup.SOLO_WORLD_ONLY.isAvailable(true));
+        assertFalse(FeatureGroup.SOLO_WORLD_ONLY.isAvailable(false));
+    }
 }

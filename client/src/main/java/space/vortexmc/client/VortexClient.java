@@ -3,6 +3,8 @@ package space.vortexmc.client;
 import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import space.vortexmc.client.cheats.CheatKeys;
+import space.vortexmc.client.cheats.Cheats;
 import space.vortexmc.client.config.VortexConfig;
 import space.vortexmc.client.hud.HudFeature;
 import space.vortexmc.client.speedtest.SpeedTestFeature;
@@ -23,6 +25,8 @@ public final class VortexClient implements ClientModInitializer {
         HudFeature.init();
         TitleFeature.init();
         SpeedTestFeature.init();
+        Cheats.init();
+        CheatKeys.init();
         LOGGER.info("{} ready", VortexInfo.MOD_NAME);
     }
 

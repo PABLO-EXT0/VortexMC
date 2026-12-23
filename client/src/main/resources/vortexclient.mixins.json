@@ -8,7 +8,14 @@
     "speedtest.SpeedTestMinecraftMixin",
     "speedtest.SpeedTestOptionsMixin",
     "title.GuiTitleScreenMixin",
-    "title.TitleScreenAccessor"
+    "title.TitleScreenAccessor",
+    "cheats.CheatsMinecraftMixin",
+    "cheats.CheatsEntityRendererMixin",
+    "cheats.CheatsRenderSectionRegionMixin",
+    "cheats.CheatsLightmapMixin",
+    "cheats.CheatsPlayerMixin",
+    "cheats.CheatsLocalPlayerMixin",
+    "cheats.CheatsAbstractClientPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

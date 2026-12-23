@@ -9,6 +9,7 @@ public final class HudDefaults {
     public static final String FPS = "hud.fps";
     public static final String KEYSTROKES = "hud.keystrokes";
     public static final String COORDINATES = "hud.coords";
+    public static final String CHEATS = "hud.cheats";
 
     private HudDefaults() {
     }
@@ -31,6 +32,11 @@ public final class HudDefaults {
     /** Top left, directly under the FPS panel. */
     public static HudElementSettings coordinates() {
         return new HudElementSettings(true, HorizontalAnchor.LEFT, VerticalAnchor.TOP, HudMetrics.MARGIN, HudMetrics.COORDINATES_DEFAULT_Y, 1F);
+    }
+
+    /** Top right: the list of cheats that are on. */
+    public static HudElementSettings cheats() {
+        return new HudElementSettings(true, HorizontalAnchor.RIGHT, VerticalAnchor.TOP, HudMetrics.MARGIN, HudMetrics.MARGIN, 1F);
     }
 
     /** Bottom left. */
