@@ -7068,6 +7068,7 @@ dependencies = [
  "vx-ui-bridge",
  "vx-ui-core",
  "vx-ui-downloads",
+ "vx-ui-frame",
  "vx-ui-notifications",
  "vx-ui-panels",
  "vx-ui-skin",

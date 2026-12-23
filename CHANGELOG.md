@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Fixed
+- **Windows title bar:** Windows no longer shows an old title bar over the top of the launcher.
+- **Taskbar:** The window no longer opens over the taskbar, which could leave a second copy of the launcher's bottom edge on it.
+
 ## [1.3.4] - 2026-12-22
 
 ### Added
