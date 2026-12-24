@@ -3,7 +3,7 @@ name = "vx-ui-discover-model"
 description = "VortexMC Discover data model: parses search, instance and version responses into the page's rows (no UI)"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 chrono = "0.4"

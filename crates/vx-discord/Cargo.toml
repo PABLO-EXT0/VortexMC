@@ -3,7 +3,7 @@ name = "vx-discord"
 description = "VortexMC Discord Rich Presence: the local Discord IPC client (named pipe or Unix socket, no network)"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 vx-core.workspace = true

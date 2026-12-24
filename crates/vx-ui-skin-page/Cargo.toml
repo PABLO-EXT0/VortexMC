@@ -3,7 +3,7 @@ name = "vx-ui-skin-page"
 description = "VortexMC Skin page glue: fills the Skin Slint globals from the bridge and answers their callbacks"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

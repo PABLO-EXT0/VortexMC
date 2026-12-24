@@ -3,7 +3,7 @@ name = "vx-ui-servers"
 description = "VortexMC Servers page: view model for hosted servers, form validation, poll sequencing and bridge glue"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

@@ -3,7 +3,7 @@ name = "vx-ui-logs"
 description = "VortexMC log viewer glue: fills LogViewerState from the game console and the launcher log, and answers its callbacks"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

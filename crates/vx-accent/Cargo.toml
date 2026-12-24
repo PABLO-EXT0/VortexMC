@@ -3,6 +3,6 @@ name = "vx-accent"
 description = "Wallpaper accent colour: the dominant vivid hue by area and the readable clamp, pure pixel maths shared by the skin and vx-home"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]

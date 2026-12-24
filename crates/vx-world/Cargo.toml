@@ -3,6 +3,6 @@ name = "vx-world"
 description = "The drawn world behind the launcher: voxel islands, ground, sky strip and wallpaper palettes, as plain pixels"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]

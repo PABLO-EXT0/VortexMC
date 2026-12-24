@@ -2,7 +2,7 @@
 name = "xtask"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 publish = false
 
 # `cargo xtask` (the alias) builds `full`. `lint-size` needs only std: `cargo run -p xtask --no-default-features -- lint-size`

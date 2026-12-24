@@ -3,7 +3,7 @@ name = "vx-ui-trash"
 description = "VortexMC Trash page glue: lists deleted items and worlds and restores or deletes them"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

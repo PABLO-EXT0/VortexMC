@@ -3,7 +3,7 @@ name = "vx-ui-world"
 description = "Shows vx-world's drawings in the window: wraps the sky, ground and islands as Slint images"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 slint = { workspace = true }

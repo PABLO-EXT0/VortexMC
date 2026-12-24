@@ -3,7 +3,7 @@ name = "vx-ui-new_instance"
 description = "VortexMC New instance dialog controller: fills the version and copy-source lists and creates or copies an instance"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

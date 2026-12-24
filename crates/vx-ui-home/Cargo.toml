@@ -2,7 +2,7 @@
 name = "vx-ui-home"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

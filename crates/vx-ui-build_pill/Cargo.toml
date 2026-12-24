@@ -3,7 +3,7 @@ name = "vx-ui-build_pill"
 description = "VortexMC build pill: the progress line at the top of every page while Horizon builds and tasks run"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true
