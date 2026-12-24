@@ -3,7 +3,7 @@ name = "vx-server"
 description = "VortexMC local server hosting: server jar sources (Vanilla, Paper, Purpur, Fabric), server folders, properties, mods and plugins, and the bridge"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 vx-core.workspace = true

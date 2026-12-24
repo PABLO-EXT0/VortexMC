@@ -39,8 +39,32 @@ Issues and pull requests are welcome. Reach out in Discord for more information.
 
 ## License
 
-All rights reserved, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
+GPL-3.0-only, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/README.md).
 
 VortexMC is an independent project. It is not affiliated with, endorsed by or connected to Mojang AB, Microsoft or Minecraft. "Minecraft" is a trademark of Mojang. Game files are downloaded from Mojang's official servers; you must own Minecraft and accept the [Minecraft EULA](https://www.minecraft.net/eula) to play online.
 
 [![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
+## Uninstall
+
+Windows: Settings > Apps > Installed apps > VortexMC > Uninstall.
+
+## Code signing policy
+
+Windows releases are not signed yet. This project is applying to SignPath Foundation. Once accepted: free code
+signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Author, reviewer and approver: [PABLO-EXT0](https://github.com/PABLO-EXT0)
+
+## Privacy
+
+VortexMC has no telemetry and no analytics. It connects to the network for what you use it for:
+
+- checking GitHub for launcher updates (you can turn this off in Settings);
+- downloading the game, Java, mod loaders, mods and modpacks from Mojang, Modrinth, CurseForge and the loader and
+  Horizon projects' sites;
+- signing in with Microsoft or Ely.by, and fetching skins;
+- pinging servers in your server list;
+- showing your status in Discord, only if you turn that on.
+
+Those services have their own privacy policies. Details: [docs/SECURITY.md](docs/SECURITY.md).

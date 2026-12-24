@@ -3,7 +3,7 @@ name = "vx-shell-tests"
 description = "Integration tests for the VortexMC shell backend (moved out of vx-shell to keep its crate small)"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 publish = false
 
 [dev-dependencies]

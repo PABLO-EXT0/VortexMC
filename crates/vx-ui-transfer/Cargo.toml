@@ -3,7 +3,7 @@ name = "vx-ui-transfer"
 description = "VortexMC import, world copy/move and config reset dialogs (TransferState)"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

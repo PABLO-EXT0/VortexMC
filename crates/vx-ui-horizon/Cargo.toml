@@ -2,7 +2,7 @@
 name = "vx-ui-horizon"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 vx-ui-slint.workspace = true

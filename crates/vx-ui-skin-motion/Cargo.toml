@@ -3,7 +3,7 @@ name = "vx-ui-skin-motion"
 description = "Pure motion and pose code of the skin figure: pose timing, look springs, gesture timing, bone matrices and the skin-swap crossfade"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 slint = { workspace = true }

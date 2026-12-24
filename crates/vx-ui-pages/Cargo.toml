@@ -3,7 +3,7 @@ name = "vx-ui-pages"
 description = "VortexMC page wiring: attaches each page controller to the Slint globals"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 serde_json.workspace = true

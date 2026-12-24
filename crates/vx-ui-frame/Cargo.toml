@@ -3,7 +3,7 @@ name = "vx-ui-frame"
 description = "VortexMC window frame: resize edges and drag for the Slint window, per platform"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 slint = { workspace = true, }

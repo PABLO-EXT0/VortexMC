@@ -2,7 +2,7 @@
 name = "vx-ui-accounts"
 version.workspace = true
 edition.workspace = true
-license-file.workspace = true
+license.workspace = true
 
 [dependencies]
 vx-ui-skin.workspace = true
