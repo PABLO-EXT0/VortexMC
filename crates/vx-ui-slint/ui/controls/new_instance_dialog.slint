@@ -63,7 +63,7 @@ component ChoiceRow inherits Rectangle {
 // "New instance": the island of the name on the left; create a fresh one, copy an existing one, or import one on the
 // right. All state lives in NewInstanceState; Rust fills the lists, names the island and does the work on submit().
 export component NewInstanceDialog inherits Rectangle {
-    property<bool> ready: !NewInstanceState.busy && (NewInstanceState.mode == 0 ? NewInstanceState.version-index >= 0 : NewInstanceState.source-index >= 0);
+    property<bool> ready: !NewInstanceState.busy && (NewInstanceState.mode == 0 ? (NewInstanceState.horizon || NewInstanceState.version-index >= 0) : NewInstanceState.source-index >= 0);
 
     function try-submit() {
         if root.ready && NewInstanceState.mode != 2 { NewInstanceState.submit(); }
@@ -73,6 +73,7 @@ export component NewInstanceDialog inherits Rectangle {
     function step(delta: int) {
         if NewInstanceState.busy || NewInstanceState.mode == 2 { return; }
         if NewInstanceState.mode == 0 {
+            if NewInstanceState.horizon { return; }
             let n = NewInstanceState.versions.length;
             if n == 0 { return; }
             let cur = NewInstanceState.version-index;
@@ -160,21 +161,21 @@ export component NewInstanceDialog inherits Rectangle {
                 clicked => { NewInstanceState.loader-index = i; NewInstanceState.loader-changed(i); }
             }
         }
-        if NewInstanceState.mode == 0: Text {
+        if NewInstanceState.mode == 0 && !NewInstanceState.horizon: Text {
             x: 300px; y: 360px; width: 300px; height: 22px;
             text: "Minecraft version"; color: Tokens.muted; font-size: 16px; font-weight: 650;
         }
-        if NewInstanceState.mode == 0: ToggleSwitch {
+        if NewInstanceState.mode == 0 && !NewInstanceState.horizon: ToggleSwitch {
             x: dialog.card-width - 36px - 48px; y: 358px;
             checked <=> NewInstanceState.show-snapshots;
             disabled: NewInstanceState.busy;
             changed(c) => { NewInstanceState.snapshots-changed(c); }
         }
-        if NewInstanceState.mode == 0: Text {
+        if NewInstanceState.mode == 0 && !NewInstanceState.horizon: Text {
             x: dialog.card-width - 36px - 48px - 12px - 110px; y: 360px; width: 110px; height: 22px;
             text: "Snapshots"; color: Tokens.muted; font-size: 16px; font-weight: 650; horizontal-alignment: right;
         }
-        if NewInstanceState.mode == 0: SheetField {
+        if NewInstanceState.mode == 0 && !NewInstanceState.horizon: SheetField {
             x: 300px; y: 392px; width: dialog.card-width - 336px; height: 44px;
             text <=> NewInstanceState.version-query;
             placeholder: "Search versions";
@@ -182,7 +183,7 @@ export component NewInstanceDialog inherits Rectangle {
             edited => { NewInstanceState.version-query-changed(NewInstanceState.version-query); }
         }
         Rectangle {
-            visible: NewInstanceState.mode == 0;
+            visible: NewInstanceState.mode == 0 && !NewInstanceState.horizon;
             x: 300px; y: 448px; width: dialog.card-width - 336px; height: dialog.card-height - 448px - 112px;
             border-radius: 20px; background: Tokens.well;
             ver-scroll := ScrollArea {
@@ -208,6 +209,11 @@ export component NewInstanceDialog inherits Rectangle {
             }
         }
 
+        if NewInstanceState.mode == 0 && NewInstanceState.horizon: Text {
+            x: 300px; y: 360px; width: dialog.card-width - 336px; height: 72px;
+            text: "Horizon runs Minecraft natively, without Java. Its Minecraft version comes with it; set it up on the Horizon page.";
+            color: Tokens.muted; font-size: 16px; wrap: word-wrap;
+        }
         // Mode 1: copy an existing instance from a list.
         if NewInstanceState.mode == 1: Text {
             x: 300px; y: 266px; width: 300px; height: 22px;

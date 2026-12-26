@@ -82,7 +82,7 @@
      "theme_name": "Lakeside",
      "accent": "#FFBC79",
      "glass": 72,
-     "blur": "medium",
+     "blur": 56,
      "reduce_transparency": false,
      "wallpaper": "lakeside",
      "wallpaper_rotate": "daily",

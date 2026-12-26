@@ -12,3 +12,6 @@ vx-ui-bridge.workspace = true
 vx-ui-core.workspace = true
 vx-ui-slint.workspace = true
 vx-world.workspace = true
+
+[dev-dependencies]
+vx-core.workspace = true

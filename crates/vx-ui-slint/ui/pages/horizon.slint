@@ -86,6 +86,7 @@ export component HorizonPage inherits Rectangle {
     callback install-update();
     callback setup-step(int);
     callback open-instances();
+    callback new-instance();
     callback open-instance(string);
     callback remove-build(string);
     callback use-build(string, string);
@@ -152,7 +153,7 @@ export component HorizonPage inherits Rectangle {
         : root.bar-state == "account" ? "Horizon launches Minecraft with your Microsoft account."
         : root.bar-state == "tools" ? "It runs Minecraft natively, without Java. Setup needs about 2 GB."
         : root.bar-state == "build" ? "The base build is what every Horizon instance runs on."
-        : root.bar-state == "instance" ? "Attach one to launch Minecraft with Horizon."
+        : root.bar-state == "instance" ? "Create one to launch Minecraft with Horizon."
         : root.bar-state == "prepare" ? "Prepare the game files before you launch."
         : root.base-build-title == "" ? "Runtime, mods and game files are prepared"
         : "Plays " + root.base-build-title + ". Everything is prepared.";
@@ -162,7 +163,7 @@ export component HorizonPage inherits Rectangle {
         : root.bar-state == "account" ? "Open Accounts"
         : root.bar-state == "tools" ? "Set up Horizon"
         : root.bar-state == "build" ? "Install build"
-        : root.bar-state == "instance" ? "Open instances"
+        : root.bar-state == "instance" ? "New instance"
         : root.bar-state == "prepare" ? "Prepare game"
         : "Launch";
 
@@ -181,7 +182,7 @@ export component HorizonPage inherits Rectangle {
         }
         if i == 2 {
             if root.step-2-done { return root.instance-name + " is prepared"; }
-            if root.instances.length == 0 { return "Open Instances to attach one"; }
+            if root.instances.length == 0 { return "Create a Horizon instance first"; }
             return "Prepare " + root.instance-name;
         }
         if root.step-3-done { return "Checked in " + root.instance-name; }
@@ -196,7 +197,7 @@ export component HorizonPage inherits Rectangle {
         else if !root.builds-installed { root.install-update(); }
         else if !root.prepared-done { root.setup-step(2); }
         else if !root.played-done {
-            if root.instances.length > 0 { root.setup-step(3); } else { root.open-instances(); }
+            if root.instances.length > 0 { root.setup-step(3); } else { root.new-instance(); }
         }
         else if root.update-available { root.install-update(); }
         else { root.check-update(); }
@@ -210,12 +211,12 @@ export component HorizonPage inherits Rectangle {
         } else if step == 2 {
             root.setup-step(2);
         } else {
-            if root.instances.length > 0 { root.setup-step(3); } else { root.open-instances(); }
+            if root.instances.length > 0 { root.setup-step(3); } else { root.new-instance(); }
         }
     }
     function bar-run() {
         if root.bar-state == "error" { root.retry-step(); }
-        else if root.bar-state == "instance" { root.open-instances(); }
+        else if root.bar-state == "instance" { root.new-instance(); }
         else if root.bar-state == "prepare" { root.run-step(2); }
         else if root.bar-state == "ready" { root.run-step(3); }
         else { root.run-next(); }

@@ -358,7 +358,7 @@ fn reset_look_puts_back_the_look_and_keeps_the_wallpaper() {
     let got = t.call("get_config", vec![]);
     let ap = &got["data"]["appearance"];
     assert_eq!(ap["glass"], 72);
-    assert_eq!(ap["blur"], "medium");
+    assert_eq!(ap["blur"], 56);
     assert_eq!(ap["wallpaper_dimming"], 0);
     assert_eq!(ap["accent"], vx_core::config::DEFAULT_ACCENT);
     assert_eq!(ap["wallpaper_match_accent"], true);

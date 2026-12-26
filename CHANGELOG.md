@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-26
+
+### Added
+- **Blur slider:** The background blur is now a percentage, from sharp to very soft.
+
+### Fixed
+- **Horizon instances:** New instance has a Horizon choice again, and the Horizon and Discover pages open it. Since 1.3.4 nothing in the window could create one.
+
 ## [1.3.5] - 2026-12-23
 
 ### Fixed

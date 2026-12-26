@@ -237,8 +237,8 @@ mod tests {
             json!({"appearance":{"corner_radius":24}})
         );
         assert_eq!(
-            patch("appearance.blur", "High"),
-            json!({"appearance":{"blur":"high"}})
+            patch("appearance.blur", "37"),
+            json!({"appearance":{"blur":37}})
         );
         assert_eq!(
             patch("appearance.accent", "#ffbc79"),

@@ -1,5 +1,13 @@
 [
  {
+  "version": "1.3.6",
+  "date": "2026-12-26",
+  "items": [
+   "Blur slider: The background blur is now a percentage, from sharp to very soft.",
+   "Horizon instances: New instance has a Horizon choice again, and the Horizon and Discover pages open it. Since 1.3.4 nothing in the window could create one."
+  ]
+ },
+ {
   "version": "1.3.5",
   "date": "2026-12-23",
   "items": [

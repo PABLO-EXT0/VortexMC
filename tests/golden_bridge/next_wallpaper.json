@@ -11,7 +11,7 @@
      "theme_name": "Lakeside",
      "accent": "#FFBC79",
      "glass": 72,
-     "blur": "medium",
+     "blur": 56,
      "reduce_transparency": false,
      "wallpaper": "aurora",
      "wallpaper_rotate": "daily",

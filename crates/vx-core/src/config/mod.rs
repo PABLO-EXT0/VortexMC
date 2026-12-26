@@ -78,7 +78,7 @@ pub const APPEARANCE: &[(&str, Node)] = &[
     ("theme_name", V(AppearanceName)),
     ("accent", V(AccentHex)),
     ("glass", V(Int(0, 100))),
-    ("blur", V(Enum(&["off", "low", "medium", "high"]))),
+    ("blur", V(BlurPercent)),
     ("reduce_transparency", V(Bool)),
     ("wallpaper", V(AppearanceId)),
     (
@@ -173,7 +173,7 @@ pub static DEFAULTS: LazyLock<Value> = LazyLock::new(|| {
         "ui": ui,
         "appearance": {
             "theme": "custom", "theme_name": "Lakeside", "accent": DEFAULT_ACCENT,
-            "glass": 72, "blur": "medium", "reduce_transparency": false,
+            "glass": 72, "blur": 56, "reduce_transparency": false,
             "wallpaper": "lakeside", "wallpaper_rotate": "daily", "wallpaper_match_accent": true,
             "wallpaper_dimming": 0, "layout": "vortexmc", "navigation": "top_tabs",
             "density": "comfortable", "font": "inter", "corner_radius": 12,
