@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod export;
 pub mod files;
 pub mod formats;
+pub mod prune;
 pub mod resolve;
 pub mod state;
 
@@ -323,7 +324,8 @@ impl Modpacks {
         }
     }
 
-    /// Files that would run outside the game: programs and scripts, and jar files that are not mods.
+    /// Files that would run outside the game: programs and scripts, and jar files that are not mods. Downloaded
+    /// items are checked the same way as the pack's own files, whatever folder they go to.
     pub fn programs(pack: &Value, res: &Value) -> Vec<String> {
         let ov = || {
             pack["overrides"]
@@ -332,29 +334,24 @@ impl Modpacks {
                 .flatten()
                 .filter_map(|o| o["path"].as_str())
         };
-        let mut exe: Vec<String> = ov()
-            .filter(|p| is_executable_name(p))
-            .map(String::from)
-            .collect();
-        exe.extend(
+        let items = || {
             res["items"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|i| i["kind"] == "other")
                 .filter_map(|i| i["path"].as_str())
-                .filter(|p| is_executable_name(p))
+        };
+        let mut exe: Vec<String> = ov()
+            .filter(|p| is_executable_name(p))
+            .map(String::from)
+            .collect();
+        exe.extend(items().filter(|p| is_executable_name(p)).map(String::from));
+        // a program file hidden among the game's own files, or a jar outside mods/ (in any case)
+        exe.extend(
+            ov().filter(|p| is_loose_jar(p) && !is_executable_name(p))
                 .map(String::from),
         );
-        // a program file hidden among the game's own files
-        exe.extend(
-            ov().filter(|p| {
-                p.to_lowercase().ends_with(".jar")
-                    && !p.starts_with("mods/")
-                    && !is_executable_name(p)
-            })
-            .map(String::from),
-        );
+        exe.extend(items().filter(|p| is_loose_jar(p)).map(String::from));
         exe
     }
 
@@ -454,15 +451,18 @@ impl Modpacks {
             let fs = |e: std::io::Error| VxError::fs(format!("Could not write {path}: {e}"));
             if let Some(c) = change.as_deref_mut() {
                 c.save(path)?;
+                // recorded before the move, so a failed move still lets undo remove the half-placed file
+                c.added.push(path.to_string());
             }
             if let Some(p) = final_path.parent() {
                 std::fs::create_dir_all(p).map_err(fs)?;
             }
-            crate::fsx::mv(Path::new(o["staged"].as_str().unwrap_or("")), &final_path)
-                .map_err(fs)?;
-            if let Some(c) = change.as_deref_mut() {
-                c.added.push(path.to_string()); // undoing removes what was written, then puts the saved copy back
-            }
+            // temp name then rename: `final_path` is never half-written (see content::apply::move_file)
+            crate::content::apply::move_file(
+                Path::new(o["staged"].as_str().unwrap_or("")),
+                &final_path,
+            )
+            .map_err(fs)?;
             count += 1;
         }
         Ok(count)
@@ -749,6 +749,14 @@ impl Modpacks {
         change.save(RECORD)?; // first, so even a failure right away restores the old record
         change.added.push(RECORD.to_string());
         let arr = |k: &str| plan[k].as_array().cloned().unwrap_or_default();
+        let old_loader = instance["loader"].as_str().unwrap_or("").to_string();
+        let old_loader_version = instance["loader_version"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let switch_loader =
+            !loader.is_empty() && Some(version.as_str()) != instance["loader_version"].as_str();
+        let switched = std::cell::Cell::new(false);
         let applied = (|| -> VxResult<()> {
             self.merge_overrides(instance_id, &arr("write"), Some(&mut change))?;
             self.applier.apply(
@@ -770,12 +778,17 @@ impl Modpacks {
                 let _ = std::fs::remove_file(crate::content::store::with_disabled(&plain));
             }
             self.content.store.put(instance_id, &Map::new(), &remove)?;
+            let dropped: Vec<String> = arr("remove_overrides")
+                .iter()
+                .filter_map(|p| p.as_str().map(String::from))
+                .collect();
+            prune::remove_files(&mut change, game, &dropped)?;
             let written: HashSet<String> = arr("write")
                 .iter()
                 .filter_map(|o| o["path"].as_str().map(String::from))
                 .collect();
             let ov_old = record["overrides"].as_object().cloned().unwrap_or_default();
-            let ov: Vec<Value> = staged
+            let mut ov: Vec<Value> = staged
                 .iter()
                 .map(|o| {
                     let p = o["path"].as_str().unwrap_or("");
@@ -787,6 +800,7 @@ impl Modpacks {
                     json!({"path": p, "sha1": sha})
                 })
                 .collect();
+            ov.extend(arr("keep_overrides")); // edited by the player and not in the new pack: still theirs, still tracked
             let kept_items = arr("items");
             let chosen: HashSet<String> = kept_items
                 .iter()
@@ -802,16 +816,27 @@ impl Modpacks {
                 &chosen,
                 &version,
             )?;
+            // the loader goes before the history entry, so a failed switch is never recorded as a success
+            if switch_loader {
+                self.instances.set_loader(instance_id, loader, &version)?;
+                switched.set(true);
+            }
             change.commit(&[])
         })();
         if let Err(e) = applied {
+            if switched.get() {
+                // the loader was switched but the history entry was not written: put the old build back
+                let _ = self
+                    .instances
+                    .set_loader(instance_id, &old_loader, &old_loader_version);
+            }
             self.roll_back(instance_id, &change);
             return Err(e);
         }
-        if !loader.is_empty() && Some(version.as_str()) != instance["loader_version"].as_str() {
-            self.instances.set_loader(instance_id, loader, &version)?;
-        }
-        let (n_install, n_remove) = (arr("install").len(), arr("remove").len());
+        let (n_install, n_remove) = (
+            arr("install").len(),
+            arr("remove").len() + arr("remove_overrides").len(),
+        );
         let kept = plan["kept_changed"].as_u64().unwrap_or(0)
             + plan["kept_overrides"].as_u64().unwrap_or(0);
         let manual = res["skipped"].as_array().map_or(0, Vec::len);
@@ -852,4 +877,9 @@ fn title_case(s: &str) -> String {
     c.next()
         .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
         .unwrap_or_default()
+}
+
+/// A `.jar` that is not under `mods/`: it would load as a program, not as a mod.
+fn is_loose_jar(path: &str) -> bool {
+    path.to_lowercase().ends_with(".jar") && !path.starts_with("mods/")
 }

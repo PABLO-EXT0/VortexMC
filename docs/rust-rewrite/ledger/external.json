@@ -746,7 +746,7 @@
   "source": "vortexmc/services/discord_ipc.py",
   "phase": "4b",
   "status": "done",
-  "rust_path": "crates/vx-shell/src/discord_ipc.rs",
+  "rust_path": "crates/vx-discord/src/lib.rs",
   "test": "crates/vx-shell/tests/discord.rs::handshake_set_and_clear_activity",
   "notes": "fake IPC socket (Unix); the Windows named-pipe connection is compiled only on Windows and was not run"
  }

@@ -1,23 +1,74 @@
-//! Row thumbnails. slint::Image is not Send, so call this on the UI thread only.
-use crate::model::ContentItem;
+//! Instance pictures: covers, mod icons and row thumbnails. Decoding (`Pictures::decode`,
+//! `decode_source`) is safe on a worker thread and returns owned pixels. `slint::Image` is built only
+//! on the UI thread (`Pictures::image`, `source_image`).
+use crate::model::{ContentItem, InstanceViewModel};
+use std::collections::HashMap;
+use std::path::Path;
 
-/// Row thumbnails are drawn at 56 px (2x = 112).
+/// Row thumbnails are drawn at 56 px (2x = 112). Covers and mod icons on the page use the same side.
 const THUMB_SIDE: u32 = 112;
 
-/// One image per row, decoded from `icon_path`. An empty or unreadable path gives an empty image,
-/// so the page's fallback glyph shows through.
-pub fn load_thumbnails(items: &[ContentItem]) -> Vec<slint::Image> {
-    items
-        .iter()
-        .map(|item| {
-            if item.icon_path.is_empty() {
-                slint::Image::default()
-            } else {
-                vx_ui_core::imgcache::load_image(std::path::Path::new(&item.icon_path), THUMB_SIDE)
-                    .unwrap_or_default()
+/// Decoded RGBA pixels. `SharedPixelBuffer` is `Send`, so a worker can build it.
+pub type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+
+/// Decodes a picture file to `side` px. Safe on any thread.
+/// Empty sources, bundled fixture keys and files over the cover size limits give `None`.
+/// A refused file is never handed to another loader, so the limits cannot be bypassed.
+pub fn decode_source(source: &str, side: u32) -> Option<Pixels> {
+    if source.is_empty() || source.starts_with(BUNDLED_PREFIX) {
+        return None;
+    }
+    let path = Path::new(source);
+    if !vx_ui_skin::cover::within_limits(path) {
+        return None;
+    }
+    vx_ui_core::imgcache::load_pixels(path, side)
+}
+
+/// Every picture an instance page shows (cover, mod and pack icons), decoded on a worker thread.
+/// The UI thread then calls `image` for each row; nothing is read from disk there.
+#[derive(Default)]
+pub struct Pictures {
+    pixels: HashMap<String, Pixels>,
+}
+
+impl Pictures {
+    /// Decodes the cover and every row icon of `vm`, for all three content tabs. Safe on a worker.
+    pub fn decode(vm: &InstanceViewModel) -> Self {
+        let rows = vm
+            .mods
+            .iter()
+            .chain(&vm.resource_packs)
+            .chain(&vm.shaders)
+            .map(|item: &ContentItem| item.icon_path.as_str());
+        let mut pixels = HashMap::new();
+        for source in std::iter::once(vm.cover.as_str()).chain(rows) {
+            if pixels.contains_key(source) {
+                continue;
             }
-        })
-        .collect()
+            if let Some(decoded) = decode_source(source, THUMB_SIDE) {
+                pixels.insert(source.to_string(), decoded);
+            }
+        }
+        Self { pixels }
+    }
+
+    /// The image for a source string. Call on the UI thread only; it wraps pixels already decoded.
+    /// A source that was not decoded (empty, unreadable, refused) gives an empty image, so the page's
+    /// fallback glyph shows through.
+    pub fn image(&self, source: &str) -> slint::Image {
+        if source.is_empty() {
+            return slint::Image::default();
+        }
+        if let Some(image) = bundled_image(source) {
+            return image;
+        }
+        self.pixels
+            .get(source)
+            .cloned()
+            .map(slint::Image::from_rgba8)
+            .unwrap_or_default()
+    }
 }
 
 /// Screenshot fixtures only: bundled wallpapers stand in for world, screenshot, server and cover art.
@@ -58,7 +109,8 @@ pub fn bundled_image(key: &str) -> Option<slint::Image> {
     })
 }
 
-/// A cover or thumbnail from a source string: a bundled fixture key or a file path (decoded to `side` px).
+/// A cover or thumbnail from a source string, built on the calling thread: a bundled fixture key or a
+/// file path decoded to `side` px. Used where the picture is not decoded ahead (UI thread only).
 pub fn source_image(source: &str, side: u32) -> slint::Image {
     if source.is_empty() {
         return slint::Image::default();
@@ -66,31 +118,26 @@ pub fn source_image(source: &str, side: u32) -> slint::Image {
     if let Some(image) = bundled_image(source) {
         return image;
     }
-    vx_ui_core::imgcache::load_image(std::path::Path::new(source), side).unwrap_or_default()
+    decode_source(source, side)
+        .map(slint::Image::from_rgba8)
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn row(icon_path: &str) -> ContentItem {
-        ContentItem {
-            id: "a.jar".into(),
-            file: "a.jar".into(),
-            name: "A".into(),
-            version: String::new(),
-            game_version: String::new(),
-            enabled: true,
-            icon: "/modicon/token/iid/a.jar".into(),
-            icon_path: icon_path.into(),
-        }
+    #[test]
+    fn empty_and_unreadable_sources_decode_to_nothing() {
+        assert!(decode_source("", THUMB_SIDE).is_none());
+        assert!(decode_source("/nonexistent/vx-icon.png", THUMB_SIDE).is_none());
+        assert!(decode_source("bundled:lakeside", THUMB_SIDE).is_none());
     }
 
     #[test]
-    fn rows_without_a_readable_path_get_an_empty_image() {
-        let items = [row(""), row("/nonexistent/vx-icon.png")];
-        let images = load_thumbnails(&items);
-        assert_eq!(images.len(), 2);
-        assert!(images.iter().all(|image| image.size().width == 0));
+    fn a_page_without_decoded_pictures_gets_empty_images() {
+        let pictures = Pictures::default();
+        assert_eq!(pictures.image("").size().width, 0);
+        assert_eq!(pictures.image("/nonexistent/vx-icon.png").size().width, 0);
     }
 }

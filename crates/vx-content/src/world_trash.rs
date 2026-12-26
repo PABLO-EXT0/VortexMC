@@ -7,7 +7,7 @@ use crate::clean_text;
 use crate::fsx::remove_tree;
 use crate::progress::{Progress, Quiet};
 use crate::world_copy;
-use crate::world_facts::{free_folder, level_facts, name_taken, sanitize_folder};
+use crate::world_facts::{existing_name, free_folder, level_facts, name_taken, sanitize_folder};
 use crate::worlds::{dir_size, png_data_url, IsActive, MAX_ICON};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -394,12 +394,7 @@ impl WorldTrash {
                     }
                     "rename" => name = free_folder(&saves, &name)?,
                     _ => {
-                        let existing = std::fs::read_dir(&saves)?
-                            .flatten()
-                            .map(|e| e.file_name().to_string_lossy().to_string())
-                            .find(|n| n.to_lowercase() == name.to_lowercase())
-                            .unwrap();
-                        let ex = safe_join(&saves, &existing)?;
+                        let ex = safe_join(&saves, &existing_name(&saves, &name)?)?;
                         drop(_g);
                         replaced = self.put(&target, &ex, "replace", None)?["id"]
                             .as_str()
@@ -640,6 +635,8 @@ impl WorldTrash {
     // --- crash recovery (world_trash_recover.py) ---
     /// Finish what a crash interrupted: half-done purges, half-done moves in, orphaned item folders.
     pub fn recover(&self) {
+        // Held for the whole pass: put() copies a world in under this lock, so its world.part is never removed here.
+        let _g = self.lock.lock().unwrap();
         let Ok(rd) = std::fs::read_dir(&self.root) else {
             return;
         };

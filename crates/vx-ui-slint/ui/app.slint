@@ -9,6 +9,7 @@ import { DiscoverState } from "pages/discover/state.slint";
 import { DiscoverResult } from "pages/discover/model.slint";
 import { SettingsState } from "pages/settings/state.slint";
 import { ControlStyle } from "controls/style.slint";
+import { ConfirmDialog } from "controls/confirm-dialog.slint";
 import { ResizeEdges } from "frame/resize-edges.slint";
 import { Nav, Chrome } from "host/nav.slint";
 import { HomeHost, HomeState } from "host/home.slint";
@@ -108,4 +109,10 @@ export component AppWindow inherits Window {
         drag-window => { root.drag-window(); }
     }
     ResizeEdges { x: 0px; y: 0px; visible: !root.window-maximized; width: parent.width; height: parent.height; edge: root.resize-border; resize(edge) => { root.resize-edge(edge); } }
+    if InstanceMoreState.confirm-open : ConfirmDialog {
+        width: parent.width; height: parent.height;
+        title: InstanceMoreState.confirm-title; message: InstanceMoreState.confirm-message; confirm-label: InstanceMoreState.confirm-label;
+        confirmed => { InstanceMoreState.confirm-accepted(); }
+        cancelled => { InstanceMoreState.confirm-cancelled(); }
+    }
 }

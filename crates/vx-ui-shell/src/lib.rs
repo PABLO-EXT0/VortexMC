@@ -5,12 +5,16 @@ use slint::{
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use tour_theme::set_tour_theme;
 use vx_ui_core::host::{NativeHost, WindowCmd};
 use vx_ui_slint::{
     AppWindow, Chrome, DiscoverState, HomeState, LogoTint, Nav, SettingsState, Tokens,
 };
 
+mod position;
+mod single_instance;
 mod tour_settings;
+mod tour_theme;
 
 /// The PNG name for a tour entry, shared with scripts/local-shots.sh: a mockup state
 /// (`Settings@37-settings-appearance`) is named by the state (`37-settings-appearance`); any other
@@ -25,7 +29,7 @@ pub(crate) fn shot_name(name: &str) -> String {
     }
 }
 
-fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
+pub(crate) fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
         &pixels.rgba,
         pixels.width,
@@ -35,10 +39,10 @@ fn to_image(pixels: vx_ui_skin::wallpaper::Pixels) -> Image {
 }
 
 /// Blur radius of the glass backdrop, in logical canvas pixels.
-const BLUR_RADIUS: u32 = 18;
+pub(crate) const BLUR_RADIUS: u32 = 18;
 
 /// The wallpaper a window starts with (windmill dusk), used when no custom wallpaper is set.
-const DEFAULT_WALLPAPER: &[u8] =
+pub(crate) const DEFAULT_WALLPAPER: &[u8] =
     include_bytes!("../../vx-home/assets/wallpapers/windmill-dusk.webp");
 
 /// Tour only: the wallpaper a mockup state shows. Home 02 and 03 use their own wallpapers; the Discover,
@@ -131,52 +135,6 @@ fn current_wallpaper_path(
     config: &Mutex<Option<std::path::PathBuf>>,
 ) -> Option<std::path::PathBuf> {
     config.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-/// Bundled themes the screenshot tour applies (mockups 02 and 03): the wallpaper and the accent the app decodes from it.
-const TOUR_CHERRY_DUSK: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/cherry-dusk.webp");
-const TOUR_AURORA: &[u8] = include_bytes!("../../vx-home/assets/wallpapers/aurora.webp");
-
-/// Screenshot tour only: sets the Home wallpaper (sharp and blurred) and accent for a named theme state. Any other
-/// state restores the bundled windmill wallpaper and `default_accent`.
-fn set_tour_theme(ui: &AppWindow, state: &str, default_accent: slint::Color) {
-    let theme = match state {
-        "02-home-cherry-dusk" => Some(("cherry-dusk", TOUR_CHERRY_DUSK)),
-        "03-home-aurora" => Some(("aurora", TOUR_AURORA)),
-        _ => None,
-    };
-    let (key, bytes) = theme.unwrap_or(("bundled-windmill", DEFAULT_WALLPAPER));
-    let size = ui.window().size();
-    let target = vx_ui_skin::wallpaper::capped_target(size.width, size.height);
-    let sharp = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, 0);
-    let blurred = vx_ui_skin::wallpaper::load_blurred_bytes(key, bytes, target, BLUR_RADIUS);
-    let (Some(sharp), Some(blurred)) = (sharp, blurred) else {
-        return;
-    };
-    // Mockups 02 and 03 show the accent the wallpaper gives in the design: pink and teal.
-    let mockup = match key {
-        "cherry-dusk" => Some((0xFF, 0xAC, 0xD6)),
-        "aurora" => Some((0x79, 0xE5, 0xDC)),
-        _ => None,
-    };
-    let (r, g, b) = mockup.unwrap_or_else(|| vx_ui_skin::wallpaper::accent(&sharp));
-    let logo = vx_ui_skin::wallpaper::accent(&sharp);
-    let color = if theme.is_some() {
-        slint::Color::from_rgb_u8(r, g, b)
-    } else {
-        default_accent
-    };
-    ui.set_wallpaper(to_image(sharp));
-    ui.set_blurred_wallpaper(to_image(blurred));
-    ui.set_wallpaper_ready(true);
-    ui.global::<LogoTint>()
-        .set_tint(slint::Color::from_rgb_u8(logo.0, logo.1, logo.2));
-    let settings = ui.global::<SettingsState>();
-    settings.set_wallpaper_accent(slint::Color::from_rgb_u8(r, g, b));
-    settings.set_has_wallpaper_accent(true);
-    // Match accent is on for the two Home themes only; the default state turns it off again.
-    settings.set_match_accent(theme.is_some());
-    ui.global::<Tokens>().set_accent(color);
 }
 
 /// Window size for the screenshot tour: `VORTEXMC_UI_TOUR_SIZE="WxH"`, else the 1920x1080 design canvas.
@@ -285,6 +243,7 @@ pub fn run(
         on_ready,
         on_exit,
         wallpaper,
+        single,
         ..
     } = host;
     let ui = AppWindow::new().map_err(|e| e.to_string())?;
@@ -356,6 +315,8 @@ pub fn run(
         }
         _ => {}
     });
+    // A second copy asking this one to come to the front (its link is not acted on yet).
+    let leaving = bridge.restarting();
     let _start: Instant = started;
 
     // No polling: window state comes from winit events, commands from a thread parked on the channel.
@@ -416,6 +377,10 @@ pub fn run(
     });
     let _bridge = bridge;
     let winit_setup = std::rc::Rc::new(std::cell::Cell::new(false));
+    // The outer position last saved, in logical pixels: a move is reported only when it changes.
+    let last_pos = std::rc::Rc::new(std::cell::Cell::new(None::<(f64, f64)>));
+    // The saved spot, restored once the window exists (the monitors are checked then).
+    let saved_position = placement.position;
     // Tour shots keep the exact requested size (mockups are 1920x1080 at scale 1): no monitor cap.
     let tour_fixed = tour_enabled;
     let report = std::rc::Rc::new(move || {
@@ -493,6 +458,9 @@ pub fn run(
                     MIN_OS_SIZE.0,
                     MIN_OS_SIZE.1,
                 )));
+                if let (Some(saved), false) = (saved_position, tour_fixed) {
+                    position::restore(w, saved);
+                }
                 if let Some(monitor) = w.current_monitor().filter(|_| !tour_fixed) {
                     let cap = monitor.size();
                     let max_w = (cap.width as f64 * MAX_MONITOR_SHARE) as u32;
@@ -524,6 +492,18 @@ pub fn run(
                 minimized,
             });
         }
+        // Minimized windows are parked off screen by the OS, so their position is not saved.
+        if !minimized {
+            let at = native
+                .with_winit_window(position::logical_position)
+                .flatten();
+            if at.is_some() && last_pos.get() != at {
+                last_pos.set(at);
+                if let Some((x, y)) = at {
+                    (on_event)(vx_ui_core::host::WindowEvent::Moved { x, y });
+                }
+            }
+        }
     });
     {
         use slint::winit_030::{winit::event::WindowEvent as WinitEvent, EventResult};
@@ -532,6 +512,7 @@ pub fn run(
             if matches!(
                 event,
                 WinitEvent::Resized(_)
+                    | WinitEvent::Moved(_)
                     | WinitEvent::ScaleFactorChanged { .. }
                     | WinitEvent::Occluded(_)
             ) {
@@ -738,6 +719,9 @@ pub fn run(
     }
     let _attached = attach(&ui);
     on_ready();
+    if let Some(listener) = single {
+        single_instance::serve(listener, leaving, weak.clone());
+    }
     ui.run().map_err(|e| e.to_string())?;
     on_exit();
     Ok(())

@@ -24,21 +24,27 @@ impl HomeServers {
     }
 
     pub fn list(&self) -> Vec<Value> {
-        let rows: Value = if self.path.is_file() {
-            match std::fs::read_to_string(&self.path)
-                .ok()
-                .and_then(|t| serde_json::from_str(&t).ok())
-            {
-                Some(v) => v,
-                None => {
-                    tracing::warn!(
-                        "home_servers.json could not be read; starting with an empty list"
-                    );
-                    return vec![];
-                }
-            }
-        } else {
-            json!([])
+        self.load().unwrap_or_else(|e| {
+            tracing::warn!("home_servers.json could not be read: {}", e.message);
+            vec![]
+        })
+    }
+
+    /// The saved servers. A file that is not a JSON list is moved aside (never overwritten) and reported as an error.
+    fn load(&self) -> VxResult<Vec<Value>> {
+        if !self.path.is_file() {
+            return Ok(vec![]);
+        }
+        let parsed = std::fs::read_to_string(&self.path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .filter(|v| v.is_array());
+        let Some(rows) = parsed else {
+            let to = self.set_aside()?;
+            return Err(VxError::validation(format!(
+                "home_servers.json could not be read, so it was moved to {}. Your saved servers are still in that file.",
+                to.display()
+            )));
         };
         let mut out = vec![];
         for r in rows.as_array().into_iter().flatten() {
@@ -54,7 +60,26 @@ impl HomeServers {
             }
         }
         out.truncate(MAX_SERVERS);
-        out
+        Ok(out)
+    }
+
+    /// Renames the unreadable file to `home_servers.json.bad-<ms>` so a later save cannot overwrite it.
+    fn set_aside(&self) -> VxResult<PathBuf> {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let name = format!(
+            "{}.bad-{ms}",
+            self.path.file_name().unwrap_or_default().to_string_lossy()
+        );
+        let to = self.path.with_file_name(name);
+        std::fs::rename(&self.path, &to).map_err(|e| {
+            VxError::fs(format!(
+                "Could not move the unreadable server list aside: {e}"
+            ))
+        })?;
+        Ok(to)
     }
 
     fn save(&self, rows: Vec<Value>) -> VxResult<Vec<Value>> {
@@ -67,7 +92,7 @@ impl HomeServers {
 
     pub fn add(&self, name: &Value, addr: &Value) -> VxResult<Vec<Value>> {
         let _g = self.lock.lock().unwrap();
-        let mut rows = self.list();
+        let mut rows = self.load()?;
         if rows.len() >= MAX_SERVERS {
             return Err(VxError::validation(format!(
                 "Home keeps up to {MAX_SERVERS} servers. Remove one first."
@@ -81,7 +106,7 @@ impl HomeServers {
 
     pub fn remove(&self, id: &str) -> VxResult<Vec<Value>> {
         let _g = self.lock.lock().unwrap();
-        let rows = self.list();
+        let rows = self.load()?;
         if !rows.iter().any(|r| r["id"] == id) {
             return Err(VxError::validation("That server is no longer in the list"));
         }
@@ -106,5 +131,33 @@ impl HomeServers {
             out.insert(r["id"].as_str().unwrap().to_string(), res);
         }
         Value::Object(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn corrupt_file_is_moved_aside_and_not_overwritten() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("home_servers.json");
+        std::fs::write(&path, "[{\"id\": \"a\", \"name\": \"x\",}]").unwrap();
+        let hs = HomeServers::new(&path);
+        let err = hs.add(&json!("New"), &json!("example.org")).unwrap_err();
+        assert!(err.message.contains("moved to"), "{}", err.message);
+        assert!(!path.exists());
+        let bad: Vec<_> = std::fs::read_dir(d.path())
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| n.starts_with("home_servers.json.bad-"))
+            .collect();
+        assert_eq!(bad.len(), 1);
+        // the next add starts a fresh list; the damaged file is still there
+        assert_eq!(
+            hs.add(&json!("New"), &json!("example.org")).unwrap().len(),
+            1
+        );
     }
 }

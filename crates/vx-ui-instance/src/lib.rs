@@ -5,7 +5,7 @@ mod thumbnails;
 
 pub use model::{display_label, ContentItem, InstanceViewModel, PageStatus, ViewError};
 pub use screenshot::{load_fixture, screenshot_states, Fixture};
-pub use thumbnails::{bundled_image, load_thumbnails, source_image, BUNDLED_PREFIX};
+pub use thumbnails::{bundled_image, decode_source, source_image, Pictures, BUNDLED_PREFIX};
 
 use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};
@@ -24,11 +24,13 @@ impl InstanceController {
         Self { bridge }
     }
 
+    /// `done` gets the view model and its pictures, both built on the worker. Call sites must only
+    /// wrap the pictures on the UI thread (`Pictures::image`).
     pub fn load<T: ComponentHandle + 'static>(
         &self,
         weak: Weak<T>,
         instance_id: String,
-        done: impl FnOnce(T, Result<InstanceViewModel, ViewError>) + Send + 'static,
+        done: impl FnOnce(T, Result<InstanceViewModel, ViewError>, Pictures) + Send + 'static,
     ) {
         let bridge = self.bridge.clone();
         let reader = bridge.clone();
@@ -50,7 +52,8 @@ impl InstanceController {
                     let health = call_optional(&reader, "check_health", &instance_id);
                     InstanceViewModel::from_backend(&instance, &mods, &packs, &horizon, &health)
                 });
-            upgrade_in_event_loop(weak, move |ui| done(ui, result));
+            let pictures = result.as_ref().map(Pictures::decode).unwrap_or_default();
+            upgrade_in_event_loop(weak, move |ui| done(ui, result, pictures));
         });
     }
 

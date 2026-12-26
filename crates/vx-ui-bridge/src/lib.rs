@@ -165,9 +165,14 @@ impl Bridge {
             ));
         }
         let args = args.into_iter().map(whole_numbers).collect();
-        let out = unwrap_envelope(name, (self.call)(name, args));
-        if name == "restart_app" && out.is_ok() {
+        // Set before the call: the handler spawns the new copy, which may claim the port before the call returns.
+        let restart = name == "restart_app";
+        if restart {
             self.restarting.store(true, Ordering::SeqCst); // the single-instance listener now answers "leaving"
+        }
+        let out = unwrap_envelope(name, (self.call)(name, args));
+        if restart && out.is_err() {
+            self.restarting.store(false, Ordering::SeqCst); // no new copy: this one keeps running and answering
         }
         out
     }
@@ -334,6 +339,17 @@ mod tests {
         assert!(!b.restarting().load(Ordering::SeqCst));
         b.call("restart_app", vec![]).unwrap();
         assert!(b.restarting().load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_failed_restart_clears_the_leaving_flag() {
+        let b = Bridge::new(
+            Arc::new(|_, _| json!({"ok": false, "error": {"code": "spawn", "message": "no"}})),
+            Arc::new(EventBus::new()),
+            vec![],
+        );
+        assert!(b.call("restart_app", vec![]).is_err());
+        assert!(!b.restarting().load(Ordering::SeqCst));
     }
 
     #[test]

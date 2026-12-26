@@ -196,7 +196,7 @@ fn entries(z: &mut Zip, max_files: usize, max_entry: u64, max_total: u64) -> VxR
         }
         seen.insert(name.clone());
         seen.insert(folded);
-        total += c.size;
+        total = total.saturating_add(c.size);
         if out.len() >= max_files {
             return Err(bad("The file holds too many entries"));
         }

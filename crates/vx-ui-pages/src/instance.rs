@@ -5,14 +5,22 @@ use super::route::RouteDispatch;
 use super::tour;
 use serde_json::{json, Value};
 use slint::{ComponentHandle, SharedString};
+use std::cell::Cell;
+use std::path::Path;
 use vx_ui_bridge::Bridge;
 use vx_ui_instance::{
     display_label, ContentItem, Fixture, InstanceController, InstanceIntent, InstanceViewModel,
-    PageStatus, ViewError,
+    PageStatus, Pictures, ViewError,
 };
 use vx_ui_slint::{AppWindow, InstanceState, Nav};
 
+mod confirm;
 mod more;
+
+thread_local! {
+    /// Counts the overview loads started on the UI thread. Only the newest load may fill the page.
+    static OVERVIEW_LOAD: Cell<u64> = const { Cell::new(0) };
+}
 
 /// The Northstar fixture id; the tour's instance pages all show Northstar.
 const FIXTURE_ID: &str = "fixture-northstar";
@@ -27,6 +35,7 @@ fn status_name(status: &PageStatus) -> &'static str {
 }
 
 fn show_overview(ui: &AppWindow, f: &Fixture) {
+    // Fixture pictures are bundled keys or empty paths, so nothing is read from disk here.
     apply_model(
         ui,
         &f.model,
@@ -34,10 +43,12 @@ fn show_overview(ui: &AppWindow, f: &Fixture) {
         f.detail_mode,
         f.profile_menu_open,
         f.mod_detail.as_ref(),
+        &Pictures::decode(&f.model),
     );
 }
 
 /// Fills InstanceState from a view model. Fixtures and live bridge data both come through here.
+/// `pictures` must come from `Pictures::decode` (on a worker for live data); this only wraps them.
 fn apply_model(
     ui: &AppWindow,
     m: &InstanceViewModel,
@@ -45,6 +56,7 @@ fn apply_model(
     detail_mode: &str,
     profile_menu_open: bool,
     mod_detail: Option<&ContentItem>,
+    pictures: &Pictures,
 ) {
     let s = ui.global::<InstanceState>();
     s.set_instance_name(m.name.as_str().into());
@@ -74,7 +86,7 @@ fn apply_model(
     s.set_java_options(m.java_options.as_str().into());
     s.set_appearance_preset(m.appearance_preset.as_str().into());
     s.set_health_finding_id(m.health_finding_id.as_str().into());
-    s.set_cover(vx_ui_instance::source_image(&m.cover, 112));
+    s.set_cover(pictures.image(&m.cover));
     let list: &[ContentItem] = match content_tab {
         "resource-packs" => &m.resource_packs,
         "shaders" => &m.shaders,
@@ -89,7 +101,9 @@ fn apply_model(
     s.set_item_files(model(list.iter().map(|i| i.file.as_str().into()).collect()));
     s.set_item_ids(model(list.iter().map(|i| i.id.as_str().into()).collect()));
     s.set_item_enabled(model(list.iter().map(|i| i.enabled).collect()));
-    s.set_item_thumbnails(model(vx_ui_instance::load_thumbnails(list)));
+    s.set_item_thumbnails(model(
+        list.iter().map(|i| pictures.image(&i.icon_path)).collect(),
+    ));
     if let Some(item) = mod_detail {
         s.set_mod_name(item.name.as_str().into());
         s.set_mod_version(item.version.as_str().into());
@@ -97,7 +111,7 @@ fn apply_model(
         s.set_mod_game_version(item.game_version.as_str().into());
         s.set_mod_build(m.base_build.as_str().into());
         s.set_mod_enabled(item.enabled);
-        s.set_mod_icon(vx_ui_instance::source_image(&item.icon_path, 112));
+        s.set_mod_icon(pictures.image(&item.icon_path));
         s.set_mod_state("ready".into());
     }
 }
@@ -133,6 +147,8 @@ fn open_instance_id(ui: &AppWindow) -> String {
 }
 
 /// Loads the open instance from the bridge and fills the overview and content tabs.
+/// A reply only fills the page if it is still the newest load and the instance is still the one
+/// open, so a slow reply for an earlier instance cannot overwrite the page.
 fn show_live(ui: &AppWindow, bridge: &Bridge) {
     let s = ui.global::<InstanceState>();
     s.set_save_error(SharedString::default());
@@ -144,14 +160,22 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
     }
     s.set_page_status("loading".into());
     s.set_error_message(SharedString::default());
+    let load = OVERVIEW_LOAD.with(|c| {
+        let n = c.get() + 1;
+        c.set(n);
+        n
+    });
     let b = bridge.clone();
-    InstanceController::new(bridge.clone()).load(
-        ui.as_weak(),
-        id,
-        move |ui, result| match result {
+    let requested = id.clone();
+    InstanceController::new(bridge.clone()).load(ui.as_weak(), id, move |ui, result, pictures| {
+        let is_newest = OVERVIEW_LOAD.with(|c| c.get() == load);
+        if !is_newest || open_instance_id(&ui) != requested {
+            return;
+        }
+        match result {
             Ok(m) => {
                 let tab = ui.global::<InstanceState>().get_content_tab().to_string();
-                apply_model(&ui, &m, &tab, "list", false, None);
+                apply_model(&ui, &m, &tab, "list", false, None, &pictures);
                 load_presets(&ui, &b);
             }
             Err(ViewError::Backend(message)) => {
@@ -159,27 +183,35 @@ fn show_live(ui: &AppWindow, bridge: &Bridge) {
                 s.set_page_status("failed".into());
                 s.set_error_message(message.into());
             }
-        },
-    );
+        }
+    });
+}
+
+/// (id, name) for each preset in a `list_appearance_presets` reply (`{"presets":[{"name","file"}]}`).
+/// The id is the file name, which is what `update_instance` accepts as `appearance_preset`.
+fn preset_pairs(reply: &Value) -> Vec<(String, String)> {
+    reply["presets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| {
+            let id = Path::new(p["file"].as_str().unwrap_or_default())
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default();
+            (
+                id.to_owned(),
+                p["name"].as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect()
 }
 
 /// Fills the appearance preset choices from the bridge (`list_appearance_presets`).
 fn load_presets(ui: &AppWindow, bridge: &Bridge) {
     let w = ui.as_weak();
     bridge.spawn("list_appearance_presets", vec![], move |result| {
-        let presets = result
-            .ok()
-            .and_then(|v| v["data"]["presets"].as_array().cloned())
-            .unwrap_or_default();
-        let pairs: Vec<(String, String)> = presets
-            .iter()
-            .map(|p| {
-                (
-                    p["id"].as_str().unwrap_or_default().to_owned(),
-                    p["name"].as_str().unwrap_or_default().to_owned(),
-                )
-            })
-            .collect();
+        let pairs = result.map(|reply| preset_pairs(&reply)).unwrap_or_default();
         vx_ui_core::upgrade_in_event_loop(w, move |ui| {
             let s = ui.global::<InstanceState>();
             let ids: Vec<SharedString> = pairs.iter().map(|p| p.0.as_str().into()).collect();
@@ -375,17 +407,36 @@ fn wire_actions(ui: &AppWindow, bridge: &Bridge) {
     s.on_save_java_options(move |text| {
         if let Some(ui) = w.upgrade() {
             let id = open_instance_id(&ui);
-            let confirmed = !text.trim().is_empty();
             let patch = json!({ "jvm_args": text.as_str().trim() });
-            call(
-                &ui,
-                &b,
-                "update_instance",
-                vec![json!(id), patch, json!(confirmed)],
-                true,
-            );
+            send_java_options(&ui, &b, id, patch, false);
         }
     });
+}
+
+/// Saves the JVM arguments. Risky arguments come back as `confirm_required`: the risk text goes to the
+/// dialog, and only Confirm sends the same patch again, with `confirmed` set.
+fn send_java_options(ui: &AppWindow, bridge: &Bridge, id: String, patch: Value, confirmed: bool) {
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    let (again_id, again_patch) = (id.clone(), patch.clone());
+    bridge.spawn(
+        "update_instance",
+        vec![json!(id), patch, json!(confirmed)],
+        move |result| {
+            vx_ui_core::upgrade_in_event_loop(w, move |ui| match result {
+                Err(e) if e.code == "confirm_required" => {
+                    let message = confirm::risk_message(&e.details);
+                    confirm::ask(
+                        &ui,
+                        "Save these JVM arguments?",
+                        &message,
+                        "Save",
+                        move |ui, b| send_java_options(ui, b, again_id, again_patch, true),
+                    );
+                }
+                other => finish(&ui, &b, other.map_err(|e| e.message), true),
+            });
+        },
+    );
 }
 
 pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
@@ -409,4 +460,31 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preset_pairs;
+    use serde_json::json;
+
+    #[test]
+    fn preset_pairs_reads_the_backend_list_and_uses_the_file_name_as_id() {
+        let reply = json!({"presets": [
+            {"name": "Night Cherry", "file": "/data/presets/night-cherry_2.json"},
+            {"name": "Plain", "file": "/data/presets/plain.json"}
+        ]});
+        assert_eq!(
+            preset_pairs(&reply),
+            vec![
+                ("night-cherry_2".to_owned(), "Night Cherry".to_owned()),
+                ("plain".to_owned(), "Plain".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn preset_pairs_is_empty_for_a_missing_list() {
+        assert!(preset_pairs(&json!({"data": {"presets": []}})).is_empty());
+        assert!(preset_pairs(&json!(null)).is_empty());
+    }
 }

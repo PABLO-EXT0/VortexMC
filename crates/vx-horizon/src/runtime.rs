@@ -292,10 +292,10 @@ impl Horizon {
         if let Some(f) = self.fetch.lock().unwrap().as_ref() {
             return f(url);
         }
-        let token = std::env::var("VORTEX_HORIZON_BACKUP_TOKEN")
-            .ok()
-            .filter(|s| !s.trim().is_empty());
-        vx_net::net::fetch_bytes_with_bearer(url, 2, vx_net::net::MAX_BYTES, token.as_deref())
+        let configured = self.backup_url.lock().unwrap().clone();
+        let token = crate::backup_auth::env_token();
+        let token = crate::backup_auth::token_for(url, &configured, token.as_deref());
+        vx_net::net::fetch_bytes_with_bearer(url, 2, vx_net::net::MAX_BYTES, token)
     }
 
     pub fn latest(&self) -> VxResult<Release> {
@@ -443,11 +443,18 @@ impl Horizon {
                 sha256: Some(release.sha256.clone()),
                 ..Item::new(&release.url, &archive)
             };
-            self.dl.run(
-                &[item],
-                Some(task.task),
-                task.run_opts("Horizon", 0.0, 0.9, true),
-            )?;
+            let configured = self.backup_url.lock().unwrap().clone();
+            let token = crate::backup_auth::env_token();
+            match crate::backup_auth::token_for(&release.url, &configured, token.as_deref()) {
+                Some(bearer) => crate::backup_auth::download(&item, bearer)?,
+                None => {
+                    self.dl.run(
+                        &[item],
+                        Some(task.task),
+                        task.run_opts("Horizon", 0.0, 0.9, true),
+                    )?;
+                }
+            }
             task.check_cancelled()?;
             task.update(Some(0.9), Some("Unpacking"));
             self.unpack(&archive, &work.join("unpacked"), &dest, &release)
