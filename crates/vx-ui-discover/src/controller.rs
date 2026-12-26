@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use vx_ui_bridge::Bridge;
-use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, Nav, NewInstanceState};
+use vx_ui_slint::{AppWindow, DiscoverResult, DiscoverState, NewInstanceState};
 
 #[path = "icon_load.rs"]
 mod icon_load;
