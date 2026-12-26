@@ -6469,7 +6469,7 @@ version = "1.3.6"
 name = "vx-content"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "flate2",
  "hex",
  "libc",
@@ -6496,7 +6496,7 @@ dependencies = [
 name = "vx-core"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "fancy-regex",
  "flate2",
  "hex",
@@ -6534,7 +6534,7 @@ dependencies = [
 name = "vx-game"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "flate2",
  "hex",
  "keyring",
@@ -6566,7 +6566,7 @@ dependencies = [
 name = "vx-health"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "hex",
  "regex",
  "rusqlite",
@@ -6588,7 +6588,7 @@ dependencies = [
 name = "vx-home"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "ed25519-dalek",
  "hex",
  "image",
@@ -6611,7 +6611,7 @@ dependencies = [
 name = "vx-horizon"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "blake2",
  "ed25519-dalek",
  "flate2",
@@ -6640,7 +6640,7 @@ dependencies = [
 name = "vx-import"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "flate2",
  "hex",
  "libc",
@@ -6672,7 +6672,7 @@ dependencies = [
 name = "vx-net"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "futures-util",
  "hex",
  "md-5",
@@ -6714,7 +6714,7 @@ dependencies = [
 name = "vx-shell"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "dbus",
  "embed-resource",
  "regex",
@@ -6764,7 +6764,7 @@ dependencies = [
 name = "vx-shell-tests"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "dbus",
  "hex",
  "regex",
@@ -6794,7 +6794,7 @@ dependencies = [
 name = "vx-ui-accounts"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "png",
  "serde_json",
  "slint",
@@ -6809,7 +6809,7 @@ dependencies = [
 name = "vx-ui-bridge"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "serde_json",
  "tracing",
  "vx-core",
@@ -7082,7 +7082,7 @@ dependencies = [
 name = "vx-ui-skin"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "image",
  "png",
  "serde_json",
@@ -7099,7 +7099,7 @@ dependencies = [
 name = "vx-ui-skin-file"
 version = "1.3.6"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "rfd",
 ]
 
