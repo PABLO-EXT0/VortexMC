@@ -241,14 +241,13 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
         load_more(&ui, &b);
     });
 
-    // Owner decision: both create actions navigate through the shared Nav global.
     review::attach(ui, bridge);
 
     let w = ui.as_weak();
     ui.global::<DiscoverState>()
         .on_create_horizon_request(move || {
             let Some(ui) = w.upgrade() else { return };
-            ui.global::<Nav>().invoke_go("horizon".into());
+            ui.global::<NewInstanceState>().invoke_show_horizon();
         });
     let w = ui.as_weak();
     ui.global::<DiscoverState>()

@@ -16,12 +16,6 @@ pub type Table = &'static [(&'static str, &'static str)];
 
 pub fn table(key: &str) -> Option<Table> {
     Some(match key {
-        "appearance.blur" => &[
-            ("Off", "off"),
-            ("Low", "low"),
-            ("Medium", "medium"),
-            ("High", "high"),
-        ],
         "appearance.wallpaper_rotate" => &[
             ("Off", "off"),
             ("Hourly", "hourly"),
@@ -99,22 +93,23 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
             Ok(b) => nest(key, json!(b)),
             Err(_) => SettingPatch::Unsupported(format!("Invalid value for {key}")),
         },
-        "appearance.glass" | "appearance.wallpaper_dimming" | "appearance.corner_radius" => {
-            match value.parse::<i64>() {
-                Ok(n) => nest(
-                    key,
-                    json!(n.clamp(
-                        0,
-                        if key.ends_with("corner_radius") {
-                            24
-                        } else {
-                            100
-                        }
-                    )),
-                ),
-                Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
-            }
-        }
+        "appearance.glass"
+        | "appearance.blur"
+        | "appearance.wallpaper_dimming"
+        | "appearance.corner_radius" => match value.parse::<i64>() {
+            Ok(n) => nest(
+                key,
+                json!(n.clamp(
+                    0,
+                    if key.ends_with("corner_radius") {
+                        24
+                    } else {
+                        100
+                    }
+                )),
+            ),
+            Err(_) => SettingPatch::Unsupported(format!("Invalid number for {key}")),
+        },
         "appearance.accent" if valid_accent(value) => nest(key, json!(value.to_uppercase())),
         "appearance.accent" if value.len() < 7 => SettingPatch::Skip,
         "appearance.accent" => SettingPatch::Unsupported("Accent must look like #FFBC79".into()),
@@ -124,8 +119,7 @@ pub fn config_patch(key: &str, value: &str) -> SettingPatch {
             _ => SettingPatch::Skip,
         },
         "appearance.wallpaper" => nest(key, json!(value)),
-        "appearance.blur"
-        | "appearance.wallpaper_rotate"
+        "appearance.wallpaper_rotate"
         | "appearance.layout"
         | "appearance.navigation"
         | "appearance.density"
@@ -213,15 +207,9 @@ pub fn tab_patch(config: &Value, operation: &str, tab: &str, value: &str) -> Set
     }
 }
 
-/// Backdrop blur radius in logical pixels for an `appearance.blur` label: Off 0, Low 8, Medium 18, High 32.
-/// Any other label uses Medium, the default.
-pub fn blur_radius_px(label: &str) -> u32 {
-    match label {
-        "Off" => 0,
-        "Low" => 8,
-        "High" => 32,
-        _ => 18,
-    }
+/// Backdrop blur radius in logical pixels for an `appearance.blur` percentage: 0 is sharp, 100 is 32 px.
+pub fn blur_radius_px(percent: i64) -> u32 {
+    (percent.clamp(0, 100) as u32 * 32 + 50) / 100
 }
 
 /// Drawn alpha of a glass panel at a glass intensity: 0.55 at 0, 0.90 at 72 (the default), 1.0 at 100, linear
@@ -250,12 +238,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn blur_labels_map_to_radius() {
-        assert_eq!(blur_radius_px("Off"), 0);
-        assert_eq!(blur_radius_px("Low"), 8);
-        assert_eq!(blur_radius_px("Medium"), 18);
-        assert_eq!(blur_radius_px("High"), 32);
-        assert_eq!(blur_radius_px("Bogus"), 18);
+    fn blur_percent_maps_to_radius() {
+        assert_eq!(blur_radius_px(0), 0);
+        assert_eq!(blur_radius_px(25), 8);
+        assert_eq!(blur_radius_px(56), 18);
+        assert_eq!(blur_radius_px(100), 32);
+        assert_eq!(blur_radius_px(400), 32);
     }
 
     #[test]

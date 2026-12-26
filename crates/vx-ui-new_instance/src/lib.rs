@@ -9,7 +9,7 @@ use vx_ui_core::{model, upgrade_in_event_loop};
 use vx_ui_slint::{AppWindow, HomeState, Nav, NewInstanceState};
 
 /// Loader keys for loader-index 1.. (index 0 is Vanilla, which has no loader).
-const LOADER_KEYS: [&str; 4] = ["fabric", "quilt", "forge", "neoforge"];
+const LOADER_KEYS: [&str; 5] = ["fabric", "quilt", "forge", "neoforge", "horizon"];
 
 #[derive(Clone, Debug, PartialEq)]
 struct Version {
@@ -62,7 +62,7 @@ fn loader_key(index: i32) -> &'static str {
 }
 
 /// The loader names the island picker reads, in loader-index order.
-const LOADER_NAMES: [&str; 5] = ["vanilla", "fabric", "quilt", "forge", "neoforge"];
+const LOADER_NAMES: [&str; 6] = ["vanilla", "fabric", "quilt", "forge", "neoforge", "horizon"];
 
 /// The island the dialog shows. A copy shows the island of its source; a new instance shows the design its name and
 /// loader get (the pick a library makes), or "fresh" until a name is typed. Import has no island yet.
@@ -90,9 +90,13 @@ fn preview_key(mode: i32, source_id: Option<String>, name: &str, loader_index: i
     format!("{design}~{variant}")
 }
 
-/// The `create_instance` spec. An empty name lets the backend pick its default.
-fn create_spec(name: &str, mc_version: &str, loader_index: i32) -> Value {
-    json!({"name": name, "mc_version": mc_version, "loader": loader_key(loader_index)})
+/// The `create_instance` spec. An empty name lets the backend pick its default. Horizon is a kind of instance, not a
+/// loader, and brings its own Minecraft version; every other choice needs one, so `None` without it.
+pub fn create_spec(name: &str, mc_version: Option<&str>, loader_index: i32) -> Option<Value> {
+    match loader_key(loader_index) {
+        "horizon" => Some(json!({"type": "horizon", "name": name})),
+        loader => Some(json!({"name": name, "mc_version": mc_version?, "loader": loader})),
+    }
 }
 
 /// The name field's placeholder: the Minecraft version for a new instance, "<source> (copy)" for a copy.
@@ -174,11 +178,15 @@ fn refresh_hint(ui: &AppWindow) {
     let source_name = usize::try_from(g.get_source_index())
         .ok()
         .and_then(|i| STATE.with(|s| s.borrow().sources.get(i).map(|(_, name)| name.clone())));
-    let hint = name_hint(
-        g.get_mode() == 1,
-        version.as_deref(),
-        source_name.as_deref(),
-    );
+    let hint = if g.get_mode() == 0 && g.get_horizon() {
+        "Horizon".to_string()
+    } else {
+        name_hint(
+            g.get_mode() == 1,
+            version.as_deref(),
+            source_name.as_deref(),
+        )
+    };
     g.set_name_hint(hint.into());
     let key = preview_key(
         g.get_mode(),
@@ -266,10 +274,8 @@ fn on_submit(ui: &AppWindow, bridge: &Bridge) {
         source_id_at(g.get_source_index())
             .map(|id| ("duplicate_instance", vec![json!(id), json!(name)]))
     } else {
-        selected_version(ui).map(|version| {
-            let spec = create_spec(&name, &version, g.get_loader_index());
-            ("create_instance", vec![spec])
-        })
+        create_spec(&name, selected_version(ui).as_deref(), g.get_loader_index())
+            .map(|spec| ("create_instance", vec![spec]))
     };
     let Some((call, args)) = request else {
         let message = if g.get_mode() == 1 {
@@ -430,16 +436,22 @@ mod tests {
         assert_eq!(loader_key(2), "quilt");
         assert_eq!(loader_key(3), "forge");
         assert_eq!(loader_key(4), "neoforge");
-        assert_eq!(loader_key(5), "");
+        assert_eq!(loader_key(5), "horizon");
+        assert_eq!(loader_key(6), "");
         assert_eq!(loader_key(-1), "");
     }
 
     #[test]
     fn create_spec_carries_name_version_and_loader() {
-        let spec = create_spec("", "1.21.4", 4);
+        let spec = create_spec("", Some("1.21.4"), 4);
         assert_eq!(
             spec,
-            json!({"name": "", "mc_version": "1.21.4", "loader": "neoforge"})
+            Some(json!({"name": "", "mc_version": "1.21.4", "loader": "neoforge"}))
+        );
+        assert_eq!(create_spec("", None, 4), None);
+        assert_eq!(
+            create_spec("Mine", None, 5),
+            Some(json!({"type": "horizon", "name": "Mine"}))
         );
     }
 

@@ -71,7 +71,7 @@ fn thumbnails(wallpapers: &Result<Value, ApiError>) -> Thumbs {
 struct BuiltinTheme {
     name: &'static str,
     glass: i64,
-    blur: &'static str,
+    blur: i64,
     dimming: i64,
     accent: &'static str,
     match_accent: bool,
@@ -81,7 +81,7 @@ const BUILTIN_THEMES: &[BuiltinTheme] = &[
     BuiltinTheme {
         name: "VortexMC",
         glass: 72,
-        blur: "medium",
+        blur: 56,
         dimming: 0,
         accent: DEFAULT_ACCENT,
         match_accent: true,
@@ -89,7 +89,7 @@ const BUILTIN_THEMES: &[BuiltinTheme] = &[
     BuiltinTheme {
         name: "Midnight",
         glass: 92,
-        blur: "high",
+        blur: 100,
         dimming: 70,
         accent: "#7AA2F7",
         match_accent: false,
@@ -97,7 +97,7 @@ const BUILTIN_THEMES: &[BuiltinTheme] = &[
     BuiltinTheme {
         name: "Evening Glow",
         glass: 72,
-        blur: "medium",
+        blur: 56,
         dimming: 25,
         accent: "#FF8A65",
         match_accent: false,
@@ -105,7 +105,7 @@ const BUILTIN_THEMES: &[BuiltinTheme] = &[
     BuiltinTheme {
         name: "Frost",
         glass: 40,
-        blur: "low",
+        blur: 25,
         dimming: 0,
         accent: "#8BD3F7",
         match_accent: false,
@@ -333,12 +333,12 @@ fn push(ui: &AppWindow, m: &SettingsModel, thumbs: &Thumbs, bridge: &Bridge) {
     let reduce = flag(&ap["reduce_transparency"], false);
     ui.global::<Tokens>()
         .set_glass_strength(effective_glass_strength(glass as i64, reduce));
-    let blur = label_for("appearance.blur", c).unwrap_or("Medium");
-    s.set_blur(blur.into());
+    let blur = int(&ap["blur"], 56);
+    s.set_blur(blur);
     // The shell re-decodes the blurred wallpaper only when the radius differs from the one it holds.
     bridge
         .bus()
-        .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(blur)));
+        .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(blur.into())));
     s.set_reduce_transparency(flag(&ap["reduce_transparency"], false));
     s.set_wallpaper_rotate(
         label_for("appearance.wallpaper_rotate", c)
@@ -557,8 +557,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
                 .set_glass_strength(effective_glass_strength(glass, value == "true"));
         }
         if key == "appearance.blur" {
-            b.bus()
-                .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(value)));
+            if let Ok(percent) = value.parse::<i64>() {
+                b.bus()
+                    .emit(BLUR_RADIUS_EVENT, json!(blur_radius_px(percent)));
+            }
         }
         if key == "appearance.wallpaper_match_accent" {
             apply_accent(&ui, value == "true");
@@ -676,7 +678,7 @@ mod theme_tests {
         let patch = BUILTIN_THEMES[1].patch();
         let ap = &patch["appearance"];
         assert_eq!(ap["glass"], 92);
-        assert_eq!(ap["blur"], "high");
+        assert_eq!(ap["blur"], 100);
         assert_eq!(ap["wallpaper_dimming"], 70);
         assert_eq!(ap["accent"], "#7AA2F7");
         assert_eq!(ap["wallpaper_match_accent"], false);
@@ -690,7 +692,7 @@ mod theme_tests {
             0
         );
         assert_eq!(BUILTIN_THEMES[3].patch()["appearance"]["glass"], 40);
-        assert_eq!(BUILTIN_THEMES[3].patch()["appearance"]["blur"], "low");
+        assert_eq!(BUILTIN_THEMES[3].patch()["appearance"]["blur"], 25);
     }
 
     #[test]

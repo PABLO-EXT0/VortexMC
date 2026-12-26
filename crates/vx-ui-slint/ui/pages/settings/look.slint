@@ -1,4 +1,4 @@
-import { SetRow, SetSeg, SetRange } from "row.slint";
+import { SetRow, SetRange } from "row.slint";
 import { SettingsState } from "state.slint";
 import { ActionControl } from "controls.slint";
 import { AccentColorControl } from "color-picker.slint";
@@ -25,9 +25,6 @@ export component LookView inherits Rectangle {
     pure function is-accent(hex: string) -> bool {
         let t = SettingsState.accent-text.to-uppercase();
         !SettingsState.match-accent && t.replace-all(hex, "") != t
-    }
-    pure function blur-index(label: string) -> int {
-        label == "Off" ? 0 : label == "Low" ? 1 : label == "High" ? 3 : 2
     }
 
     // Accent swatches: wallpaper first, then the presets. Custom is the colour picker row below.
@@ -72,10 +69,10 @@ export component LookView inherits Rectangle {
     }
     SetRow {
         y: 276px; width: parent.width; label: "Background blur"; hint: "How soft the sky is behind your islands";
-        SetSeg {
-            x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2;
-            items: ["Off", "Low", "Medium", "High"]; selected: root.blur-index(SettingsState.blur);
-            picked(index) => { root.changed("appearance.blur", self.items[index]); }
+        SetRange {
+            x: parent.width - 420px - 4px; y: (parent.height - 46px) / 2;
+            value <=> SettingsState.blur; minimum: 0; maximum: 100;
+            committed(v) => { root.changed("appearance.blur", "" + v); }
         }
     }
     SetRow {

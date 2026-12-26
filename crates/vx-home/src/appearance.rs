@@ -128,9 +128,14 @@ impl Appearance {
 
     /// Blur caches are derived from the image bytes, so they go when the image is rewritten.
     fn remove_blur_cache(&self, id: &str) {
-        for level in ["low", "medium", "high"] {
-            let _ =
-                std::fs::remove_file(self.wallpaper_dir().join(format!("blur-{id}-{level}.jpg")));
+        let prefix = format!("blur-{id}-");
+        let Ok(entries) = std::fs::read_dir(self.wallpaper_dir()) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().starts_with(&prefix) {
+                let _ = std::fs::remove_file(entry.path());
+            }
         }
     }
 
@@ -450,8 +455,8 @@ impl Appearance {
                 .unwrap_or(vx_core::config::DEFAULT_ACCENT)
                 .to_string()
         };
-        let level = settings["blur"].as_str().unwrap_or("medium");
-        let blurred = if level == "off" {
+        let level = settings["blur"].as_u64().unwrap_or(56).min(100) as u8;
+        let blurred = if level == 0 {
             None
         } else {
             let cache = self.wallpaper_dir().join(format!("blur-{id}-{level}.jpg"));
@@ -465,7 +470,7 @@ impl Appearance {
         Ok(json!({"id":id,"path":path.to_string_lossy(),"accent":accent,"blurred_path":blurred}))
     }
 
-    fn queue_blur(&self, source: PathBuf, target: PathBuf, level: &str) {
+    fn queue_blur(&self, source: PathBuf, target: PathBuf, level: u8) {
         let key = target.to_string_lossy().to_string();
         if self.blur_failed.lock().unwrap().contains(&key) {
             return;
@@ -478,11 +483,7 @@ impl Appearance {
         let jobs = self.blur_jobs.clone();
         let failed = self.blur_failed.clone();
         let bus = self.ctx.bus.clone();
-        let sigma = match level {
-            "low" => 3.0,
-            "high" => 14.0,
-            _ => 7.0,
-        };
+        let sigma = f32::from(level) * 0.14;
         std::thread::spawn(move || {
             let result = (|| -> Result<(), String> {
                 let image = decode_small(&source).map_err(|e| e.message)?;

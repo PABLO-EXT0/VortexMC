@@ -12,9 +12,11 @@ export global NewInstanceState {
     in-out property<int> version-index: -1;
     in-out property<string> version-query: "";
     in-out property<bool> show-snapshots: false;
-    // Fixed loader labels; index 0 is Vanilla. Rust maps them to vanilla/fabric/quilt/forge/neoforge.
-    in-out property<[string]> loaders: ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge"];
+    // Fixed loader labels; index 0 is Vanilla. Rust maps them to vanilla/fabric/quilt/forge/neoforge/horizon.
+    // Horizon is a game of its own on a fixed Minecraft version, so it has no version list.
+    in-out property<[string]> loaders: ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge", "Horizon"];
     in-out property<int> loader-index: 0;
+    out property<bool> horizon: root.loader-index == 5;
     // Existing instances to copy (display names; Rust keeps the ids in the same order).
     in-out property<[string]> sources: [];
     in-out property<int> source-index: -1;
@@ -33,6 +35,12 @@ export global NewInstanceState {
         root.busy = false;
         root.open = true;
         root.opened(source-id);
+    }
+    // "New Horizon instance": the dialog with Horizon already chosen.
+    public function show-horizon() {
+        root.show(0, "");
+        root.loader-index = 5;
+        root.loader-changed(5);
     }
     callback opened(string);
     callback mode-changed(int);

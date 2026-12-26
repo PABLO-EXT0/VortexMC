@@ -1,3 +1,4 @@
+import { NewInstanceState } from "new_instance.slint";
 import { HorizonPage, HorizonBuild, HorizonDiskRow, HorizonInstance } from "../pages/horizon.slint";
 import { Nav } from "nav.slint";
 import { Backdrop } from "../widgets/frost.slint";
@@ -130,6 +131,7 @@ export component HorizonHost inherits HorizonPage {
     install-update => { HorizonState.install-update(); }
     setup-step(i) => { HorizonState.setup-step(i); }
     open-instances => { Nav.go("instances"); }
+    new-instance => { NewInstanceState.show-horizon(); }
     open-instance(id) => { HorizonState.open-instance(id); }
     remove-build(id) => { HorizonState.remove-build(id); }
     use-build(instance, build) => { HorizonState.use-build(instance, build); }

@@ -49,6 +49,8 @@ pub enum Rule {
     AppearanceId,
     AppearanceName,
     AccentHex,
+    /// Wallpaper blur in percent. Settings files and themes saved before 1.3.6 hold a level name instead.
+    BlurPercent,
 }
 
 type R = Result<Value, String>;
@@ -82,6 +84,13 @@ fn chars(s: &str) -> usize {
 impl Rule {
     pub fn apply(&self, x: &Value) -> R {
         match *self {
+            Rule::BlurPercent => match x.as_str() {
+                Some("off") => Ok(0.into()),
+                Some("low") => Ok(25.into()),
+                Some("medium") => Ok(56.into()),
+                Some("high") => Ok(100.into()),
+                _ => Rule::Int(0, 100).apply(x),
+            },
             Rule::Enum(opts) => match x.as_str() {
                 Some(s) if opts.contains(&s) => Ok(x.clone()),
                 _ => Err(format!("must be one of: {}", opts.join(", "))),
