@@ -23,7 +23,7 @@ tar = "0.4"
 flate2 = "1"
 xz2 = "0.1"
 url = "2"
-rand = "0.8"
+rand = "0.10"
 base64 = "0.22"
 time = { version = "0.3", features = ["local-offset", "formatting", "macros"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "registry", "fmt"] }
