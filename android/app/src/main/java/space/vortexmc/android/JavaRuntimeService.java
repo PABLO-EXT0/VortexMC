@@ -60,7 +60,9 @@ public final class JavaRuntimeService extends Service {
                 if (fabric) cp += FabricLibraries.classPath(new File(runtime.getParentFile(), "libraries"));
                 File report = new File(classes, "result.txt");
                 Files.deleteIfExists(report.toPath());
-                exitCode = launchCheck(runtime.getCanonicalPath(), cp, report.getCanonicalPath(), fabric);
+                exitCode = launch(runtime.getCanonicalPath(), new String[]{"-Xms16m", "-Xmx128m", "-cp", cp,
+                        "VortexCheck", report.getCanonicalPath(), fabric ? "fabric" : "vanilla"},
+                        report.getCanonicalPath(), null, null);
                 if (exitCode == 0 && (!report.isFile() || !new String(Files.readAllBytes(report.toPath()),"UTF-8")
                         .equals(fabric ? "Java 21 + Fabric" : "Java 21")))
                     throw new IllegalStateException("Java startup did not produce a result.");
@@ -93,5 +95,5 @@ public final class JavaRuntimeService extends Service {
         if (!canonical.getName().equals("java21-" + RUNTIME_SHA)) throw new SecurityException("Unexpected Java runtime directory.");
     }
 
-    private static native int launchCheck(String runtimeRoot, String classPath, String report, boolean fabric);
+    static native int launch(String runtimeRoot, String[] args, String report, String home, String natives);
 }

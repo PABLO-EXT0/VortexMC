@@ -179,7 +179,7 @@ pub fn play(app: &AppWindow, id: &str) {
                 app.global::<HomeState>().set_notice_text("".into());
                 app.global::<InstancesState>().set_play_error("".into());
                 request(
-                    json!({"op":"java","version":item.version,"loader":item.loader,
+                    json!({"op":"java","id":item.id,"version":item.version,"loader":item.loader,
                     "loader_version":item.loader_version}),
                     "Preparing Java…",
                 );

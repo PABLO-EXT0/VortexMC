@@ -10,6 +10,8 @@
         android:label="VortexMC"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".JavaGameActivity" android:exported="false" android:process=":game"
+            android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
         <service android:name=".JavaRuntimeService" android:exported="false" android:process=":jvm" />
         <activity
             android:name=".VortexActivity"

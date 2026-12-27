@@ -9,6 +9,7 @@ case "$abi" in
   x86_64) target=x86_64-linux-android ;;
   *) echo "Use arm64-v8a or x86_64" >&2; exit 2 ;;
 esac
+python3 jvm/components.py "$abi"
 ./jvm/build.sh "$abi"
 ./build-native.sh "$target"
 gradle --no-daemon -PvortexAbi="$abi" :app:assembleDebug
@@ -17,5 +18,5 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 "$tools/apksigner" verify "$src"
 unzip -Z1 "$src" | grep -Fx "lib/$abi/libvortex_android.so"
 mkdir -p build
-cp "$src" "build/VortexMC-0.3.1-dev-$abi.apk"
-sha256sum "build/VortexMC-0.3.1-dev-$abi.apk"
+cp "$src" "build/VortexMC-0.3.2-dev-$abi.apk"
+sha256sum "build/VortexMC-0.3.2-dev-$abi.apk"

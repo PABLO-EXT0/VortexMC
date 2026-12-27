@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <unistd.h>
 #include <dlfcn.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -10,8 +11,8 @@ typedef int (*JLI_Launch_fn)(int, char **, int, const char **, int, const char *
                              jboolean, jboolean, jboolean, jint);
 
 JNIEXPORT jint JNICALL
-Java_space_vortexmc_android_JavaRuntimeService_launchCheck(JNIEnv *env, jclass cls,
-                                                              jstring runtime_root, jstring class_path, jstring report, jboolean fabric) {
+Java_space_vortexmc_android_JavaRuntimeService_launch(JNIEnv *env, jclass cls,
+        jstring runtime_root, jobjectArray args, jstring report, jstring home, jstring natives) {
     (void) cls;
     if (runtime_root == NULL) return -100;
     const char *root = (*env)->GetStringUTFChars(env, runtime_root, NULL);
@@ -51,19 +52,31 @@ Java_space_vortexmc_android_JavaRuntimeService_launchCheck(JNIEnv *env, jclass c
     JLI_Launch_fn launch = (JLI_Launch_fn)dlsym(handle, "JLI_Launch");
     if (launch == NULL) { dlclose(handle); return -104; }
 
-    const char *cp = (*env)->GetStringUTFChars(env, class_path, NULL);
-    if (!cp) return -105;
-    const char *output = (*env)->GetStringUTFChars(env, report, NULL);
-    if (!output) {
-        (*env)->ReleaseStringUTFChars(env, class_path, cp);
-        return -106;
+    if (report) {
+        const char *output = (*env)->GetStringUTFChars(env, report, NULL);
+        if (!output) return -106;
+        char logfile[4096];
+        if (snprintf(logfile, sizeof(logfile), "%s.log", output) < (int)sizeof(logfile)) {
+            freopen(logfile, "w", stderr);
+            freopen(logfile, "a", stdout);
+        }
+        (*env)->ReleaseStringUTFChars(env, report, output);
+    } else {
+        if (!home || !natives) return -107;
+        const char *dir = (*env)->GetStringUTFChars(env, home, NULL);
+        if (!dir) return -107;
+        int error = chdir(dir);
+        setenv("HOME", dir, 1);
+        setenv("MG_DIR_PATH", dir, 1);
+        setenv("AMETHYST_RENDERER", "opengles_mobileglues", 1);
+        (*env)->ReleaseStringUTFChars(env, home, dir);
+        if (error) return -107;
+        const char *libs = (*env)->GetStringUTFChars(env, natives, NULL);
+        if (!libs) return -108;
+        setenv("POJAV_NATIVEDIR", libs, 1);
+        (*env)->ReleaseStringUTFChars(env, natives, libs);
     }
-    // Bionic uses the Android linker namespace, not later LD_LIBRARY_PATH updates.
-    char logfile[4096];
-    if (snprintf(logfile, sizeof(logfile), "%s.log", output) < (int)sizeof(logfile)) {
-        freopen(logfile, "w", stderr);
-        freopen(logfile, "a", stdout);
-    }
+    // Bionic needs explicit preload before the Java launcher resolves dependencies.
     const char *deps[] = { "server/libjvm.so", "libjava.so", "libnet.so" };
     for (int i = 0; i < 3; i++) {
         char path[4096];
@@ -71,18 +84,28 @@ Java_space_vortexmc_android_JavaRuntimeService_launchCheck(JNIEnv *env, jclass c
                 || !dlopen(path, RTLD_NOW | RTLD_GLOBAL)) {
             fprintf(stderr, "Runtime dependency %s failed: %s", deps[i], dlerror());
             fflush(stderr);
-            (*env)->ReleaseStringUTFChars(env, report, output);
-            (*env)->ReleaseStringUTFChars(env, class_path, cp);
             return -110 - i;
         }
     }
-    char *argv[] = { java_path, "-Xms16m", "-Xmx128m", "-cp", (char *)cp,
-                     "VortexCheck", (char *)output, fabric ? "fabric" : "vanilla", NULL };
-    int status = launch(8, argv, 0, NULL, 0, NULL, "21", "21", "java", "java",
-                        JNI_FALSE, JNI_FALSE, JNI_FALSE, 0);
+    int count = (*env)->GetArrayLength(env, args);
+    if (count < 1 || count > 128) return -120;
+    char *argv[130] = { java_path };
+    char *owned[128] = {0};
+    int status = -121;
+    for (int i = 0; i < count; i++) {
+        jstring arg = (*env)->GetObjectArrayElement(env, args, i);
+        if (!arg) goto cleanup;
+        const char *text = (*env)->GetStringUTFChars(env, arg, NULL);
+        if (!text) goto cleanup;
+        owned[i] = argv[i+1] = strdup(text);
+        (*env)->ReleaseStringUTFChars(env, arg, text);
+        (*env)->DeleteLocalRef(env, arg);
+        if (!owned[i]) goto cleanup;
+    }
+    status = launch(count + 1, argv, 0, NULL, 0, NULL, "21", "21", "java", "java",
+                    JNI_FALSE, JNI_FALSE, JNI_FALSE, 0);
     fflush(NULL);
-    (*env)->ReleaseStringUTFChars(env, report, output);
-    (*env)->ReleaseStringUTFChars(env, class_path, cp);
-    // Keep libjli loaded until the private process exits.
+cleanup:
+    for (int i = 0; i < count; i++) free(owned[i]);
     return status;
 }

@@ -61,6 +61,10 @@ jobs:
           apk=$(find build -maxdepth 1 -name "VortexMC-*-dev-$ABI.apk" -print -quit)
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries"
           grep -Fx "lib/$ABI/libvortex_jvm.so" "$RUNNER_TEMP/apk-entries"
+          for lib in pojavexec mobileglues lwjgl lwjgl_opengl lwjgl_stb openal freetype; do
+            grep -Fx "lib/$ABI/lib$lib.so" "$RUNNER_TEMP/apk-entries"
+          done
+          grep -Fx "assets/bindings/lwjgl-3.3.3-merged-modules.jar" "$RUNNER_TEMP/apk-entries"
           grep -Fx 'assets/VortexCheck.class' "$RUNNER_TEMP/apk-entries"
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 "$apk"
           sha256sum "$apk" >> "$GITHUB_STEP_SUMMARY"

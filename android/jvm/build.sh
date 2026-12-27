@@ -17,3 +17,5 @@ mkdir -p "$(dirname "$OUT")"
   -Wl,-z,relro,-z,now -Wl,--no-undefined \
   "$ANDROID_DIR/jvm/vortex_jvm.c" -ldl -o "$OUT"
 file "$OUT"
+"$CLANG" -shared -fPIC -O2 -Wl,-z,max-page-size=16384 -Wl,--no-undefined \
+  "$ANDROID_DIR/jvm/surface.c" -lEGL -landroid -llog -ldl -lm -o "$(dirname "$OUT")/libpojavexec.so"

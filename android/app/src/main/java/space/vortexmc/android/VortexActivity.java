@@ -30,6 +30,8 @@ public final class VortexActivity extends NativeActivity {
     }
 
     private JSONObject pendingImportCommand;
+    private static final int REQUEST_GAME = 7104;
+    private Runnable checkpoint;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,6 +112,14 @@ public final class VortexActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_GAME) {
+            Runnable save = checkpoint;
+            checkpoint = null;
+            if (save != null) LIBRARY_IO.execute(save);
+            if (resultCode != RESULT_OK) sendError("Game process closed unexpectedly. Local saves have been retained.");
+            else sendLibraryResult(new JSONObject());
+            return;
+        }
         if (requestCode == REQUEST_SKIN) {
             if (resultCode != RESULT_OK || data == null || data.getData() == null) {
                 sendLibraryResult(new JSONObject());
@@ -189,7 +199,26 @@ public final class VortexActivity extends NativeActivity {
             } else if ("java".equals(op)) {
                 boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
                 JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86);
-                runOnUiThread(() -> checkRuntime("fabric".equals(command.optString("loader"))));
+                boolean fabric = "fabric".equals(command.optString("loader"));
+                MinecraftSession session = MinecraftSession.current();
+                if (session == null) {
+                    runOnUiThread(() -> checkRuntime(fabric));
+                    return;
+                }
+                String id = command.getString("id");
+                java.io.File home = GameHome.stage(this, tree, id);
+                MinecraftFiles.Installation files = MinecraftFiles.install(new java.io.File(getFilesDir(), "java-client"));
+                Intent game = JavaGameActivity.request(this, session, home, files, fabric, x86);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    checkpoint = () -> {
+                        if (!new java.io.File(home, "saves").isDirectory()) return;
+                        try { GameHome.archive(this, tree, id, home); }
+                        catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
+                    };
+                    try { startActivityForResult(game, REQUEST_GAME); }
+                    catch (RuntimeException error) { checkpoint = null; sendError("Unable to open the game window."); }
+                });
             } else if ("create".equals(op)) {
                 sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
             } else if ("duplicate".equals(op)) {
@@ -215,7 +244,7 @@ public final class VortexActivity extends NativeActivity {
                 if (finished || isDestroyed()) return;
                 finished = true;
                 String text = code == JavaRuntimeService.RESULT_OK
-                    ? result.getString("message") + " Minecraft launch is unavailable in this build."
+                    ? result.getString("message") + " Playing requires a verified Minecraft account. Microsoft sign-in is disabled for this build."
                     : result == null ? "Java startup timed out." : result.getString("message", "Java startup failed.");
                 sendError(text);
                 new android.app.AlertDialog.Builder(VortexActivity.this)
