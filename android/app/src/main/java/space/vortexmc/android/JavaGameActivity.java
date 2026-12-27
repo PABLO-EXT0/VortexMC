@@ -47,6 +47,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 if (code != FIRST_CALL_TRANSACTION || used || reply == null ||
                         Binder.getCallingUid() != android.os.Process.myUid()) return false;
                 used = true;
+                if (session != MinecraftSession.current()) return false;
                 reply.writeStringArray(new String[]{javaHome.getPath(), home.getPath(), cp,
                     fabric ? "net.fabricmc.loader.impl.launch.knot.KnotClient" : "net.minecraft.client.main.Main",
                     "--version", MinecraftFiles.VERSION, "--versionType", "release", "--gameDir", home.getPath(),

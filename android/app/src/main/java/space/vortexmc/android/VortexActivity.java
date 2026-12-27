@@ -181,6 +181,12 @@ public final class VortexActivity extends NativeActivity {
         }
     }
 
+    private boolean offline() {
+        android.net.ConnectivityManager manager = getSystemService(android.net.ConnectivityManager.class);
+        android.net.NetworkCapabilities network = manager.getNetworkCapabilities(manager.getActiveNetwork());
+        return network == null || !network.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
     private void runLibraryCommand(JSONObject command) {
         try {
             String op = command.optString("op", "");
@@ -198,16 +204,23 @@ public final class VortexActivity extends NativeActivity {
                 sendError("Choose a library folder first");
             } else if ("java".equals(op)) {
                 boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
-                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86);
-                boolean fabric = "fabric".equals(command.optString("loader"));
                 MinecraftSession session = MinecraftSession.current();
+                boolean cachedOnly = session != null && offline();
+                if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
+                    sendError("Offline play is locked. Connect and verify ownership first.");
+                    return;
+                }
+                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
+                boolean fabric = "fabric".equals(command.optString("loader"));
                 if (session == null) {
                     runOnUiThread(() -> checkRuntime(fabric));
                     return;
                 }
                 String id = command.getString("id");
                 java.io.File home = GameHome.stage(this, tree, id);
-                MinecraftFiles.Installation files = MinecraftFiles.install(new java.io.File(getFilesDir(), "java-client"));
+                java.io.File client = new java.io.File(getFilesDir(), "java-client");
+                MinecraftFiles.Installation files = cachedOnly
+                        ? MinecraftFiles.cached(client, session) : MinecraftFiles.install(client);
                 Intent game = JavaGameActivity.request(this, session, home, files, fabric, x86);
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;

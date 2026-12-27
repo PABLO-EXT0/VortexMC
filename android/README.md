@@ -8,6 +8,12 @@ The launcher icon opens `LauncherEntry`. Signed-out access requires both a debug
 
 This switch only opens the launcher. It never supplies a game account or skips ownership checks. Leave release variants disabled until the Microsoft sign-in flow is implemented and verified.
 
+### Offline access during development
+
+`M_OWNER` starts false in the debug source set. Only a verified Java entitlement and valid profile activate it for the current session. Sign-out, a new sign-in attempt or process exit clears the grant. It cannot be set by developer properties or GitHub Actions. Release code always denies this development path.
+
+When Android reports no validated connection, the launcher checks the installed Java runtime, Fabric files if selected, pinned version metadata, client, libraries and assets locally. Missing or damaged files require reconnecting. The sign-in interface remains disabled, so this path cannot yet be used from the preview UI.
+
 ## GitHub Actions developer builds
 
 Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30, Python 3, Rust and the appropriate Android Rust target. The build reads ANDROID_HOME (default ~/Android/Sdk) and ANDROID_NDK_HOME (default /opt/android-ndk). GitHub Actions runs the matching command from the android directory for each architecture.

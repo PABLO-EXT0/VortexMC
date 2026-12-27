@@ -48,6 +48,14 @@ final class FabricLibraries {
                 + "/" + parts[1] + "-" + parts[2] + ".jar";
     }
 
+    static void verifyCache(File root) throws IOException {
+        for (Artifact a : LOCK) {
+            File jar = new File(root, pathFor(a));
+            if (!jar.isFile() || jar.length() != a.size || !a.hash.equals(VerifiedDownload.hashFile(jar)))
+                throw new IOException("Reconnect to install or repair Fabric.");
+        }
+    }
+
     static String classPath(File root) throws IOException {
         StringBuilder paths = new StringBuilder();
         for (Artifact artifact : LOCK) {

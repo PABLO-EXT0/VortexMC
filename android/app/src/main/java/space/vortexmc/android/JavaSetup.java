@@ -21,6 +21,10 @@ final class JavaSetup {
     }
     static final String X86_SHA = "cb88723961f5f9ad63afa1f212eb199816c27cabfd7dc66567bde1d8fb69713b";
     static String prepare(File root, JSONObject command, boolean x86) throws Exception {
+        return prepare(root, command, x86, false);
+    }
+
+    static String prepare(File root, JSONObject command, boolean x86, boolean offline) throws Exception {
         String loader = command.getString("loader");
         if (!"1.21.4".equals(command.getString("version")) ||
                 !("fabric".equals(loader) || "vanilla".equals(loader)))
@@ -33,15 +37,18 @@ final class JavaSetup {
             if (!FabricLibraries.VERSION.equals(version))
                 throw new IOException("This preview supports Fabric " + FabricLibraries.VERSION + " only.");
             File file = new File(root, "fabric-1.21.4-" + version + ".json");
+            if (offline && !file.isFile()) throw new IOException("Reconnect to prepare Fabric.");
             String raw = file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)
                     : get(FABRIC + "/" + version + "/profile/json");
             JSONObject profile = FabricProfile.validate("1.21.4", version, new JSONObject(raw));
-            FabricLibraries.install(new File(root, "libraries"), profile);
+            if (offline) FabricLibraries.verifyCache(new File(root, "libraries"));
+            else FabricLibraries.install(new File(root, "libraries"), profile);
             save(file, raw);
             label = "Fabric " + version;
         }
         File target = new File(root, "java21-" + (x86 ? X86_SHA : SHA));
         if (!target.exists()) {
+            if (offline) throw new IOException("Reconnect to install Java 21.");
             File archive = new File(root, "java21.tar.xz");
             VerifiedDownload.fetch(new URL(x86 ? SOURCE.replace("arm64","x86_64") : SOURCE), archive, x86 ? 29662988L : SIZE, x86 ? X86_SHA : SHA);
             install(archive, target, x86);

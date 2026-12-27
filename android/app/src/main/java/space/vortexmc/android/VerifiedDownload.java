@@ -123,7 +123,7 @@ public final class VerifiedDownload {
         return hash.toLowerCase(Locale.ROOT);
     }
 
-    private static String hashFile(File file) throws IOException {
+    static String hashFile(File file) throws IOException {
         MessageDigest digest = sha256Digest();
         try (InputStream input = new BufferedInputStream(new FileInputStream(file))) {
             byte[] buffer = new byte[BUFFER_SIZE];

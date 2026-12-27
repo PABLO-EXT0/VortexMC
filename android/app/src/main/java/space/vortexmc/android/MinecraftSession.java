@@ -31,15 +31,35 @@ final class MinecraftSession {
         this.uuid = uuid;
     }
 
-    /** Authentication enrollment is intentionally not wired up yet. */
-    static MinecraftSession current() {
-        return null;
+    private static MinecraftSession active;
+    private static long generation;
+
+    static synchronized MinecraftSession current() { return active; }
+
+    static synchronized void signOut() {
+        generation++;
+        active = null;
+        OfflineAccess.clear();
+    }
+
+    static synchronized boolean canPlayOffline(MinecraftSession session) {
+        return active == session && OfflineAccess.allows(session);
+    }
+
+    private static synchronized long beginVerification() {
+        signOut();
+        return generation;
     }
 
     /** Confirms Java entitlement and profile with Minecraft Services using the supplied bearer token. */
     static MinecraftSession verify(String token, String xuid, String clientId) throws Exception {
+        long attempt = beginVerification();
         validateInputs(token, xuid, clientId);
-        JSONObject entitlements = get(ENTITLEMENTS, token);
+        return accept(attempt, token, xuid, clientId, get(ENTITLEMENTS, token), get(PROFILE, token));
+    }
+
+    private static MinecraftSession accept(long attempt, String token, String xuid, String clientId,
+                                           JSONObject entitlements, JSONObject profile) throws IOException {
         JSONArray items = entitlements.optJSONArray("items");
         boolean javaProduct = false;
         boolean javaGame = false;
@@ -54,12 +74,16 @@ final class MinecraftSession {
         }
         if (!javaProduct || !javaGame) throw new IOException("This Microsoft account has no verified Minecraft Java entitlement.");
 
-        JSONObject profile = get(PROFILE, token);
         String uuid = profile.optString("id", "").toLowerCase(Locale.ROOT);
         String name = profile.optString("name", "");
         if (!uuid.matches("[0-9a-f]{32}")) throw new IOException("Minecraft Services returned an invalid player UUID.");
         if (!name.matches("[A-Za-z0-9_]{1,16}")) throw new IOException("Minecraft Services returned an invalid player name.");
-        return new MinecraftSession(token, xuid, clientId, name, uuid);
+        synchronized (MinecraftSession.class) {
+            if (attempt != generation) throw new IOException("Sign-in was cancelled.");
+            active = new MinecraftSession(token, xuid, clientId, name, uuid);
+            OfflineAccess.verified(active);
+            return active;
+        }
     }
 
     private static void validateInputs(String token, String xuid, String clientId) {
