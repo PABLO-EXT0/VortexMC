@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Fixed
+- **Native Horizon instances:** New instance now asks whether a Horizon instance is Nightly or Native. Until now it could only make Nightly ones, so there was nowhere to add Horizon mods.
+
 ## [1.3.6] - 2026-12-26
 
 ### Added

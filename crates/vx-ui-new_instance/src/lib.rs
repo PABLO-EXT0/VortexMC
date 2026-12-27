@@ -91,10 +91,19 @@ fn preview_key(mode: i32, source_id: Option<String>, name: &str, loader_index: i
 }
 
 /// The `create_instance` spec. An empty name lets the backend pick its default. Horizon is a kind of instance, not a
-/// loader, and brings its own Minecraft version; every other choice needs one, so `None` without it.
-pub fn create_spec(name: &str, mc_version: Option<&str>, loader_index: i32) -> Option<Value> {
+/// loader, and brings its own Minecraft version; every other choice needs one, so `None` without it. `native` picks the
+/// Horizon channel and means nothing to the other choices.
+pub fn create_spec(
+    name: &str,
+    mc_version: Option<&str>,
+    loader_index: i32,
+    native: bool,
+) -> Option<Value> {
     match loader_key(loader_index) {
-        "horizon" => Some(json!({"type": "horizon", "name": name})),
+        "horizon" => {
+            let channel = if native { "native" } else { "nightly" };
+            Some(json!({"type": "horizon", "name": name, "channel": channel}))
+        }
         loader => Some(json!({"name": name, "mc_version": mc_version?, "loader": loader})),
     }
 }
@@ -274,7 +283,9 @@ fn on_submit(ui: &AppWindow, bridge: &Bridge) {
         source_id_at(g.get_source_index())
             .map(|id| ("duplicate_instance", vec![json!(id), json!(name)]))
     } else {
-        create_spec(&name, selected_version(ui).as_deref(), g.get_loader_index())
+        let version = selected_version(ui);
+        let (loader, native) = (g.get_loader_index(), g.get_horizon_native());
+        create_spec(&name, version.as_deref(), loader, native)
             .map(|spec| ("create_instance", vec![spec]))
     };
     let Some((call, args)) = request else {
@@ -443,15 +454,15 @@ mod tests {
 
     #[test]
     fn create_spec_carries_name_version_and_loader() {
-        let spec = create_spec("", Some("1.21.4"), 4);
+        let spec = create_spec("", Some("1.21.4"), 4, false);
         assert_eq!(
             spec,
             Some(json!({"name": "", "mc_version": "1.21.4", "loader": "neoforge"}))
         );
-        assert_eq!(create_spec("", None, 4), None);
+        assert_eq!(create_spec("", None, 4, false), None);
         assert_eq!(
-            create_spec("Mine", None, 5),
-            Some(json!({"type": "horizon", "name": "Mine"}))
+            create_spec("Mine", None, 5, true),
+            Some(json!({"type": "horizon", "name": "Mine", "channel": "native"}))
         );
     }
 

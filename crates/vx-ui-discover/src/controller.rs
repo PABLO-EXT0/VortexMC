@@ -247,7 +247,10 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, icons: Option<IconFn>) {
     ui.global::<DiscoverState>()
         .on_create_horizon_request(move || {
             let Some(ui) = w.upgrade() else { return };
-            ui.global::<NewInstanceState>().invoke_show_horizon();
+            // Discover asks for a Horizon instance to put native mods in.
+            let dialog = ui.global::<NewInstanceState>();
+            dialog.invoke_show_horizon();
+            dialog.set_horizon_native(true);
         });
     let w = ui.as_weak();
     ui.global::<DiscoverState>()

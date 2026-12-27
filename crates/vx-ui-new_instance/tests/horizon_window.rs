@@ -99,12 +99,24 @@ fn the_new_instance_dialog_makes_a_horizon_instance() {
         "no button in the New instance dialog chooses Horizon"
     );
 
+    let native = click_until(
+        &ui,
+        || {
+            if !state.get_open() || !state.get_horizon() {
+                state.invoke_show_horizon();
+            }
+        },
+        || state.get_horizon_native(),
+    );
+    assert!(native, "no button in the New instance dialog chooses Native");
+
     // No Minecraft version is chosen (none was ever listed): Horizon brings its own, so Create must work.
     let created = click_until(
         &ui,
         || {
             if !state.get_open() || !state.get_horizon() {
                 state.invoke_show_horizon();
+                state.set_horizon_native(true);
             }
         },
         || state.get_busy(),
@@ -118,7 +130,10 @@ fn the_new_instance_dialog_makes_a_horizon_instance() {
             break args;
         }
     };
-    assert_eq!(spec, vec![json!({"type": "horizon", "name": ""})]);
+    assert_eq!(
+        spec,
+        vec![json!({"type": "horizon", "name": "", "channel": "native"})]
+    );
 }
 
 #[test]
