@@ -1,36 +1,39 @@
 package space.vortexmc.android;
 
-/** Debug-only state. Access is serialized by MinecraftSession. */
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.IOException;
+
+/** Debug-only preferences. No login credentials are saved. */
 final class OfflineAccess {
-    private static boolean M_OWNER = false;
+    private static final String M_OWNER = "M_OWNER";
+    private static SharedPreferences prefs;
     private static MinecraftSession owner;
 
-    private static OwnerRecord record;
-
-    static String[] initialize(android.content.Context context) {
-        record = new OwnerRecord(context.getNoBackupFilesDir(), OwnerRecord::deviceKey);
-        return record.read();
+    static String[] initialize(Context context) {
+        prefs = context.getSharedPreferences("developer_offline", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean(M_OWNER, false)) return null;
+        String id = prefs.getString("uuid", "");
+        String name = prefs.getString("name", "");
+        if (!id.matches("[0-9a-f]{32}") || !name.matches("[A-Za-z0-9_]{1,16}")) return null;
+        return new String[]{id, name};
     }
 
-    static void verified(MinecraftSession session) throws java.io.IOException {
-        if (record == null) throw new java.io.IOException("Offline profile storage is unavailable.");
-        try { record.save(session.uuid, session.name); }
-        catch (Exception e) { throw new java.io.IOException("Could not remember offline ownership.", e); }
+    static void verified(MinecraftSession session) throws IOException {
+        if (prefs == null || !prefs.edit().putString("uuid", session.uuid).putString("name", session.name)
+                .putBoolean(M_OWNER, true).commit()) throw new IOException("Could not save offline profile.");
         activate(session);
     }
 
-    static void activate(MinecraftSession session) {
-        owner = java.util.Objects.requireNonNull(session);
-        M_OWNER = true;
-    }
+    static void activate(MinecraftSession session) { owner = session; }
 
     static boolean allows(MinecraftSession session) {
-        return BuildConfig.DEBUG && M_OWNER && session != null && session == owner;
+        return BuildConfig.DEBUG && session != null && session == owner && prefs.getBoolean(M_OWNER, false);
     }
 
     static void clear() {
-        M_OWNER = false;
         owner = null;
-        if (record != null) record.delete();
+        if (prefs != null && !prefs.edit().clear().commit())
+            throw new IllegalStateException("Could not clear offline profile.");
     }
 }

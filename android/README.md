@@ -10,7 +10,7 @@ This switch only opens the launcher. It never supplies a game account or skips o
 
 ### Offline access during development
 
-`M_OWNER` starts false in the debug source set. A verified Java entitlement and valid profile unlock cached single-player launches across restarts. The app keeps the public player UUID and name in a private, backup-excluded file authenticated with an Android Keystore key. Restoring this record never restores an online login or a token. Signing out, starting another sign-in, clearing app data or losing the device key locks offline play again. It cannot be set by developer properties or GitHub Actions. Release code always denies this development path.
+`M_OWNER` starts false in the debug source set. A verified Java entitlement and valid profile unlock cached single-player launches across restarts. A private Android preference stores M_OWNER alongside the public player UUID and name. Restoring this record never restores an online login or a token. Signing out, starting another sign-in, or clearing app data locks offline play again. It cannot be set by developer properties or GitHub Actions. Release code always denies this development path.
 
 When Android reports no validated connection, the launcher checks the installed Java runtime, Fabric files if selected, pinned version metadata, client, libraries and assets locally. Missing or damaged files require reconnecting. The sign-in interface remains disabled, so this path cannot yet be used from the preview UI.
 
