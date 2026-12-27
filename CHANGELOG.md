@@ -4,6 +4,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-27
+
+### Fixed
+- **Upside-down background:** The blurred wallpaper behind the Instances page is the right way up.
+
 ## [1.3.6] - 2026-12-26
 
 ### Added
