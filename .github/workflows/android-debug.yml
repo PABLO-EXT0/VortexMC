@@ -30,6 +30,7 @@ jobs:
         working-directory: android
         shell: bash
     env:
+      VORTEX_MINECRAFT_SIGN_IN: ${{ vars.VORTEX_MINECRAFT_SIGN_IN || 'false' }}
       VORTEX_ALLOW_SIGNED_OUT_TESTING: ${{ vars.VORTEX_ALLOW_SIGNED_OUT_TESTING || 'false' }}
       ABI: ${{ matrix.abi }}
       RUST_TARGET: ${{ matrix.target }}
@@ -62,6 +63,7 @@ jobs:
         if: matrix.abi == 'x86_64'
         env:
           VORTEX_ALLOW_SIGNED_OUT_TESTING: 'false'
+          VORTEX_MINECRAFT_SIGN_IN: 'false'
         run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary --tests '*LauncherEntryTest'
       - name: Compile and verify developer APK
         run: |

@@ -258,7 +258,7 @@ public final class VortexActivity extends NativeActivity {
                 if (finished || isDestroyed()) return;
                 finished = true;
                 String text = code == JavaRuntimeService.RESULT_OK
-                    ? result.getString("message") + " Playing requires a verified Minecraft account. Microsoft sign-in is disabled for this build."
+                    ? result.getString("message") + (MicrosoftSignIn.enabled() ? " Playing requires a verified Minecraft account. Reopen the launcher and choose Microsoft sign-in." : " Playing requires a verified Minecraft account. Microsoft sign-in is disabled for this build.")
                     : result == null ? "Java startup timed out." : result.getString("message", "Java startup failed.");
                 sendError(text);
                 new android.app.AlertDialog.Builder(VortexActivity.this)

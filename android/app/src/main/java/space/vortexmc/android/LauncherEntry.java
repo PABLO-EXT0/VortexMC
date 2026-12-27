@@ -11,12 +11,37 @@ public final class LauncherEntry extends Activity {
         return signedIn || (debug && developerOptIn);
     }
 
+    private MicrosoftSignIn signIn;
+
+    private void openLauncher() {
+        startActivity(new Intent(this, VortexActivity.class));
+        finish();
+    }
+
+    private void showSignInPrompt() {
+        boolean canContinue = MinecraftSession.canPlayOffline(MinecraftSession.forPlay()) || allowed(BuildConfig.DEBUG, BuildConfig.ALLOW_SIGNED_OUT_TESTING, false);
+        AlertDialog.Builder prompt = new AlertDialog.Builder(this).setTitle("Microsoft sign-in")
+            .setMessage("Sign in to verify your Minecraft Java ownership before launching a game.")
+            .setPositiveButton("Sign in with Microsoft", (d,w) -> { signIn = new MicrosoftSignIn(this, this::openLauncher, this::showSignInPrompt); signIn.start(); })
+            .setNegativeButton("Close", (d,w) -> finish()).setOnCancelListener(d -> finish());
+        if (canContinue) prompt.setNeutralButton("Continue without signing in", (d,w) -> openLauncher());
+        prompt.show();
+    }
+
+    @Override protected void onDestroy() {
+        if (signIn != null) signIn.cancel();
+        super.onDestroy();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         MinecraftSession.initialize(this);
+        if (MicrosoftSignIn.enabled() && MinecraftSession.current() == null) {
+            showSignInPrompt();
+            return;
+        }
         if (MinecraftSession.canPlayOffline(MinecraftSession.forPlay()) || allowed(BuildConfig.DEBUG, BuildConfig.ALLOW_SIGNED_OUT_TESTING, MinecraftSession.current() != null)) {
-            startActivity(new Intent(this, VortexActivity.class));
-            finish();
+            openLauncher();
             return;
         }
         new AlertDialog.Builder(this)

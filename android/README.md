@@ -1,18 +1,20 @@
 # VortexMC Android – developer preview
 
-The 0.3.2 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
+The 0.3.3 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
 
 ## Developer access
 
 The launcher icon opens `LauncherEntry`. Signed-out access requires both a debug build and explicit opt-in. For developer builds use `VORTEX_ALLOW_SIGNED_OUT_TESTING=true` in the ignored file `android/developer.properties`. GitHub Actions cannot read that file and uses a repository variable with the same name. An absent setting defaults to false. To end testing, set both values to false and rebuild. Existing installed APKs retain their build settings.
 
-This switch only opens the launcher. It never supplies a game account or skips ownership checks. Leave release variants disabled until the Microsoft sign-in flow is implemented and verified.
+For temporary Microsoft login testing, set `Minecraft_Sign-In=true` in the ignored `android/developer.properties` file and `VORTEX_MINECRAFT_SIGN_IN=true` in GitHub Actions variables. The developer build offers a Microsoft device-code sign-in prompt at startup. Set both to `false` and rebuild to disable that sign-in UI. It is false by default and unavailable in release builds. Only verified Minecraft ownership unlocks gameplay; no credentials are saved.
+
+The signed-out testing switch only opens the launcher. It never supplies a game account or skips ownership checks. Leave release variants disabled until the Microsoft sign-in flow is implemented and verified.
 
 ### Offline access during development
 
 `M_OWNER` starts false in the debug source set. A verified Java entitlement and valid profile unlock cached single-player launches across restarts. A private Android preference stores M_OWNER alongside the public player UUID and name. Restoring this record never restores an online login or a token. Signing out, starting another sign-in, or clearing app data locks offline play again. The debug default comes from `M_OWNER=false` in `android/developer.properties`. Saved preferences take priority and a previously verified profile is required. Release code always denies this development path.
 
-When Android reports no validated connection, the launcher checks the installed Java runtime, Fabric files if selected, pinned version metadata, client, libraries and assets locally. Missing or damaged files require reconnecting. The sign-in interface remains disabled, so this path cannot yet be used from the preview UI.
+When Android reports no validated connection, the launcher checks the installed Java runtime, Fabric files if selected, pinned version metadata, client, libraries and assets locally. Missing or damaged files require reconnecting. The temporary debug sign-in UI permits this path only after legitimate entitlement and profile verification.
 
 ## GitHub Actions developer builds
 
@@ -21,7 +23,7 @@ Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30,
     ./build-debug.sh
     ./build-debug.sh x86_64
 
-The first command produces build/VortexMC-0.3.2-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and does not upload APKs, signing keys or test data.
+The first command produces build/VortexMC-0.3.3-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads verified developer APK artifacts only (not signing keys or test data).
 
 ## Check the preview
 
@@ -50,7 +52,7 @@ This is a development candidate. Its release file identifies Java 21.0.1. Reasse
 
 ### Java client integration
 
-This preview deliberately has no Microsoft sign-in screen. The Play button runs the Java diagnostic when signed out. A successful diagnostic only proves that the runtime and selected loader start. A verified account and a real device are still needed to validate the game window, audio, input, world loading and performance.
+This preview includes a temporary debug-only Microsoft device-code sign-in screen when explicitly enabled. The Play button runs the Java diagnostic when signed out. A successful diagnostic only proves that the runtime and selected loader start. A verified account and a real device are still needed to validate the game window, audio, input, world loading and performance.
 
 The account verifier checks Minecraft Services entitlements and player profile. The client installer uses version 1.21.4 metadata and checks official downloads before use. The launcher hands a verified session to the private game process over a single-use Binder connection. No game files are part of the build.
 

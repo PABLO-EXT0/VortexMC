@@ -18,5 +18,5 @@ tools="$ANDROID_HOME/build-tools/36.0.0"
 "$tools/apksigner" verify "$src"
 unzip -Z1 "$src" | grep -Fx "lib/$abi/libvortex_android.so"
 mkdir -p build
-cp "$src" "build/VortexMC-0.3.2-dev-$abi.apk"
-sha256sum "build/VortexMC-0.3.2-dev-$abi.apk"
+cp "$src" "build/VortexMC-0.3.3-dev-$abi.apk"
+sha256sum "build/VortexMC-0.3.3-dev-$abi.apk"

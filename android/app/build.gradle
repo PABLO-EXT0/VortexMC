@@ -11,6 +11,9 @@ def key = 'VORTEX_ALLOW_SIGNED_OUT_TESTING'
 def signedOutTesting = providers.environmentVariable(key)
         .orElse(developerSettings.getProperty(key, 'false')).get() == 'true'
 
+def minecraftSignIn = providers.environmentVariable('VORTEX_MINECRAFT_SIGN_IN')
+        .orElse(developerSettings.getProperty('Minecraft_Sign-In', 'false')).get().equalsIgnoreCase('true')
+
 android {
     buildFeatures { buildConfig = true }
     namespace 'space.vortexmc.android'
@@ -21,8 +24,9 @@ android {
         minSdk 31
         targetSdk 35
         buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', 'false'
-        versionCode 6
-        versionName '0.3.2-dev'
+        buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', 'false'
+        versionCode 7
+        versionName '0.3.3-dev'
 
         ndk {
             abiFilters providers.gradleProperty('vortexAbi').getOrElse('arm64-v8a')
@@ -33,6 +37,7 @@ android {
         debug {
             debuggable true
             buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', signedOutTesting.toString()
+            buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', minecraftSignIn.toString()
             buildConfigField "boolean", "M_OWNER", (developerSettings.getProperty("M_OWNER", "false") == "true").toString()
         }
         release {

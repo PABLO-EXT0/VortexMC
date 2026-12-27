@@ -50,15 +50,19 @@ public final class OfflineAccessTest {
     }
 
     private MinecraftSession response(long attempt, boolean owned, String name) throws Exception {
+        return response(attempt, owned, name, () -> true);
+    }
+
+    private MinecraftSession response(long attempt, boolean owned, String name, java.util.function.BooleanSupplier valid) throws Exception {
         Method method = MinecraftSession.class.getDeclaredMethod("accept", long.class, String.class,
-                String.class, String.class, JSONObject.class, JSONObject.class);
+                String.class, String.class, JSONObject.class, JSONObject.class, java.util.function.BooleanSupplier.class);
         method.setAccessible(true);
         JSONArray items = new JSONArray().put(new JSONObject().put("name", "product_minecraft"));
         if (owned) items.put(new JSONObject().put("name", "game_minecraft"));
         JSONObject profile = new JSONObject().put("id","1234567890abcdef1234567890abcdef").put("name",name);
         try {
             return (MinecraftSession) method.invoke(null, attempt, "test-only", "123", "test",
-                    new JSONObject().put("items", items), profile);
+                    new JSONObject().put("items", items), profile, valid);
         } catch (InvocationTargetException e) { throw (Exception)e.getCause(); }
     }
 
@@ -83,6 +87,7 @@ public final class OfflineAccessTest {
     @Test public void rejectsMissingEntitlementsBadProfilesAndLateResponses() throws Exception {
         assertThrows(IOException.class, () -> response(begin(), false, "User"));
         assertThrows(IOException.class, () -> response(begin(), true, "Bad name"));
+        assertThrows(IOException.class, () -> response(begin(), true, "User", () -> false));
         long attempt = begin();
         MinecraftSession.signOut();
         assertThrows(IOException.class, () -> response(attempt, true, "User"));

@@ -19,12 +19,18 @@ public final class LauncherEntryTest {
         assertTrue(LauncherEntry.allowed(false, false, true));
     }
 
+    @Test public void signInOnlyEnabledForExplicitDebugOptIn() {
+        assertFalse(MicrosoftSignIn.enabled(false, true));
+        assertFalse(MicrosoftSignIn.enabled(true, false));
+        assertTrue(MicrosoftSignIn.enabled(true, true));
+    }
+
     @Test public void launcherIconUsesTheBuildSettingWithoutCreatingAnAccount() {
         try (org.robolectric.android.controller.ActivityController<LauncherEntry> controller =
                 Robolectric.buildActivity(LauncherEntry.class)) {
             LauncherEntry entry = controller.create().get();
             android.content.Intent next = Shadows.shadowOf(entry).getNextStartedActivity();
-            if (BuildConfig.DEBUG && BuildConfig.ALLOW_SIGNED_OUT_TESTING) {
+            if (BuildConfig.DEBUG && BuildConfig.ALLOW_SIGNED_OUT_TESTING && !MicrosoftSignIn.enabled()) {
                 assertNotNull(next);
                 assertEquals(VortexActivity.class.getName(), next.getComponent().getClassName());
             } else {

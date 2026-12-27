@@ -71,13 +71,18 @@ final class MinecraftSession {
 
     /** Confirms Java entitlement and profile with Minecraft Services using the supplied bearer token. */
     static MinecraftSession verify(String token, String xuid, String clientId) throws Exception {
+        return verify(token, xuid, clientId, () -> true);
+    }
+
+    static MinecraftSession verify(String token, String xuid, String clientId, java.util.function.BooleanSupplier valid) throws Exception {
+        if (!valid.getAsBoolean()) throw new IOException("Sign-in was cancelled.");
         long attempt = beginVerification();
         validateInputs(token, xuid, clientId);
-        return accept(attempt, token, xuid, clientId, get(ENTITLEMENTS, token), get(PROFILE, token));
+        return accept(attempt, token, xuid, clientId, get(ENTITLEMENTS, token), get(PROFILE, token), valid);
     }
 
     private static MinecraftSession accept(long attempt, String token, String xuid, String clientId,
-                                           JSONObject entitlements, JSONObject profile) throws IOException {
+                                           JSONObject entitlements, JSONObject profile, java.util.function.BooleanSupplier valid) throws IOException {
         JSONArray items = entitlements.optJSONArray("items");
         boolean javaProduct = false;
         boolean javaGame = false;
@@ -97,7 +102,7 @@ final class MinecraftSession {
         if (!uuid.matches("[0-9a-f]{32}")) throw new IOException("Minecraft Services returned an invalid player UUID.");
         if (!name.matches("[A-Za-z0-9_]{1,16}")) throw new IOException("Minecraft Services returned an invalid player name.");
         synchronized (MinecraftSession.class) {
-            if (attempt != generation) throw new IOException("Sign-in was cancelled.");
+            if (attempt != generation || !valid.getAsBoolean()) throw new IOException("Sign-in was cancelled.");
             MinecraftSession verified = new MinecraftSession(token, xuid, clientId, name, uuid);
             OfflineAccess.verified(verified);
             active = verified;
