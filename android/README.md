@@ -1,15 +1,15 @@
 # VortexMC Android – developer preview
 
-The 0.3.1 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
+The 0.3.2 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
 
-## Build locally on Linux
+## GitHub Actions developer builds
 
-Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30, Python 3, Rust and the appropriate Android Rust target. The build reads ANDROID_HOME (default ~/Android/Sdk) and ANDROID_NDK_HOME (default /opt/android-ndk). Run these commands from the android directory.
+Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30, Python 3, Rust and the appropriate Android Rust target. The build reads ANDROID_HOME (default ~/Android/Sdk) and ANDROID_NDK_HOME (default /opt/android-ndk). GitHub Actions runs the matching command from the android directory for each architecture.
 
     ./build-debug.sh
     ./build-debug.sh x86_64
 
-The first command produces build/VortexMC-0.3.1-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and does not upload APKs, signing keys or test data.
+The first command produces build/VortexMC-0.3.2-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and does not upload APKs, signing keys or test data.
 
 ## Check the preview
 
@@ -22,23 +22,31 @@ The first command produces build/VortexMC-0.3.1-dev-arm64-v8a.apk for Android 12
 
 7. On Player, check the signed-out state and Catalog message. Import a local 64 × 64 classic PNG, toggle the front and back views, then reopen the app. The image stays in private storage and never updates a Microsoft profile.
 
-Run the provider and routing checks locally from this directory.
+GitHub Actions checks routing and storage before building the native libraries.
 
-    ANDROID_HOME=$HOME/Android/Sdk gradle :app:testDebugUnitTest
+    ANDROID_HOME=$HOME/Android/Sdk gradle :app:testDebugUnitTest -x :app:verifyNativeLibrary
     rustc --edition 2021 --test native/src/routing.rs -o build/route-tests
     build/route-tests
 
 ## Java preparation milestone
 
-The 0.3.1 preview keeps verified engine files in private app storage, separate from the chosen game folder. Removing the app removes this runtime cache. Play contacts GitHub for the [AngelAuraMC Android Java 21 archive](https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/tag/download_jre21). Fabric profiles additionally use [Fabric Meta](https://meta.fabricmc.net/) and [Fabric Maven](https://maven.fabricmc.net/). No account, folder URI, instance name, or local files are sent. The build pins the ARM64 and emulator x86_64 runtimes, Fabric Loader 0.20.1 and eight artifacts including the loader and intermediary. Imported profiles with another loader version remain unchanged.
+The 0.3.2 preview keeps verified engine files in private app storage, separate from the chosen game folder. Removing the app removes this runtime cache. Play contacts GitHub for the [AngelAuraMC Android Java 21 archive](https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/tag/download_jre21). Fabric profiles additionally use [Fabric Meta](https://meta.fabricmc.net/) and [Fabric Maven](https://maven.fabricmc.net/). No account, folder URI, instance name, or local files are sent. The build pins the ARM64 and emulator x86_64 runtimes, Fabric Loader 0.20.1 and eight artifacts including the loader and intermediary. Imported profiles with another loader version remain unchanged.
 
 This is a development candidate. Its release file identifies Java 21.0.1. Reassess the runtime version before running third-party code or shipping. The diagnostic starts a JVM in a separate Android process, reads back a result from VortexCheck and then retires that process. It does not install Minecraft, authenticate an account, or render gameplay. The optional online test downloads the actual runtime and Fabric artifacts into a temporary directory, verifies setup, then repeats using the cache.
 
     VORTEX_TEST_LIVE_JAVA=1 ANDROID_HOME=$HOME/Android/Sdk gradle :app:testDebugUnitTest --rerun-tasks
 
+### Java client integration
+
+This preview deliberately has no Microsoft sign-in screen. The Play button runs the Java diagnostic when signed out. A successful diagnostic only proves that the runtime and selected loader start. A verified account and a real device are still needed to validate the game window, audio, input, world loading and performance.
+
+The account verifier checks Minecraft Services entitlements and player profile. The client installer uses version 1.21.4 metadata and checks official downloads before use. The launcher hands a verified session to the private game process over a single-use Binder connection. No game files are part of the build.
+
+The first launch stages the selected instance into private storage. Later launches reuse that working copy. Changes made directly in the selected folder after staging do not sync automatically. On return the launcher attempts to copy saves into a new folder under `minecraft/vortex-checkpoints`. Check that a recent checkpoint exists before clearing app data or uninstalling. Uninstalling deletes the private working copy.
+
 ### Credits
 
-Runtime selection follows [Amethyst Android](https://github.com/AngelAuraMC/Amethyst-Android/blob/v3_openjdk/LICENSE) (LGPL v3) and the separate launcher approach documented by [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher) (GPL v3). Neither launcher's code is bundled. The OpenJDK archive contains GPL v2 and the Classpath Exception for designated files. Extraction preserves its legal directory. The APK uses Apache Commons Compress and dependencies under Apache License 2.0 and XZ for Java 1.10 under 0BSD. Preserve upstream notices and review all dependencies before distribution.
+Runtime selection follows [Amethyst Android](https://github.com/AngelAuraMC/Amethyst-Android/blob/v3_openjdk/LICENSE) (LGPL v3) and the separate launcher approach documented by [Fold Craft Launcher](https://github.com/FCL-Team/FoldCraftLauncher) (GPL v3). The debug build uses the Android LWJGL 3.3.3 bindings, MobileGlues and OpenAL from [Amethyst revision b0c24f8](https://github.com/AngelAuraMC/Amethyst-Android/tree/b0c24f8b7646aeda6dba23bdbb1c71d778ef904f). The build checks Git blob IDs and sizes in `jvm/components.tsv` and includes available notices under `assets/licenses`. The original VortexMC EGL host implements the interface expected by those bindings. Fold Craft Launcher served as a reference only. Review the corresponding source and all redistribution obligations before providing an APK. The OpenJDK archive contains GPL v2 and the Classpath Exception for designated files. Extraction preserves its legal directory. The APK uses Apache Commons Compress and dependencies under Apache License 2.0 and XZ for Java 1.10 under 0BSD. Preserve upstream notices and review all dependencies before distribution.
 
 ## Source boundaries
 
