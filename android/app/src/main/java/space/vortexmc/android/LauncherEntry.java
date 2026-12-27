@@ -13,7 +13,8 @@ public final class LauncherEntry extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (allowed(BuildConfig.DEBUG, BuildConfig.ALLOW_SIGNED_OUT_TESTING, MinecraftSession.current() != null)) {
+        MinecraftSession.initialize(this);
+        if (MinecraftSession.canPlayOffline(MinecraftSession.forPlay()) || allowed(BuildConfig.DEBUG, BuildConfig.ALLOW_SIGNED_OUT_TESTING, MinecraftSession.current() != null)) {
             startActivity(new Intent(this, VortexActivity.class));
             finish();
             return;

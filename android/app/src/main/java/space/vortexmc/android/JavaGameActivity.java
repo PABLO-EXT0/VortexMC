@@ -47,13 +47,17 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 if (code != FIRST_CALL_TRANSACTION || used || reply == null ||
                         Binder.getCallingUid() != android.os.Process.myUid()) return false;
                 used = true;
-                if (session != MinecraftSession.current()) return false;
+                if (session != MinecraftSession.forPlay()) return false;
+                if (session.offlineOnly() && !MinecraftSession.canPlayOffline(session)) return false;
                 reply.writeStringArray(new String[]{javaHome.getPath(), home.getPath(), cp,
                     fabric ? "net.fabricmc.loader.impl.launch.knot.KnotClient" : "net.minecraft.client.main.Main",
                     "--version", MinecraftFiles.VERSION, "--versionType", "release", "--gameDir", home.getPath(),
                     "--assetsDir", files.assets.getPath(), "--assetIndex", files.assetIndex,
                     "--username", session.name, "--uuid", session.uuid, "--userType", "msa",
-                    "--xuid", session.xuid, "--clientId", session.clientId, "--accessToken", session.token});
+                    "--accessToken", session.offlineOnly() ? "" : session.token});
+                reply.writeStringArray(session.offlineOnly()
+                    ? new String[]{"--disableMultiplayer", "--disableChat"}
+                    : new String[]{"--xuid", session.xuid, "--clientId", session.clientId});
                 return true;
             }
         };
@@ -108,6 +112,10 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             IBinder ticket = getIntent().getExtras().getBinder("ticket");
             if (!ticket.transact(IBinder.FIRST_CALL_TRANSACTION, data, reply, 0)) return -1;
             spec = reply.createStringArray();
+            String[] options = reply.createStringArray();
+            int offset = spec.length;
+            spec = Arrays.copyOf(spec, offset + options.length);
+            System.arraycopy(options, 0, spec, offset, options.length);
         } finally { data.recycle(); reply.recycle(); }
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(memory);

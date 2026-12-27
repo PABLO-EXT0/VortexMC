@@ -15,7 +15,65 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public final class OfflineAccessTest {
-    @Before @After public void reset() { MinecraftSession.signOut(); }
+    private File directory;
+    private javax.crypto.SecretKey key;
+    private OwnerRecord record;
+
+    private void setRecord(OwnerRecord value) throws Exception {
+        java.lang.reflect.Field field = OfflineAccess.class.getDeclaredField("record");
+        field.setAccessible(true);
+        field.set(null, value);
+    }
+
+    @Before public void setup() throws Exception {
+        directory = Files.createTempDirectory("owner-profile").toFile();
+        key = javax.crypto.KeyGenerator.getInstance("HmacSHA256").generateKey();
+        record = new OwnerRecord(directory, create -> key);
+        setRecord(record);
+        MinecraftSession.signOut();
+    }
+
+    @After public void reset() throws Exception {
+        MinecraftSession.signOut();
+        setRecord(null);
+    }
+
+    @Test public void restartRecoversOnlyOfflineIdentityAndLogoutRemovesIt() throws Exception {
+        MinecraftSession first = response(begin(), true, "PlayerOne");
+        assertTrue(MinecraftSession.canPlayOffline(first));
+        // Drop in-memory state without invoking sign-out on the saved record.
+        setRecord(null);
+        MinecraftSession.signOut();
+        OwnerRecord reopened = new OwnerRecord(directory, create -> key);
+        setRecord(reopened);
+        String[] profile = reopened.read();
+        assertArrayEquals(new String[]{first.uuid, first.name}, profile);
+        Method restore = MinecraftSession.class.getDeclaredMethod("restore", String[].class);
+        restore.setAccessible(true);
+        restore.invoke(null, (Object) profile);
+        MinecraftSession offline = MinecraftSession.forPlay();
+        assertTrue(MinecraftSession.canPlayOffline(offline));
+        assertNull(MinecraftSession.current());
+        assertNull(offline.token);
+        assertNull(offline.xuid);
+        assertNull(offline.clientId);
+        assertEquals(first.uuid, offline.uuid);
+        assertFalse(MinecraftSession.canPlayOffline(first));
+        MinecraftSession.signOut();
+        assertNull(reopened.read());
+        assertNull(MinecraftSession.forPlay());
+    }
+
+    @Test public void changedRecordOrAnotherDeviceCannotRestoreOwnership() throws Exception {
+        response(begin(), true, "Player");
+        assertNull(new OwnerRecord(directory, create ->
+                javax.crypto.KeyGenerator.getInstance("HmacSHA256").generateKey()).read());
+        File saved = directory.listFiles()[0];
+        byte[] bytes = Files.readAllBytes(saved.toPath());
+        bytes[bytes.length - 1] ^= 1;
+        Files.write(saved.toPath(), bytes);
+        assertNull(record.read());
+    }
 
     // Exercise the private response parser without a network or an enrollment hook in the APK.
     private long begin() throws Exception {

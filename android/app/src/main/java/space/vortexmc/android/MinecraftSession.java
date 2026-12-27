@@ -33,17 +33,35 @@ final class MinecraftSession {
 
     private static MinecraftSession active;
     private static long generation;
+    private static MinecraftSession remembered;
+
+    static synchronized void initialize(android.content.Context context) {
+        if (active == null && remembered == null) restore(OfflineAccess.initialize(context));
+    }
+
+    private static void restore(String[] profile) {
+        if (profile == null) return;
+        remembered = new MinecraftSession(null, null, null, profile[1], profile[0]);
+        OfflineAccess.activate(remembered);
+    }
+
+    static synchronized MinecraftSession forPlay() {
+        return active != null ? active : remembered;
+    }
+
+    boolean offlineOnly() { return token == null; }
 
     static synchronized MinecraftSession current() { return active; }
 
     static synchronized void signOut() {
         generation++;
         active = null;
+        remembered = null;
         OfflineAccess.clear();
     }
 
     static synchronized boolean canPlayOffline(MinecraftSession session) {
-        return active == session && OfflineAccess.allows(session);
+        return forPlay() == session && OfflineAccess.allows(session);
     }
 
     private static synchronized long beginVerification() {
@@ -80,8 +98,9 @@ final class MinecraftSession {
         if (!name.matches("[A-Za-z0-9_]{1,16}")) throw new IOException("Minecraft Services returned an invalid player name.");
         synchronized (MinecraftSession.class) {
             if (attempt != generation) throw new IOException("Sign-in was cancelled.");
-            active = new MinecraftSession(token, xuid, clientId, name, uuid);
-            OfflineAccess.verified(active);
+            MinecraftSession verified = new MinecraftSession(token, xuid, clientId, name, uuid);
+            OfflineAccess.verified(verified);
+            active = verified;
             return active;
         }
     }

@@ -36,6 +36,7 @@ public final class VortexActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        MinecraftSession.initialize(this);
         applyImmersiveMode();
     }
 
@@ -204,8 +205,8 @@ public final class VortexActivity extends NativeActivity {
                 sendError("Choose a library folder first");
             } else if ("java".equals(op)) {
                 boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
-                MinecraftSession session = MinecraftSession.current();
-                boolean cachedOnly = session != null && offline();
+                MinecraftSession session = MinecraftSession.forPlay();
+                boolean cachedOnly = session != null && (session.offlineOnly() || offline());
                 if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
                     sendError("Offline play is locked. Connect and verify ownership first.");
                     return;
