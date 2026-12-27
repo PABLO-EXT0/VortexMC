@@ -1,0 +1,36 @@
+[workspace]
+
+[package]
+name = "vortex-android"
+version = "0.3.0"
+license = "GPL-3.0-only"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+vx-world = { path = "../../crates/vx-world" }
+image = { version = "0.25", default-features = false, features = ["webp"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06", "renderer-software"] }
+
+[build-dependencies]
+slint-build = { version = "=1.19.1", default-features = false, features = ["compat-1-18"] }
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.dev.package.vx-world]
+opt-level = 2
+[profile.dev.package.image-webp]
+opt-level = 2
+
+# Optimize the runtime hot paths while preserving the debuggable APK.
+[profile.dev.package.i-slint-core]
+opt-level = 2
+[profile.dev.package.i-slint-renderer-skia]
+opt-level = 2

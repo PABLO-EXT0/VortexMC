@@ -1,0 +1,262 @@
+package space.vortexmc.android;
+
+import android.app.NativeActivity;
+import android.os.Bundle;
+import android.provider.DocumentsContract;
+import android.view.View;
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Log;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** NativeActivity host for the Slint android-activity entry point. */
+public final class VortexActivity extends NativeActivity {
+    private static final String TAG = "VortexLibrary";
+    private static final int REQUEST_SKIN = 7103;
+    private static final int REQUEST_LIBRARY_TREE = 7101;
+    private static final int REQUEST_IMPORT_TREE = 7102;
+    private static final ExecutorService LIBRARY_IO = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "vortex-library-io");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    static {
+        System.loadLibrary("vortex_android");
+    }
+
+    private JSONObject pendingImportCommand;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        applyImmersiveMode();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyImmersiveMode();
+    }
+
+    private void applyImmersiveMode() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    /** Entry point used by Rust JNI. This method only queues work or requests UI permission. */
+    public void libraryCommand(String json) {
+        final JSONObject command;
+        try {
+            if (json == null || json.length() > 64 * 1024) {
+                sendError("Invalid library command");
+                return;
+            }
+            command = new JSONObject(json);
+        } catch (JSONException e) {
+            sendError("Invalid library command JSON");
+            return;
+        }
+
+        String op = command.optString("op", "");
+        if ("skin".equals(op)) {
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                        .putExtra(Intent.EXTRA_LOCAL_ONLY, true), REQUEST_SKIN);
+                } catch (RuntimeException e) { skinError("Could not open the PNG picker."); }
+            });
+        } else if ("choose".equals(op)) {
+            runOnUiThread(() -> launchTreePicker(REQUEST_LIBRARY_TREE));
+        } else if ("import".equals(op)) {
+            runOnUiThread(() -> {
+                pendingImportCommand = command;
+                launchTreePicker(REQUEST_IMPORT_TREE);
+            });
+        } else {
+            LIBRARY_IO.execute(() -> runLibraryCommand(command));
+        }
+    }
+
+    private void launchTreePicker(int requestCode) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        // Android 12+ restricts the storage root. Start at a writable location
+        // and let the user navigate anywhere permitted by the document picker.
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        if (requestCode == REQUEST_LIBRARY_TREE) {
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        }
+        try {
+            startActivityForResult(intent, requestCode);
+        } catch (RuntimeException e) {
+            pendingImportCommand = null;
+            sendError("Could not open the folder picker: " + safeMessage(e));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SKIN) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                sendLibraryResult(new JSONObject());
+                return;
+            }
+            LIBRARY_IO.execute(() -> {
+                try { sendLibraryResult(LocalSkin.save(this, data.getData())); }
+                catch (Exception e) { skinError("Choose a valid 64 × 64 PNG."); }
+            });
+            return;
+        }
+        if (requestCode != REQUEST_LIBRARY_TREE && requestCode != REQUEST_IMPORT_TREE) return;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            pendingImportCommand = null;
+            sendError("Folder selection was cancelled");
+            return;
+        }
+        Uri uri = data.getData();
+        JSONObject command = pendingImportCommand;
+        pendingImportCommand = null;
+        LIBRARY_IO.execute(() -> {
+            Uri previous = currentLibraryTree();
+            int grants = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+            boolean acquired = false;
+            try {
+                if (requestCode == REQUEST_LIBRARY_TREE) {
+                    if ((data.getFlags() & grants) != grants) {
+                        throw new SecurityException("Choose a writable local game folder.");
+                    }
+                    getContentResolver().takePersistableUriPermission(uri, grants);
+                    acquired = true;
+                    JSONObject result = SafInstanceLibrary.list(this, uri, "");
+                    if (result.has("error")) throw new IllegalStateException(result.getString("error"));
+                    if (!getPreferences(MODE_PRIVATE).edit().putString("library_tree", uri.toString()).commit()) {
+                        throw new IllegalStateException("Could not save the library location.");
+                    }
+                    if (previous != null && !uri.equals(previous)) releaseTreePermission(previous, grants);
+                    sendLibraryResult(result);
+                } else {
+                    if (previous == null) throw new IllegalStateException("Choose a library folder first.");
+                    if (uri.equals(previous)) throw new IllegalArgumentException("Select one instance to import.");
+                    sendLibraryResult(SafInstanceLibrary.importFrom(this, previous, uri,
+                            command != null ? command : new JSONObject()));
+                }
+            } catch (Exception e) {
+                if (acquired && !uri.equals(previous)) releaseTreePermission(uri, grants);
+                sendError(safeMessage(e));
+            }
+        });
+    }
+
+    private Uri currentLibraryTree() {
+        String value = getPreferences(MODE_PRIVATE).getString("library_tree", "");
+        if (value == null || value.isEmpty()) return null;
+        try {
+            return Uri.parse(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void runLibraryCommand(JSONObject command) {
+        try {
+            String op = command.optString("op", "");
+            Uri tree = currentLibraryTree();
+            if ("list".equals(op)) {
+                JSONObject list = tree == null
+                        ? SafInstanceLibrary.emptyList()
+                        : SafInstanceLibrary.list(this, tree, command.optString("id", ""));
+                try {
+                    JSONObject skin = LocalSkin.load(this);
+                    if (skin.has("skin_front")) list.put("skin_front", skin.get("skin_front")).put("skin_back", skin.get("skin_back"));
+                } catch (Exception e) { list.put("skin_error", "Import the PNG again to restore your preview."); }
+                sendLibraryResult(list);
+            } else if (tree == null) {
+                sendError("Choose a library folder first");
+            } else if ("java".equals(op)) {
+                boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
+                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86);
+                runOnUiThread(() -> checkRuntime("fabric".equals(command.optString("loader"))));
+            } else if ("create".equals(op)) {
+                sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
+            } else if ("duplicate".equals(op)) {
+                sendLibraryResult(SafInstanceLibrary.duplicate(this, tree, command));
+            } else {
+                sendError("Unknown library operation");
+            }
+        } catch (Exception e) {
+            sendError(safeMessage(e));
+        }
+    }
+
+    private static void skinError(String text) {
+        try { sendLibraryResult(new JSONObject().put("skin_error", text)); }
+        catch (JSONException ignored) { sendError(text); }
+    }
+
+    private void checkRuntime(boolean fabric) {
+        android.os.Handler handler = new android.os.Handler(getMainLooper());
+        android.os.ResultReceiver receiver = new android.os.ResultReceiver(handler) {
+            private boolean finished;
+            @Override protected void onReceiveResult(int code, Bundle result) {
+                if (finished || isDestroyed()) return;
+                finished = true;
+                String text = code == JavaRuntimeService.RESULT_OK
+                    ? result.getString("message") + " Minecraft launch is unavailable in this build."
+                    : result == null ? "Java startup timed out." : result.getString("message", "Java startup failed.");
+                sendError(text);
+                new android.app.AlertDialog.Builder(VortexActivity.this)
+                    .setTitle("Java runtime check").setMessage(text).setPositiveButton("OK", null).show();
+            }
+        };
+        try {
+            startService(JavaRuntimeService.smokeIntent(this,receiver,fabric));
+            handler.postDelayed(() -> receiver.send(JavaRuntimeService.RESULT_ERROR,null),45000);
+        } catch (RuntimeException e) { sendError("Unable to start Java."); }
+    }
+
+    private static String safeMessage(Exception e) {
+        String message = e.getMessage();
+        return message == null || message.trim().isEmpty() ? "Library operation failed" : message;
+    }
+
+    private void releaseTreePermission(Uri uri, int flags) {
+        try {
+            getContentResolver().releasePersistableUriPermission(uri, flags);
+        } catch (SecurityException ignored) {
+            // Only a previous or rejected folder grant is being retired.
+        }
+    }
+
+    private static void sendError(String error) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("error", error);
+        } catch (JSONException ignored) {
+        }
+        sendLibraryResult(result);
+    }
+
+    private static void sendLibraryResult(JSONObject result) {
+        try {
+            libraryResult(result.toString());
+        } catch (UnsatisfiedLinkError e) {
+            Log.e(TAG, "Rust libraryResult callback is not linked", e);
+        }
+    }
+
+    private static native void libraryResult(String json);
+}

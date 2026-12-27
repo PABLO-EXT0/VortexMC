@@ -1,0 +1,68 @@
+name: Android debug
+on:
+  push:
+    branches: [experimental/android]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-debug.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            target: aarch64-linux-android
+          - abi: x86_64
+            target: x86_64-linux-android
+    defaults:
+      run:
+        working-directory: android
+        shell: bash
+    env:
+      ABI: ${{ matrix.abi }}
+      RUST_TARGET: ${{ matrix.target }}
+      NDK_VERSION: '30.0.16248370'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Install Android and Rust targets
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;34.0.0" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          rustup target add "$RUST_TARGET"
+      - name: Test engine routing
+        run: |
+          rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
+          "$RUNNER_TEMP/route-tests"
+      - name: Compile and verify developer APK
+        run: |
+          ./build-debug.sh "$ABI"
+          apk=$(find build -maxdepth 1 -name "VortexMC-*-dev-$ABI.apk" -print -quit)
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries"
+          grep -Fx "lib/$ABI/libvortex_jvm.so" "$RUNNER_TEMP/apk-entries"
+          grep -Fx 'assets/VortexCheck.class' "$RUNNER_TEMP/apk-entries"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 "$apk"
+          sha256sum "$apk" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test Android storage, skins and setup
+        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest

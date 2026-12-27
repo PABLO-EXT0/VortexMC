@@ -1,0 +1,272 @@
+//! UI bindings for the Android app shell. The shared local library is the source of
+//! truth; this module only translates it into the existing Slint page models.
+
+use crate::{
+    AppWindow, HomeInstance, HomeSigns, HomeState, HorizonInstance, HorizonState, InstanceRow,
+    InstancesState,
+};
+use slint::{ComponentHandle, Model};
+
+/// Register interactions once, before the shared library is loaded.
+pub fn setup(app: &AppWindow) {
+    let home = app.global::<HomeState>();
+    let weak = app.as_weak();
+    home.on_select_instance(move |id| {
+        if let Some(app) = weak.upgrade() {
+            let home = app.global::<HomeState>();
+            if let Some(index) = home.get_instances().iter().position(|item| item.id == id) {
+                home.set_selected(index as i32);
+                home.set_selected_id(id.clone());
+            }
+            let instances = app.global::<InstancesState>();
+            instances.set_query("".into());
+            instances.set_filter_key("all".into());
+            instances.set_filter_index(0);
+            instances.set_selected_id(id);
+            refresh_instances(&app);
+        }
+    });
+
+    let instances = app.global::<InstancesState>();
+    let weak = app.as_weak();
+    instances.on_changed(move |action, value| {
+        if let Some(app) = weak.upgrade() {
+            let state = app.global::<InstancesState>();
+            match action.as_str() {
+                "search" => state.set_query(value),
+                "filter" => state.set_filter_key(value),
+                "sort" => state.set_sort_key(value),
+                _ => {}
+            }
+            refresh_instances(&app);
+        }
+    });
+
+    let weak = app.as_weak();
+    instances.on_selected_id_changed(move || {
+        if let Some(app) = weak.upgrade() {
+            let id = app.global::<InstancesState>().get_selected_id();
+            let home = app.global::<HomeState>();
+            if let Some(index) = home.get_instances().iter().position(|item| item.id == id) {
+                home.set_selected(index as i32);
+                home.set_selected_id(id);
+            }
+        }
+    });
+
+    let weak = app.as_weak();
+    instances.on_launch(move |id| {
+        if let Some(app) = weak.upgrade() {
+            crate::library::play(&app, id.as_str());
+        }
+    });
+    let weak = app.as_weak();
+    home.on_launch_instance(move |id| {
+        if let Some(app) = weak.upgrade() {
+            crate::library::play(&app, id.as_str());
+        }
+    });
+}
+
+/// Apply the current local library snapshot to Home, Instances, Horizon, and island art.
+pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) {
+    let selected_id = if items.iter().any(|item| item.id == selected) {
+        selected.to_owned()
+    } else {
+        items
+            .first()
+            .map(|item| item.id.clone())
+            .unwrap_or_default()
+    };
+    let selected_index = items.iter().position(|item| item.id == selected_id);
+
+    let home = app.global::<HomeState>();
+    home.set_loading(false);
+    home.set_account_name("".into());
+    home.set_listed(items.len() as i32);
+    home.set_selected_id(selected_id.clone().into());
+    home.set_selected(selected_index.map(|index| index as i32).unwrap_or(-1));
+    home.set_instances(crate::model(
+        items
+            .iter()
+            .enumerate()
+            .map(|(index, item)| HomeInstance {
+                id: item.id.clone().into(),
+                name: item.name.clone().into(),
+                loader: display_loader(&item.loader).into(),
+                version: item.version.clone().into(),
+                played: "".into(),
+                total: "".into(),
+                state: "ready".into(),
+                downloading: false,
+                play_kind: "idle".into(),
+                play_label: "Play".into(),
+                slot: index as i32,
+                hidden: false,
+            })
+            .collect::<Vec<_>>(),
+    ));
+    home.set_signs(HomeSigns {
+        world: "".into(),
+        world_when: "".into(),
+        world_folder: "".into(),
+        mods_kind: "".into(),
+        mods_title: "Local instance".into(),
+        mods_detail: "".into(),
+        shots: "".into(),
+    });
+
+    let instances = app.global::<InstancesState>();
+    instances.set_loading(false);
+    instances.set_query("".into());
+    instances.set_filter_key("all".into());
+    instances.set_filter_index(0);
+    instances.set_selected_id(selected_id.clone().into());
+    let mut keys = vec!["all".to_owned()];
+    for item in &items {
+        let key = item.loader.to_lowercase();
+        if !key.is_empty() && !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    let labels = keys.iter().map(|key| title_case(key)).collect::<Vec<_>>();
+    instances.set_filter_keys(crate::model(keys.into_iter().map(Into::into).collect()));
+    instances.set_filter_labels(crate::model(labels.into_iter().map(Into::into).collect()));
+    refresh_instances(app);
+
+    let horizon_items: Vec<_> = items
+        .iter()
+        .filter(|item| item.loader.eq_ignore_ascii_case("horizon"))
+        .collect();
+    let horizon = app.global::<HorizonState>();
+    horizon.set_loading(false);
+    horizon.set_instances(crate::model(
+        horizon_items
+            .iter()
+            .map(|item| HorizonInstance {
+                id: item.id.clone().into(),
+                name: item.name.clone().into(),
+                version: item.version.clone().into(),
+                build: item.version.clone().into(),
+                ready: false,
+                build_id: item.id.clone().into(),
+                build_title: item.name.clone().into(),
+                native: true,
+                cover: Default::default(),
+                has_cover: false,
+            })
+            .collect::<Vec<_>>(),
+    ));
+    if let Some(item) = horizon_items
+        .iter()
+        .find(|item| item.id == selected_id)
+        .or_else(|| horizon_items.first())
+    {
+        horizon.set_instance_name(item.name.clone().into());
+        horizon.set_instance_version(item.version.clone().into());
+        horizon.set_instance_build(item.name.clone().into());
+        horizon.set_instance_state("Local profile".into());
+        horizon.set_subtitle("Native Horizon instance".into());
+        horizon.set_notice("Gameplay is unavailable in this developer build.".into());
+    } else {
+        horizon.set_instance_name("".into());
+        horizon.set_instance_version("".into());
+        horizon.set_instance_build("".into());
+        horizon.set_instance_state("No Horizon instance".into());
+        horizon.set_subtitle("".into());
+        horizon.set_notice("".into());
+    }
+
+    let island_rows: Vec<_> = items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| vx_world::pick::Row {
+            id: item.id.as_str(),
+            name: item.name.as_str(),
+            loader: item.loader.as_str(),
+            created: index as f64,
+            copied_from: "",
+        })
+        .collect();
+    crate::islands::set_library(app, &island_rows);
+}
+
+fn refresh_instances(app: &AppWindow) {
+    let home = app.global::<HomeState>();
+    let state = app.global::<InstancesState>();
+    let query = state.get_query().to_lowercase();
+    let filter = state.get_filter_key();
+    let sort = state.get_sort_key();
+    let mut rows: Vec<InstanceRow> = home
+        .get_instances()
+        .iter()
+        .filter(|item| {
+            (filter == "all" || item.loader.to_lowercase() == filter.as_str())
+                && (query.is_empty()
+                    || item.name.to_lowercase().contains(&query)
+                    || item.loader.to_lowercase().contains(&query)
+                    || item.version.to_lowercase().contains(&query))
+        })
+        .map(|item| InstanceRow {
+            id: item.id.clone(),
+            name: item.name.clone(),
+            loader: item.loader.clone(),
+            version: item.version.clone(),
+            playtime: "".into(),
+            last_played: "Never".into(),
+            cover: Default::default(),
+            running: false,
+            installing: false,
+            downloading: false,
+            broken: false,
+            play_kind: "idle".into(),
+            play_label: "Play".into(),
+            worlds: 0,
+            screenshots: 0,
+        })
+        .collect();
+    if sort == "name" {
+        rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    }
+    let selected = rows
+        .iter()
+        .find(|row| row.id == state.get_selected_id())
+        .or_else(|| rows.first())
+        .cloned()
+        .unwrap_or_else(empty_instance_row);
+    state.set_instances(crate::model(rows));
+    state.set_selected_id(selected.id.clone());
+    state.set_chosen(selected);
+}
+
+fn empty_instance_row() -> InstanceRow {
+    InstanceRow {
+        id: "".into(),
+        name: "".into(),
+        loader: "".into(),
+        version: "".into(),
+        playtime: "".into(),
+        last_played: "".into(),
+        cover: Default::default(),
+        running: false,
+        installing: false,
+        downloading: false,
+        broken: false,
+        play_kind: "idle".into(),
+        play_label: "Play".into(),
+        worlds: 0,
+        screenshots: 0,
+    }
+}
+
+fn display_loader(loader: &str) -> String {
+    title_case(&loader.to_lowercase())
+}
+
+fn title_case(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
