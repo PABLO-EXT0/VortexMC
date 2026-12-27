@@ -55,6 +55,8 @@ jobs:
         run: |
           rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
           "$RUNNER_TEMP/route-tests"
+      - name: Test Android storage, skins and setup
+        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary
       - name: Compile and verify developer APK
         run: |
           ./build-debug.sh "$ABI"
@@ -68,5 +70,3 @@ jobs:
           grep -Fx 'assets/VortexCheck.class' "$RUNNER_TEMP/apk-entries"
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 "$apk"
           sha256sum "$apk" >> "$GITHUB_STEP_SUMMARY"
-      - name: Test Android storage, skins and setup
-        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest
