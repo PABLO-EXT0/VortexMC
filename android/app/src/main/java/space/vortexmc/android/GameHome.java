@@ -86,7 +86,7 @@ public final class GameHome {
     private static Uri doc(Uri tree, String id) { return DocumentsContract.buildDocumentUriUsingTree(tree,id); }
     private static Uri child(Context c, Uri tree, Uri parent, String name, boolean directory) throws Exception {
         Uri listing=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent));
-        try (Cursor cur=c.getContentResolver().query(listing,COLUMNS,null,null,null)) {
+        try (Cursor cur=c.getContentResolver().query(listing, COLUMNS, android.os.Bundle.EMPTY, null)) {
             if(cur==null) throw new IllegalStateException("Folder contents unavailable");
             int ii=cur.getColumnIndexOrThrow(COLUMNS[0]), ni=cur.getColumnIndexOrThrow(COLUMNS[1]), mi=cur.getColumnIndexOrThrow(COLUMNS[2]);
             while(cur.moveToNext()) if(name.equals(cur.getString(ni)) && (!directory || DIR.equals(cur.getString(mi)))) return doc(tree,cur.getString(ii));
@@ -102,7 +102,7 @@ public final class GameHome {
     private static void copySaf(Context c, Uri tree, Uri from, File to, Set<String> visited) throws Exception {
         String pid=DocumentsContract.getDocumentId(from); if(!visited.add(pid)) throw new IllegalArgumentException("Provider loop or linked directory rejected");
         Uri listing=DocumentsContract.buildChildDocumentsUriUsingTree(tree,pid);
-        try(Cursor cur=c.getContentResolver().query(listing,COLUMNS,null,null,null)) {
+        try(Cursor cur=c.getContentResolver().query(listing, COLUMNS, android.os.Bundle.EMPTY, null)) {
             if(cur==null) throw new IllegalStateException("Folder contents unavailable");
             int ii=cur.getColumnIndexOrThrow(COLUMNS[0]),ni=cur.getColumnIndexOrThrow(COLUMNS[1]),mi=cur.getColumnIndexOrThrow(COLUMNS[2]);
             while(cur.moveToNext()) {

@@ -73,3 +73,4 @@ def jvmProbe = tasks.register('compileJvmCheck', JavaCompile) {
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/jvmCheck'))
 tasks.named('preBuild').configure { dependsOn jvmProbe }
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/gameComponents'))
+tasks.withType(Test).configureEach { testLogging { exceptionFormat = 'full' } }
