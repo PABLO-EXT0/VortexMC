@@ -2,6 +2,12 @@
 
 The 0.3.2 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
 
+## Developer access
+
+The launcher icon opens `LauncherEntry`. Signed-out access requires both a debug build and explicit opt-in. For developer builds use `VORTEX_ALLOW_SIGNED_OUT_TESTING=true` in the ignored file `android/developer.properties`. GitHub Actions cannot read that file and uses a repository variable with the same name. An absent setting defaults to false. To end testing, set both values to false and rebuild. Existing installed APKs retain their build settings.
+
+This switch only opens the launcher. It never supplies a game account or skips ownership checks. Leave release variants disabled until the Microsoft sign-in flow is implemented and verified.
+
 ## GitHub Actions developer builds
 
 Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30, Python 3, Rust and the appropriate Android Rust target. The build reads ANDROID_HOME (default ~/Android/Sdk) and ANDROID_NDK_HOME (default /opt/android-ndk). GitHub Actions runs the matching command from the android directory for each architecture.

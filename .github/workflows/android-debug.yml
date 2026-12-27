@@ -30,6 +30,7 @@ jobs:
         working-directory: android
         shell: bash
     env:
+      VORTEX_ALLOW_SIGNED_OUT_TESTING: ${{ vars.VORTEX_ALLOW_SIGNED_OUT_TESTING || 'false' }}
       ABI: ${{ matrix.abi }}
       RUST_TARGET: ${{ matrix.target }}
       NDK_VERSION: '30.0.16248370'
@@ -57,6 +58,11 @@ jobs:
           "$RUNNER_TEMP/route-tests"
       - name: Test Android storage, skins and setup
         run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary
+      - name: Check the locked entry point
+        if: matrix.abi == 'x86_64'
+        env:
+          VORTEX_ALLOW_SIGNED_OUT_TESTING: 'false'
+        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary --tests '*LauncherEntryTest'
       - name: Compile and verify developer APK
         run: |
           ./build-debug.sh "$ABI"

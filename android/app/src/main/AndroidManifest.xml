@@ -10,23 +10,25 @@
         android:label="VortexMC"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".LauncherEntry" android:exported="true" android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name=".JavaGameActivity" android:exported="false" android:process=":game"
             android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
         <service android:name=".JavaRuntimeService" android:exported="false" android:process=":jvm" />
         <activity
             android:name=".VortexActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation|uiMode|density|locale|layoutDirection|fontScale|screenLayout|smallestScreenSize"
-            android:exported="true"
+            android:exported="false"
             android:label="VortexMC"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:windowSoftInputMode="adjustNothing">
             <meta-data android:name="android.app.lib_name" android:value="vortex_android" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
     </application>
 </manifest>
