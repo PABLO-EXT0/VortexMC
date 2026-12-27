@@ -210,8 +210,19 @@ export component NewInstanceDialog inherits Rectangle {
         }
 
         if NewInstanceState.mode == 0 && NewInstanceState.horizon: Text {
-            x: 300px; y: 360px; width: dialog.card-width - 336px; height: 72px;
-            text: "Horizon runs Minecraft natively, without Java. Its Minecraft version comes with it; set it up on the Horizon page.";
+            x: 300px; y: 360px; width: 300px; height: 22px;
+            text: "Type"; color: Tokens.muted; font-size: 16px; font-weight: 650;
+        }
+        if NewInstanceState.mode == 0 && NewInstanceState.horizon: HorizontalLayout {
+            x: 300px; y: 388px; spacing: 8px;
+            SheetPill { text: "Nightly"; on: !NewInstanceState.horizon-native; disabled: NewInstanceState.busy; clicked => { NewInstanceState.horizon-native = false; } }
+            SheetPill { text: "Native"; on: NewInstanceState.horizon-native; disabled: NewInstanceState.busy; clicked => { NewInstanceState.horizon-native = true; } }
+        }
+        if NewInstanceState.mode == 0 && NewInstanceState.horizon: Text {
+            x: 300px; y: 444px; width: dialog.card-width - 336px; height: 110px;
+            text: (NewInstanceState.horizon-native ? "Native takes Horizon mods: add them on its Mods tab, then build the game."
+                : "Nightly plays unmodified Horizon and updates in place.")
+                + " The type cannot be changed later. Set Horizon up on the Horizon page.";
             color: Tokens.muted; font-size: 16px; wrap: word-wrap;
         }
         // Mode 1: copy an existing instance from a list.

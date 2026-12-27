@@ -17,6 +17,8 @@ export global NewInstanceState {
     in-out property<[string]> loaders: ["Vanilla", "Fabric", "Quilt", "Forge", "NeoForge", "Horizon"];
     in-out property<int> loader-index: 0;
     out property<bool> horizon: root.loader-index == 5;
+    // A Horizon instance is Nightly (unmodified) or Native (built with its mods), for life.
+    in-out property<bool> horizon-native: false;
     // Existing instances to copy (display names; Rust keeps the ids in the same order).
     in-out property<[string]> sources: [];
     in-out property<int> source-index: -1;
@@ -33,6 +35,7 @@ export global NewInstanceState {
         root.name = "";
         root.error = "";
         root.busy = false;
+        root.horizon-native = false;
         root.open = true;
         root.opened(source-id);
     }

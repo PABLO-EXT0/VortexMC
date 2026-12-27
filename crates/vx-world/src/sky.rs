@@ -9,6 +9,9 @@ pub const SCREENS: u32 = 3;
 /// Part of a screen the sharp picture covers, from the top of the Servers screen down to the grass.
 pub const SHORE: f32 = 800.0 / 912.0;
 
+/// Half the height of the band at a screen edge where one copy of the picture dissolves into the next, in screens.
+const BLEND: f32 = 0.15;
+
 pub struct Sky {
     /// `SCREENS` tall at half size: it is blurred, so the missing pixels never show.
     pub strip: Rgb,
@@ -49,6 +52,19 @@ fn sample(src: &Rgba, x: f32, y: f32) -> [f32; 3] {
     })
 }
 
+/// The blurred picture at `x` (0..1) and `y` (0..4 screens). It hangs the right way up on every screen: at an edge the
+/// bottom of the one above dissolves into the top of the one below, so there is no seam.
+fn soft(src: &Rgba, x: f32, y: f32) -> [f32; 3] {
+    let edge = y.round();
+    if edge < 1.0 || (y - edge).abs() >= BLEND {
+        return sample(src, x, y.fract());
+    }
+    let into = smooth((y - edge + BLEND) / (2.0 * BLEND));
+    let above = sample(src, x, (y - edge + 1.0).min(1.0));
+    let below = sample(src, x, (y - edge).max(0.0));
+    [0, 1, 2].map(|c| above[c] + (below[c] - above[c]) * into)
+}
+
 fn tint(color: [f32; 3], over: [u8; 3], amount: f32) -> [u8; 3] {
     let mut out = [0; 3];
     for c in 0..3 {
@@ -64,19 +80,11 @@ pub fn sky(sharp: &Rgba, blurred: &Rgba, field: u32, (width, height): (u32, u32)
     let over = crate::shade(field, 1.0);
     let (w, h) = ((width / 2).max(1), (height / 2).max(1));
     let mut strip = Vec::with_capacity((w * h * SCREENS * 3) as usize);
-    // Every other screen is mirrored, so the seams match.
-    let look = |y: f32| {
-        if (y as u32).is_multiple_of(2) {
-            y.fract()
-        } else {
-            1.0 - y.fract()
-        }
-    };
     for row in 0..h * SCREENS {
         let y = (row as f32 + 0.5) / h as f32;
         for col in 0..w {
             let x = (col as f32 + 0.5) / w as f32;
-            strip.extend(tint(sample(blurred, x, look(y)), over, haze(x, y)));
+            strip.extend(tint(soft(blurred, x, y), over, haze(x, y)));
         }
     }
     night(&mut strip, (w, h), over);
@@ -90,7 +98,7 @@ pub fn sky(sharp: &Rgba, blurred: &Rgba, field: u32, (width, height): (u32, u32)
             let x = (col as f32 + 0.5) / width as f32;
             let crisp = sample(sharp, x, 0.05 + y);
             let color = if clear < 1.0 {
-                let soft = sample(blurred, x, look(3.0 + y));
+                let soft = soft(blurred, x, 3.0 + y);
                 [0, 1, 2].map(|c| soft[c] + (crisp[c] - soft[c]) * clear)
             } else {
                 crisp
@@ -222,6 +230,40 @@ mod tests {
                 let d = (haze(x, y) - haze(x, y + 0.001)).abs();
                 assert!(d < 0.02, "{d} at {x}, {y}");
             }
+        }
+    }
+
+    /// A picture that fades from white at the top to black at the bottom.
+    fn day() -> Rgba {
+        Rgba {
+            data: (0..64u8)
+                .flat_map(|row| {
+                    let v = 255 - row * 4;
+                    [v, v, v, 255].repeat(8)
+                })
+                .collect(),
+            width: 8,
+            height: 64,
+        }
+    }
+
+    #[test]
+    fn the_picture_is_the_right_way_up_on_every_screen() {
+        let px = day();
+        for screen in 0..4 {
+            let top = soft(&px, 0.5, screen as f32 + 0.25)[0];
+            let low = soft(&px, 0.5, screen as f32 + 0.75)[0];
+            assert!(top > low + 100.0, "screen {screen}: {top} over {low}");
+        }
+    }
+
+    #[test]
+    fn the_picture_never_jumps_between_screens() {
+        let px = day();
+        for step in 0..3999 {
+            let y = step as f32 / 1000.0;
+            let d = (soft(&px, 0.5, y)[0] - soft(&px, 0.5, y + 0.001)[0]).abs();
+            assert!(d < 2.0, "{d} at {y}");
         }
     }
 
