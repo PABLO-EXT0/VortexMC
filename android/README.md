@@ -1,6 +1,6 @@
 # VortexMC Android – developer preview
 
-The 0.3.3 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
+The 0.3.4 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
 
 ## Developer access
 
@@ -12,7 +12,7 @@ The signed-out testing switch only opens the launcher. It never supplies a game 
 
 ### Offline access during development
 
-`M_OWNER` starts false in the debug source set. A verified Java entitlement and valid profile unlock cached single-player launches across restarts. A private Android preference stores M_OWNER alongside the public player UUID and name. Restoring this record never restores an online login or a token. Signing out, starting another sign-in, or clearing app data locks offline play again. The debug default comes from `M_OWNER=false` in `android/developer.properties`. Saved preferences take priority and a previously verified profile is required. Release code always denies this development path.
+`M_OWNER` starts false in the debug source set. A verified Java entitlement and valid profile unlock cached single-player launches across restarts. A private Android preference stores M_OWNER alongside the public player UUID and name. Restoring this record never restores an online login or a token. Signing out, starting another sign-in, or clearing app data locks offline play again. The runtime preference defaults to false and becomes true only after successful ownership verification; a build-time setting cannot grant ownership. Open the launcher from its icon to choose Sign out, which explicitly resets the preference to false. Release code always denies this development path.
 
 When Android reports no validated connection, the launcher checks the installed Java runtime, Fabric files if selected, pinned version metadata, client, libraries and assets locally. Missing or damaged files require reconnecting. The temporary debug sign-in UI permits this path only after legitimate entitlement and profile verification.
 
@@ -23,7 +23,7 @@ Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30,
     ./build-debug.sh
     ./build-debug.sh x86_64
 
-The first command produces build/VortexMC-0.3.3-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads verified developer APK artifacts only (not signing keys or test data).
+The first command produces build/VortexMC-0.3.4-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads verified developer APK artifacts only (not signing keys or test data).
 
 ## Check the preview
 

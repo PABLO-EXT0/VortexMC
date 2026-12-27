@@ -12,7 +12,7 @@ final class OfflineAccess {
 
     static String[] initialize(Context context) {
         prefs = context.getSharedPreferences("developer_offline", Context.MODE_PRIVATE);
-        if (!prefs.getBoolean(M_OWNER, BuildConfig.M_OWNER)) return null;
+        if (!prefs.getBoolean(M_OWNER, false)) return null;
         String id = prefs.getString("uuid", "");
         String name = prefs.getString("name", "");
         if (!id.matches("[0-9a-f]{32}") || !name.matches("[A-Za-z0-9_]{1,16}")) return null;
@@ -28,12 +28,12 @@ final class OfflineAccess {
     static void activate(MinecraftSession session) { owner = session; }
 
     static boolean allows(MinecraftSession session) {
-        return BuildConfig.DEBUG && session != null && session == owner && prefs.getBoolean(M_OWNER, BuildConfig.M_OWNER);
+        return BuildConfig.DEBUG && session != null && session == owner && prefs.getBoolean(M_OWNER, false);
     }
 
     static void clear() {
         owner = null;
-        if (prefs != null && !prefs.edit().clear().commit())
+        if (prefs != null && !prefs.edit().clear().putBoolean(M_OWNER, false).commit())
             throw new IllegalStateException("Could not clear offline profile.");
     }
 }

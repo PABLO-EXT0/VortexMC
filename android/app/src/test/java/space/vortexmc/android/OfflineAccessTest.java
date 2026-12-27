@@ -25,7 +25,11 @@ public final class OfflineAccessTest {
     @After public void reset() { MinecraftSession.signOut(); }
 
     @Test public void restartRestoresOnlyOfflineIdentityAndLogoutRemovesIt() throws Exception {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("developer_offline", android.content.Context.MODE_PRIVATE);
+        assertTrue(prefs.contains("M_OWNER"));
+        assertFalse(prefs.getBoolean("M_OWNER", true));
         MinecraftSession first = response(begin(), true, "PlayerOne");
+        assertTrue(prefs.getBoolean("M_OWNER", false));
         assertTrue(MinecraftSession.canPlayOffline(first));
         java.lang.reflect.Field field = MinecraftSession.class.getDeclaredField("active");
         field.setAccessible(true);
@@ -38,6 +42,9 @@ public final class OfflineAccessTest {
         assertEquals(first.uuid, offline.uuid);
         assertFalse(MinecraftSession.canPlayOffline(first));
         MinecraftSession.signOut();
+        assertTrue(prefs.contains("M_OWNER"));
+        assertFalse(prefs.getBoolean("M_OWNER", true));
+        assertFalse(prefs.contains("uuid"));
         MinecraftSession.initialize(context);
         assertNull(MinecraftSession.forPlay());
     }
