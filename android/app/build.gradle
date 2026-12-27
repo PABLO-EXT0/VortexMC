@@ -33,6 +33,7 @@ android {
         debug {
             debuggable true
             buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', signedOutTesting.toString()
+            buildConfigField "boolean", "M_OWNER", (developerSettings.getProperty("M_OWNER", "false") == "true").toString()
         }
         release {
             minifyEnabled false
