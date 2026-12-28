@@ -24,7 +24,7 @@ public class AndroidCatalogTest {
                         .put("title", "Example")
                         .put("author", "Maker")
                         .put("project_type", "mod")
-                        .put("categories", new JSONArray().put("technology"))
+                        .put("categories", new JSONArray().put("fabric").put("technology"))
                         .put("date_modified", "2025-01-02T03:04:05Z")
                         .put("description", "A useful mod")
                         .put("downloads", 1200)
@@ -34,8 +34,9 @@ public class AndroidCatalogTest {
         assertEquals("abc123", hit.getString("id"));
         assertEquals("Example", hit.getString("title"));
         assertEquals("technology", hit.getString("category"));
-        assertEquals("1200", hit.getString("downloads"));
-        assertEquals("42", hit.getString("count"));
+        assertEquals("1.2K downloads", hit.getString("downloads"));
+        assertEquals("1.2K", hit.getString("count"));
+        assertEquals("309.4M",AndroidCatalog.compactDownloads(309417129));
         assertTrue(hit.getBoolean("can_install"));
         assertFalse(hit.getBoolean("modpack"));
         assertTrue(result.getBoolean("more"));

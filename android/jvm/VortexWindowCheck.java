@@ -1,4 +1,5 @@
 import java.lang.reflect.Method;
+import org.lwjgl.glfw.GLFW;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +18,37 @@ public final class VortexWindowCheck {
     private static Object call(Class<?> type, String name, Class<?>[] signature, Object... args) throws Exception {
         Method method = type.getMethod(name, signature);
         return method.invoke(null, args);
+    }
+
+    private static void waitForEdges(int[] edges, int index) throws Exception {
+        long until = System.nanoTime() + 20_000_000_000L;
+        while (edges[index] != 3 && System.nanoTime() < until) {
+            GLFW.glfwPollEvents();
+            Thread.sleep(10);
+        }
+        if (edges[index] != 3) throw new IllegalStateException("Missing input edges");
+    }
+
+    private static void exerciseTouch(long window) throws Exception {
+        int[] edges = new int[2];
+        GLFW.glfwSetMouseButtonCallback(window, (handle, button, action, mods) -> {
+            if (button == 0 && action == 1) edges[0] = 1;
+            if (button == 0 && action == 0 && edges[0] == 1) edges[0] = 3;
+        });
+        GLFW.glfwSetKeyCallback(window, (handle, key, scancode, action, mods) -> {
+            if (key == 32 && action == 1) edges[1] = 1;
+            if (key == 32 && action == 0 && edges[1] == 1) edges[1] = 3;
+        });
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        GLFW.glfwPollEvents();
+        stage("WAIT_MENU_TAP");
+        waitForEdges(edges, 0);
+        stage("MENU_TAP_OK");
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
+        stage("WAIT_JUMP");
+        waitForEdges(edges, 1);
+        stage("JUMP_OK");
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
     }
 
     public static void main(String[] args) throws Exception {
@@ -64,6 +96,7 @@ public final class VortexWindowCheck {
 
             call(glfw, "glfwSwapBuffers", new Class<?>[]{long.class}, window);
             call(glfw, "glfwPollEvents", new Class<?>[0]);
+            exerciseTouch(window);
             stage("PASSED");
         } catch (Exception | LinkageError failure) {
             stage("FAILED_" + currentStage + "_" + failure.getClass().getSimpleName());

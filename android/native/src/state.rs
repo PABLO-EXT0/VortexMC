@@ -99,7 +99,7 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
                     if age < 60 { "Just now".into() } else if age < 3600 { format!("{}m ago",age/60).into() }
                     else if age < 86400 { format!("{}h ago",age/3600).into() } else { format!("{}d ago",age/86400).into() }
                 },
-                total: if item.sessions == 0 { "".into() } else if item.seconds<60 { format!("{}s",item.seconds).into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
+                total: if item.sessions == 0 { "0m".into() } else if item.seconds<60 { format!("{}s",item.seconds).into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
                 state: "ready".into(),
                 downloading: false,
                 play_kind: "idle".into(),

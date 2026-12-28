@@ -14,6 +14,7 @@ import android.os.Process;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.uiautomator.UiDevice;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.json.JSONObject;
@@ -94,10 +95,26 @@ public final class WindowCheckTest {
         app.startActivity(intent);
 
         long until = System.currentTimeMillis() + TIMEOUT_MS;
+        UiDevice screen = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+        boolean tapped = false, jumped = false;
         String latest = "no diagnostic report";
         while (System.currentTimeMillis() < until) {
             if (report.isFile()) {
                 latest = new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8).trim();
+                if (!tapped && latest.endsWith("WAIT_MENU_TAP")) {
+                    Thread.sleep(500);
+                    assertTrue(screen.click(screen.getDisplayWidth()/2, screen.getDisplayHeight()/2));
+                    tapped = true;
+                }
+                if (!jumped && latest.endsWith("WAIT_JUMP")) {
+                    // Let the real grab-state listener reveal the default touch layout.
+                    Thread.sleep(650);
+                    float density = app.getResources().getDisplayMetrics().density;
+                    int x = Math.round(62*density + .84f*(screen.getDisplayWidth()-124*density));
+                    int y = Math.round(38*density + .72f*(screen.getDisplayHeight()-76*density));
+                    assertTrue(screen.click(x,y));
+                    jumped = true;
+                }
                 if (latest.endsWith("PASSED") || latest.contains("FAILED_")) break;
             }
             Thread.sleep(250);
@@ -105,6 +122,6 @@ public final class WindowCheckTest {
         Log.i(TAG, "Diagnostic stage: " + latest.replaceAll("[^A-Z0-9_\\n -]", "?"));
         assertTrue("Java game window check did not finish successfully; last stage: " + latest,
                 latest.endsWith("PASSED"));
-        assertEquals("JVM_STARTED\nGLFW_INIT\nWINDOW_CREATED\nGL_CONTEXT_CURRENT\nPIXEL_READBACK_OK\nPASSED", latest);
+        assertEquals("JVM_STARTED\nGLFW_INIT\nWINDOW_CREATED\nGL_CONTEXT_CURRENT\nPIXEL_READBACK_OK\nWAIT_MENU_TAP\nMENU_TAP_OK\nWAIT_JUMP\nJUMP_OK\nPASSED", latest);
     }
 }

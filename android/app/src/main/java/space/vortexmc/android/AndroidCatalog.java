@@ -152,6 +152,14 @@ public final class AndroidCatalog {
         }
     }
 
+    static String compactDownloads(long value) {
+        if (value < 0) return "";
+        if (value < 1000) return Long.toString(value);
+        long unit = value >= 1_000_000_000 ? 1_000_000_000 : value >= 1_000_000 ? 1_000_000 : 1000;
+        String suffix = unit == 1000 ? "K" : unit == 1_000_000 ? "M" : "B";
+        return String.format(Locale.ROOT, "%.1f", value/(double)unit).replaceFirst("[.]0$","") + suffix;
+    }
+
     static JSONObject normalizeSearch(JSONObject response, int offset) throws IOException {
         try {
             JSONArray raw = response.optJSONArray("hits");
@@ -162,7 +170,13 @@ public final class AndroidCatalog {
                 if (item == null) continue;
                 String type = item.optString("project_type", "mod");
                 JSONArray cats = item.optJSONArray("categories");
-                String category = cats != null && cats.length() > 0 ? cats.optString(0, type) : type;
+                String category = type;
+                for (int c=0; cats!=null && c<cats.length(); c++) {
+                    String value=cats.optString(c,"");
+                    if (value.isEmpty() || value.matches("fabric|forge|neoforge|quilt|liteloader|modloader")) continue;
+                    category=value;
+                    break;
+                }
                 JSONObject hit = new JSONObject();
                 hit.put("id", item.optString("project_id", item.optString("slug", "")));
                 hit.put("title", item.optString("title", item.optString("slug", "Untitled")));
@@ -170,8 +184,9 @@ public final class AndroidCatalog {
                 hit.put("category", category);
                 hit.put("updated", item.optString("date_modified", ""));
                 hit.put("summary", item.optString("description", ""));
-                hit.put("downloads", Long.toString(Math.max(0, item.optLong("downloads", 0))));
-                hit.put("count", Long.toString(Math.max(0, item.optLong("follows", 0))));
+                String count=compactDownloads(item.optLong("downloads",-1));
+                hit.put("downloads", count.isEmpty() ? "" : count+" downloads");
+                hit.put("count", count);
                 hit.put("can_install", "mod".equals(type) || "modpack".equals(type)
                         || "resourcepack".equals(type) || "shader".equals(type));
                 hit.put("modpack", "modpack".equals(type));

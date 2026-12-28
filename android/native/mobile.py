@@ -81,3 +81,40 @@ def adapt(ui):
         ('"Prepare the game files before you launch."', '"Choose a prepared Android 26.3 resource folder."'),
         ('"Prepare game"', '"Import folder"'),
     ])
+    # Retain the desktop steps, action bar and instance card. The packaged
+    # Android client has no desktop compiler, local server or build console.
+    page = ui / "pages/horizon.slint"
+    source = page.read_text()
+    start = source.index("        tabs := Rectangle {")
+    end = source.index("        HorizonInstancesCard {",start)
+    tail = source.index("        HorizonServerCard {",end)
+    source = source[:start] + '''        HorizonTab {
+            x: 20px; y: 20px; height: 47px; label: "Engine"; chosen: root.active-view == "builds";
+            clicked => { root.active-view = "builds"; }
+        }
+        HorizonTab {
+            x: 174px; y: 20px; height: 47px; label: "Instances"; chosen: root.active-view == "instances";
+            clicked => { root.active-view = "instances"; }
+        }
+        if root.active-view == "builds": Rectangle {
+            x: 30px; y: 102px; width: parent.width - 60px; height: parent.height - 120px;
+            Text { text: "Horizon 26.3"; font-size: 34px; font-weight: 850; color: Tokens.ink; }
+            Text { y: 62px; width: parent.width; wrap: word-wrap; color: Tokens.muted; font-size: 22px;
+                text: root.tools-done ? "The ARM64 engine is included with this developer build. Update VortexMC to update the engine." : "The native engine requires the ARM64 developer APK. This emulator can manage instances."; }
+            Text { y: 168px; width: parent.width; wrap: word-wrap; color: Tokens.ink; font-size: 21px;
+                text: root.instances.length == 0 ? "Create a Horizon instance, then import a prepared Android 26.3 resource folder. You can manage compatible .hmod files separately." : root.notice; }
+            Chip { y: 282px; text: "New instance"; accent: true; clicked => { root.new-instance(); } }
+            if root.instances.length > 0: Chip { x: 245px; y: 282px; text: "Manage instance"; clicked => { root.open-instance(root.chosen-id); } }
+        }
+''' + source[end:tail] + "    }\n}\n"
+    source = source.replace("min(1536px, root.width - 38px)", "root.width - 38px")
+    source = source.replace('text: root.update-available ? root.update-label : "Check for new build";','text: "Engine info";')
+    source = source.replace('if root.update-available { root.install-update(); } else { root.check-update(); }','root.active-view = "builds"; root.check-update();')
+    source = source.replace('if !root.builds-installed || root.update-available { root.install-update(); } else { root.check-update(); }','root.active-view = "builds"; root.check-update();')
+    source = source.replace('return "Install a managed build";','return "Requires ARM64";')
+    source = source.replace('return root.base-build-version == "" ? root.base-build-title : root.base-build-title + " for " + root.base-build-version;', 'return "Horizon 26.3 · ARM64";')
+    source = source.replace('"Install the tools Horizon needs"', '"Requires the ARM64 APK"')
+    page.write_text(source)
+    edit("pages/horizon.slint", [
+        ("background: transparent;\n    caption := Text {", "border-radius: 24px; background: root.chosen ? Tokens.ink : transparent;\n    caption := Text {"),
+    ])
