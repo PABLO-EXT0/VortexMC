@@ -172,16 +172,17 @@ pub fn play(app: &AppWindow, id: &str) {
             .and_then(|i| routing::route(&i.loader))
     });
     let message = match kind {
-        Some(Engine::Horizon) => "Horizon gameplay is not available in this developer build.",
-        Some(Engine::Java) => {
+        Some(engine) => {
+            let horizon = engine == Engine::Horizon;
+            let op = if horizon { "horizon" } else { "java" };
             let item = ITEMS.with_borrow(|items| items.iter().find(|row| row.id == id).cloned());
             if let Some(item) = item {
                 app.global::<HomeState>().set_notice_text("".into());
                 app.global::<InstancesState>().set_play_error("".into());
                 request(
-                    json!({"op":"java","id":item.id,"version":item.version,"loader":item.loader,
+                    json!({"op":op,"id":item.id,"version":item.version,"loader":item.loader,
                     "loader_version":item.loader_version}),
-                    "Preparing Java…",
+                    if horizon { "Opening Horizon…" } else { "Preparing Java…" },
                 );
             }
             return;
@@ -204,6 +205,11 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
             json!({"op":"import"}),
             "Choose an instance folder to import…",
         )
+    });
+    ui.on_manage(|id| {
+        if !id.is_empty() {
+            request(json!({"op":"manage","id":id.as_str()}), "Reading instance…");
+        }
     });
     ui.on_duplicate(|id| {
         if !id.is_empty() {

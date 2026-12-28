@@ -40,6 +40,9 @@ final class DownloadBatch {
             }
         } finally {
             pool.shutdownNow();
+            // Do not let a retry compete with a previous batch still unwinding its streams.
+            if (!pool.awaitTermination(50, TimeUnit.SECONDS))
+                throw new IOException("Downloads are still closing. Try again shortly.");
         }
     }
 }

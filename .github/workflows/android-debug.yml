@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: android-debug-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -93,6 +93,14 @@ jobs:
           sudo chown "$(id -u)" /dev/kvm
           bash ci/check-window.sh
 
+      - name: Save clean-emulator launcher screenshots
+        if: always() && matrix.abi == 'x86_64'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Android-16-launcher-screens
+          path: android/build/screens/*.png
+          retention-days: 7
+
   horizon:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -107,3 +115,10 @@ jobs:
           rustup target add --toolchain 1.95.0 aarch64-linux-android
           python3 android/horizon/prepare_starling.py --native-only
           readelf -Ws android/horizon/staged/libhorizon_android.so | grep 'ANativeActivity_onCreate'
+      - name: Retain verified ARM64 host and upstream notices for integration
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Android-arm64-Horizon-host
+          path: android/horizon/staged/*
+          if-no-files-found: error
+          retention-days: 7

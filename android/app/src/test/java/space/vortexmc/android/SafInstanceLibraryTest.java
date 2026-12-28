@@ -96,6 +96,9 @@ public final class SafInstanceLibraryTest {
         File region = new File(saves, "r.0.0.mca");
         try (FileOutputStream out = new FileOutputStream(region)) { out.write(new byte[] {1, 3, 5, 7}); }
 
+        File latest = new File(GameHome.stage(context, tree, sourceId), "mods/local.jar");
+        assertTrue(latest.getParentFile().mkdirs());
+        java.nio.file.Files.write(latest.toPath(), new byte[]{5});
         JSONObject duplicate = SafInstanceLibrary.duplicate(context, tree,
                 new JSONObject().put("id", sourceId));
         JSONArray items = duplicate.getJSONArray("items");
@@ -105,6 +108,7 @@ public final class SafInstanceLibraryTest {
         assertFalse(sourceId.equals(copyId));
         File copiedRegion = new File(new File(new File(backingRoot, "instances"), copyId), "minecraft/saves/World/region/r.0.0.mca");
         assertTrue(copiedRegion.isFile());
+        assertTrue(new File(backingRoot, "instances/" + copyId + "/minecraft/mods/local.jar").isFile());
         assertEquals(4, copiedRegion.length());
         java.nio.file.Files.write(copiedRegion.toPath(), new byte[] {2});
         assertEquals(4, region.length());

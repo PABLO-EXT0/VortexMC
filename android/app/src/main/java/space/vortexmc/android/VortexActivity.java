@@ -32,6 +32,20 @@ public final class VortexActivity extends NativeActivity {
     private JSONObject pendingImportCommand;
     private static final int REQUEST_GAME = 7104;
     private Runnable checkpoint;
+    private boolean horizonRunning;
+    private static final int REQUEST_MOD = 7105;
+    private InstanceActions pendingMod;
+
+    void pickMod(InstanceActions actions) {
+        pendingMod = actions;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true), REQUEST_MOD);
+        } catch (RuntimeException e) {
+            pendingMod = null;
+            sendError("Cannot open the Android file picker.");
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,7 +86,7 @@ public final class VortexActivity extends NativeActivity {
         }
 
         String op = command.optString("op", "");
-        if ("java".equals(op)) {
+        if ("java".equals(op) || "horizon".equals(op)) {
             runOnUiThread(() -> prepareGame(command));
         } else if ("skin".equals(op)) {
             runOnUiThread(() -> {
@@ -116,10 +130,24 @@ public final class VortexActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_MOD) {
+            InstanceActions actions = pendingMod;
+            pendingMod = null;
+            if (actions != null) actions.picked(resultCode == RESULT_OK && data != null ? data.getData() : null);
+            else sendError("Instance changed. Choose the mod again.");
+            return;
+        }
         if (requestCode == REQUEST_GAME) {
             Runnable save = checkpoint;
             checkpoint = null;
             if (save != null) LIBRARY_IO.execute(save);
+            if (horizonRunning) {
+                horizonRunning = false;
+                new java.io.File(getFilesDir(), HorizonLaunch.REQUEST).delete();
+                if (new java.io.File(getFilesDir(), HorizonLaunch.EXIT).delete()) sendLibraryResult(new JSONObject());
+                else sendError("Horizon closed unexpectedly. Local saves have been retained.");
+                return;
+            }
             if (resultCode != RESULT_OK) {
                 int code = data == null ? 0 : data.getIntExtra("javaExit", 0);
                 String reason = code == -2 ? "Not enough available memory to start Java."
@@ -232,7 +260,9 @@ public final class VortexActivity extends NativeActivity {
                 if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
                     throw new java.io.IOException("Offline play is locked. Connect and verify ownership first.");
                 }
-                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
+                boolean horizon = "horizon".equals(command.optString("op"));
+                if (horizon && session == null) throw new java.io.IOException("Verify Minecraft ownership before opening Horizon.");
+                if (!horizon) JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
                 progress.check();
                 boolean fabric = "fabric".equals(command.optString("loader"));
                 if (session == null) {
@@ -243,22 +273,36 @@ public final class VortexActivity extends NativeActivity {
                 String id = command.getString("id");
                 java.io.File home = GameHome.stage(this, tree, id);
                 progress.check();
-                progress.stage("Checking game files…");
-                java.io.File client = new java.io.File(getFilesDir(), "java-client");
-                MinecraftFiles.Installation files = cachedOnly
-                        ? MinecraftFiles.cached(client, session, progress) : MinecraftFiles.install(client, progress);
-                progress.check();
-                progress.stage("Starting Java…");
-                Intent game = JavaGameActivity.request(this, session, home, files, fabric, x86);
+                Intent game;
+                if (horizon) {
+                    progress.stage("Opening Horizon…");
+                    game = HorizonLaunch.request(this, session, home, command.getString("version"));
+                } else {
+                    progress.stage("Checking game files…");
+                    java.io.File client = new java.io.File(getFilesDir(), "java-client");
+                    MinecraftFiles.Installation files = cachedOnly
+                            ? MinecraftFiles.cached(client, session, progress) : MinecraftFiles.install(client, progress);
+                    progress.check();
+                    progress.stage("Starting Java…");
+                    game = JavaGameActivity.request(this, session, home, files, fabric, x86);
+                }
                 runOnUiThread(() -> {
-                    if (!endPreparation(progress)) return;
+                    if (!endPreparation(progress) || MinecraftSession.forPlay() != session) {
+                        if (horizon) new java.io.File(getFilesDir(), HorizonLaunch.REQUEST).delete();
+                        if (MinecraftSession.forPlay() != session) sendError("Account changed. Open the instance again.");
+                        return;
+                    }
+                    horizonRunning = horizon;
                     checkpoint = () -> {
                         if (!new java.io.File(home, "saves").isDirectory()) return;
                         try { GameHome.archive(this, tree, id, home); }
                         catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
                     };
                     try { startActivityForResult(game, REQUEST_GAME); }
-                    catch (RuntimeException error) { checkpoint = null; sendError("Unable to open the game window."); }
+                    catch (RuntimeException error) {
+                        if (horizon) new java.io.File(getFilesDir(), HorizonLaunch.REQUEST).delete();
+                        horizonRunning = false;
+                        checkpoint = null; sendError("Unable to open the game window."); }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -289,6 +333,12 @@ public final class VortexActivity extends NativeActivity {
                 sendLibraryResult(list);
             } else if (tree == null) {
                 sendError("Choose a library folder first");
+            } else if ("manage".equals(op)) {
+                String id = command.getString("id");
+                org.json.JSONArray items = SafInstanceLibrary.list(this, tree, id).getJSONArray("items");
+                InstanceActions actions = new InstanceActions(this, tree, id, items, LIBRARY_IO,
+                        VortexActivity::sendLibraryResult, VortexActivity::sendError);
+                runOnUiThread(actions::show);
             } else if ("create".equals(op)) {
                 sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
             } else if ("duplicate".equals(op)) {

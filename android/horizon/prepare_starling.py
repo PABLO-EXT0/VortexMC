@@ -93,7 +93,7 @@ def patch_android_entry(source: Path) -> None:
     matches = []
     for path in source.rglob("*.rs"):
         text = path.read_text(encoding="utf-8")
-        if marker in text:
+        if marker in text and hashlib.sha256(text.encode()).hexdigest() == "9f849091ec192c8cad85d68ddbf8581551b8d2dc2a980128e51e48adaeaf1e81":
             matches.append((path, text))
     if len(matches) != 1:
         raise ValueError(f"Expected one pinned Android entry point; found {len(matches)}")
@@ -104,6 +104,8 @@ def patch_android_entry(source: Path) -> None:
     end = text.rfind("\n}")
     if end < start:
         raise ValueError("Could not locate the end of upstream android_main")
+    if text[end + 2:].strip():
+        raise ValueError("Pinned Android entry point is not the final item in its Rust source file")
     body = r'''fn android_main(app: AndroidApp) {
     use winit::platform::android::activity::input::Axis;
     use std::path::PathBuf;
@@ -116,6 +118,14 @@ def patch_android_entry(source: Path) -> None:
         return;
     };
     let request_path = app_home.join("vortex-horizon-request.json");
+    let Ok(request_metadata) = std::fs::symlink_metadata(&request_path) else {
+        log::error!("Missing one-shot Vortex Horizon launch request");
+        return;
+    };
+    if !request_metadata.is_file() || request_metadata.file_type().is_symlink() {
+        log::error!("Rejected non-regular Vortex Horizon launch request");
+        return;
+    }
     let bytes = match std::fs::read(&request_path) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -140,17 +150,30 @@ def patch_android_entry(source: Path) -> None:
         log::error!("Rejected invalid Vortex Horizon launch request");
         return;
     }
-    let game_root = app_home.join("game-homes");
+    let Ok(app_home) = std::fs::canonicalize(&app_home) else {
+        log::error!("Android private files directory is inaccessible");
+        return;
+    };
+    let game_root_path = app_home.join("game-homes");
+    let Ok(root_metadata) = std::fs::symlink_metadata(&game_root_path) else {
+        log::error!("Vortex game-homes directory is missing");
+        return;
+    };
+    if !root_metadata.is_dir() || root_metadata.file_type().is_symlink() {
+        log::error!("Rejected redirected Vortex game-homes directory");
+        return;
+    }
     let (Ok(game_root), Ok(game_home)) = (
-        std::fs::canonicalize(&game_root), std::fs::canonicalize(&request.home),
+        std::fs::canonicalize(&game_root_path), std::fs::canonicalize(&request.home),
     ) else {
         log::error!("Vortex Horizon game home is missing or inaccessible");
         return;
     };
-    if !game_home.starts_with(&game_root) || !game_home.is_dir() {
+    if game_root != game_root_path || !game_home.starts_with(&game_root) || !game_home.is_dir() {
         log::error!("Rejected Horizon home outside private game-homes directory");
         return;
     }
+    APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
     backend::initialize(game_home.clone());
     let Some(cache) = platform::cache_dir() else {
         log::error!("Android supplied no application cache directory");
@@ -185,11 +208,10 @@ def patch_android_entry(source: Path) -> None:
     }
     let resources = game_home.join(".local/horizon-client").join(horizon_core::VANILLA_VERSION);
     let request = game_launch::LaunchRequest {
-        resources, game_home, session_file: None, offline_name: request.name,
+        resources, game_home: game_home.clone(), session_file: None, offline_name: request.name,
         server: String::new(), control_socket: None, extra_arguments: Vec::new(),
         open_gl: false, gpu_batching: false,
     };
-    APP.with(|slot| *slot.borrow_mut() = Some(app));
     let result = match android_event_loop() {
         Ok(events) => match game_launch::start(request) {
             Ok(mut game) => events.run_app(&mut *game).map_err(Into::into),
@@ -200,7 +222,11 @@ def patch_android_entry(source: Path) -> None:
     if let Err(error) = result {
         log::error!("Horizon game failed: {error}");
         let _ = std::fs::write(game_home.join("horizon-android-error.txt"), error.to_string());
+    } else {
+        let _ = std::fs::write(app_home.join("horizon-exited"), b"ok");
     }
+    platform::finish();
+    APP.with(|slot| *slot.borrow_mut() = None);
     std::process::exit(0);
 }'''
     path.write_text(text[:start] + body + text[end + 2:], encoding="utf-8")

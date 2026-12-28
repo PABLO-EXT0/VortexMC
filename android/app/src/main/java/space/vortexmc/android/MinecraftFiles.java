@@ -161,9 +161,21 @@ public final class MinecraftFiles {
         class Totals {
             long bytes;
             int done;
-            void add(Artifact file) {
+            final java.util.Map<Artifact, Long> pending = new java.util.IdentityHashMap<>();
+            synchronized void add(Artifact file) {
+                pending.remove(file);
                 bytes += file.size;
-                report(progress, stage, ++done, files.size(), bytes, totalBytes);
+                done++;
+                publish();
+            }
+            synchronized void received(Artifact file, long count) {
+                pending.put(file, count);
+                publish();
+            }
+            private void publish() {
+                long current = bytes;
+                for (long n : pending.values()) current += n;
+                report(progress, stage, done, files.size(), current, totalBytes);
             }
         }
         Totals totals = new Totals();
@@ -174,13 +186,14 @@ public final class MinecraftFiles {
             else if (offline) throw new IOException("Missing or damaged game file. Reconnect to repair the instance.");
             else missing.add(file);
         }
-        // Worker byte callbacks must not replace the aggregate counters on the UI.
-        Progress cancellation = new Progress() {
-            public void update(String name, int done, int total, long bytes, long size) {}
-            public boolean cancelled() { return progress != null && progress.cancelled(); }
-        };
+        // Absolute per-file byte counts replace previous attempts rather than double-count retries.
         DownloadBatch.run(missing, ASSET_WORKERS, progress, file ->
-                fetchArtifact(false, file.url, file.file, file.size, file.sha1, MAX_OBJECT, cancellation), totals::add);
+                fetchArtifact(false, file.url, file.file, file.size, file.sha1, MAX_OBJECT, new Progress() {
+                    public void update(String name, int done, int total, long bytes, long size) {
+                        totals.received(file, bytes);
+                    }
+                    public boolean cancelled() { return progress != null && progress.cancelled(); }
+                }), totals::add);
     }
 
     private static boolean isVerified(Artifact a) throws Exception {
@@ -242,6 +255,8 @@ public final class MinecraftFiles {
                 checkCancelled(progress);
                 try {
                     actual = download(url, temporary, size, progress);
+                    if (!expected.equals(actual))
+                        throw new RetryableDownloadException("Official Minecraft artifact SHA-1 mismatch", 0);
                     break;
                 } catch (IOException failure) {
                     if (attempt == 4 || !retryable(failure)) throw failure;

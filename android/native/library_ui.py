@@ -27,7 +27,7 @@ def adapt(ui: Path) -> None:
             raise FileNotFoundError(f"missing VortexMC UI file: {path}")
 
     library_path = ui / "host" / "library.slint"
-    library_path.write_text('''// Android-owned instance library operations. The host bridges SAF and storage work.\nexport global LibraryState {\n    in-out property<string> folder: "";\n    in-out property<string> message: "";\n    in-out property<bool> busy: false;\n    in-out property<bool> create-open: false;\n    in-out property<string> create-name: "";\n    in-out property<string> create-loader: "fabric";\n    in-out property<string> create-version: "1.21.4";\n    callback choose();\n    callback import-folder();\n    callback duplicate(string);\n    callback create(string, string, string);\n}\n''', encoding="utf-8")
+    library_path.write_text('''// Android-owned instance library operations. The host bridges SAF and storage work.\nexport global LibraryState {\n    in-out property<string> folder: "";\n    in-out property<string> message: "";\n    in-out property<bool> busy: false;\n    in-out property<bool> create-open: false;\n    in-out property<string> create-name: "";\n    in-out property<string> create-loader: "fabric";\n    in-out property<string> create-version: "1.21.4";\n    callback choose();\n    callback import-folder();\n    callback duplicate(string);\n    callback manage(string);\n    callback create(string, string, string);\n}\n''', encoding="utf-8")
 
     app = app_path.read_text(encoding="utf-8")
     app = _replace(app_path, app,
@@ -169,7 +169,7 @@ def adapt(ui: Path) -> None:
         '        Chip { text: "Import"; icon: Icons.download; clicked => { root.sort-open = false; root.import-requested(); } }\n',
         '''        Chip { text: LibraryState.folder == "" ? "Choose folder" : "Folder"; icon: Icons.folder; clicked => { root.sort-open = false; LibraryState.choose(); } }
         Chip { text: "Import folder"; icon: Icons.download; enabled: LibraryState.folder != "" && !LibraryState.busy; clicked => { root.sort-open = false; LibraryState.import-folder(); } }
-        Chip { text: "Duplicate"; icon: Icons.copy; enabled: root.selected-id != "" && !LibraryState.busy; clicked => { root.sort-open = false; LibraryState.duplicate(root.selected-id); } }
+        Chip { text: "Manage"; icon: Icons.copy; enabled: root.selected-id != "" && !LibraryState.busy; clicked => { root.sort-open = false; LibraryState.manage(root.selected-id); } }
 ''',
         "InstancesPage folder and duplicate actions")
     page_path.write_text(page, encoding="utf-8")

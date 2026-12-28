@@ -1,0 +1,129 @@
+package space.vortexmc.android;
+
+import android.app.AlertDialog;
+import android.net.Uri;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+final class InstanceActions {
+    private final VortexActivity activity;
+    private final Uri tree;
+    private final String id;
+    private final JSONObject source;
+    private final List<JSONObject> others = new ArrayList<>();
+    private final Executor io;
+    private final Consumer<JSONObject> done;
+    private final Consumer<String> error;
+
+    InstanceActions(VortexActivity activity, Uri tree, String id, JSONArray items, Executor io,
+                    Consumer<JSONObject> done, Consumer<String> error) throws Exception {
+        this.activity = activity;
+        this.tree = tree;
+        this.id = id;
+        this.io = io;
+        this.done = done;
+        this.error = error;
+        JSONObject current = null;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject row = items.getJSONObject(i);
+            if (row.getString("id").equals(id)) current = row;
+            else others.add(row);
+        }
+        if (current == null) throw new IOException("Instance no longer available.");
+        source = current;
+    }
+
+    private interface Work { void run() throws Exception; }
+    private void background(Work work) {
+        io.execute(() -> {
+            try { work.run(); }
+            catch (Exception e) { error.accept(e.getMessage() == null ? "Instance operation failed." : e.getMessage()); }
+        });
+    }
+
+    private void close() { done.accept(new JSONObject()); }
+    private void choose(String title, String[] rows, IntConsumer pick) {
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) { close(); return; }
+            new AlertDialog.Builder(activity).setTitle(title)
+                    .setItems(rows, (d, i) -> pick.accept(i))
+                    .setNegativeButton("Cancel", (d, i) -> close())
+                    .setOnCancelListener(d -> close()).show();
+        });
+    }
+
+    void show() {
+        boolean fabric = "fabric".equals(source.optString("loader"));
+        choose(source.optString("name"), fabric ? new String[]{"Duplicate", "Copy world", "Fabric mods"}
+                : new String[]{"Duplicate", "Copy world"}, action -> {
+            if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
+            else if (action == 1) background(this::worlds);
+            else background(this::mods);
+        });
+    }
+
+    private void worlds() throws Exception {
+        if (others.isEmpty()) throw new IOException("Create a second instance to copy a world.");
+        File home = GameHome.stage(activity, tree, id);
+        if (!new File(home, "saves").isDirectory()) throw new IOException("No worlds saved yet.");
+        List<String> names = WorldTransfer.list(home);
+        if (names.isEmpty()) throw new IOException("No complete, unlocked worlds found.");
+        String[] labels = new String[others.size()];
+        for (int i = 0; i < labels.length; i++) {
+            JSONObject row = others.get(i);
+            labels[i] = row.getString("name") + " · " + row.getString("loader") + " " + row.getString("version");
+        }
+        choose("Copy world", names.toArray(new String[0]), i ->
+            choose("Copy to", labels, j -> new AlertDialog.Builder(activity)
+                .setTitle("Copy " + names.get(i) + "?")
+                .setMessage("The original stays intact. This copies the world without converting it. Different versions, engines or mods may be incompatible. Avoid opening a world in an older version.")
+                .setNegativeButton("Cancel", (d, which) -> close())
+                .setOnCancelListener(d -> close())
+                .setPositiveButton("Copy", (d, which) -> background(() -> {
+                    String targetId = others.get(j).getString("id");
+                    File target = GameHome.stage(activity, tree, targetId);
+                    WorldTransfer.copy(home, names.get(i), target);
+                    try { GameHome.archive(activity, tree, targetId, target); }
+                    catch (Exception e) { throw new IOException("Copied locally. Could not save the folder checkpoint."); }
+                    done.accept(new JSONObject().put("message", "World copied to " + labels[j]));
+                })).show()));
+    }
+
+    private void mods() throws Exception {
+        File home = GameHome.stage(activity, tree, id);
+        List<FabricMods.Mod> mods = FabricMods.list(home);
+        String[] labels = new String[mods.size() + 1];
+        labels[0] = "Import a Fabric JAR…";
+        for (int i = 0; i < mods.size(); i++) {
+            FabricMods.Mod mod = mods.get(i);
+            labels[i+1] = (mod.enabled ? "Disable " : "Enable ") + mod.name + " " + mod.version;
+        }
+        choose("Fabric mods", labels, i -> {
+            if (i == 0) new AlertDialog.Builder(activity).setTitle("Import a trusted mod")
+                    .setMessage("Mods run code with the launcher's permissions. Use only trusted Fabric mods for this game version.")
+                    .setNegativeButton("Cancel", (d, which) -> close())
+                    .setOnCancelListener(d -> close())
+                    .setPositiveButton("Choose file", (d, which) -> activity.pickMod(this)).show();
+            else background(() -> {
+                FabricMods.Mod mod = mods.get(i-1);
+                FabricMods.setEnabled(home, mod.id, !mod.enabled);
+                mods();
+            });
+        });
+    }
+
+    void picked(Uri uri) {
+        if (uri == null) { close(); return; }
+        background(() -> {
+            FabricMods.importJar(activity, uri, GameHome.stage(activity, tree, id));
+            mods();
+        });
+    }
+}

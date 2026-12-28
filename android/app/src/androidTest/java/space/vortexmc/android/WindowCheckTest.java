@@ -98,7 +98,7 @@ public final class WindowCheckTest {
         while (System.currentTimeMillis() < until) {
             if (report.isFile()) {
                 latest = new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8).trim();
-                if (latest.endsWith("PASSED") || latest.startsWith("FAILED_")) break;
+                if (latest.endsWith("PASSED") || latest.contains("FAILED_")) break;
             }
             Thread.sleep(250);
         }

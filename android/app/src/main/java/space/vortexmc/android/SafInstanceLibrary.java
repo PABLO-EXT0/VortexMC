@@ -105,7 +105,9 @@ public final class SafInstanceLibrary {
         Uri dest = createDirectory(context, tree, instances, newId);
         boolean success = false;
         try {
+            java.io.File current = GameHome.stage(context, tree, sourceId);
             copyChildren(context, tree, source, dest, new java.util.HashSet<String>(), false);
+            GameHome.copyLocal(context, current, createDirectory(context, tree, dest, "minecraft"));
             JSONObject data = new JSONObject(original.toString());
             data.put("id", newId); data.put("name", duplicateName);
             data.put("created", System.currentTimeMillis() / 1000.0); data.put("last_played", JSONObject.NULL);
@@ -351,6 +353,7 @@ public final class SafInstanceLibrary {
         for (Doc d : children(c, sourceTree, source)) {
             if (d.name == null || d.name.isEmpty() || ".".equals(d.name) || "..".equals(d.name)) continue;
             // Metadata is rewritten only after all source data has copied successfully.
+            if (atRoot && !importRoot && "minecraft".equals(d.name)) continue;
             if (atRoot && (META.equals(d.name) || "instance.json.bak".equals(d.name))) continue;
             if (d.name.contains("/") || d.name.contains("\\")) throw new IllegalArgumentException("Invalid document name.");
             String outputName = importRoot && ".minecraft".equals(d.name) ? "minecraft" : d.name;

@@ -116,9 +116,9 @@ public final class GameHome {
             }
         }
     }
-    private static void copyLocal(Context c, File from, Uri dest) throws Exception {
+    static void copyLocal(Context c, File from, Uri dest) throws Exception {
         File[] children=from.listFiles(); if(children==null) throw new IllegalStateException("Cannot read native saves");
-        for(File f:children) { safeName(f.getName()); if(java.nio.file.Files.isSymbolicLink(f.toPath())) throw new IllegalArgumentException("Symbolic links are not allowed");
+        for(File f:children) { safeName(f.getName()); if(java.nio.file.Files.isSymbolicLink(f.toPath()) || (!f.isDirectory() && !f.isFile())) throw new IllegalArgumentException("Symbolic links are not allowed");
             if(f.isDirectory()) { Uri d=DocumentsContract.createDocument(c.getContentResolver(),dest,DIR,f.getName()); if(d==null) throw new IllegalStateException("Could not create checkpoint folder"); copyLocal(c,f,d); }
             else { Uri d=DocumentsContract.createDocument(c.getContentResolver(),dest,"application/octet-stream",f.getName()); if(d==null) throw new IllegalStateException("Could not create checkpoint file"); copyStream(new FileInputStream(f),c.getContentResolver().openOutputStream(d,"w")); }
         }
