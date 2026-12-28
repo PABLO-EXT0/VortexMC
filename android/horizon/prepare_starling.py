@@ -172,6 +172,30 @@ def patch_android_entry(source: Path) -> None:
         }
         let context = FrameContext {""")
     options_path.write_text(options, encoding="utf-8")
+
+    window_path = source / "crates/horizon-client-input/src/window.rs"
+    window_src = window_path.read_text(encoding="utf-8")
+    present_marker = """    if cfg!(target_os = "android") {
+        return [PresentMode::Fifo, PresentMode::Immediate]
+            .into_iter()
+            .find(|mode| supported.contains(mode));
+    }"""
+    if window_src.count(present_marker) != 1:
+        raise ValueError("Unexpected chosen_present_mode in Starling window.rs")
+    window_src = window_src.replace(present_marker, """    if cfg!(target_os = "android") {
+        if !vsync {
+            if let Some(m) = setting.filter(|m| supported.contains(m)) {
+                return Some(m);
+            }
+            return [PresentMode::Immediate, PresentMode::Mailbox, PresentMode::Fifo]
+                .into_iter()
+                .find(|mode| supported.contains(mode));
+        }
+        return [PresentMode::Fifo, PresentMode::Immediate]
+            .into_iter()
+            .find(|mode| supported.contains(mode));
+    }""")
+    window_path.write_text(window_src, encoding="utf-8")
     start = text.find(marker)
     if start < 0 or text.count(marker) != 1:
         raise ValueError("Pinned Android entry file must contain exactly one android_main function")

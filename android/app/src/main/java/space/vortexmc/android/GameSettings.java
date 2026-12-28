@@ -99,7 +99,7 @@ final class GameSettings {
         int target = GameMonitor.target(getFpsPreset(context, instanceId), 0);
         try {
             java.util.LinkedHashMap<String, String> optUpdates = new java.util.LinkedHashMap<>();
-            optUpdates.put("enableVsync", "false");
+            optUpdates.put("enableVsync", target <= 0 ? "false" : "true");
             optUpdates.put("maxFps", target <= 0 ? "260" : String.valueOf(target));
             updateColonConfig(new java.io.File(gameHome, "options.txt"), optUpdates);
             if (horizon) {

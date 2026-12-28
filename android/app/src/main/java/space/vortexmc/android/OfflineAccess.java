@@ -8,7 +8,7 @@ final class OfflineAccess {
     private static final String PREFS_NAME = "vortex_offline";
     private static final String KEY_M_OWNER = "M_OWNER";
     private static SharedPreferences prefs;
-    private static volatile boolean M_OWNER = false;
+    private static volatile boolean M_OWNER = true;
 
     static synchronized void initialize(Context context) {
         if (context == null) return;
