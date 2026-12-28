@@ -125,6 +125,29 @@ public final class GameHome {
             }
         }
     }
+    static File importWorld(Context context, Uri source, File home) throws Exception {
+        Uri folder = doc(source, DocumentsContract.getTreeDocumentId(source));
+        String name;
+        try (Cursor row = context.getContentResolver().query(folder, COLUMNS, android.os.Bundle.EMPTY, null)) {
+            if (row == null || !row.moveToFirst()) throw new java.io.IOException("World folder unavailable.");
+            name = row.getString(row.getColumnIndexOrThrow(COLUMNS[1]));
+        }
+        safeName(name);
+        child(context, source, folder, "level.dat", false);
+        File base = context.getCacheDir().getCanonicalFile();
+        File scratch = java.nio.file.Files.createTempDirectory(base.toPath(), "world-import-").toFile();
+        try {
+            File world = new File(new File(scratch, "saves"), name);
+            if (!world.mkdirs()) throw new java.io.IOException("Cannot stage world.");
+            copySaf(context, source, folder, world, new HashSet<>());
+            File level = new File(world, "level.dat");
+            if (!level.isFile() || level.length() == 0) throw new java.io.IOException("Missing or empty level.dat.");
+            return WorldTransfer.copy(scratch, name, home);
+        } finally {
+            removeTree(scratch, base);
+        }
+    }
+
     /** A selected resource tree is copied read-only, never merged into the user's existing files. */
     static void importResources(Context context, Uri source, File home) throws Exception {
         Uri root = doc(source, DocumentsContract.getTreeDocumentId(source));

@@ -3,6 +3,8 @@ import hashlib
 import io
 from pathlib import Path
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -22,13 +24,33 @@ for folder in (libs, jars, credits):
     'See accompanying Amethyst and component licenses.\n')
 required = {'lib' + name + '.so' for name in (
     'lwjgl', 'lwjgl_opengl', 'lwjgl_stb', 'lwjgl_tinyfd', 'mobileglues', 'openal', 'freetype')}
+cache = Path('build/component-cache')
+cache.mkdir(parents=True, exist_ok=True)
+
+
+def fetch(url, size):
+    delays = (3, 12, 30)
+    for attempt in range(len(delays) + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=90) as response:
+                return response.read(size + 1)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if attempt == len(delays):
+                raise
+            time.sleep(delays[attempt])
+
+
 for row in Path('jvm/components.tsv').read_text().splitlines():
     path, length, digest = row.split('\t')
     url = f'https://raw.githubusercontent.com/AngelAuraMC/Amethyst-Android/{revision}/{path}'
-    with urllib.request.urlopen(url, timeout=90) as response:
-        data = response.read(int(length) + 1)
+    cached = cache / digest
+    data = cached.read_bytes() if cached.is_file() else fetch(url, int(length))
     if len(data) != int(length) or hashlib.sha1(f'blob {length}\0'.encode() + data).hexdigest() != digest:
         raise ValueError('Upstream component mismatch: ' + path)
+    if not cached.exists():
+        cached.write_bytes(data)
     if path == 'LICENSE':
         (credits / 'Amethyst-LICENSE').write_bytes(data)
     elif path.endswith('.jar'):

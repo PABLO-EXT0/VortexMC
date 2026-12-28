@@ -60,12 +60,27 @@ final class InstanceActions {
         });
     }
 
+    private boolean importingWorld;
+
     void show() {
         boolean fabric = "fabric".equals(source.optString("loader"));
         boolean horizon = "horizon".equals(source.optString("loader"));
-        choose(source.optString("name"), horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
+        String[] actions = horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
                 : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods", "Resource packs", "Shader packs", "Import Modrinth pack…"}
-                : new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Resource packs"}, action -> {
+                : new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Resource packs"};
+        String[] rows = java.util.Arrays.copyOf(actions, actions.length + 1);
+        rows[actions.length] = "Import saved world…";
+        choose(source.optString("name"), rows, action -> {
+            if (action == actions.length) {
+                new AlertDialog.Builder(activity).setTitle("Import saved world")
+                    .setMessage("Close the game first. Select a world folder containing level.dat from a save or checkpoint. Existing worlds are never replaced. Use a new instance to restore a world with the same name.")
+                    .setNegativeButton("Cancel", (d,i)->close()).setOnCancelListener(d->close())
+                    .setPositiveButton("Choose folder", (d,i)->{
+                        importingWorld = true;
+                        activity.pickResources(this);
+                    }).show();
+                return;
+            }
             if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
             else if (action == 1) background(this::worlds);
             else if (action == 2) background(this::history);
@@ -98,6 +113,11 @@ final class InstanceActions {
         background(() -> {
             if (!tree.equals(activity.currentLibraryTree())) throw new IOException("Library changed. Choose the instance again.");
             File home = GameHome.stage(activity, tree, id);
+            if (importingWorld) {
+                File world = GameHome.importWorld(activity, uri, home);
+                done.accept(SafInstanceLibrary.list(activity, tree, id).put("message", "Imported " + world.getName()));
+                return;
+            }
             GameHome.importResources(activity, uri, home);
             done.accept(SafInstanceLibrary.list(activity, tree, id).put("message", "Horizon resources imported."));
         });

@@ -32,6 +32,21 @@ public final class GameHomeTest {
         provider.attachInfo(context,info); ShadowContentResolver.registerProviderInternal(AUTH,provider);
         tree=DocumentsContract.buildTreeDocumentUri(AUTH,SafInstanceLibraryTest.TestDocumentsProvider.ROOT_ID);
     }
+    @Test public void importsCheckpointWithoutOverwritingWorld() throws Exception {
+        String id = create("Restore");
+        File home = GameHome.stage(context, tree, id);
+        File level = fixture(id, "minecraft/vortex-checkpoints/c1/saves/Valley/level.dat", new byte[]{1,2});
+        Uri selected = DocumentsContract.buildTreeDocumentUri(AUTH,
+                SafInstanceLibraryTest.TestDocumentsProvider.idFor(level.getParentFile()));
+        File restored = GameHome.importWorld(context, selected, home);
+        assertEquals(new File(home, "saves/Valley"), restored);
+        Files.write(level.toPath(), new byte[]{9});
+        assertThrows(java.io.IOException.class, () -> GameHome.importWorld(context, selected, home));
+        assertArrayEquals(new byte[]{1,2}, Files.readAllBytes(new File(restored, "level.dat").toPath()));
+        Files.write(level.toPath(), new byte[0]);
+        assertThrows(java.io.IOException.class, () -> GameHome.importWorld(context, selected, home));
+        assertTrue(level.exists());
+    }
     @After public void tearDown(){remove(backing);}
     @Test public void stageCopiesMinecraftDataIntoPrivateIsolatedHome() throws Exception {
         String id=create("Stage"); File region=fixture(id,"minecraft/saves/world/region.bin",new byte[]{3,4,5});

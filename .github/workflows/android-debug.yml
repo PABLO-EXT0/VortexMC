@@ -91,6 +91,11 @@ jobs:
           cp "$so" "$lib/"
           cp horizon/staged/engine-data.zip app/build/generated/gameComponents/
           cp horizon/staged/{LICENSE,THIRD_PARTY_NOTICES.md,source-revision.txt} "$notices/"
+      - name: Cache pinned graphics components
+        uses: actions/cache@v4
+        with:
+          path: android/build/component-cache
+          key: graphics-${{ hashFiles('android/jvm/components.py', 'android/jvm/components.tsv') }}
       - name: Compile and verify developer APK
         run: |
           ./build-debug.sh "$ABI"
