@@ -20,8 +20,8 @@ def adapt(ui):
                 height: parent.height;
             }"""),
         ("property<length> side-width: 282px;", """// The user's front camera overlaps the left rail. Some OEMs report zero
-    // while immersive, so reserve at least 80 design pixels plus the normal gap.
-    property<length> rail-inset: max(80px, root.safe-area-insets.left);
+    // while immersive, so reserve at least 96 design pixels plus the normal gap.
+    property<length> rail-inset: max(96px, root.safe-area-insets.left + 16px);
     property<length> right-inset: root.safe-area-insets.right;
     property<length> side-width: 282px + root.rail-inset;"""),
         ("SideBar { x: World.arrived ? 16px", "SideBar { x: World.arrived ? root.rail-inset + 16px"),
@@ -108,15 +108,110 @@ def adapt(ui):
         }
 ''' + source[end:tail] + "    }\n}\n"
     source = source.replace("min(1536px, root.width - 38px)", "root.width - 38px")
-    source = source.replace('text: root.update-available ? root.update-label : "Check for new build";','text: "Engine info";')
-    source = source.replace('if root.update-available { root.install-update(); } else { root.check-update(); }','root.active-view = "builds"; root.check-update();')
-    source = source.replace('if !root.builds-installed || root.update-available { root.install-update(); } else { root.check-update(); }','root.active-view = "builds"; root.check-update();')
+    source = source.replace("""    Chip {
+        x: root.right-edge - self.width; y: 84px; height: 47px;
+        text: root.update-available ? root.update-label : "Check for new build";
+        icon: Icons.refresh-cw;
+        enabled: !root.busy;
+        clicked => { if root.update-available { root.install-update(); } else { root.check-update(); } }
+    }""", "")
     source = source.replace('return "Install a managed build";','return "Requires ARM64";')
     source = source.replace('return root.base-build-version == "" ? root.base-build-title : root.base-build-title + " for " + root.base-build-version;', 'return "Horizon 26.3 · ARM64";')
     source = source.replace('"Install the tools Horizon needs"', '"Requires the ARM64 APK"')
     page.write_text(source)
     edit("pages/horizon.slint", [
         ("background: transparent;\n    caption := Text {", "border-radius: 24px; background: root.chosen ? Tokens.ink : transparent;\n    caption := Text {"),
+    ])
+
+    edit("tokens.slint", [
+        ("out property<length> section-heading: 22px;", "out property<length> section-heading: 24px;"),
+        ("out property<length> row-label: 19.5px;", "out property<length> row-label: 21.5px;"),
+        ("out property<length> control-value: 17px;", "out property<length> control-value: 19px;"),
+        ("out property<length> control-label: 15px;", "out property<length> control-label: 17px;"),
+        ("out property<length> segment-label: 14px;", "out property<length> segment-label: 16px;"),
+        ("out property<length> hint: 15px;", "out property<length> hint: 17px;"),
+    ])
+
+    edit("pages/home.slint", [
+        ('IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.folder-open; label: "Open folder"; tip-above: true; clicked => { root.open-folder(root.here.id); } }',
+         'IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.gamepad-2; label: "Controls & FPS"; tip-above: true; clicked => { root.open-folder(root.here.id); } }'),
+    ])
+
+    edit("pages/instances.slint", [
+        ('["Open", "Settings", "Open folder", "Duplicate", "Remove"]',
+         '["Open", "Settings", "Controls & FPS", "Duplicate", "Remove"]'),
+    ])
+
+    edit("pages/logs/viewer.slint", [
+        ('''                Button {
+                    label: root.game ? "Export" : "Open logs folder"; kind: "secondary";
+                    width: root.game ? 110px : 170px; height: 40px;
+                    clicked => { LogViewerState.export(); }
+                }
+                if root.game: Button {
+                    label: "Open folder"; kind: "secondary"; width: 130px; height: 40px;
+                    clicked => { LogViewerState.open-folder(); }
+                }''',
+         '''                Button {
+                    label: "Copy / Share"; kind: "secondary";
+                    width: 148px; height: 40px;
+                    clicked => { LogViewerState.export(); }
+                }'''),
+    ])
+
+    edit("pages/instance_more/saves.slint", [
+        ('in property<string> header-label: root.section == "Worlds" || root.section == "Screenshots" ? "Open folder" : root.section == "Servers" ? "Add server" : "Create backup";',
+         'in property<string> header-label: root.section == "Worlds" ? "Backup Worlds" : root.section == "Screenshots" ? "Refresh" : root.section == "Servers" ? "Add server" : "Create backup";'),
+        ('in property<[string]> menu-actions: root.section == "Worlds" ? ["Copy to…", "Move to…", "Open folder", "Delete"] : root.section == "Screenshots" ? ["Save as…", "Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Open folder", "Delete"];',
+         'in property<[string]> menu-actions: root.section == "Worlds" ? ["Back up", "Delete"] : root.section == "Screenshots" ? ["Delete"] : root.section == "Servers" ? ["Edit", "Remove"] : ["Restore", "Delete"];'),
+    ])
+
+    edit("pages/instance.slint", [
+        ('items: ["Open folder", "Export pack", "Check for updates", "Settings"];',
+         'items: ["Controls & FPS", "Backup Worlds", "Show Logs", "Settings"];'),
+    ])
+
+    edit("pages/instance/content.slint", [
+        ('? ["Open folder", "Change version", "Information", "Remove"]\n        : ["Open folder", "Information", "Remove"];',
+         '? ["Toggle", "Change version", "Information", "Remove"]\n        : ["Toggle", "Information", "Remove"];'),
+        ('if root.menu-labels[i] == "Open folder" { root.reveal-item(root.item-files[root.menu-index]); }',
+         'if root.menu-labels[i] == "Toggle" { root.toggle-item(root.item-files[root.menu-index], !root.enabled(root.menu-index)); }'),
+        ('InstanceActionButton { width: 128px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }',
+         'InstanceActionButton { width: 152px; height: 40px; label: "Controls & FPS"; clicked => { root.open-folder(); } }'),
+    ])
+
+    edit("pages/instance/mod_information.slint", [
+        ('''    InstanceActionButton {
+        x: 176px; y: parent.height - 56px; width: 140px; height: 44px; label: "Open folder"; visible: root.mod-state == "ready";
+        clicked => { root.open-folder(); }
+    }''', ''),
+    ])
+
+    edit("pages/settings_more/about.slint", [
+        ('text: "Desktop launcher, made with Rust and Slint"', 'text: "Android launcher, made with Rust and Slint"'),
+        ('label: "Application data"; hint: "Where VortexMC keeps its files";\n        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Open folder"; icon: Icons.folder-open; quiet: true; clicked => { root.action-requested("open_folder:data"); } }',
+         'label: "Touch Controls & FPS"; hint: "Bedrock layouts, opacity, scale, FPS & resolution";\n        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Configure"; icon: Icons.gamepad-2; quiet: true; clicked => { root.action-requested("controls"); } }'),
+    ])
+
+    edit("chrome/command_palette.slint", [
+        ('''    property<[JumpAction]> extras: [
+        {label: "Settings", id: "settings", kind: "route"},
+        {label: "Trash", id: "trash", kind: "route"},
+        {label: "New instance", id: "", kind: "new"},
+        {label: "Quick settings", id: "settings", kind: "panel"},
+        {label: "Check for updates", id: "refresh", kind: "panel"}
+    ];''',
+         '''    property<[JumpAction]> extras: [
+        {label: "Controls & FPS", id: "controls", kind: "android"},
+        {label: "Logs & Crashes", id: "logs", kind: "android"},
+        {label: "Settings", id: "settings", kind: "route"},
+        {label: "Trash", id: "trash", kind: "route"},
+        {label: "New instance", id: "", kind: "new"},
+        {label: "Quick settings", id: "settings", kind: "panel"},
+        {label: "Check for updates", id: "refresh", kind: "panel"}
+    ];'''),
+        ('else if item.kind == "new" { NewInstanceState.show(0, ""); }',
+         'else if item.kind == "new" { NewInstanceState.show(0, ""); }\n        else if item.kind == "android" { if item.id == "logs" { Nav.open-panel("logs"); } else { Nav.open-panel("controls"); } }'),
     ])
 
     edit("app.slint", [

@@ -1,6 +1,8 @@
 slint::include_modules!();
-mod library;
 mod catalog;
+mod library;
+mod pages;
+mod panels;
 mod routing;
 mod state;
 
@@ -47,6 +49,8 @@ fn android_main(app: slint::android::AndroidApp) {
     let window = AppWindow::new().expect("create launcher");
     current.replace(window.as_weak());
     state::setup(&window);
+    panels::setup(&window);
+    pages::setup(&window);
     paint_home(&window);
     library::connect(&window, storage);
     window.run().expect("run launcher");
@@ -73,11 +77,29 @@ pub fn model<T: Clone + 'static>(rows: Vec<T>) -> slint::ModelRc<T> {
     slint::ModelRc::new(slint::VecModel::from(rows))
 }
 
-fn paint_home(window: &AppWindow) {
-    islands::attach(window);
+pub const WALLPAPER_IDS: [&str; 4] = ["windmill-dusk", "aurora", "lakeside", "tropical-cove"];
+static WALLPAPER_IDX: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+pub fn cycle_wallpaper(window: &AppWindow, delta: isize) {
+    let cur = WALLPAPER_IDX.load(std::sync::atomic::Ordering::Relaxed);
+    let len = WALLPAPER_IDS.len() as isize;
+    let next = ((cur as isize + delta).rem_euclid(len)) as usize;
+    apply_wallpaper(window, next);
+}
+
+pub fn apply_wallpaper(window: &AppWindow, idx: usize) {
+    let slot = idx % WALLPAPER_IDS.len();
+    WALLPAPER_IDX.store(slot, std::sync::atomic::Ordering::Relaxed);
+    let id = WALLPAPER_IDS[slot];
+    window.global::<SettingsState>().set_wallpaper_selected(id.into());
     let weak = window.as_weak();
     std::thread::spawn(move || {
-        let bytes = include_bytes!("../../../crates/vx-home/assets/wallpapers/windmill-dusk.webp");
+        let bytes: &'static [u8] = match slot {
+            1 => include_bytes!("../../../crates/vx-home/assets/wallpapers/aurora.webp"),
+            2 => include_bytes!("../../../crates/vx-home/assets/wallpapers/lakeside.webp"),
+            3 => include_bytes!("../../../crates/vx-home/assets/wallpapers/tropical-cove.webp"),
+            _ => include_bytes!("../../../crates/vx-home/assets/wallpapers/windmill-dusk.webp"),
+        };
         let image = image::load_from_memory(bytes)
             .expect("bundled wallpaper")
             .into_rgba8();
@@ -86,7 +108,12 @@ fn paint_home(window: &AppWindow) {
             height: image.height(),
             data: image.into_raw(),
         };
-        let scene = scenery::paint("windmill-dusk", &pixels, &pixels, (1280, 720));
+        let scene = scenery::paint(id, &pixels, &pixels, (1280, 720));
         upgrade_in_event_loop(weak, move |ui| scenery::show(&ui, scene));
     });
+}
+
+fn paint_home(window: &AppWindow) {
+    islands::attach(window);
+    apply_wallpaper(window, 0);
 }

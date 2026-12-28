@@ -67,11 +67,9 @@ def adapt(ui: Path) -> None:
                     "center empty content")
     text = _replace(text, "grid-right: root.content-right - root.panel-w - 30px;",
                     "grid-right: 38px + root.grid-w;", "align search and filter controls")
-    text = _replace(text, "if !root.show-incompatible && !root.installed-only: Chip {",
-                    'if root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {',
-                    "no incompatible-results action in preview")
-    text = text.replace('["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]', '["Fabric"]')
-    text = text.replace('["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]', '["Mods", "Modpacks", "Shaders", "Resource packs"]')
+    text = text.replace('if !root.show-incompatible && !root.installed-only: Chip {',
+                        'if root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {')
+    text = text.replace('["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]', '["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]')
     text = text.replace('title: root.result-state == "loading" ? "Discover"', 'title: root.source-value == "CurseForge" ? "CurseForge" : root.result-state == "loading" ? "Discover"')
     text = text.replace('detail: root.result-state == "loading" ? "Searching Modrinth…"', 'detail: root.source-value == "CurseForge" ? "Search CurseForge or open the website for more options." : root.result-state == "loading" ? "Searching Modrinth…"')
     text = text.replace('if root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {', 'if root.source-value == "CurseForge": Chip { text: "Open CurseForge"; clicked => { DiscoverState.project-page-request(""); } }\n        if root.source-value != "CurseForge" && root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {')

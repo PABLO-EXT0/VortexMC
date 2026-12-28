@@ -236,7 +236,7 @@ public final class TouchControls extends View {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (getVisibility() != VISIBLE) return;
-        if (opacity == 0 && !editor) return;
+        if ((opacity == 0 || (GameSettings.isGamepadAutoHide(getContext()) && GameSettings.hasGamepad())) && !editor) return;
 
         if (isJoystickMode()) {
             drawJoystick(canvas);

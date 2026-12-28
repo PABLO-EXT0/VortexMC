@@ -26,9 +26,13 @@ final class JavaSetup {
 
     static String prepare(File root, JSONObject command, boolean x86, boolean offline) throws Exception {
         String loader = command.getString("loader");
-        if (!"1.21.4".equals(command.getString("version")) ||
-                !("fabric".equals(loader) || "vanilla".equals(loader)))
-            throw new IOException("Choose Vanilla or Fabric 1.21.4 for this Java preview.");
+        String mcVersion = command.getString("version");
+        if (!("fabric".equals(loader) || "vanilla".equals(loader)))
+            throw new IOException("Choose Vanilla or Fabric.");
+        if ("fabric".equals(loader) && !"1.21.4".equals(mcVersion))
+            throw new IOException("Fabric preview supports Minecraft 1.21.4 only.");
+        if (!mcVersion.matches("[0-9]+\\.[0-9]+(\\.[0-9]+)?"))
+            throw new IOException("Choose a valid Minecraft release version.");
         Files.createDirectories(root.toPath());
         String label = "Vanilla";
         if ("fabric".equals(loader)) {

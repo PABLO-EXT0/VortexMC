@@ -102,8 +102,9 @@ public final class AndroidCatalog {
         String gameVersion = clean(command.optString("version", "1.21.4"), 64);
         JSONArray loaders = new JSONArray();
         if ("mod".equals(content) || "modpack".equals(content)) {
-            if (!"fabric".equals(loader)) throw new IOException("Unsupported mod loader. Choose a Fabric instance for mods and modpacks.");
-            loaders.put(loader);
+            if (!loader.matches("fabric|quilt|forge|neoforge|horizon"))
+                throw new IOException("Unsupported mod loader: " + loader);
+            loaders.put("horizon".equals(loader) ? "fabric" : loader);
         }
         String address = API + "/project/" + enc(project) + "/version?game_versions="
                 + enc(new JSONArray().put(gameVersion).toString());
@@ -132,6 +133,28 @@ public final class AndroidCatalog {
                 File stagedFile = stage.toFile();
                 FabricMods.Mod mod = FabricMods.importJar(context, Uri.fromFile(stagedFile), root.toFile());
                 receipt = "mods/" + mod.file.getName();
+            } else if ("world".equals(content)) {
+                validateZip(stage.toFile());
+                Path savesDir = safeChildDirectory(root, "saves");
+                String worldName = filename.replaceAll("(?i)[.]zip$", "").replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+                if (worldName.isEmpty() || ".".equals(worldName) || "..".equals(worldName)) worldName = "World";
+                Path worldDir = savesDir.resolve(worldName).normalize();
+                if (!worldDir.getParent().equals(savesDir) || Files.exists(worldDir, LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("A world with this name already exists");
+                Files.createDirectory(worldDir);
+                unzipSafe(stage.toFile(), worldDir);
+                receipt = "saves/" + worldName;
+            } else if ("datapack".equals(content)) {
+                validateZip(stage.toFile());
+                Path targetDir = safeChildDirectory(root, "datapacks");
+                String outputName = filename.replaceAll("(?i)\\.(jar|zip)$", "") + ".zip";
+                Path target = targetDir.resolve(outputName).normalize();
+                if (!target.getParent().equals(targetDir) || Files.exists(target, LinkOption.NOFOLLOW_LINKS)
+                        || Files.exists(targetDir.resolve(outputName + ".disabled"), LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("A datapack with this filename already exists");
+                receipt = "datapacks/" + outputName;
+                try { Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE); }
+                catch (java.nio.file.AtomicMoveNotSupportedException e) { throw new IOException("Atomic install is unavailable", e); }
             } else {
                 InstancePacks.validate(stage.toFile(),"resourcepack".equals(content) ? InstancePacks.Kind.RESOURCE : InstancePacks.Kind.SHADER);
                 String folder = "resourcepack".equals(content) ? "resourcepacks" : "shaderpacks";
@@ -189,7 +212,8 @@ public final class AndroidCatalog {
                 hit.put("downloads", count.isEmpty() ? "" : count+" downloads");
                 hit.put("count", count);
                 hit.put("can_install", "mod".equals(type) || "modpack".equals(type)
-                        || "resourcepack".equals(type) || "shader".equals(type));
+                        || "resourcepack".equals(type) || "shader".equals(type)
+                        || "datapack".equals(type) || "world".equals(type));
                 hit.put("modpack", "modpack".equals(type));
                 String icon = item.optString("icon_url", "");
                 try { if (!icon.isEmpty()) icon = checkedUrl(icon, CDN_HOST).toString(); }
@@ -239,7 +263,9 @@ public final class AndroidCatalog {
                 +"&pageSize=20&index="+offset+"&sortField="+order+"&sortOrder=desc&searchFilter="+enc(clean(command.optString("query"),256));
         if (!command.optBoolean("incompatible")) {
             url+="&gameVersion="+enc(clean(command.optString("version","1.21.4"),64));
-            if (kind==6 || kind==4471) url+="&modLoaderType=4";
+            String cfLoader = clean(command.optString("loader", "fabric"), 32).toLowerCase(Locale.ROOT);
+            int loaderId = "forge".equals(cfLoader) ? 1 : "neoforge".equals(cfLoader) ? 6 : "quilt".equals(cfLoader) ? 5 : 4;
+            if (kind==6 || kind==4471) url+="&modLoaderType="+loaderId;
         }
         byte[] bytes=request(checkedUrl(url,"cf-proxy.vortexmc.workers.dev"),MAX_JSON);
         return curseRows(new JSONObject(new String(bytes, StandardCharsets.UTF_8)),offset);
@@ -354,19 +380,45 @@ public final class AndroidCatalog {
                 || (url.getPort() != -1 && url.getPort() != 443)) throw new IOException("Untrusted Modrinth HTTPS address");
         return url;
     }
+    private static void unzipSafe(File archive, Path dest) throws IOException {
+        Path canonicalDest = dest.toRealPath();
+        try (ZipFile zip = new ZipFile(archive)) {
+            java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
+            byte[] buf = new byte[32768];
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                Path out = canonicalDest.resolve(entry.getName()).normalize();
+                if (!out.startsWith(canonicalDest)) throw new IOException("Unsafe world entry path");
+                if (entry.isDirectory()) {
+                    Files.createDirectories(out);
+                    continue;
+                }
+                Files.createDirectories(out.getParent());
+                try (InputStream in = zip.getInputStream(entry);
+                     BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(out.toFile()))) {
+                    int n;
+                    while ((n = in.read(buf)) >= 0) bos.write(buf, 0, n);
+                }
+            }
+        }
+    }
+
     private static String projectType(String content) throws IOException {
         switch (content) {
-            case "mod": case "modpack": case "resourcepack": case "shader": return content;
+            case "mod": case "modpack": case "resourcepack": case "shader":
+            case "datapack": case "world": return content;
             default: throw new IOException("Unsupported catalog content type");
         }
     }
     private static String contentValue(String value) throws IOException {
         String normalized = value.trim().toLowerCase(Locale.ROOT).replace(' ', '-');
         switch (normalized) {
-            case "mod": case "mods": return "mod";
+            case "mod": case "mods": case "horizon-mod": case "horizon-mods": return "mod";
             case "modpack": case "modpacks": return "modpack";
             case "shader": case "shaders": return "shader";
             case "resource-pack": case "resource-packs": case "resourcepack": case "resourcepacks": return "resourcepack";
+            case "datapack": case "datapacks": case "data-pack": case "data-packs": return "datapack";
+            case "world": case "worlds": return "world";
             default: throw new IOException("Unsupported catalog content type");
         }
     }

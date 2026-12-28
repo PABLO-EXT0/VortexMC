@@ -14,6 +14,10 @@ final class HorizonLaunch {
     static final String EXIT = "horizon-exited";
 
     static Intent request(Context app, MinecraftSession session, File home, String version) throws Exception {
+        return request(app, session, home, version, home.getName());
+    }
+
+    static Intent request(Context app, MinecraftSession session, File home, String version, String instanceId) throws Exception {
         if (session == null || session != MinecraftSession.forPlay())
             throw new IOException("Verify Minecraft ownership before opening Horizon.");
         if (!"26.3".equals(version)) throw new IOException("This build supports Horizon 26.3.");
@@ -29,7 +33,7 @@ final class HorizonLaunch {
             Files.move(temp.toPath(), new File(root, REQUEST).toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { temp.delete(); }
-        return new Intent(app, HorizonActivity.class);
+        return new Intent(app, HorizonActivity.class).putExtra("instanceId", instanceId);
     }
 
     static void validateHome(File root, File home) throws IOException {

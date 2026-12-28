@@ -18,16 +18,6 @@ import java.util.function.LongSupplier;
 
 /** The counter comes from successful presentations on the engine's own render surface. */
 final class GameMonitor {
-    private static final String[] FPS_LABELS = {
-            "Battery saver · 30 FPS", "Balanced · 60 FPS", "High · 90 FPS", "Ultra · 120 FPS", "Uncapped"};
-    private static final String[] TOUCH_PRESETS = {
-            "Bedrock Classic (D-Pad)", "Bedrock New Touch (Joystick)", "Classic D-Pad", "Classic Joystick"};
-    private static final int[] OPACITY_VALUES = {0, 25, 50, 75, 100};
-    private static final String[] OPACITY_LABELS = {
-            "0% (Hide for screenshots)", "25%", "50%", "75%", "100%"};
-    private static final float[] SCALE_VALUES = {0.70f, 0.85f, 1.00f, 1.20f, 1.40f};
-    private static final String[] SCALE_LABELS = {"70%", "85%", "100%", "120%", "140%"};
-
     private final Activity host;
     private final TouchControls controls;
     private final LongSupplier frames;
@@ -35,34 +25,46 @@ final class GameMonitor {
     private final SharedPreferences prefs;
     private final PowerManager power;
     private final TextView chip;
+    private final String instanceId;
+    private final Runnable onQuit;
     private final ScheduledExecutorService samples = Executors.newSingleThreadScheduledExecutor();
     private long lastFrames, lastMs;
     private volatile boolean running;
 
     GameMonitor(Activity host, LongSupplier frames, IntConsumer limit, TouchControls controls) {
+        this(host, frames, limit, controls, null, null);
+    }
+
+    GameMonitor(Activity host, LongSupplier frames, IntConsumer limit, TouchControls controls,
+                String instanceId, Runnable onQuit) {
         this.controls = controls;
         this.host = host;
         this.frames = frames;
         this.limit = limit;
+        this.instanceId = instanceId;
+        this.onQuit = onQuit;
         power = host.getSystemService(PowerManager.class);
-        prefs = host.getSharedPreferences("game-controls", Activity.MODE_PRIVATE);
+        prefs = GameSettings.prefs(host);
         chip = new TextView(host);
         float dp = host.getResources().getDisplayMetrics().density;
         int pad = Math.round(10 * dp);
-        chip.setTextSize(12);
-        chip.setPadding(pad, pad / 2, pad, pad / 2);
-        chip.setTextColor(0xffffe6a0);
+        chip.setTextSize(13);
+        chip.setPadding(pad + Math.round(2 * dp), pad / 2, pad + Math.round(2 * dp), pad / 2);
+        chip.setTextColor(0xffffd24c);
         android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
-        background.setCornerRadius(16 * dp);
-        background.setColor(0xb8201728);
+        background.setCornerRadius(18 * dp);
+        background.setColor(0xd81d1a26);
+        background.setStroke(Math.round(1 * dp), 0x33ffffff);
         chip.setBackground(background);
-        chip.setText("•••");
-        chip.setContentDescription("Game performance and monitoring");
+        chip.setText("FPS · ⚙");
+        chip.setElevation(24 * dp);
+        chip.setContentDescription("Game performance and controls");
         chip.setOnClickListener(v -> settings());
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        params.setMargins(pad, pad, 5 * pad, 0);
+        params.setMargins(pad, pad, Math.round(18 * dp), 0);
         host.addContentView(chip, params);
+        chip.bringToFront();
         updateChipAlpha();
     }
 
@@ -86,134 +88,80 @@ final class GameMonitor {
         samples.scheduleWithFixedDelay(this::sample, 0, 1, TimeUnit.SECONDS);
     }
 
+    void bringToFront() {
+        chip.bringToFront();
+    }
+
     private void updateChipAlpha() {
-        chip.setAlpha(controls.getOpacity() == 0 && !controls.isEditorEnabled() ? 0.22f : 1.0f);
+        chip.setAlpha(controls != null && controls.getOpacity() == 0 && !controls.isEditorEnabled() ? 0.30f : 1.0f);
     }
 
     private void sample() {
         if (!running) return;
         int thermal = power.getCurrentThermalStatus();
-        limit.accept(target(prefs.getInt("pace", 1), thermal));
+        limit.accept(target(GameSettings.getFpsPreset(host, instanceId), thermal));
         long now = SystemClock.elapsedRealtime(), count = frames.getAsLong();
         long fps = Math.round((count - lastFrames) * 1000.0 / Math.max(1, now - lastMs));
         lastFrames = count;
         lastMs = now;
-        String label = prefs.getBoolean("fps", false) ? fps + " FPS" : "";
+        String label = GameSettings.isFpsShown(host) ? fps + " FPS" : "";
         if (prefs.getBoolean("ram", false))
             label += (label.isEmpty() ? "" : "  ·  ") + Debug.getPss() / 1024 + " MiB";
         if (thermal >= PowerManager.THERMAL_STATUS_SEVERE) label += "  Cooling";
-        String display = label.isEmpty() ? "•••" : label;
+        String display = (label.isEmpty() ? "•••" : label) + "  ⚙";
+        boolean editing = controls != null && controls.isEditorEnabled();
         host.runOnUiThread(() -> {
             if (running) {
-                chip.setText(controls.isEditorEnabled() ? "Done" : display);
+                chip.setText(editing ? "Done" : display);
                 updateChipAlpha();
             }
         });
     }
 
     private void settings() {
-        if (controls.isEditorEnabled()) {
+        if (controls != null && controls.isEditorEnabled()) {
             controls.setEditorEnabled(false);
-            chip.setText("•••");
+            chip.setText("FPS · ⚙");
             updateChipAlpha();
             return;
         }
-        boolean[] flags = {prefs.getBoolean("fps", false), prefs.getBoolean("ram", false)};
-        new AlertDialog.Builder(host).setTitle("Game monitor")
-            .setMultiChoiceItems(new String[]{"Frames per second", "Game process memory (PSS)"}, flags,
-                (d, i, checked) -> prefs.edit().putBoolean(i == 0 ? "fps" : "ram", checked).apply())
-            .setNeutralButton("Performance", (d, i) -> showPerformanceDialog())
-            .setNegativeButton("Touch controls", (d, i) -> showTouchControlsMenu())
-            .setPositiveButton("Done", null).show();
-    }
-
-    private void showPerformanceDialog() {
-        int current = Math.max(0, Math.min(FPS_LABELS.length - 1, prefs.getInt("pace", 1)));
+        String[] items = controls != null
+                ? new String[]{"Controls & Performance", "Move touch buttons", "Reset touch positions", "Quit game to launcher"}
+                : new String[]{"FPS & Performance", "Quit game to launcher"};
         new AlertDialog.Builder(host)
-            .setTitle("FPS profile")
-            .setSingleChoiceItems(FPS_LABELS, current, (dialog, index) -> {
-                prefs.edit().putInt("pace", index).apply();
-                limit.accept(target(index, power.getCurrentThermalStatus()));
-                dialog.dismiss();
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
-    }
-
-    private void showTouchControlsMenu() {
-        new AlertDialog.Builder(host)
-            .setTitle("Touch controls")
-            .setItems(new String[]{
-                "Layout (" + TOUCH_PRESETS[controls.getPreset().ordinal()] + ")",
-                "Opacity (" + controls.getOpacity() + "%)",
-                "Button size (" + Math.round(controls.getScale() * 100) + "%)",
-                "Move buttons",
-                "Reset positions"
-            }, (dialog, which) -> {
-                switch (which) {
-                    case 0: showLayoutPicker(); break;
-                    case 1: showOpacityPicker(); break;
-                    case 2: showScalePicker(); break;
-                    case 3:
-                        controls.releaseAll();
-                        controls.setEditorEnabled(true);
-                        controls.setVisible(true);
-                        chip.setText("Done");
-                        updateChipAlpha();
-                        break;
-                    case 4: controls.resetPositions(); break;
-                }
-            })
-            .setPositiveButton("Done", null)
-            .show();
-    }
-
-    private void showLayoutPicker() {
-        new AlertDialog.Builder(host)
-            .setTitle("Touch layout")
-            .setSingleChoiceItems(TOUCH_PRESETS, controls.getPreset().ordinal(), (dialog, index) -> {
-                controls.setPreset(TouchControls.Preset.values()[index]);
-                dialog.dismiss();
-            })
-            .setNegativeButton("Back", (d, w) -> showTouchControlsMenu())
-            .show();
-    }
-
-    private void showOpacityPicker() {
-        int currentOpacity = controls.getOpacity();
-        int best = 3;
-        int bestDiff = Integer.MAX_VALUE;
-        for (int i = 0; i < OPACITY_VALUES.length; i++) {
-            int diff = Math.abs(OPACITY_VALUES[i] - currentOpacity);
-            if (diff < bestDiff) { bestDiff = diff; best = i; }
-        }
-        new AlertDialog.Builder(host)
-            .setTitle("Button opacity")
-            .setSingleChoiceItems(OPACITY_LABELS, best, (dialog, index) -> {
-                controls.setOpacity(OPACITY_VALUES[index]);
-                updateChipAlpha();
-                dialog.dismiss();
-            })
-            .setNegativeButton("Back", (d, w) -> showTouchControlsMenu())
-            .show();
-    }
-
-    private void showScalePicker() {
-        float currentScale = controls.getScale();
-        int best = 2;
-        float bestDiff = Float.MAX_VALUE;
-        for (int i = 0; i < SCALE_VALUES.length; i++) {
-            float diff = Math.abs(SCALE_VALUES[i] - currentScale);
-            if (diff < bestDiff) { bestDiff = diff; best = i; }
-        }
-        new AlertDialog.Builder(host)
-            .setTitle("Button size")
-            .setSingleChoiceItems(SCALE_LABELS, best, (dialog, index) -> {
-                controls.setScale(SCALE_VALUES[index]);
-                dialog.dismiss();
-            })
-            .setNegativeButton("Back", (d, w) -> showTouchControlsMenu())
-            .show();
+                .setTitle("VortexMC In-Game")
+                .setItems(items, (d, which) -> {
+                    int action = (controls == null && which == 1) ? 3 : which;
+                    switch (action) {
+                        case 0:
+                            GameSettings.showSettingsDialog(host, controls, instanceId, () -> {
+                                limit.accept(target(GameSettings.getFpsPreset(host, instanceId),
+                                        power.getCurrentThermalStatus()));
+                                updateChipAlpha();
+                            });
+                            break;
+                        case 1:
+                            controls.releaseAll();
+                            controls.setEditorEnabled(true);
+                            controls.setVisible(true);
+                            chip.setText("Done");
+                            updateChipAlpha();
+                            break;
+                        case 2:
+                            controls.resetPositions();
+                            break;
+                        case 3:
+                            if (onQuit != null) {
+                                onQuit.run();
+                            } else {
+                                host.finishAndRemoveTask();
+                                android.os.Process.killProcess(android.os.Process.myPid());
+                            }
+                            break;
+                    }
+                })
+                .setNegativeButton("Resume", null)
+                .show();
     }
 
     void close() { running = false; samples.shutdownNow(); }

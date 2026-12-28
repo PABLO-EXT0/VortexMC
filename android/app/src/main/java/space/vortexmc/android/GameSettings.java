@@ -1,0 +1,286 @@
+package space.vortexmc.android;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.view.InputDevice;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+
+/** Shared phone ergonomics, FPS, resolution, and immersive settings across launcher and engines. */
+final class GameSettings {
+    static final String PREFS = "game-controls";
+    private static final String[] FPS_LABELS = {
+            "Battery saver · 30 FPS", "Balanced · 60 FPS", "High · 90 FPS", "Ultra · 120 FPS", "Uncapped"};
+    private static final String[] LAYOUT_LABELS = {
+            "Bedrock Classic (D-Pad)", "Bedrock New Touch (Joystick)", "Classic D-Pad", "Classic Joystick"};
+    private static final int[] OPACITY_VALUES = {0, 25, 50, 75, 100};
+    private static final String[] OPACITY_LABELS = {
+            "0% (Hide for screenshots)", "25%", "50%", "75%", "100%"};
+    private static final float[] SCALE_VALUES = {0.70f, 0.85f, 1.00f, 1.20f, 1.40f};
+    private static final String[] SCALE_LABELS = {"70%", "85%", "100%", "120%", "140%"};
+    private static final int[] RES_VALUES = {70, 85, 100};
+    private static final String[] RES_LABELS = {
+            "70% (Highest FPS)", "85% (Balanced sharpness)", "100% (Native)"};
+
+    private GameSettings() {}
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static String instKey(String instanceId, String field) {
+        return (instanceId == null || instanceId.isEmpty()) ? field : "inst." + instanceId + "." + field;
+    }
+
+    static TouchControls.Preset getPreset(Context context, String instanceId) {
+        SharedPreferences p = prefs(context);
+        int def = p.getInt("touch.preset", TouchControls.Preset.BEDROCK_CLASSIC.ordinal());
+        int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "touch.preset"), def);
+        TouchControls.Preset[] values = TouchControls.Preset.values();
+        return values[Math.max(0, Math.min(values.length - 1, raw))];
+    }
+
+    static void setPreset(Context context, String instanceId, TouchControls.Preset preset) {
+        prefs(context).edit().putInt(instKey(instanceId, "touch.preset"), preset.ordinal()).apply();
+    }
+
+    static int getOpacity(Context context) {
+        return Math.max(0, Math.min(100, prefs(context).getInt("touch.opacity", 80)));
+    }
+
+    static void setOpacity(Context context, int opacity) {
+        prefs(context).edit().putInt("touch.opacity", Math.max(0, Math.min(100, opacity))).apply();
+    }
+
+    static float getScale(Context context) {
+        float v = prefs(context).getFloat("touch.scale", 1.0f);
+        return Math.max(0.6f, Math.min(1.5f, v));
+    }
+
+    static void setScale(Context context, float scale) {
+        prefs(context).edit().putFloat("touch.scale", Math.max(0.6f, Math.min(1.5f, scale))).apply();
+    }
+
+    static int getFpsPreset(Context context, String instanceId) {
+        SharedPreferences p = prefs(context);
+        int def = p.getInt("pace", 1);
+        int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "pace"), def);
+        return Math.max(0, Math.min(FPS_LABELS.length - 1, raw));
+    }
+
+    static void setFpsPreset(Context context, String instanceId, int preset) {
+        int clamped = Math.max(0, Math.min(FPS_LABELS.length - 1, preset));
+        prefs(context).edit().putInt(instKey(instanceId, "pace"), clamped).apply();
+    }
+
+    static boolean isFpsShown(Context context) {
+        return prefs(context).getBoolean("fps", true);
+    }
+
+    static int getResolutionScale(Context context, String instanceId) {
+        SharedPreferences p = prefs(context);
+        int def = p.getInt("res_scale", 100);
+        int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "res_scale"), def);
+        return raw == 70 || raw == 85 ? raw : 100;
+    }
+
+    static void setResolutionScale(Context context, String instanceId, int scale) {
+        int normalized = (scale == 70 || scale == 85) ? scale : 100;
+        prefs(context).edit().putInt(instKey(instanceId, "res_scale"), normalized).apply();
+    }
+
+    static boolean isDoubleSwipeGuard(Context context) {
+        return prefs(context).getBoolean("double_swipe", true);
+    }
+
+    static boolean isGamepadAutoHide(Context context) {
+        return prefs(context).getBoolean("gamepad_hide", true);
+    }
+
+    static boolean hasGamepad() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice dev = InputDevice.getDevice(id);
+            if (dev == null || dev.isVirtual()) continue;
+            int src = dev.getSources();
+            if ((src & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                    || (src & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Enforces transient system bars so accidental single swipes do not linger or pull the shade. */
+    static void applyImmersive(Activity activity) {
+        if (activity == null) return;
+        Window window = activity.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        if (decor == null) return;
+        Runnable apply = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            WindowInsetsController controller = decor.isAttachedToWindow()
+                    ? decor.getWindowInsetsController()
+                    : window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            } else {
+                decor.setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+        };
+        if (decor.isAttachedToWindow()) apply.run();
+        else decor.post(apply);
+    }
+
+    static void showSettingsDialog(Activity host, TouchControls controls, String instanceId, Runnable onChanged) {
+        String title = (instanceId == null || instanceId.isEmpty())
+                ? "Controls & Performance"
+                : "Controls & Performance (Instance)";
+        TouchControls.Preset layout = controls != null ? controls.getPreset() : getPreset(host, instanceId);
+        int opacity = controls != null ? controls.getOpacity() : getOpacity(host);
+        int scalePct = Math.round((controls != null ? controls.getScale() : getScale(host)) * 100f);
+        int pace = getFpsPreset(host, instanceId);
+        int res = getResolutionScale(host, instanceId);
+        String[] rows = {
+                "Touch layout · " + LAYOUT_LABELS[layout.ordinal()],
+                "Button opacity · " + opacity + "%",
+                "Button size · " + scalePct + "%",
+                "FPS profile · " + FPS_LABELS[pace],
+                "Render resolution · " + res + "%",
+                "Options · FPS counter / Double-swipe / Gamepad"
+        };
+        new AlertDialog.Builder(host)
+                .setTitle(title)
+                .setItems(rows, (d, which) -> {
+                    switch (which) {
+                        case 0: pickLayout(host, controls, instanceId, onChanged); break;
+                        case 1: pickOpacity(host, controls, onChanged); break;
+                        case 2: pickScale(host, controls, onChanged); break;
+                        case 3: pickFps(host, instanceId, onChanged); break;
+                        case 4: pickResolution(host, instanceId, onChanged); break;
+                        case 5: pickToggles(host, controls, instanceId, onChanged); break;
+                    }
+                })
+                .setPositiveButton("Done", null)
+                .show();
+    }
+
+    private static void pickLayout(Activity host, TouchControls controls, String instanceId, Runnable onChanged) {
+        TouchControls.Preset current = controls != null ? controls.getPreset() : getPreset(host, instanceId);
+        new AlertDialog.Builder(host)
+                .setTitle("Touch layout")
+                .setSingleChoiceItems(LAYOUT_LABELS, current.ordinal(), (d, idx) -> {
+                    TouchControls.Preset chosen = TouchControls.Preset.values()[idx];
+                    setPreset(host, instanceId, chosen);
+                    if (controls != null) controls.setPreset(chosen);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", (d, w) -> showSettingsDialog(host, controls, instanceId, onChanged))
+                .show();
+    }
+
+    private static void pickOpacity(Activity host, TouchControls controls, Runnable onChanged) {
+        int current = controls != null ? controls.getOpacity() : getOpacity(host);
+        int best = 3, bestDiff = Integer.MAX_VALUE;
+        for (int i = 0; i < OPACITY_VALUES.length; i++) {
+            int diff = Math.abs(OPACITY_VALUES[i] - current);
+            if (diff < bestDiff) { bestDiff = diff; best = i; }
+        }
+        new AlertDialog.Builder(host)
+                .setTitle("Button opacity")
+                .setSingleChoiceItems(OPACITY_LABELS, best, (d, idx) -> {
+                    int val = OPACITY_VALUES[idx];
+                    setOpacity(host, val);
+                    if (controls != null) controls.setOpacity(val);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", null)
+                .show();
+    }
+
+    private static void pickScale(Activity host, TouchControls controls, Runnable onChanged) {
+        float current = controls != null ? controls.getScale() : getScale(host);
+        int best = 2;
+        float bestDiff = Float.MAX_VALUE;
+        for (int i = 0; i < SCALE_VALUES.length; i++) {
+            float diff = Math.abs(SCALE_VALUES[i] - current);
+            if (diff < bestDiff) { bestDiff = diff; best = i; }
+        }
+        new AlertDialog.Builder(host)
+                .setTitle("Button size")
+                .setSingleChoiceItems(SCALE_LABELS, best, (d, idx) -> {
+                    float val = SCALE_VALUES[idx];
+                    setScale(host, val);
+                    if (controls != null) controls.setScale(val);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", null)
+                .show();
+    }
+
+    private static void pickFps(Activity host, String instanceId, Runnable onChanged) {
+        int current = getFpsPreset(host, instanceId);
+        new AlertDialog.Builder(host)
+                .setTitle("FPS profile")
+                .setSingleChoiceItems(FPS_LABELS, current, (d, idx) -> {
+                    setFpsPreset(host, instanceId, idx);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", null)
+                .show();
+    }
+
+    private static void pickResolution(Activity host, String instanceId, Runnable onChanged) {
+        int current = getResolutionScale(host, instanceId);
+        int idx = current == 70 ? 0 : current == 85 ? 1 : 2;
+        new AlertDialog.Builder(host)
+                .setTitle("Render resolution (Java)")
+                .setSingleChoiceItems(RES_LABELS, idx, (d, which) -> {
+                    setResolutionScale(host, instanceId, RES_VALUES[which]);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", null)
+                .show();
+    }
+
+    private static void pickToggles(Activity host, TouchControls controls, String instanceId, Runnable onChanged) {
+        SharedPreferences p = prefs(host);
+        boolean[] flags = {
+                isFpsShown(host),
+                p.getBoolean("ram", false),
+                isDoubleSwipeGuard(host),
+                isGamepadAutoHide(host)
+        };
+        new AlertDialog.Builder(host)
+                .setTitle("Phone & HUD options")
+                .setMultiChoiceItems(new String[]{
+                        "Show FPS counter (Java + Horizon)",
+                        "Show game memory (PSS)",
+                        "Double-swipe notification & exit guard",
+                        "Auto-hide touch UI when gamepad connected"
+                }, flags, (d, which, checked) -> {
+                    String key = which == 0 ? "fps" : which == 1 ? "ram" : which == 2 ? "double_swipe" : "gamepad_hide";
+                    p.edit().putBoolean(key, checked).apply();
+                    if (controls != null) controls.invalidate();
+                    if (onChanged != null) onChanged.run();
+                })
+                .setPositiveButton("Done", null)
+                .show();
+    }
+}

@@ -19,9 +19,13 @@
             </intent-filter>
         </activity>
         <activity android:name=".JavaGameActivity" android:exported="false" android:process=":game"
+            android:taskAffinity="space.vortexmc.android.game"
+            android:documentLaunchMode="intoExisting"
             android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
         <activity android:name=".HorizonActivity" android:exported="false"
             android:process=":horizon" android:screenOrientation="landscape"
+            android:taskAffinity="space.vortexmc.android.horizon"
+            android:documentLaunchMode="intoExisting"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize">
             <meta-data android:name="android.app.lib_name" android:value="horizon_android" />
         </activity>

@@ -17,6 +17,7 @@ public final class MinecraftFiles {
     /** SHA-1 embedded in Mojang's official version_manifest_v2 entry for 1.21.4. */
     public static final String VERSION_JSON_SHA1 = "a3bcba436caa849622fd7e1e5b89489ed6c9ac63";
     private static final String VERSION_JSON_URL = "https://piston-meta.mojang.com/v1/packages/" + VERSION_JSON_SHA1 + "/1.21.4.json";
+    private static final String MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
     private static final String[] HOSTS = {"piston-data.mojang.com", "piston-meta.mojang.com", "resources.download.minecraft.net", "libraries.minecraft.net", "launcher.mojang.com", "launchermeta.mojang.com"};
     private static final long MAX_METADATA = 16L << 20, MAX_INDEX = 32L << 20, MAX_OBJECT = 512L << 20;
     private static final int ASSET_WORKERS = 8;
@@ -32,28 +33,55 @@ public final class MinecraftFiles {
 
     /** Downloads official 1.21.4 metadata and files. Entitlement is checked by the caller. */
     public static Installation install(File root) throws Exception {
-        return install(root, null);
+        return install(root, VERSION, null);
     }
 
     public static Installation install(File root, Progress progress) throws Exception {
+        return install(root, VERSION, progress);
+    }
+
+    public static Installation install(File root, String versionId, Progress progress) throws Exception {
         if (root == null) throw new IllegalArgumentException("Instance root is required");
+        String target = (versionId == null || versionId.trim().isEmpty()) ? VERSION : versionId.trim();
+        if (!target.matches("[0-9]+\\.[0-9]+(\\.[0-9]+)?")) {
+            throw new IOException("Unsupported Minecraft version format: " + target);
+        }
         File base = root.getCanonicalFile(); ensureDirectory(base);
         checkCancelled(progress);
-        File metadata = new File(base, VERSION_JSON_SHA1 + ".json");
+        String expectedSha = VERSION.equals(target) ? VERSION_JSON_SHA1 : null;
+        String metaUrl = VERSION.equals(target) ? VERSION_JSON_URL : null;
+        if (expectedSha == null) {
+            report(progress, "Fetching Minecraft " + target + " manifest", 0, 1, 0, 0);
+            byte[] manifestBytes = fetchUnpinnedMetadata(new URL(MANIFEST_URL), MAX_METADATA);
+            JSONArray versions = new JSONObject(new String(manifestBytes, "UTF-8")).getJSONArray("versions");
+            for (int i = 0; i < versions.length(); i++) {
+                JSONObject entry = versions.getJSONObject(i);
+                if (target.equals(entry.optString("id"))) {
+                    expectedSha = normalizeSha1(entry.getString("sha1"));
+                    metaUrl = entry.getString("url");
+                    break;
+                }
+            }
+            if (expectedSha == null || metaUrl == null) {
+                throw new IOException("Minecraft version " + target + " was not found in Mojang's manifest.");
+            }
+        }
+        File metadata = new File(base, expectedSha + ".json");
         byte[] bytes;
-        if (metadata.isFile() && metadata.length() <= MAX_METADATA && VERSION_JSON_SHA1.equals(hash(metadata))) {
+        if (metadata.isFile() && metadata.length() <= MAX_METADATA && expectedSha.equals(hash(metadata))) {
             bytes = Files.readAllBytes(metadata.toPath());
         } else {
-            bytes = fetchMetadata(new URL(VERSION_JSON_URL), VERSION_JSON_SHA1, MAX_METADATA);
+            bytes = fetchMetadata(new URL(metaUrl), expectedSha, MAX_METADATA);
             File tmp = File.createTempFile("metadata-", ".tmp", base);
             try {
                 Files.write(tmp.toPath(), bytes);
                 Files.move(tmp.toPath(), metadata.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally { Files.deleteIfExists(tmp.toPath()); }
         }
+        Files.write(new File(base, target + ".sha1").toPath(), expectedSha.getBytes("UTF-8"));
         JSONObject version = new JSONObject(new String(bytes, "UTF-8"));
-        if (!VERSION.equals(version.optString("id"))) throw new IOException("Unexpected Minecraft metadata version");
-        return resolve(base, version, false, progress);
+        if (!target.equals(version.optString("id"))) throw new IOException("Unexpected Minecraft metadata version");
+        return resolveVersion(base, version, false, progress);
     }
 
     /** Downloads and verifies client, assets, and the Android-applicable library classpath. */
@@ -66,15 +94,28 @@ public final class MinecraftFiles {
     }
 
     static Installation cached(File root, MinecraftSession session) throws Exception {
-        return cached(root, session, null);
+        return cached(root, VERSION, session, null);
     }
 
     static Installation cached(File root, MinecraftSession session, Progress progress) throws Exception {
+        return cached(root, VERSION, session, progress);
+    }
+
+    static Installation cached(File root, String versionId, MinecraftSession session, Progress progress) throws Exception {
         if (!MinecraftSession.canPlayOffline(session)) throw new SecurityException("Verify Minecraft ownership first.");
-        File metadata = new File(root, VERSION_JSON_SHA1 + ".json");
-        if (!metadata.isFile() || metadata.length() > MAX_METADATA || !VERSION_JSON_SHA1.equals(hash(metadata)))
-            throw new IOException("Connect once to install Minecraft 1.21.4.");
-        return resolve(root, new JSONObject(new String(Files.readAllBytes(metadata.toPath()), "UTF-8")), true, progress);
+        String target = (versionId == null || versionId.trim().isEmpty()) ? VERSION : versionId.trim();
+        String expectedSha = VERSION.equals(target) ? VERSION_JSON_SHA1 : null;
+        if (expectedSha == null) {
+            File pointer = new File(root, target + ".sha1");
+            if (pointer.isFile() && pointer.length() <= 128) {
+                String raw = new String(Files.readAllBytes(pointer.toPath()), "UTF-8").trim().toLowerCase(Locale.ROOT);
+                if (raw.matches("[0-9a-f]{40}")) expectedSha = raw;
+            }
+        }
+        File metadata = expectedSha == null ? null : new File(root, expectedSha + ".json");
+        if (metadata == null || !metadata.isFile() || metadata.length() > MAX_METADATA || !expectedSha.equals(hash(metadata)))
+            throw new IOException("Connect once to install Minecraft " + target + ".");
+        return resolveVersion(root, new JSONObject(new String(Files.readAllBytes(metadata.toPath()), "UTF-8")), true, progress);
     }
 
     private static Installation resolve(File root, JSONObject version, boolean offline) throws Exception {
@@ -84,10 +125,17 @@ public final class MinecraftFiles {
     private static Installation resolve(File root, JSONObject version, boolean offline, Progress progress) throws Exception {
         if (root == null || version == null) throw new IllegalArgumentException("Root and version metadata are required");
         if (!VERSION.equals(version.optString("id"))) throw new IOException("Only Minecraft 1.21.4 is supported");
+        return resolveVersion(root, version, offline, progress);
+    }
+
+    private static Installation resolveVersion(File root, JSONObject version, boolean offline, Progress progress) throws Exception {
+        if (root == null || version == null) throw new IllegalArgumentException("Root and version metadata are required");
+        String id = version.optString("id");
+        if (!id.matches("[0-9A-Za-z._-]{1,64}")) throw new IOException("Unsupported Minecraft version id");
         File base = root.getCanonicalFile(); ensureDirectory(base);
         List<Artifact> audit = new ArrayList<>();
         JSONObject downloads = version.getJSONObject("downloads"), ci = downloads.getJSONObject("client");
-        File client = new File(base, "versions/1.21.4/1.21.4.jar");
+        File client = new File(base, "versions/" + id + "/" + id + ".jar");
         report(progress,"Preparing client",0,1,0,ci.getLong("size"));
         fetchArtifact(offline, ci.getString("url"), client, ci.getLong("size"), ci.getString("sha1"), 512L << 20, progress);
         report(progress,"Client ready",1,1,ci.getLong("size"),ci.getLong("size"));
@@ -277,6 +325,17 @@ public final class MinecraftFiles {
             catch (AtomicMoveNotSupportedException e) { throw new IOException("Atomic artifact install unavailable", e); }
             installed = true;
         } finally { if (!installed) Files.deleteIfExists(temporary.toPath()); }
+    }
+    private static byte[] fetchUnpinnedMetadata(URL url, long maximum) throws Exception {
+        checkedUrl(url.toString()); HttpURLConnection c = (HttpURLConnection) url.openConnection(); configure(c);
+        try {
+            if (c.getResponseCode() != 200) throw new IOException("Minecraft manifest request failed");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = new BufferedInputStream(c.getInputStream())) {
+                byte[] b = new byte[32768]; int n; while ((n = in.read(b)) != -1) { if ((long) out.size() + n > maximum) throw new IOException("Minecraft manifest too large"); out.write(b, 0, n); }
+            }
+            return out.toByteArray();
+        } finally { c.disconnect(); }
     }
     private static byte[] fetchMetadata(URL url, String sha, long maximum) throws Exception {
         checkedUrl(url.toString()); HttpURLConnection c = (HttpURLConnection) url.openConnection(); configure(c);

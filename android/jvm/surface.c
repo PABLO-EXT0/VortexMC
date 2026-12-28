@@ -327,14 +327,35 @@ JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPos(JNIEnv *e,jcla
 JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPosA(JNIEnv *e,jclass c,jlong w,jdoubleArray x,jdoubleArray y){(void)c;(void)w;pthread_mutex_lock(&state_lock);double xy[2]={cursor_x,cursor_y};pthread_mutex_unlock(&state_lock);if(x)(*e)->SetDoubleArrayRegion(e,x,0,1,&xy[0]);if(y)(*e)->SetDoubleArrayRegion(e,y,0,1,&xy[1]);}
 JNIEXPORT jlong JNICALL Java_org_lwjgl_glfw_GLFW_internalGetGamepadDataPointer(JNIEnv *e,jclass c){(void)e;(void)c;return 0;}
 
-JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nativeInitializeGLFWNativeBridge(JNIEnv *e, jclass c) {
-    int w = 0, h = 0;
-    pthread_mutex_lock(&state_lock);
-    if (native_window != NULL) {
-        w = ANativeWindow_getWidth(native_window);
-        h = ANativeWindow_getHeight(native_window);
+#include <stdlib.h>
+
+static int java_int_prop(JNIEnv *e, const char *key) {
+    jclass sys = (*e)->FindClass(e, "java/lang/System");
+    if (sys == NULL) { (*e)->ExceptionClear(e); return 0; }
+    jmethodID get_prop = (*e)->GetStaticMethodID(e, sys, "getProperty", "(Ljava/lang/String;)Ljava/lang/String;");
+    if (get_prop == NULL) { (*e)->ExceptionClear(e); return 0; }
+    jstring jkey = (*e)->NewStringUTF(e, key);
+    jstring jval = (jstring)(*e)->CallStaticObjectMethod(e, sys, get_prop, jkey);
+    if ((*e)->ExceptionCheck(e)) { (*e)->ExceptionClear(e); return 0; }
+    int out = 0;
+    if (jval != NULL) {
+        const char *chars = (*e)->GetStringUTFChars(e, jval, NULL);
+        if (chars != NULL) { out = atoi(chars); (*e)->ReleaseStringUTFChars(e, jval, chars); }
     }
-    pthread_mutex_unlock(&state_lock);
+    return out;
+}
+
+JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nativeInitializeGLFWNativeBridge(JNIEnv *e, jclass c) {
+    int w = java_int_prop(e, "glfwstub.windowWidth");
+    int h = java_int_prop(e, "glfwstub.windowHeight");
+    if (w <= 0 || h <= 0) {
+        pthread_mutex_lock(&state_lock);
+        if (native_window != NULL) {
+            w = ANativeWindow_getWidth(native_window);
+            h = ANativeWindow_getHeight(native_window);
+        }
+        pthread_mutex_unlock(&state_lock);
+    }
     if (w <= 0 || h <= 0) { w = 1280; h = 720; }
     jfieldID fw = (*e)->GetStaticFieldID(e, c, "mGLFWWindowWidth", "I");
     jfieldID fh = (*e)->GetStaticFieldID(e, c, "mGLFWWindowHeight", "I");

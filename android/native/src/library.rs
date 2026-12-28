@@ -2,7 +2,8 @@
 //! Only summaries and requested actions cross JNI.
 use crate::{
     routing::{self, Engine},
-    AppWindow, HomeState, InstancesState, LibraryState, Nav, HorizonState,
+    AppWindow, HomeState, HorizonState, InstancesState, JoinInstance, LibraryState, Nav,
+    PanelsState, SettingsMoreState,
 };
 use jni::{
     objects::{GlobalRef, JClass, JObject, JString, JValue},
@@ -50,6 +51,14 @@ struct Response {
     selected: String,
     message: String,
     error: String,
+    running_id: Option<String>,
+    update_status: String,
+    prep: Option<crate::panels::PrepPayload>,
+    notification: Option<crate::panels::NotificationPayload>,
+    logs: Option<crate::pages::LogsPayload>,
+    instance_detail: Option<crate::pages::InstanceDetailPayload>,
+    trash: Option<crate::pages::TrashPayload>,
+    servers: Option<crate::pages::ServersPayload>,
 }
 
 pub struct Bridge {
@@ -88,6 +97,37 @@ thread_local! {
     static WINDOW: RefCell<slint::Weak<AppWindow>> = RefCell::default();
     static BRIDGE: RefCell<Option<Arc<Bridge>>> = const { RefCell::new(None) };
     static ITEMS: RefCell<Vec<Item>> = const { RefCell::new(Vec::new()) };
+    static RUNNING_ID: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+pub fn running_id() -> String {
+    RUNNING_ID.with_borrow(Clone::clone)
+}
+
+pub fn is_running(id: &str) -> bool {
+    !id.is_empty() && RUNNING_ID.with_borrow(|r| r == id)
+}
+
+pub fn java_join_instances() -> Vec<JoinInstance> {
+    ITEMS.with_borrow(|items| {
+        items
+            .iter()
+            .filter(|i| !i.loader.eq_ignore_ascii_case("horizon"))
+            .map(|i| JoinInstance {
+                id: i.id.clone().into(),
+                name: i.name.clone().into(),
+            })
+            .collect()
+    })
+}
+
+pub fn send(command: Value) {
+    let Some(bridge) = BRIDGE.with_borrow(Clone::clone) else {
+        return;
+    };
+    std::thread::spawn(move || {
+        let _ = bridge.send(command.to_string());
+    });
 }
 
 fn skin_image(pixels: &[i32]) -> slint::Image {
@@ -108,11 +148,51 @@ fn deliver(reply: Response) {
             return;
         }
         let ui = app.global::<LibraryState>();
-        ui.set_busy(false);
-        ui.set_skin_error(reply.skin_error.into());
+        let is_prep_only = reply.prep.is_some()
+            && reply.items.is_none()
+            && reply.error.is_empty()
+            && reply.notification.is_none();
+        if !is_prep_only {
+            ui.set_busy(false);
+        }
+        if !reply.skin_error.is_empty() {
+            ui.set_skin_error(reply.skin_error.into());
+        }
         if reply.skin_front.len() == 512 && reply.skin_back.len() == 512 {
             ui.set_skin_front(skin_image(&reply.skin_front));
             ui.set_skin_back(skin_image(&reply.skin_back));
+        }
+        if let Some(rid) = reply.running_id {
+            RUNNING_ID.with_borrow_mut(|slot| *slot = rid);
+            crate::state::refresh_running(&app);
+        }
+        if let Some(prep) = reply.prep {
+            crate::panels::apply_prep(&app, prep);
+        }
+        if let Some(note) = reply.notification {
+            crate::panels::push_notification(&app, note);
+        }
+        if !reply.update_status.is_empty() {
+            app.global::<PanelsState>()
+                .set_update_status(reply.update_status.clone().into());
+            app.global::<SettingsMoreState>()
+                .set_update_status(reply.update_status.into());
+        }
+        if let Some(logs) = reply.logs {
+            crate::pages::apply_logs(&app, logs);
+        }
+        if let Some(detail) = reply.instance_detail {
+            crate::pages::apply_instance_detail(&app, detail);
+        }
+        if let Some(trash) = reply.trash {
+            crate::pages::apply_trash(&app, trash);
+        }
+        if let Some(servers) = reply.servers {
+            crate::pages::apply_servers(&app, servers);
+        }
+        if reply.items.is_some() || !reply.profile_name.is_empty() || !reply.profile_status.is_empty()
+        {
+            crate::panels::sync_profile(&app, &reply.profile_name, &reply.profile_status);
         }
         app.global::<HomeState>().set_loading(false);
         app.global::<InstancesState>().set_loading(false);
@@ -123,7 +203,6 @@ fn deliver(reply: Response) {
         if let Some(items) = reply.items {
             ui.set_profile_name(reply.profile_name.clone().into());
             ui.set_profile_status(reply.profile_status.into());
-            app.global::<HomeState>().set_account_name(reply.profile_name.into());
             let previous = app.global::<HomeState>().get_selected_id();
             let selected = if reply.selected.is_empty() && ui.get_folder() == reply.folder.as_str()
             {
@@ -142,7 +221,11 @@ fn deliver(reply: Response) {
                 app.global::<InstancesState>().set_play_error("".into());
             }
         }
-        ui.set_message(reply.message.into());
+        if !is_prep_only && !reply.message.is_empty() {
+            ui.set_message(reply.message.into());
+        } else if !is_prep_only && reply.error.is_empty() {
+            ui.set_message("".into());
+        }
     });
 }
 
@@ -188,6 +271,10 @@ fn request(command: Value, message: &str) {
 }
 
 pub fn play(app: &AppWindow, id: &str) {
+    if is_running(id) {
+        send(json!({"op":"return_game"}));
+        return;
+    }
     let kind = ITEMS.with_borrow(|items| {
         items
             .iter()
@@ -202,11 +289,14 @@ pub fn play(app: &AppWindow, id: &str) {
             if let Some(item) = item {
                 app.global::<HomeState>().set_notice_text("".into());
                 app.global::<InstancesState>().set_play_error("".into());
-                request(
-                    json!({"op":op,"id":item.id,"version":item.version,"loader":item.loader,
-                    "loader_version":item.loader_version}),
-                    if horizon { "Opening Horizon…" } else { "Preparing Java…" },
-                );
+                send(json!({
+                    "op": op,
+                    "id": item.id,
+                    "name": item.name,
+                    "version": item.version,
+                    "loader": item.loader,
+                    "loader_version": item.loader_version
+                }));
             }
             return;
         }

@@ -125,6 +125,40 @@ public final class SafInstanceLibrary {
         } finally { if (!success) deleteCreatedFolder(context, dest); }
     }
 
+    static JSONObject readInstanceMetadata(Context context, Uri tree, String id) throws Exception {
+        if (!validId(id)) throw new IllegalArgumentException("Invalid instance");
+        Uri instances = ensureInstances(context, tree);
+        Uri target = findChild(context, tree, instances, id, true);
+        String docId = DocumentsContract.getDocumentId(target);
+        JSONObject current = readMetadata(context, tree, child(context, tree, docId, META, false));
+        validateMetadata(current, id);
+        return current;
+    }
+
+    static JSONObject restoreFromTrash(Context context, Uri tree, JSONObject data, File localMinecraft) throws Exception {
+        String id = requiredText(data, "id", 64);
+        if (!validId(id)) throw new IllegalArgumentException("Invalid instance id");
+        Uri instances = ensureInstances(context, tree);
+        try {
+            findChild(context, tree, instances, id, true);
+            id = newId(data.optString("name", "restored"));
+            data.put("id", id);
+        } catch (Exception ignored) { }
+        Uri dest = createDirectory(context, tree, instances, id);
+        boolean success = false;
+        try {
+            Uri game = createDirectory(context, tree, dest, "minecraft");
+            if (localMinecraft != null && localMinecraft.isDirectory()) {
+                GameHome.copyLocal(context, localMinecraft, game);
+            }
+            writeMetadata(context, tree, dest, data);
+            success = true;
+            return list(context, tree, id);
+        } finally {
+            if (!success) deleteCreatedFolder(context, dest);
+        }
+    }
+
     static JSONObject deleteInstance(Context context, Uri tree, String id, String confirmedName) throws Exception {
         if (!validId(id)) throw new IllegalArgumentException("Invalid instance");
         Uri instances=ensureInstances(context,tree);

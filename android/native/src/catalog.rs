@@ -102,11 +102,15 @@ pub struct Hit {
 
 pub fn apply(app: &AppWindow, items: &[Item], preferred: &str) {
     let ui = app.global::<DiscoverState>();
-    let packs = matches!(ui.get_content_value().as_str(), "Shaders"|"Resource packs");
+    let packs = matches!(
+        ui.get_content_value().as_str(),
+        "Shaders" | "Resource packs" | "Data packs" | "Worlds"
+    );
     let version = ui.get_minecraft_value();
     let loader = ui.get_loader_value();
     let usable: Vec<_> = items.iter().filter(|i| i.version == version.as_str() &&
-        (packs && i.loader != "horizon" || i.loader.eq_ignore_ascii_case(loader.as_str()))).collect();
+        (packs || i.loader.eq_ignore_ascii_case(loader.as_str())
+            || (loader.eq_ignore_ascii_case("Horizon mods") && i.loader.eq_ignore_ascii_case("horizon")))).collect();
     let names: Vec<SharedString> = usable.iter().map(|i| {
         if usable.iter().filter(|other| other.name == i.name).count()>1 {
             format!("{} ({})",i.name,i.id).into()

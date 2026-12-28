@@ -6,11 +6,21 @@ use std::sync::{Mutex, atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}};
 use std::time::{Duration, Instant};
 
 static PLAYING: AtomicBool = AtomicBool::new(false);
+static SHOW_FPS: AtomicBool = AtomicBool::new(true);
+static SUPPRESS_TOUCH: AtomicBool = AtomicBool::new(false);
 static FRAMES: AtomicU64 = AtomicU64::new(0);
-static CAP: AtomicU64 = AtomicU64::new(45);
+static CAP: AtomicU64 = AtomicU64::new(60);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 static EVENTS: Mutex<Vec<(&'static str, bool)>> = Mutex::new(Vec::new());
 static MOTION: Mutex<(f64,f64)> = Mutex::new((0.,0.));
+
+pub fn fps_visible() -> bool {
+    SHOW_FPS.load(Relaxed)
+}
+
+pub fn touch_suppressed() -> bool {
+    SUPPRESS_TOUCH.load(Relaxed)
+}
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_playing(
@@ -25,7 +35,20 @@ pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_presentedFram
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_frameLimit(
     _: JNIEnv, _: JClass, fps: jint,
-) { CAP.store(fps.clamp(15, 60) as u64, Relaxed); }
+) {
+    let target = if fps <= 0 { 0 } else { fps.clamp(15, 120) as u64 };
+    CAP.store(target, Relaxed);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_setFpsVisible(
+    _: JNIEnv, _: JClass, visible: jboolean,
+) { SHOW_FPS.store(visible != 0, Relaxed); }
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_setTouchSuppressed(
+    _: JNIEnv, _: JClass, suppressed: jboolean,
+) { SUPPRESS_TOUCH.store(suppressed != 0, Relaxed); }
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_space_vortexmc_android_HorizonActivity_input(
@@ -65,8 +88,12 @@ pub fn poll(playing: bool) -> (Vec<(&'static str, bool)>, (f64,f64)) {
 
 pub fn presented() {
     FRAMES.fetch_add(1, Relaxed);
+    let cap = CAP.load(Relaxed);
+    if cap == 0 {
+        return;
+    }
     if let Ok(mut last) = LAST.lock() {
-        let period = Duration::from_nanos(1_000_000_000 / CAP.load(Relaxed));
+        let period = Duration::from_nanos(1_000_000_000 / cap);
         if let Some(start) = *last {
             std::thread::sleep(period.saturating_sub(start.elapsed()));
         }

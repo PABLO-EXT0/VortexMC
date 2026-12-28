@@ -1,78 +1,141 @@
 package space.vortexmc.android;
 
 import android.app.NativeActivity;
+import android.graphics.Insets;
 import android.os.Bundle;
+import android.os.Process;
+import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
-import android.view.MotionEvent;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
-/** Native world and menus stay in Starling. Both engines share Vortex's touch layout. */
+/** Hosts the Horizon native engine alongside the Vortex monitor pill, IME toggle, and guardrails. */
 public final class HorizonActivity extends NativeActivity {
     static { System.loadLibrary("horizon_android"); }
     private static native boolean playing();
     private static native long presentedFrames();
     private static native void frameLimit(int fps);
+    private static native void setFpsVisible(boolean visible);
+    private static native void setTouchSuppressed(boolean suppressed);
     private static native void input(int kind, double x, double y, int action);
-    private TouchControls controls;
-    private View look;
+
     private GameMonitor monitor;
-    private float x, y;
+    private TextView keyboardBtn;
+    private String instanceId;
+    private long lastBackMs;
+
     private final Runnable sync = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
-            boolean active = playing();
-            controls.setVisible(active || controls.isEditorEnabled());
-            look.setVisibility(active ? View.VISIBLE : View.GONE);
-            getWindow().getDecorView().postDelayed(this, 100);
+            try {
+                setFpsVisible(GameSettings.isFpsShown(HorizonActivity.this));
+                setTouchSuppressed(GameSettings.isGamepadAutoHide(HorizonActivity.this)
+                        && GameSettings.hasGamepad());
+            } catch (UnsatisfiedLinkError ignored) { }
+            if (monitor != null) monitor.bringToFront();
+            if (keyboardBtn != null) keyboardBtn.bringToFront();
+            getWindow().getDecorView().postDelayed(this, 500);
         }
     };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        look = new View(this);
-        look.setVisibility(View.GONE);
-        look.setOnTouchListener((v,e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_MOVE && !controls.isEditorEnabled())
-                input(0, e.getX()-x, e.getY()-y, 2);
-            x = e.getX();
-            y = e.getY();
-            return true;
-        });
-        addContentView(look, new FrameLayout.LayoutParams(-1,-1));
-        controls = new TouchControls(this, HorizonActivity::input);
-        controls.setVisible(false);
-        addContentView(controls, new FrameLayout.LayoutParams(-1,-1));
-        controls.setOnApplyWindowInsetsListener((v, insets) -> {
-            android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
-            int gap = (int)(getResources().getDisplayMetrics().density * 24);
-            controls.setSafeInsets(Math.max(safe.left,gap), safe.top, Math.max(safe.right,gap), safe.bottom);
+        GameSettings.applyImmersive(this);
+        instanceId = getIntent() != null ? getIntent().getStringExtra("instanceId") : null;
+        addKeyboardButton();
+        monitor = new GameMonitor(this, HorizonActivity::presentedFrames, HorizonActivity::frameLimit,
+                null, instanceId, () -> {
+                    finishAndRemoveTask();
+                    Process.killProcess(Process.myPid());
+                });
+        monitor.start();
+    }
+
+    private void addKeyboardButton() {
+        float dp = getResources().getDisplayMetrics().density;
+        int padH = Math.round(10 * dp);
+        int padV = Math.round(5 * dp);
+        keyboardBtn = new TextView(this);
+        keyboardBtn.setText("⌨");
+        keyboardBtn.setTextSize(14);
+        keyboardBtn.setTextColor(0xfff4efe6);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(16 * dp);
+        bg.setColor(0xc81d1a26);
+        bg.setStroke(Math.round(1 * dp), 0x33ffffff);
+        keyboardBtn.setBackground(bg);
+        keyboardBtn.setPadding(padH, padV, padH, padV);
+        keyboardBtn.setElevation(24 * dp);
+        keyboardBtn.setContentDescription("Toggle soft keyboard");
+        keyboardBtn.setOnClickListener(v -> toggleKeyboard());
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        params.setMargins(Math.round(12 * dp), Math.round(10 * dp), 0, 0);
+        addContentView(keyboardBtn, params);
+        keyboardBtn.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            lp.leftMargin = Math.max(Math.round(12 * dp), safe.left + Math.round(6 * dp));
+            lp.topMargin = Math.max(Math.round(10 * dp), safe.top + Math.round(6 * dp));
+            v.setLayoutParams(lp);
             return insets;
         });
-        monitor = new GameMonitor(this, HorizonActivity::presentedFrames, HorizonActivity::frameLimit, controls);
-        monitor.start();
+        keyboardBtn.requestApplyInsets();
+        keyboardBtn.bringToFront();
+    }
+
+    private void toggleKeyboard() {
+        View decor = getWindow().getDecorView();
+        decor.setFocusableInTouchMode(true);
+        decor.requestFocus();
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0);
+        }
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        View decor = getWindow().getDecorView();
-        if (focused && decor.isAttachedToWindow() && decor.getWindowInsetsController() != null)
-            decor.getWindowInsetsController().hide(WindowInsets.Type.systemBars());
+        if (focused) GameSettings.applyImmersive(this);
     }
 
     @Override protected void onResume() {
         super.onResume();
+        GameSettings.applyImmersive(this);
+        if (monitor != null) monitor.bringToFront();
+        if (keyboardBtn != null) keyboardBtn.bringToFront();
         getWindow().getDecorView().post(sync);
     }
+
     @Override protected void onPause() {
         getWindow().getDecorView().removeCallbacks(sync);
-        controls.releaseAll();
         super.onPause();
     }
+
+    @Override public void onBackPressed() {
+        if (GameSettings.isDoubleSwipeGuard(this)) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastBackMs > 2000L) {
+                lastBackMs = now;
+                Toast.makeText(this, "Swipe or press Back again to leave Horizon", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        super.onBackPressed();
+    }
+
     @Override protected void onDestroy() {
-        monitor.close();
+        if (monitor != null) monitor.close();
         super.onDestroy();
+        if (isFinishing()) {
+            Process.killProcess(Process.myPid());
+        }
     }
 }

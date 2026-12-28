@@ -1,7 +1,12 @@
 package space.vortexmc.android;
 
+import android.app.ActivityManager;
 import android.app.NativeActivity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.content.Intent;
@@ -10,6 +15,9 @@ import android.util.Log;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,7 +41,20 @@ public final class VortexActivity extends NativeActivity {
     private static final int REQUEST_GAME = 7104;
     private java.util.function.BiConsumer<Long,Integer> checkpoint;
     private long openedAt;
+    private long launchGraceUntil;
     private boolean horizonRunning;
+    private String runningInstanceId = "";
+    private Intent runningIntent;
+    private String lastCrashLog = "";
+    private MicrosoftSignIn activeSignIn;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable processPoll = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed() || runningInstanceId.isEmpty()) return;
+            checkRunningGameProcess();
+            if (!runningInstanceId.isEmpty()) mainHandler.postDelayed(this, 1000L);
+        }
+    };
     private static final int REQUEST_MOD = 7105;
     private InstanceActions pendingMod;
     private static final int REQUEST_RESOURCES = 7106;
@@ -71,19 +92,20 @@ public final class VortexActivity extends NativeActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        applyImmersiveMode();
+        if (!runningInstanceId.isEmpty()) checkRunningGameProcess();
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) applyImmersiveMode();
     }
 
     private void applyImmersiveMode() {
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        GameSettings.applyImmersive(this);
     }
 
     /** Entry point used by Rust JNI. This method only queues work or requests UI permission. */
@@ -159,8 +181,61 @@ public final class VortexActivity extends NativeActivity {
         } else if ("pauseCatalog".equals(op)) {
             CatalogTransfer current = activeTransfer;
             if (current != null) current.pause();
+        } else if ("cancel_prep".equals(op)) {
+            Preparation current = preparation;
+            if (current != null) current.cancel();
+        } else if ("return_game".equals(op)) {
+            runOnUiThread(this::returnToRunningGame);
+        } else if ("stop".equals(op)) {
+            runOnUiThread(this::stopRunningGame);
+        } else if ("controls".equals(op)) {
+            String instId = command.optString("id", "");
+            runOnUiThread(() -> GameSettings.showSettingsDialog(this, null, instId.isEmpty() ? null : instId, null));
+        } else if ("check_updates".equals(op)) {
+            AndroidUpdates.checkStatus(this, msg -> {
+                try { sendLibraryResult(new JSONObject().put("update_status", msg)); }
+                catch (JSONException ignored) { }
+            });
+        } else if ("account_sign_in".equals(op)) {
+            runOnUiThread(this::startAccountSignIn);
+        } else if ("account_sign_out".equals(op)) {
+            LIBRARY_IO.execute(() -> {
+                MinecraftSession.signOut();
+                sendProfileSnapshot("Signed out.");
+            });
+        } else if ("logs_export".equals(op)) {
+            String text = command.optString("text", lastCrashLog);
+            boolean share = command.optBoolean("share", false);
+            runOnUiThread(() -> AndroidInstanceOps.copyOrShareLogs(this, text, share));
         } else if ("search".equals(op) || "project".equals(op) || "install".equals(op)) {
             catalog(command);
+        } else if ("servers_join".equals(op)) {
+            LIBRARY_IO.execute(() -> {
+                try {
+                    Uri tree = currentLibraryTree();
+                    if (tree == null) { sendError("Choose a library folder first"); return; }
+                    String targetId = command.optString("id", "");
+                    JSONObject list = SafInstanceLibrary.list(this, tree, targetId);
+                    org.json.JSONArray items = list.getJSONArray("items");
+                    JSONObject chosen = null;
+                    for (int i = 0; i < items.length(); i++) {
+                        JSONObject row = items.getJSONObject(i);
+                        if ("horizon".equals(row.optString("loader"))) continue;
+                        if (targetId.isEmpty() || targetId.equals(row.optString("id"))) { chosen = row; break; }
+                        if (chosen == null) chosen = row;
+                    }
+                    if (chosen == null) { sendError("Create a Vanilla or Fabric instance first."); return; }
+                    JSONObject launch = new JSONObject()
+                            .put("op", "java")
+                            .put("id", chosen.getString("id"))
+                            .put("name", chosen.getString("name"))
+                            .put("loader", chosen.getString("loader"))
+                            .put("version", chosen.getString("version"))
+                            .put("loader_version", chosen.optString("loader_version", ""))
+                            .put("server", command.optString("address", ""));
+                    runOnUiThread(() -> prepareGame(launch));
+                } catch (Exception e) { sendError(safeMessage(e)); }
+            });
         } else if ("java".equals(op) || "horizon".equals(op)) {
             runOnUiThread(() -> prepareGame(command));
         } else if ("skin".equals(op)) {
@@ -269,9 +344,15 @@ public final class VortexActivity extends NativeActivity {
                         for (int i=0;i<items.length();i++) {
                             JSONObject row = items.getJSONObject(i);
                             if (!id.equals(row.getString("id"))) continue;
-                            found = row.getString("version").equals(command.getString("version"))
-                                    && !"horizon".equals(row.getString("loader"))
-                                    && (!"Mods".equals(command.getString("content")) || "fabric".equals(row.getString("loader")));
+                            String contentName = command.getString("content");
+                            String loaderName = row.getString("loader");
+                            boolean loaderOk = !"Mods".equals(contentName)
+                                    || "fabric".equals(loaderName)
+                                    || "quilt".equals(loaderName)
+                                    || "forge".equals(loaderName)
+                                    || "neoforge".equals(loaderName)
+                                    || "horizon".equals(loaderName);
+                            found = row.getString("version").equals(command.getString("version")) && loaderOk;
                         }
                         if (!found || curse) throw new java.io.IOException("Choose a compatible instance.");
                         CatalogTransfer transfer = new CatalogTransfer((detail, done, total) -> {
@@ -430,6 +511,8 @@ public final class VortexActivity extends NativeActivity {
     private Preparation preparation;
 
     @Override protected void onDestroy() {
+        mainHandler.removeCallbacks(processPoll);
+        if (activeSignIn != null) { activeSignIn.cancel(); activeSignIn = null; }
         CatalogTransfer current = activeTransfer;
         if (current != null) current.pause();
         if (preparation != null) {
@@ -437,6 +520,136 @@ public final class VortexActivity extends NativeActivity {
             preparation = null;
         }
         super.onDestroy();
+    }
+
+    private void startAccountSignIn() {
+        if (!MicrosoftSignIn.enabled()) {
+            sendError("Microsoft sign-in is disabled in this build.");
+            return;
+        }
+        if (activeSignIn != null) activeSignIn.cancel();
+        activeSignIn = new MicrosoftSignIn(this,
+                () -> sendProfileSnapshot("Microsoft account verified."),
+                () -> sendProfileSnapshot("Sign-in cancelled."));
+        activeSignIn.start();
+    }
+
+    private void sendProfileSnapshot(String msg) {
+        MinecraftSession session = MinecraftSession.forPlay();
+        try {
+            JSONObject out = new JSONObject()
+                    .put("profile_name", session == null ? "" : session.name)
+                    .put("profile_status", session == null
+                            ? (MicrosoftSignIn.enabled() ? "Sign in from the Account menu to verify." : "Microsoft sign-in is disabled.")
+                            : (session.offlineOnly() ? "Offline profile saved on this device." : "Minecraft Java ownership verified."));
+            if (msg != null && !msg.isEmpty()) out.put("message", msg);
+            sendLibraryResult(out);
+        } catch (JSONException ignored) { }
+    }
+
+    private void returnToRunningGame() {
+        if (runningIntent == null || runningInstanceId.isEmpty()) return;
+        try {
+            Intent resume = new Intent(runningIntent)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(resume);
+        } catch (RuntimeException e) {
+            sendError("Could not return to the running game window.");
+        }
+    }
+
+    private void stopRunningGame() {
+        String targetSuffix = horizonRunning ? ":horizon" : ":game";
+        ActivityManager am = getSystemService(ActivityManager.class);
+        if (am != null && am.getRunningAppProcesses() != null) {
+            String prefix = getPackageName() + targetSuffix;
+            for (ActivityManager.RunningAppProcessInfo proc : am.getRunningAppProcesses()) {
+                if (prefix.equals(proc.processName)) {
+                    Process.killProcess(proc.pid);
+                }
+            }
+        }
+        onGameProcessFinished(true, 0, "");
+    }
+
+    private boolean isGameProcessAlive() {
+        ActivityManager am = getSystemService(ActivityManager.class);
+        if (am == null || am.getRunningAppProcesses() == null) return false;
+        String target = getPackageName() + (horizonRunning ? ":horizon" : ":game");
+        for (ActivityManager.RunningAppProcessInfo proc : am.getRunningAppProcesses()) {
+            if (target.equals(proc.processName)) return true;
+        }
+        return false;
+    }
+
+    private void checkRunningGameProcess() {
+        if (runningInstanceId.isEmpty()) return;
+        if (SystemClock.uptimeMillis() < launchGraceUntil) return;
+        if (isGameProcessAlive()) return;
+        boolean clean;
+        int code;
+        String logTail = "";
+        if (horizonRunning) {
+            clean = new File(getFilesDir(), HorizonLaunch.EXIT).delete();
+            code = clean ? 0 : Integer.MIN_VALUE;
+            new File(getFilesDir(), HorizonLaunch.REQUEST).delete();
+        } else {
+            File exitFile = new File(getFilesDir(), "java-exit.json");
+            if (exitFile.isFile()) {
+                try {
+                    JSONObject obj = new JSONObject(new String(Files.readAllBytes(exitFile.toPath()), StandardCharsets.UTF_8));
+                    clean = obj.optBoolean("clean", false);
+                    code = obj.optInt("code", -1);
+                    logTail = obj.optString("log", "");
+                } catch (Exception e) {
+                    clean = false; code = 0;
+                }
+                exitFile.delete();
+            } else {
+                clean = false;
+                code = 0;
+            }
+        }
+        onGameProcessFinished(clean, code, logTail);
+    }
+
+    private void onGameProcessFinished(boolean clean, int status, String logTail) {
+        mainHandler.removeCallbacks(processPoll);
+        String endedId = runningInstanceId;
+        boolean wasHorizon = horizonRunning;
+        java.util.function.BiConsumer<Long, Integer> save = checkpoint;
+        checkpoint = null;
+        horizonRunning = false;
+        runningInstanceId = "";
+        runningIntent = null;
+        if (!endedId.isEmpty()) {
+            try { sendLibraryResult(new JSONObject().put("running_id", "")); }
+            catch (JSONException ignored) { }
+        }
+        long seconds = Math.max(0, SystemClock.elapsedRealtime() - openedAt) / 1000L;
+        if (save != null) LIBRARY_IO.execute(() -> save.accept(seconds, status));
+        if (!clean && !endedId.isEmpty()) {
+            String reason = wasHorizon ? "Horizon closed unexpectedly."
+                    : status == -2 ? "Not enough available memory to start Java."
+                    : status == -4 ? "Java exited before displaying a frame."
+                    : status == -1 ? "The game launch request expired."
+                    : status == 0 ? "Game process closed unexpectedly."
+                    : "Java stopped with exit code " + status + ".";
+            if (logTail != null && !logTail.isEmpty()) lastCrashLog = logTail;
+            try {
+                sendLibraryResult(new JSONObject()
+                        .put("error", reason + " Local saves have been retained.")
+                        .put("notification", new JSONObject()
+                                .put("id", "crash-" + System.currentTimeMillis())
+                                .put("title", wasHorizon ? "Horizon crashed" : "Game crashed (code " + status + ")")
+                                .put("body", reason)
+                                .put("level", "error")
+                                .put("instance_id", endedId)
+                                .put("crash_log", lastCrashLog)));
+            } catch (JSONException ignored) { }
+        } else {
+            sendLibraryResult(new JSONObject());
+        }
     }
 
     private boolean endPreparation(Preparation progress) {
@@ -449,10 +662,36 @@ public final class VortexActivity extends NativeActivity {
     }
 
     private void prepareGame(JSONObject command) {
+        if (!runningInstanceId.isEmpty() && runningInstanceId.equals(command.optString("id"))) {
+            returnToRunningGame();
+            return;
+        }
         if (preparation != null || isDestroyed() || isFinishing()) return;
         Uri tree = currentLibraryTree();
         if (tree == null) { sendError("Choose a library folder first"); return; }
-        Preparation progress = new Preparation(this);
+        String prepTitle = command.optString("name", command.optString("id", "Preparing game"));
+        String prepId = command.optString("id", "prep");
+        Preparation progress = new Preparation(this, new Preparation.Listener() {
+            private long lastEmitMs;
+            @Override public void onProgress(String stage, String detail, float fraction) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastEmitMs < 150L && fraction > 0f && fraction < 0.99f) return;
+                lastEmitMs = now;
+                try {
+                    sendLibraryResult(new JSONObject().put("prep", new JSONObject()
+                            .put("id", prepId)
+                            .put("title", prepTitle)
+                            .put("stage", stage)
+                            .put("detail", detail)
+                            .put("fraction", fraction)
+                            .put("done", false)));
+                } catch (JSONException ignored) { }
+            }
+            @Override public void onDone() {
+                try { sendLibraryResult(new JSONObject().put("prep", new JSONObject().put("done", true))); }
+                catch (JSONException ignored) { }
+            }
+        });
         preparation = progress;
         LIBRARY_IO.execute(() -> {
             try {
@@ -476,22 +715,25 @@ public final class VortexActivity extends NativeActivity {
                 }
                 progress.stage("Opening instance…");
                 String id = command.getString("id");
+                String version = command.optString("version", MinecraftFiles.VERSION);
+                String serverAddr = command.optString("server", "");
                 java.io.File home = GameHome.stage(this, tree, id);
                 progress.check();
                 Intent game;
                 if (horizon) {
-                    HorizonSetup.prepare(this,home,command.getString("version"),session,cachedOnly,progress);
+                    HorizonSetup.prepare(this, home, version, session, cachedOnly, progress);
                     progress.check();
                     progress.stage("Opening Horizon…");
-                    game = HorizonLaunch.request(this, session, home, command.getString("version"));
+                    game = HorizonLaunch.request(this, session, home, version, id);
                 } else {
-                    progress.stage("Checking game files…");
+                    progress.stage("Checking " + version + " files…");
                     java.io.File client = new java.io.File(getFilesDir(), "java-client");
                     MinecraftFiles.Installation files = cachedOnly
-                            ? MinecraftFiles.cached(client, session, progress) : MinecraftFiles.install(client, progress);
+                            ? MinecraftFiles.cached(client, version, session, progress)
+                            : MinecraftFiles.install(client, version, progress);
                     progress.check();
                     progress.stage("Starting Java…");
-                    game = JavaGameActivity.request(this, session, home, files, fabric, x86);
+                    game = JavaGameActivity.request(this, session, home, files, fabric, x86, version, id, serverAddr);
                 }
                 runOnUiThread(() -> {
                     if (!endPreparation(progress) || MinecraftSession.forPlay() != session) {
@@ -499,11 +741,14 @@ public final class VortexActivity extends NativeActivity {
                         if (MinecraftSession.forPlay() != session) sendError("Account changed. Open the instance again.");
                         return;
                     }
+                    new File(getFilesDir(), "java-exit.json").delete();
                     horizonRunning = horizon;
-                    openedAt = android.os.SystemClock.elapsedRealtime();
-                    long launchTime=System.currentTimeMillis();
+                    runningInstanceId = id;
+                    openedAt = SystemClock.elapsedRealtime();
+                    launchGraceUntil = openedAt + 3500L;
+                    long launchTime = System.currentTimeMillis();
                     checkpoint = (seconds, status) -> {
-                        int reason=status==Integer.MIN_VALUE ? SessionHistory.systemReason(this,horizon,launchTime) : 0;
+                        int reason = status == Integer.MIN_VALUE ? SessionHistory.systemReason(this, horizon, launchTime) : 0;
                         SessionHistory.record(home, seconds, status, horizon, reason);
                         if (status == 0 && tree.equals(currentLibraryTree()))
                             sendLibraryResult(SafInstanceLibrary.list(this, tree, id));
@@ -511,21 +756,35 @@ public final class VortexActivity extends NativeActivity {
                         try { GameHome.archive(this, tree, id, home); }
                         catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
                     };
-                    try { startActivityForResult(game, REQUEST_GAME); }
-                    catch (RuntimeException error) {
+                    game.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+                    runningIntent = game;
+                    try {
+                        startActivity(game);
+                        try { sendLibraryResult(new JSONObject().put("running_id", id)); } catch (JSONException ignored) { }
+                        mainHandler.removeCallbacks(processPoll);
+                        mainHandler.postDelayed(processPoll, 1000L);
+                    } catch (RuntimeException error) {
                         if (horizon) new java.io.File(getFilesDir(), HorizonLaunch.REQUEST).delete();
                         horizonRunning = false;
-                        checkpoint = null; sendError("Unable to open the game window."); }
+                        runningInstanceId = "";
+                        runningIntent = null;
+                        checkpoint = null;
+                        sendError("Unable to open the game window.");
+                    }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (!endPreparation(progress)) return;
                     String reason = safeMessage(e);
-                    new android.app.AlertDialog.Builder(this).setTitle("Could not prepare the game")
-                            .setMessage(reason + "\nVerified files will be reused on retry.")
-                            .setCancelable(false)
-                            .setPositiveButton("Retry", (d, button) -> prepareGame(command))
-                            .setNegativeButton("Close", (d, button) -> sendError(reason)).show();
+                    try {
+                        sendLibraryResult(new JSONObject()
+                                .put("error", reason)
+                                .put("notification", new JSONObject()
+                                        .put("id", "prep-err-" + System.currentTimeMillis())
+                                        .put("title", "Could not prepare " + prepTitle)
+                                        .put("body", reason)
+                                        .put("level", "error")));
+                    } catch (JSONException ignored) { }
                 });
             }
         });
@@ -542,8 +801,28 @@ public final class VortexActivity extends NativeActivity {
                 try {
                     JSONObject skin = LocalSkin.load(this);
                     if (skin.has("skin_front")) list.put("skin_front", skin.get("skin_front")).put("skin_back", skin.get("skin_back"));
+                    list.put("running_id", runningInstanceId);
+                    list.put("trash", AndroidTrash.list(this).getJSONObject("trash"));
+                    list.put("servers", AndroidServers.list(this).getJSONObject("servers"));
                 } catch (Exception e) { list.put("skin_error", "Import the PNG again to restore your preview."); }
                 sendLibraryResult(list);
+            } else if ("trash_list".equals(op)) {
+                sendLibraryResult(AndroidTrash.list(this));
+            } else if ("trash_purge".equals(op)) {
+                sendLibraryResult(AndroidTrash.purge(this, command.getString("id")));
+            } else if ("trash_empty".equals(op)) {
+                sendLibraryResult(AndroidTrash.empty(this));
+            } else if ("servers_list".equals(op)) {
+                sendLibraryResult(AndroidServers.list(this));
+            } else if ("servers_add".equals(op)) {
+                sendLibraryResult(AndroidServers.add(this, command.optString("name", ""), command.getString("address")));
+            } else if ("servers_remove".equals(op)) {
+                sendLibraryResult(AndroidServers.remove(this, command.getString("id")));
+            } else if ("servers_ping".equals(op)) {
+                sendLibraryResult(AndroidServers.pingAll(this));
+            } else if ("logs_fetch".equals(op) || "view_crash_log".equals(op)) {
+                sendLibraryResult(AndroidInstanceOps.collectLogs(this, tree,
+                        command.optString("source", "launcher"), command.optString("id", ""), lastCrashLog));
             } else if (tree == null) {
                 sendError("Choose a library folder first");
             } else if ("manage".equals(op) || "resources".equals(op)) {
@@ -556,6 +835,20 @@ public final class VortexActivity extends NativeActivity {
                 sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
             } else if ("duplicate".equals(op)) {
                 sendLibraryResult(SafInstanceLibrary.duplicate(this, tree, command));
+            } else if ("trash_instance".equals(op)) {
+                sendLibraryResult(AndroidTrash.moveToTrash(this, tree, command.getString("id")));
+            } else if ("trash_restore".equals(op)) {
+                sendLibraryResult(AndroidTrash.restore(this, tree, command.getString("id")));
+            } else if ("instance_detail".equals(op)) {
+                sendLibraryResult(AndroidInstanceOps.inspect(this, tree, command.getString("id")));
+            } else if ("instance_toggle_item".equals(op)) {
+                sendLibraryResult(AndroidInstanceOps.toggleItem(this, tree,
+                        command.getString("id"), command.getString("tab"), command.getString("file")));
+            } else if ("instance_remove_item".equals(op)) {
+                sendLibraryResult(AndroidInstanceOps.removeItem(this, tree,
+                        command.getString("id"), command.getString("tab"), command.getString("file")));
+            } else if ("backup_world".equals(op)) {
+                sendLibraryResult(AndroidInstanceOps.backupWorlds(this, tree, command.getString("id")));
             } else {
                 sendError("Unknown library operation");
             }

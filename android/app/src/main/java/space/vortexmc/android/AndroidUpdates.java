@@ -21,6 +21,7 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import java.util.zip.ZipFile;
 
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
@@ -35,6 +36,39 @@ public final class AndroidUpdates {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     private AndroidUpdates() {}
+
+    /** Reports human-readable update status for the Panels tray and triggers release installer when available. */
+    public static void checkStatus(Activity activity, Consumer<String> onStatus) {
+        if (activity == null) return;
+        if (BuildConfig.DEBUG || !BuildConfig.APPLICATION_ID.equals(PACKAGE)) {
+            if (onStatus != null) onStatus.accept("Debug build (" + BuildConfig.VERSION_NAME + ") — manual APK install");
+            return;
+        }
+        if (onStatus != null) onStatus.accept("Checking stable channel…");
+        WORKER.execute(() -> {
+            try {
+                byte[] manifest = read(new URL(FEED));
+                byte[] detached = read(new URL(FEED + ".sig"));
+                if (!verify(manifest, detached)) {
+                    if (onStatus != null) onStatus.accept("Update manifest signature invalid");
+                    return;
+                }
+                Release release = Release.parse(new String(manifest, StandardCharsets.UTF_8));
+                if (!release.validFor(activity)) {
+                    if (onStatus != null) onStatus.accept("No matching update for this ABI");
+                    return;
+                }
+                if (release.versionCode <= appVersion(activity)) {
+                    if (onStatus != null) onStatus.accept("Up to date · v" + BuildConfig.VERSION_NAME);
+                    return;
+                }
+                if (onStatus != null) onStatus.accept("Update available · v" + release.versionName);
+                check(activity);
+            } catch (Exception e) {
+                if (onStatus != null) onStatus.accept("Update check failed (" + e.getClass().getSimpleName() + ")");
+            }
+        });
+    }
 
     /** Checks the stable feed asynchronously, downloads and verifies an update, then opens installer UI. */
     public static void check(Activity activity) {

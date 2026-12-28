@@ -2,9 +2,10 @@
 //! truth; this module only translates it into the existing Slint page models.
 
 use crate::{
-    AppWindow, HomeInstance, HomeSigns, HomeState, HorizonInstance, HorizonState, InstanceRow,
-    InstancesState,
+    library, AppWindow, HomeInstance, HomeSigns, HomeState, HorizonInstance, HorizonState,
+    InstanceRow, InstanceState, InstancesState, Nav,
 };
+use serde_json::json;
 use slint::{ComponentHandle, Model};
 
 /// Register interactions once, before the shared library is loaded.
@@ -18,6 +19,7 @@ pub fn setup(app: &AppWindow) {
                 home.set_selected(index as i32);
                 home.set_selected_id(id.clone());
             }
+            update_signs(&app, id.as_str());
             let instances = app.global::<InstancesState>();
             instances.set_query("".into());
             instances.set_filter_key("all".into());
@@ -49,7 +51,8 @@ pub fn setup(app: &AppWindow) {
             let home = app.global::<HomeState>();
             if let Some(index) = home.get_instances().iter().position(|item| item.id == id) {
                 home.set_selected(index as i32);
-                home.set_selected_id(id);
+                home.set_selected_id(id.clone());
+                update_signs(&app, id.as_str());
             }
         }
     });
@@ -66,6 +69,109 @@ pub fn setup(app: &AppWindow) {
             crate::library::play(&app, id.as_str());
         }
     });
+
+    home.on_stop_instance(|_| library::send(json!({"op":"stop"})));
+    instances.on_stop(|_| library::send(json!({"op":"stop"})));
+
+    home.on_open_folder(|id| library::send(json!({"op":"controls","id": id.as_str()})));
+    instances.on_open_folder(|id| library::send(json!({"op":"controls","id": id.as_str()})));
+    instances.on_trash(|id| library::send(json!({"op":"trash_instance","id": id.as_str()})));
+
+    let weak = app.as_weak();
+    home.on_prev_wallpaper(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::cycle_wallpaper(&app, -1);
+        }
+    });
+    let weak = app.as_weak();
+    home.on_next_wallpaper(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::cycle_wallpaper(&app, 1);
+        }
+    });
+    let weak = app.as_weak();
+    home.on_random_wallpaper(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::cycle_wallpaper(&app, 1);
+        }
+    });
+
+    let weak = app.as_weak();
+    home.on_retry(move || {
+        if let Some(app) = weak.upgrade() {
+            app.global::<Nav>().invoke_refresh_page();
+        }
+    });
+    let weak = app.as_weak();
+    instances.on_retry(move || {
+        if let Some(app) = weak.upgrade() {
+            app.global::<Nav>().invoke_refresh_page();
+        }
+    });
+}
+
+pub fn refresh_running(app: &AppWindow) {
+    let rid = library::running_id();
+    let home = app.global::<HomeState>();
+    let updated: Vec<HomeInstance> = home
+        .get_instances()
+        .iter()
+        .map(|mut item| {
+            let active = !rid.is_empty() && item.id.as_str() == rid;
+            item.play_kind = if active { "running" } else { "idle" }.into();
+            item.play_label = if active { "Return" } else { "Play" }.into();
+            item
+        })
+        .collect();
+    home.set_instances(crate::model(updated));
+    refresh_instances(app);
+
+    let inst_id = app.global::<Nav>().get_instance_id();
+    if !inst_id.is_empty() {
+        let active = !rid.is_empty() && inst_id.as_str() == rid;
+        let inst = app.global::<InstanceState>();
+        inst.set_play_kind(if active { "running" } else { "idle" }.into());
+        inst.set_play_label(if active { "Return" } else { "Play" }.into());
+    }
+}
+
+fn update_signs(app: &AppWindow, id: &str) {
+    let home = app.global::<HomeState>();
+    let metrics = library::metrics();
+    let selected = home
+        .get_instances()
+        .iter()
+        .find(|item| item.id.as_str() == id);
+    if let Some(item) = selected {
+        let (worlds, shots) = metrics.get(id).map_or((0, 0), |m| (m.2, m.3));
+        home.set_signs(HomeSigns {
+            world: if worlds > 0 {
+                format!("{worlds} {}", if worlds == 1 { "world" } else { "worlds" }).into()
+            } else {
+                "".into()
+            },
+            world_when: item.played.clone(),
+            world_folder: id.into(),
+            mods_kind: if item.loader.eq_ignore_ascii_case("Vanilla") {
+                "add".into()
+            } else {
+                "mods".into()
+            },
+            mods_title: format!("{} {}", item.loader, item.version).into(),
+            mods_detail: if item.total != "0m" {
+                format!("Played {}", item.total).into()
+            } else {
+                "Ready to play".into()
+            },
+            shots: if shots > 0 {
+                format!("{shots} {}", if shots == 1 { "shot" } else { "shots" }).into()
+            } else {
+                "".into()
+            },
+        });
+    } else {
+        home.set_signs(HomeSigns::default());
+    }
 }
 
 /// Apply the current local library snapshot to Home, Instances, Horizon, and island art.
@@ -102,22 +208,24 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
                 total: if item.sessions == 0 { "0m".into() } else if item.seconds<60 { format!("{}s",item.seconds).into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
                 state: "ready".into(),
                 downloading: false,
-                play_kind: "idle".into(),
-                play_label: "Play".into(),
+                play_kind: if library::is_running(&item.id) {
+                    "running"
+                } else {
+                    "idle"
+                }
+                .into(),
+                play_label: if library::is_running(&item.id) {
+                    "Return"
+                } else {
+                    "Play"
+                }
+                .into(),
                 slot: index as i32,
                 hidden: false,
             })
             .collect::<Vec<_>>(),
     ));
-    home.set_signs(HomeSigns {
-        world: "".into(),
-        world_when: "".into(),
-        world_folder: "".into(),
-        mods_kind: "".into(),
-        mods_title: "Local instance".into(),
-        mods_detail: "".into(),
-        shots: "".into(),
-    });
+    update_signs(app, &selected_id);
 
     let instances = app.global::<InstancesState>();
     instances.set_loading(false);
@@ -223,22 +331,25 @@ fn refresh_instances(app: &AppWindow) {
                     || item.loader.to_lowercase().contains(&query)
                     || item.version.to_lowercase().contains(&query))
         })
-        .map(|item| InstanceRow {
-            id: item.id.clone(),
-            name: item.name.clone(),
-            loader: item.loader.clone(),
-            version: item.version.clone(),
-            playtime: item.total.clone(),
-            last_played: item.played.clone(),
-            cover: Default::default(),
-            running: false,
-            installing: false,
-            downloading: false,
-            broken: false,
-            play_kind: "idle".into(),
-            play_label: "Play".into(),
-            worlds: metrics.get(item.id.as_str()).map_or(0,|m|m.2),
-            screenshots: metrics.get(item.id.as_str()).map_or(0,|m|m.3),
+        .map(|item| {
+            let active = library::is_running(item.id.as_str());
+            InstanceRow {
+                id: item.id.clone(),
+                name: item.name.clone(),
+                loader: item.loader.clone(),
+                version: item.version.clone(),
+                playtime: item.total.clone(),
+                last_played: item.played.clone(),
+                cover: Default::default(),
+                running: active,
+                installing: false,
+                downloading: false,
+                broken: false,
+                play_kind: if active { "running" } else { "idle" }.into(),
+                play_label: if active { "Return" } else { "Play" }.into(),
+                worlds: metrics.get(item.id.as_str()).map_or(0, |m| m.2),
+                screenshots: metrics.get(item.id.as_str()).map_or(0, |m| m.3),
+            }
         })
         .collect();
     if sort == "recent" || sort == "played" {

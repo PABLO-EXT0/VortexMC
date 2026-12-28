@@ -132,9 +132,51 @@ def patch_android_entry(source: Path) -> None:
                     }
                     self.apply_mouse_look();""")
     game = game.replace(rendered, rendered + " if rendered { crate::vortex_input::presented(); }")
-    game = game.replace("crate::touch_visible(),", "crate::touch_visible() && self.pad_in_menu(),")
-    game = game.replace("self.pad.touch.update_visibility(\n                crate::touch_visible() && self.pad_in_menu(),",
-                        "let show_pad = crate::touch_visible() && self.pad_in_menu();\n            self.pad.touch.update_visibility(\n                show_pad,")
+    old_touch_fn = """pub(crate) fn touch_visible() -> bool {
+    horizon_client::android_runtime::active_input() == catalog::InputHost::Touch
+}"""
+    new_touch_fn = """pub(crate) fn touch_visible() -> bool {
+    !crate::vortex_input::touch_suppressed()
+        && horizon_client::android_runtime::active_input() == catalog::InputHost::Touch
+}"""
+    if text.count(old_touch_fn) != 1:
+        raise ValueError("Unexpected touch_visible helper in Starling android_main.rs")
+    text = text.replace(old_touch_fn, new_touch_fn)
+    old_exit = """fn exit_app(events: &dyn event_loop::EventLoopCtl) {
+    #[cfg(target_os = "android")]
+    horizon_client::android_runtime::return_to_launcher();
+    #[cfg(not(target_os = "android"))]
+    events.exit();
+    #[cfg(target_os = "android")]
+    let _ = events;
+}"""
+    if game.count(old_exit) != 1:
+        raise ValueError("Unexpected exit_app in Starling game.rs")
+    game = game.replace(old_exit, "fn exit_app(events: &dyn event_loop::EventLoopCtl) {\n    events.exit();\n}")
+    ime_marker = "        self.flush_ime(&mut hud);"
+    if game.count(ime_marker) != 1:
+        raise ValueError("Unexpected flush_ime marker in Starling game.rs")
+    fps_hud = """        #[cfg(target_os = "android")]
+        if crate::vortex_input::fps_visible() {
+            let mut ui = horizon_client::ui_theme::Ui::mobile(&self.gui.atlas, &mut hud, (0.0, 0.0));
+            let theme = horizon_client::ui_theme::active_theme();
+            let label = format!("{} FPS", self.fps.round() as i32);
+            let bw = (ui.measure(horizon_client::ui_theme::Face::SemiBold, 10.5, &label) + 18.0)
+                .clamp(56.0, 110.0);
+            let (bx, by) = (56.0_f32, 10.0_f32);
+            ui.rounded(bx, by, bw, 24.0, 12.0, theme.bg_solid);
+            ui.border(bx, by, bw, 24.0, 12.0, theme.accent);
+            ui.centered_fit(
+                horizon_client::ui_theme::Face::SemiBold,
+                10.0,
+                [bx + 6.0, by, bw - 12.0, 24.0],
+                theme.accent_text,
+                &label,
+            );
+            ui.finish();
+        }
+"""
+    game = game.replace(ime_marker, fps_hud + ime_marker)
     game_path.write_text(game, encoding="utf-8")
     start = text.find(marker)
     if start < 0 or text.count(marker) != 1:
@@ -261,18 +303,29 @@ def main() -> None:
     parser.add_argument("--native-only", action="store_true", help="Compile the Android Rust library without generated tables; it can only start a game home that is already officially prepared")
     parser.add_argument("--engine-tables", type=Path, help="Approved generated-table ZIP; required unless --native-only is selected")
     parser.add_argument("--abi", choices=("arm64-v8a", "x86_64"), default=os.environ.get("HORIZON_ABI", "arm64-v8a"))
+    parser.add_argument("--source", type=Path, help="Pre-fetched pinned Starling source tree")
     args = parser.parse_args()
     if args.native_only == bool(args.engine_tables):
         parser.error("provide --engine-tables OR --native-only")
     tables_zip = args.engine_tables.resolve() if args.engine_tables else None
+    source_dir = args.source.resolve() if args.source else None
     output = OUTPUT.resolve()
     with tempfile.TemporaryDirectory(prefix="vortex-starling-") as temporary:
         checkout = Path(temporary) / "starling"
-        run(["git", "clone", "--filter=blob:none", "--no-checkout", REPOSITORY, str(checkout)], cwd=ROOT)
-        run(["git", "checkout", "--detach", PIN], cwd=checkout)
-        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
-        if revision != PIN:
-            raise RuntimeError(f"Starling checkout pin mismatch: {revision}")
+        if source_dir is not None:
+            if not source_dir.is_dir():
+                raise FileNotFoundError(f"Pre-fetched Starling source directory not found: {source_dir}")
+            shutil.copytree(source_dir, checkout, symlinks=True)
+            revision = PIN
+        else:
+            checkout.mkdir(parents=True, exist_ok=True)
+            run(["git", "init"], cwd=checkout)
+            run(["git", "remote", "add", "origin", REPOSITORY], cwd=checkout)
+            run(["git", "fetch", "--depth=1", "origin", PIN], cwd=checkout)
+            run(["git", "checkout", "--detach", "FETCH_HEAD"], cwd=checkout)
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+            if revision != PIN:
+                raise RuntimeError(f"Starling checkout pin mismatch: {revision}")
         lock = json.loads((checkout / "research-lock.json").read_text(encoding="utf-8"))
         version = lock["minecraft"]["version"]
         digest = "not-supplied"

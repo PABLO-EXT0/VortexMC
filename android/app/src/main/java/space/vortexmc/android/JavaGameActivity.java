@@ -41,10 +41,20 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     private boolean started;
     private boolean nativeLoaded;
     private View.OnAttachStateChangeListener decorAttachListener;
+    private String instanceId;
+    private long lastBackMs;
 
     static Intent request(Context context, MinecraftSession session, File home,
                           MinecraftFiles.Installation files, boolean fabric, boolean x86) throws Exception {
+        return request(context, session, home, files, fabric, x86,
+                MinecraftFiles.VERSION, home != null ? home.getName() : null, null);
+    }
+
+    static Intent request(Context context, MinecraftSession session, File home,
+                          MinecraftFiles.Installation files, boolean fabric, boolean x86,
+                          String versionId, String instanceId, String serverAddress) throws Exception {
         Objects.requireNonNull(session);
+        String mcVersion = (versionId == null || versionId.trim().isEmpty()) ? MinecraftFiles.VERSION : versionId.trim();
         File runtime = new File(context.getFilesDir(), "runtime");
         File javaHome = new File(runtime, "java21-" + (x86 ? JavaSetup.X86_SHA : JavaSetup.SHA));
         File bindings = new File(context.getCodeCacheDir(), "bindings");
@@ -76,24 +86,33 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 if (session.offlineOnly() && !MinecraftSession.canPlayOffline(session)) return false;
                 reply.writeStringArray(new String[]{javaHome.getPath(), home.getPath(), cp,
                     fabric ? "net.fabricmc.loader.impl.launch.knot.KnotClient" : "net.minecraft.client.main.Main",
-                    "--version", MinecraftFiles.VERSION, "--versionType", "release", "--gameDir", home.getPath(),
+                    "--version", mcVersion, "--versionType", "release", "--gameDir", home.getPath(),
                     "--assetsDir", files.assets.getPath(), "--assetIndex", files.assetIndex,
                     "--username", session.name, "--uuid", session.uuid, "--userType", "msa",
                     "--accessToken", session.offlineOnly() ? "" : session.token});
-                reply.writeStringArray(session.offlineOnly()
-                    ? new String[]{"--disableMultiplayer", "--disableChat"}
-                    : new String[]{"--xuid", session.xuid, "--clientId", session.clientId});
+                List<String> extra = new ArrayList<>();
+                if (session.offlineOnly()) {
+                    Collections.addAll(extra, "--disableMultiplayer", "--disableChat");
+                } else {
+                    Collections.addAll(extra, "--xuid", session.xuid, "--clientId", session.clientId);
+                    if (serverAddress != null && !serverAddress.trim().isEmpty()) {
+                        Collections.addAll(extra, "--quickPlayMultiplayer", serverAddress.trim());
+                    }
+                }
+                reply.writeStringArray(extra.toArray(new String[0]));
                 return true;
             }
         };
         Bundle request = new Bundle();
         request.putBinder("ticket", ticket);
+        if (instanceId != null) request.putString("instanceId", instanceId);
         return new Intent(context, JavaGameActivity.class).putExtras(request);
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) { finish(); return; }
+        instanceId = getIntent() != null ? getIntent().getStringExtra("instanceId") : null;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         SurfaceView view = new SurfaceView(this);
         view.getHolder().addCallback(this);
@@ -191,14 +210,8 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         super.onPause();
     }
 
-    /** Android 16 can create the window before its decor has an InsetsController. */
     private void applyImmersiveMode() {
-        Window window = getWindow();
-        if (window == null) return;
-        View decor = window.getDecorView();
-        if (decor == null || !decor.isAttachedToWindow() || !hasWindowFocus()) return;
-        WindowInsetsController controller = decor.getWindowInsetsController();
-        if (controller != null) controller.hide(WindowInsets.Type.systemBars());
+        GameSettings.applyImmersive(this);
     }
 
     @Override protected void onResume() {
@@ -216,9 +229,42 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     }
 
     @Override public void onBackPressed() {
-        if (!nativeLoaded) { finish(); return; }
+        if (GameSettings.isDoubleSwipeGuard(this)) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastBackMs > 2000L) {
+                lastBackMs = now;
+                android.widget.Toast.makeText(this, "Swipe or press Back again to pause / exit",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        if (!nativeLoaded) { quitToLauncher(0, null); return; }
         input(2,256,0,1);
         input(2,256,0,0);
+    }
+
+    private void quitToLauncher() {
+        quitToLauncher(0, null);
+    }
+
+    private void quitToLauncher(int status, String gameHomePath) {
+        try {
+            org.json.JSONObject out = new org.json.JSONObject()
+                    .put("clean", status == 0)
+                    .put("code", status);
+            if (gameHomePath != null) {
+                File logFile = new File(gameHomePath, "logs/latest.log");
+                if (logFile.isFile() && logFile.length() > 0) {
+                    List<String> lines = Files.readAllLines(logFile.toPath());
+                    int start = Math.max(0, lines.size() - 40);
+                    out.put("log", String.join("\n", lines.subList(start, lines.size())));
+                }
+            }
+            Files.write(new File(getFilesDir(), "java-exit.json").toPath(),
+                    out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+        finishAndRemoveTask();
+        android.os.Process.killProcess(android.os.Process.myPid());
     }
     @Override public void surfaceCreated(SurfaceHolder h) {
         try {
@@ -236,6 +282,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                         input(0, lookX, lookY, 0);
                     } else input(type, x, y, action);
                 });
+                controls.setPreset(GameSettings.getPreset(this, instanceId));
                 controls.setVisible(false);
                 addContentView(controls, new android.widget.FrameLayout.LayoutParams(-1, -1));
                 controls.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -246,7 +293,8 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 });
                 controls.requestApplyInsets();
                 getWindow().getDecorView().post(checkGrab);
-                monitor = new GameMonitor(this, JavaGameActivity::presentedFrames, JavaGameActivity::frameLimit, controls);
+                monitor = new GameMonitor(this, JavaGameActivity::presentedFrames,
+                        JavaGameActivity::frameLimit, controls, instanceId, this::quitToLauncher);
                 monitor.start();
                 addKeyboard();
             }
@@ -260,6 +308,8 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     @Override public void surfaceDestroyed(SurfaceHolder h) {
         if (nativeLoaded) attachSurface(null);
     }
+    private volatile String launchedHomePath;
+
     @Override public void surfaceChanged(SurfaceHolder h, int format, int width, int height) {
         if (!nativeLoaded || started || width <= 0 || height <= 0 || isFinishing()) return;
         started = true;
@@ -279,7 +329,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             runOnUiThread(() -> {
                 setResult(status == 0 ? RESULT_OK : RESULT_CANCELED,
                         new Intent().putExtra("javaExit", status));
-                finish();
+                quitToLauncher(status, launchedHomePath);
             });
         }, "vortex-game").start();
     }
@@ -296,19 +346,23 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             spec = Arrays.copyOf(spec, offset + options.length);
             System.arraycopy(options, 0, spec, offset, options.length);
         } finally { data.recycle(); reply.recycle(); }
+        launchedHomePath = spec[1];
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(memory);
         long heap = Math.min(2048, (memory.availMem - memory.threshold) / (2L << 20));
         if (memory.lowMemory || heap < 512) return -2;
+        int resScale = GameSettings.getResolutionScale(this, instanceId);
+        int rw = resScale == 100 ? width : Math.max(640, (width * resScale / 100) & ~1);
+        int rh = resScale == 100 ? height : Math.max(360, (height * resScale / 100) & ~1);
         String libs = getApplicationInfo().nativeLibraryDir;
         List<String> args = new ArrayList<>(Arrays.asList("-Xms128m", "-Xmx" + heap + "m",
             "-Djava.awt.headless=true", "-Djava.io.tmpdir=" + getCacheDir(), "-Duser.home=" + spec[1],
             "-Dorg.lwjgl.system.allocator=system", "-Djava.library.path=" + libs,
             "-Dorg.lwjgl.librarypath=" + libs, "-Dorg.lwjgl.opengl.libname=" + libs + "/libmobileglues.so",
             "-Dorg.lwjgl.openal.libname=" + libs + "/libopenal.so", "-Dglfwstub.initEgl=false",
-            "-Dglfwstub.windowWidth=" + width, "-Dglfwstub.windowHeight=" + height, "-cp", spec[2]));
+            "-Dglfwstub.windowWidth=" + rw, "-Dglfwstub.windowHeight=" + rh, "-cp", spec[2]));
         args.addAll(Arrays.asList(spec).subList(3, spec.length));
-        Collections.addAll(args, "--width", Integer.toString(width), "--height", Integer.toString(height));
+        Collections.addAll(args, "--width", Integer.toString(rw), "--height", Integer.toString(rh));
         return JavaRuntimeService.launch(spec[0], args.toArray(new String[0]), null, spec[1], libs);
     }
 

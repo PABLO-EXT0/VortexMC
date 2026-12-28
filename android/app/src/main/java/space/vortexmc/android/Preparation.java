@@ -2,94 +2,161 @@ package space.vortexmc.android;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.graphics.Color;
-import android.os.SystemClock;
-import android.widget.LinearLayout;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.Button;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 
-/** One Play request. Publish at most ten updates per second to the Android UI. */
+/**
+ * Preparation progress handler supporting either a legacy dialog (for synchronous callers/tests)
+ * or non-blocking listener callbacks routed into the launcher Downloads tray.
+ */
 final class Preparation implements MinecraftFiles.Progress {
-    private final Activity activity;
+    interface Listener {
+        void onProgress(String stage, String detail, float fraction);
+        void onDone();
+    }
+
+    private final Activity host;
+    private final Listener listener;
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private final AlertDialog dialog;
-    private final TextView status;
     private final ProgressBar bar;
     private volatile boolean cancelled, closed;
-    private long last;
-    private String phase;
+    private volatile String activeStage = "Preparing…";
+    private long horizonStage, horizonDone, horizonTotal, horizonFiles;
 
     Preparation(Activity activity) {
-        this.activity = activity;
-        LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int)(24 * activity.getResources().getDisplayMetrics().density);
-        body.setPadding(pad, pad / 2, pad, 0);
-        status = new TextView(activity);
-        status.setText("Checking Java 21…");
-        status.setTextColor(Color.WHITE);
-        status.setTextSize(15);
-        body.addView(status);
+        this(activity, null);
+    }
+
+    Preparation(Activity activity, Listener listener) {
+        this.host = activity;
+        this.listener = listener;
+        if (listener != null) {
+            this.dialog = null;
+            this.bar = null;
+            return;
+        }
+        int pad = Math.round(20 * activity.getResources().getDisplayMetrics().density);
         bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc32d));
         bar.setIndeterminate(true);
-        bar.setMax(10000);
-        body.addView(bar);
-        dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Preparing game").setView(body).setCancelable(false)
-                .setNegativeButton("Cancel", null).show();
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> cancel());
+        bar.setPadding(pad, pad / 2, pad, 0);
+        dialog = new AlertDialog.Builder(activity)
+                .setTitle("Preparing instance")
+                .setMessage("Checking files…")
+                .setView(bar)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", null)
+                .create();
+        if (!activity.isFinishing() && !activity.isDestroyed()) {
+            dialog.show();
+            Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (cancel != null) {
+                cancel.setOnClickListener(v -> cancel());
+            }
+        }
+    }
+
+    private void onUi(Runnable action) {
+        if (Looper.myLooper() == Looper.getMainLooper()) action.run();
+        else ui.post(action);
     }
 
     void cancel() {
         cancelled = true;
-        status.setText("Cancelling… Verified files will be kept.");
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+        if (listener != null) {
+            listener.onProgress("Cancelling…", "Stopping safely… Verified files stay saved.", -1f);
+            return;
+        }
+        onUi(() -> {
+            if (closed || dialog == null || !dialog.isShowing()) return;
+            Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (cancel != null) cancel.setEnabled(false);
+            dialog.setMessage("Stopping safely… Verified files remain on disk.");
+            if (bar != null) bar.setIndeterminate(true);
+        });
     }
 
-    @Override public boolean cancelled() { return cancelled || closed; }
-
-    void check() {
-        if (cancelled() || Thread.currentThread().isInterrupted()) throw new CancellationException();
+    void stage(String stage) {
+        activeStage = stage == null ? "Preparing…" : stage;
+        update(activeStage, 0, 0, 0, 0);
     }
-
-    void stage(String stage) { update(stage, 0, 0, 0, 0); }
 
     void horizon(long snapshot) {
-        String stage=HorizonSetup.stage(snapshot);
-        int fraction=(int)snapshot;
-        activity.runOnUiThread(() -> {
-            if(cancelled() || activity.isDestroyed() || activity.isFinishing()) return;
-            status.setText(fraction==0 ? stage : String.format(Locale.US,"%s · %.1f%%",stage,fraction/100.0));
-            bar.setIndeterminate(fraction==0);
-            if(fraction>0) bar.setProgress(fraction);
+        horizonStage = (snapshot >>> 56) & 0xffL;
+        horizonFiles = (snapshot >>> 40) & 0xffffL;
+        horizonDone = (snapshot >>> 20) & 0xfffffL;
+        horizonTotal = snapshot & 0xfffffL;
+        String label = horizonStage == 1 ? "Downloading Horizon assets"
+                : horizonStage == 2 ? "Preparing Horizon sounds"
+                : horizonStage == 3 ? "Writing Horizon tables"
+                : "Preparing Horizon";
+        update(label, (int) horizonFiles, 0, horizonDone << 10, horizonTotal << 10);
+    }
+
+    @Override public void update(String stage, int done, int total, long bytes, long totalBytes) {
+        if (closed) return;
+        String heading = stage == null || stage.isEmpty() ? activeStage : stage;
+        activeStage = heading;
+        if (cancelled) return;
+        String text = describe(heading, done, total, bytes, totalBytes);
+        float fraction = totalBytes > 0 ? Math.max(0f, Math.min(1f, (float) bytes / (float) totalBytes))
+                : total > 0 ? Math.max(0f, Math.min(1f, (float) done / (float) total))
+                : -1f;
+        if (listener != null) {
+            listener.onProgress(heading, text, fraction);
+            return;
+        }
+        onUi(() -> {
+            if (closed || cancelled || dialog == null || host.isFinishing() || host.isDestroyed()) return;
+            dialog.setMessage(text);
+            if (bar != null) {
+                if (fraction >= 0f) {
+                    bar.setIndeterminate(false);
+                    bar.setMax(1000);
+                    bar.setProgress(Math.round(fraction * 1000f));
+                } else {
+                    bar.setIndeterminate(true);
+                }
+            }
+            if (!dialog.isShowing()) dialog.show();
         });
     }
 
-    static String describe(String stage, int done, int total, long bytes, long size) {
-        if (total <= 0) return size<=0 ? stage : stage+String.format(Locale.US,"\n%.1f / %.1f MiB",bytes/1048576.0,size/1048576.0);
-        String files = String.format(Locale.US, "%s\n%,d / %,d files", stage, done, total);
-        return size <= 0 ? files : files + String.format(Locale.US,
-                "  ·  %.1f / %.1f MiB", bytes / 1048576.0, size / 1048576.0);
+    @Override public boolean cancelled() {
+        return cancelled;
     }
 
-    @Override public synchronized void update(String stage, int done, int total, long bytes, long size) {
-        if (cancelled()) return;
-        long now = SystemClock.elapsedRealtime();
-        if (stage.equals(phase) && done < total && now - last < 100) return;
-        phase = stage;
-        last = now;
-        activity.runOnUiThread(() -> {
-            if (cancelled() || activity.isDestroyed() || activity.isFinishing()) return;
-            status.setText(describe(stage, done, total, bytes, size));
-            bar.setIndeterminate(total <= 0 && size <= 0);
-            if (total > 0 || size > 0) bar.setProgress((int)(10000.0 * (size > 0 ? (double)bytes/size : (double)done/total)));
-        });
+    void check() {
+        if (cancelled || Thread.currentThread().isInterrupted()) throw new CancellationException();
     }
 
     void close() {
         closed = true;
-        dialog.dismiss();
+        if (listener != null) {
+            listener.onDone();
+            return;
+        }
+        onUi(() -> {
+            if (dialog != null && dialog.isShowing() && !host.isFinishing() && !host.isDestroyed()) {
+                dialog.dismiss();
+            }
+        });
+    }
+
+    static String describe(String stage, int done, int total, long bytes, long totalBytes) {
+        StringBuilder sb = new StringBuilder(stage == null ? "Preparing…" : stage);
+        if (total > 0) sb.append(String.format(Locale.US, "\n%,d / %,d files", done, total));
+        else if (done > 0) sb.append(String.format(Locale.US, "\n%,d files", done));
+        if (totalBytes > 0) {
+            sb.append(String.format(Locale.US, " · %.1f / %.1f MiB", bytes / 1048576.0, totalBytes / 1048576.0));
+        } else if (bytes > 0) {
+            sb.append(String.format(Locale.US, " · %.1f MiB", bytes / 1048576.0));
+        }
+        return sb.toString();
     }
 }
