@@ -40,13 +40,13 @@ public final class HorizonModsTest {
         HorizonMods.Mod imported=HorizonMods.importMod(context,Uri.fromFile(source),home);
         assertEquals("sample_mod",imported.id); assertEquals("Sample Mod",imported.name); assertEquals("1.0.0",imported.version); assertFalse(imported.enabled);
         assertEquals(home.getCanonicalFile(),new File(home,"horizon-mods/sample_mod.hmod").getCanonicalFile().getParentFile().getParentFile());
-        assertFalse(Files.readString(new File(home,"horizon-mods.txt").toPath()).contains("mod.sample_mod:true"));
+        assertFalse(new String(Files.readAllBytes(new File(home,"horizon-mods.txt").toPath()), StandardCharsets.UTF_8).contains("mod.sample_mod:true"));
         HorizonMods.Mod enabled=HorizonMods.setEnabled(home,"sample_mod",true); assertTrue(enabled.enabled);
-        assertTrue(Files.readString(new File(home,"horizon-mods.txt").toPath()).contains("mod.sample_mod:true"));
+        assertTrue(new String(Files.readAllBytes(new File(home,"horizon-mods.txt").toPath()), StandardCharsets.UTF_8).contains("mod.sample_mod:true"));
         assertTrue(HorizonMods.list(home).get(0).enabled);
         HorizonMods.Mod disabled=HorizonMods.setEnabled(home,"sample_mod",false); assertFalse(disabled.enabled);
         assertFalse(HorizonMods.list(home).get(0).enabled);
-        assertTrue(HorizonMods.list(new File(base,"instance-b")).isEmpty());
+        File second = new File(base,"instance-b"); assertTrue(second.mkdir()); assertTrue(HorizonMods.list(second).isEmpty());
     }
 
     @Test public void rejectsNativeModExtension() throws Exception {
