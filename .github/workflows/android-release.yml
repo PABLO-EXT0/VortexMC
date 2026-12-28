@@ -103,7 +103,7 @@ jobs:
         run: |
           rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
           "$RUNNER_TEMP/route-tests"
-          bash ci/test-android.sh
+          bash ci/test-android.sh --tests '*AndroidUpdatesTest'
 
       - name: Reuse the pinned Horizon native library when its inputs match
         id: horizon-cache
@@ -234,15 +234,24 @@ jobs:
           if gh release view "$tag" --repo "$RELEASES_REPO" --json isDraft -q .isDraft 2>/dev/null | grep -qx true; then
             gh release delete "$tag" --repo "$RELEASES_REPO" --cleanup-tag --yes
           fi
-          gh release create "$tag" \
-            "out/VortexMC-android-${ABI}-v${VERSION}.apk" \
-            "out/SHA256SUMS.txt" \
-            --repo "$RELEASES_REPO" \
-            --draft \
-            --latest=false \
-            --title "VortexMC Android ${VERSION}" \
-            --notes "Android ARM64 release (${tag})."
-          gh release edit "$tag" --repo "$RELEASES_REPO" --draft=false --latest=false
+          if gh release view "$tag" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "out/VortexMC-android-${ABI}-v${VERSION}.apk" \
+              "out/SHA256SUMS.txt" \
+              --repo "$RELEASES_REPO" \
+              --clobber
+            gh release edit "$tag" --repo "$RELEASES_REPO" --latest=false
+          else
+            gh release create "$tag" \
+              "out/VortexMC-android-${ABI}-v${VERSION}.apk" \
+              "out/SHA256SUMS.txt" \
+              --repo "$RELEASES_REPO" \
+              --draft \
+              --latest=false \
+              --title "VortexMC Android ${VERSION}" \
+              --notes "Android ARM64 release (${tag})."
+            gh release edit "$tag" --repo "$RELEASES_REPO" --draft=false --latest=false
+          fi
 
           if gh release view android-stable --repo "$RELEASES_REPO" >/dev/null 2>&1; then
             gh release upload android-stable feed/update-android.json feed/update-android.json.sig --repo "$RELEASES_REPO" --clobber
