@@ -32,5 +32,5 @@ opt-level = 2
 # Optimize the runtime hot paths while preserving the debuggable APK.
 [profile.dev.package.i-slint-core]
 opt-level = 2
-[profile.dev.package.i-slint-renderer-skia]
+[profile.dev.package.i-slint-renderer-software]
 opt-level = 2

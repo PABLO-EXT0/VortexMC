@@ -86,6 +86,22 @@ public final class SafInstanceLibraryTest {
         assertTrue(new File(new File(new File(backingRoot, "instances"), id), "instance.json").isFile());
     }
 
+    @Test public void listsOnlyLocalWorldsAndScreenshotsForThisProfile() throws Exception {
+        JSONObject created=SafInstanceLibrary.create(context,tree,
+                new JSONObject().put("name","Library").put("loader","fabric").put("version","1.21.4"));
+        String id=firstItem(created).getString("id");
+        File home=GameHome.stage(context,tree,id);
+        assertTrue(new File(home,"saves/Survival").mkdirs());
+        assertTrue(new File(home,"saves/Empty").mkdirs());
+        assertTrue(new File(home,"screenshots").mkdir());
+        java.nio.file.Files.write(new File(home,"saves/Survival/level.dat").toPath(),new byte[]{42});
+        assertTrue(new File(home,"screenshots/test.png").createNewFile());
+        assertTrue(new File(home,"screenshots/notes.txt").createNewFile());
+        JSONObject item=firstItem(SafInstanceLibrary.list(context,tree,id));
+        assertEquals(1,item.getInt("worlds"));
+        assertEquals(1,item.getInt("screenshots"));
+    }
+
     @Test
     public void duplicateCopiesNestedSavesAndCreatesIndependentInstance() throws Exception {
         JSONObject source = SafInstanceLibrary.create(context, tree,

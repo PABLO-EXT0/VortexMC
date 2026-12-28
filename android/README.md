@@ -1,6 +1,6 @@
 # VortexMC Android – developer preview
 
-The 0.3.4 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app requests Internet access for user-initiated runtime preparation. No broad storage permission is requested. Play selects the engine from metadata. Gameplay, accounts and content discovery remain pending. No game files or user data are included.
+The 0.3.6 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app uses network access for Microsoft authentication, runtime and game setup, and content discovery. No broad storage permission is requested. Play selects the engine from metadata. Java and Horizon gameplay still require device verification. No game files or user data are included.
 
 ## Developer access
 
@@ -23,7 +23,7 @@ Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30,
     ./build-debug.sh
     ./build-debug.sh x86_64
 
-The first command produces build/VortexMC-0.3.4-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads verified developer APK artifacts only (not signing keys or test data).
+The first command produces build/VortexMC-0.3.6-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads developer APKs and clean-emulator screenshots. A fresh runner can use a different debug signing certificate. Keep the previous APK and back up private saves before changing installations. Never uninstall to resolve a certificate mismatch without a verified backup.
 
 ## Check the preview
 
@@ -32,9 +32,13 @@ The first command produces build/VortexMC-0.3.4-dev-arm64-v8a.apk for Android 12
 3. Use **New instance** to create a Fabric, Vanilla or Horizon profile. Close the app completely, reopen it and verify the same profile on Home and Instances.
 4. In Instances select a profile and duplicate it. Check the two folders have distinct IDs and independent game data. Copies need enough free space for the whole instance.
 5. Use **Import folder** and select one unpacked VortexMC, Prism Launcher or MultiMC instance directory. Include instance.json for VortexMC or instance.cfg and mmc-pack.json for Prism or MultiMC. The importer copies the source into the selected library. Archives and launcher-wide batch transfers are deferred.
-6. On ARM64, tap Play for Vanilla or Fabric 1.21.4 to prepare Java 21. The initial download requires Internet access. The launcher checks Java in a private process and, for a Fabric profile, loads the entry class without invoking Minecraft. Horizon and other versions remain unavailable. Report the Android version and device alongside any issue.
+6. On ARM64, tap Play for Vanilla or Fabric 1.21.4 to prepare Java 21. The initial download requires Internet access. Signed-out Play runs a diagnostic only. With verified ownership, check that the game window presents the title screen, opens a single-player world and saves changes after a full restart. Record device, Android version and the result in Manage → Sessions and crash log. Avoid including tokens, log-in codes or personal paths in reports.
 
 7. On Player, check the signed-out state and Catalog message. Import a local 64 × 64 classic PNG, toggle the front and back views, then reopen the app. The image stays in private storage and never updates a Microsoft profile.
+
+8. In Discover choose a compatible Fabric profile. Check a verified Modrinth install, progress in Downloads, pause and restart, duplicate refusal, and enabling or disabling the mod. Modpacks currently support compatible Fabric .mrpack files with approved sources. CurseForge opens in a browser.
+9. On ARM64, create a Horizon instance. In Manage, import a trusted prepared Android 26.3 resource folder. See [Horizon setup](horizon/README.md) for limitations. Check native startup and the two touch layouts, then copy a disposable world into another instance. Inspect the original before and after. Copying does not convert versions or guarantee mod compatibility.
+10. In each game, check separate FPS and RAM toggles, thermal limits, resume and exit. Compare the two touch layouts and inspect both screen orientations in landscape for camera overlap. Do not treat a CI graphics probe as gameplay verification.
 
 GitHub Actions checks routing and storage before building the native libraries.
 
@@ -44,7 +48,7 @@ GitHub Actions checks routing and storage before building the native libraries.
 
 ## Java preparation milestone
 
-The 0.3.2 preview keeps verified engine files in private app storage, separate from the chosen game folder. Removing the app removes this runtime cache. Play contacts GitHub for the [AngelAuraMC Android Java 21 archive](https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/tag/download_jre21). Fabric profiles additionally use [Fabric Meta](https://meta.fabricmc.net/) and [Fabric Maven](https://maven.fabricmc.net/). No account, folder URI, instance name, or local files are sent. The build pins the ARM64 and emulator x86_64 runtimes, Fabric Loader 0.20.1 and eight artifacts including the loader and intermediary. Imported profiles with another loader version remain unchanged.
+The developer build keeps verified engine files in private app storage, separate from the chosen game folder. Removing the app removes this runtime cache. Play contacts GitHub for the [AngelAuraMC Android Java 21 archive](https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/tag/download_jre21). Fabric profiles additionally use [Fabric Meta](https://meta.fabricmc.net/) and [Fabric Maven](https://maven.fabricmc.net/). No account, folder URI, instance name, or local files are sent. The build pins the ARM64 and emulator x86_64 runtimes, Fabric Loader 0.20.1 and eight artifacts including the loader and intermediary. Imported profiles with another loader version remain unchanged.
 
 This is a development candidate. Its release file identifies Java 21.0.1. Reassess the runtime version before running third-party code or shipping. The diagnostic starts a JVM in a separate Android process, reads back a result from VortexCheck and then retires that process. It does not install Minecraft, authenticate an account, or render gameplay. The optional online test downloads the actual runtime and Fabric artifacts into a temporary directory, verifies setup, then repeats using the cache.
 

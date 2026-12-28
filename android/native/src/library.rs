@@ -30,6 +30,10 @@ pub struct Item {
     pub sessions: u64,
     #[serde(default)]
     pub prepared: bool,
+    #[serde(default)]
+    pub worlds:i32,
+    #[serde(default)]
+    pub screenshots:i32,
 }
 
 #[derive(Default, Deserialize)]
@@ -313,6 +317,8 @@ pub fn catalog_request(_app:&AppWindow, command:Value, seq:u32) {
     });
 }
 
-pub fn last_played(id: &str) -> u64 {
-    ITEMS.with_borrow(|items| items.iter().find(|i| i.id == id).map_or(0, |i|i.played))
+pub fn metrics() -> std::collections::HashMap<String,(u64,u64,i32,i32)> {
+    ITEMS.with_borrow(|items| items.iter().map(|i|
+        (i.id.clone(),(i.played,i.seconds,i.worlds,i.screenshots))
+    ).collect())
 }

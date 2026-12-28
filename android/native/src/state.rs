@@ -99,7 +99,7 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
                     if age < 60 { "Just now".into() } else if age < 3600 { format!("{}m ago",age/60).into() }
                     else if age < 86400 { format!("{}h ago",age/3600).into() } else { format!("{}d ago",age/86400).into() }
                 },
-                total: if item.sessions == 0 { "".into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
+                total: if item.sessions == 0 { "".into() } else if item.seconds<60 { format!("{}s",item.seconds).into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
                 state: "ready".into(),
                 downloading: false,
                 play_kind: "idle".into(),
@@ -212,6 +212,7 @@ fn refresh_instances(app: &AppWindow) {
     let query = state.get_query().to_lowercase();
     let filter = state.get_filter_key();
     let sort = state.get_sort_key();
+    let metrics=crate::library::metrics();
     let mut rows: Vec<InstanceRow> = home
         .get_instances()
         .iter()
@@ -236,12 +237,13 @@ fn refresh_instances(app: &AppWindow) {
             broken: false,
             play_kind: "idle".into(),
             play_label: "Play".into(),
-            worlds: 0,
-            screenshots: 0,
+            worlds: metrics.get(item.id.as_str()).map_or(0,|m|m.2),
+            screenshots: metrics.get(item.id.as_str()).map_or(0,|m|m.3),
         })
         .collect();
-    if sort == "recent" {
-        rows.sort_by_key(|row|std::cmp::Reverse(crate::library::last_played(row.id.as_str())));
+    if sort == "recent" || sort == "played" {
+        rows.sort_by_key(|row|std::cmp::Reverse(metrics.get(row.id.as_str()).map_or(0,|m|
+            if sort=="played" {m.1} else {m.0})));
     }
     if sort == "name" {
         rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));

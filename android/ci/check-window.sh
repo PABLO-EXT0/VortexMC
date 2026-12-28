@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 image='system-images;android-36;google_apis;x86_64'
 sdkmanager 'emulator' 'platform-tools' "$image"
+# Preserve the debug keystore used when the target APK was built.
 export ANDROID_USER_HOME="$RUNNER_TEMP/vortex-android"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 mkdir -p "$ANDROID_AVD_HOME"
@@ -13,7 +14,7 @@ echo no | avdmanager create avd --name vortex-ci --package "$image" --force
 emulator -list-avds | grep -Fx vortex-ci || { avdmanager list avd; exit 1; }
 export ANDROID_SERIAL=emulator-5554
 adb start-server
-emulator -avd vortex-ci -port 5554 -memory 4096 -cores 2 -no-window -no-boot-anim -noaudio -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/avd.log" 2>&1 &
+emulator -avd vortex-ci -skin 922x2048 -port 5554 -memory 4096 -cores 2 -no-window -no-boot-anim -noaudio -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/avd.log" 2>&1 &
 emu=$!
 cleanup() {
     timeout 8s adb logcat -d -s VortexJavaGame:V VortexWindowCheck:V AndroidRuntime:E | tail -90 || true
@@ -26,6 +27,7 @@ for i in {1..120}; do
     sleep 3
 done
 [[ "$(timeout 4s adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 922x2048
 adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
@@ -48,14 +50,39 @@ for item in ET.parse(sys.argv[1]).iter('node'):
         break
 PYTHON
 sleep 7
+# The first-run immersive hint can still appear on Google APIs images.
+if timeout 12s adb shell uiautomator dump /sdcard/immersive.xml >/dev/null; then
+    adb exec-out cat /sdcard/immersive.xml > "$RUNNER_TEMP/immersive.xml"
+    python3 - "$RUNNER_TEMP/immersive.xml" <<'PYTHON'
+import sys, re, subprocess, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter('node'):
+    if n.get('text','').lower()=='got it' and n.get('package')=='com.android.systemui':
+        x,y,r,b = map(int,re.findall(r'\d+',n.get('bounds')))
+        subprocess.run(['adb','shell','input','tap',str((x+r)//2),str((y+b)//2)],check=True)
+        break
+PYTHON
+fi
+sleep 1
 mkdir -p build/screens
 adb exec-out screencap -p > build/screens/entry.png
+picker_status=0
 if adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedActivity' | grep 'VortexActivity'; then
-    for page in home:160 instances:112 discover:252 player:300; do
+    for page in home:160 instances:112 discover:252 player:300 horizon:347; do
         adb shell input tap 207 "${page#*:}"
         sleep 3
         adb exec-out screencap -p > "build/screens/${page%:*}.png"
     done
+    timeout 150s python3 ci/check-picker.py || picker_status=$?
+elif [[ "${VORTEX_ALLOW_SIGNED_OUT_TESTING:-false}" == true ]]; then
+    echo "Launcher entry failed to reach VortexActivity."
+    picker_status=1
+else
+    echo "Signed-out launcher disabled. Skipping storage and page navigation."
 fi
 adb shell am force-stop "$package"
-gradle --no-daemon --max-workers=2 -PvortexAbi=x86_64 :app:connectedDebugAndroidTest
+# Exercise exactly the APK uploaded above. Do not rebuild or replace it under another certificate.
+env -u ANDROID_USER_HOME gradle --no-daemon --max-workers=2 -PvortexAbi=x86_64 :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/window-test.txt"
+grep -Eq 'OK \(1 test\)' "$RUNNER_TEMP/window-test.txt"
+exit "$picker_status"

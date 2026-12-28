@@ -57,6 +57,8 @@ public final class SafInstanceLibrary {
                     item.put("id", id); item.put("name", name); item.put("loader", loader); item.put("version", version);
                     item.put("loader_version", data.optString("loader_version", ""));
                     File home = GameHome.existing(context, tree, id);
+                    item.put("worlds",countEntries(home,true));
+                    item.put("screenshots",countEntries(home,false));
                     JSONObject stats = SessionHistory.read(home);
                     item.put("played", stats.optLong("last_played", 0));
                     item.put("seconds", stats.optLong("playtime_s", 0));
@@ -78,6 +80,24 @@ public final class SafInstanceLibrary {
             if (message != null) out.put("error", message);
         } catch (JSONException ignored) {}
         return out;
+    }
+
+    // A shallow count only. Full tree checks and locks run when copying a world.
+    private static int countEntries(File home,boolean worlds) {
+        File dir=new File(home,worlds ? "saves" : "screenshots");
+        if (!dir.isDirectory() || java.nio.file.Files.isSymbolicLink(dir.toPath())) return 0;
+        File[] entries=dir.listFiles();
+        if (entries==null) return 0;
+        int count=0;
+        for(File entry:entries) {
+            if (entry.getName().startsWith(".") || java.nio.file.Files.isSymbolicLink(entry.toPath())) continue;
+            if (worlds) {
+                File level=new File(entry,"level.dat");
+                if (entry.isDirectory() && java.nio.file.Files.isRegularFile(level.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                        && level.length()>0) count++;
+            } else if (entry.isFile() && entry.getName().toLowerCase(Locale.ROOT).endsWith(".png")) count++;
+        }
+        return count;
     }
 
     public static JSONObject create(Context context, Uri tree, JSONObject command) throws Exception {
