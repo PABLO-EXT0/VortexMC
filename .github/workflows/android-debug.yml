@@ -1,7 +1,11 @@
 name: Android debug
 on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-debug.yml'
   push:
-    branches: [experimental/android]
+    branches: [main, experimental/android]
     paths:
       - 'android/**'
       - '.github/workflows/android-debug.yml'

@@ -11,8 +11,29 @@ def key = 'VORTEX_ALLOW_SIGNED_OUT_TESTING'
 def signedOutTesting = providers.environmentVariable(key)
         .orElse(developerSettings.getProperty(key, 'false')).get() == 'true'
 
-def minecraftSignIn = providers.environmentVariable('VORTEX_MINECRAFT_SIGN_IN')
-        .orElse(developerSettings.getProperty('Minecraft_Sign-In', 'false')).get().equalsIgnoreCase('true')
+def cargoToml = rootProject.file('../Cargo.toml')
+def cargoVersion = null
+if (cargoToml.isFile()) {
+    def m = cargoToml.getText('UTF-8') =~ /(?m)^version\s*=\s*"([^"]+)"/
+    if (m.find()) cargoVersion = m.group(1)
+}
+def appVersionName = providers.gradleProperty('vortexVersion').orNull ?: (cargoVersion ?: '0.3.8')
+def versionParts = (appVersionName =~ /^(\d+)\.(\d+)\.(\d+)/)
+def computedVersionCode = versionParts.find()
+        ? (versionParts.group(1).toInteger() * 10000 + versionParts.group(2).toInteger() * 100 + versionParts.group(3).toInteger())
+        : 12
+def appVersionCode = (providers.gradleProperty('vortexVersionCode').orNull ?: computedVersionCode.toString()).toInteger()
+
+def minecraftSignInEnv = providers.environmentVariable('VORTEX_MINECRAFT_SIGN_IN').orNull
+def minecraftSignInDebug = (minecraftSignInEnv ?: developerSettings.getProperty('Minecraft_Sign-In', 'false')).equalsIgnoreCase('true')
+def minecraftSignInRelease = (minecraftSignInEnv ?: 'true').equalsIgnoreCase('true')
+
+def keystorePath = providers.environmentVariable('ANDROID_KEYSTORE_PATH').orNull ?: providers.gradleProperty('vortexKeystorePath').orNull
+def keystorePass = providers.environmentVariable('ANDROID_KEYSTORE_PASSWORD').orNull ?: providers.gradleProperty('vortexKeystorePassword').orNull
+def keyAliasName = providers.environmentVariable('ANDROID_KEY_ALIAS').orNull ?: providers.gradleProperty('vortexKeyAlias').orNull
+def keyPass = providers.environmentVariable('ANDROID_KEY_PASSWORD').orNull ?: providers.gradleProperty('vortexKeyPassword').orNull
+def hasReleaseKeystore = keystorePath != null && !keystorePath.isEmpty() && new File(keystorePath).isFile()
+def allowDebugSign = providers.gradleProperty('vortexAllowDebugSign').getOrElse('false') == 'true'
 
 android {
     buildFeatures { buildConfig = true }
@@ -25,12 +46,23 @@ android {
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', 'false'
-        buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', 'false'
-        versionCode 12
-        versionName '0.3.8-dev'
+        buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', minecraftSignInRelease.toString()
+        versionCode appVersionCode
+        versionName appVersionName
 
         ndk {
             abiFilters providers.gradleProperty('vortexAbi').getOrElse('arm64-v8a')
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePass
+                keyAlias keyAliasName
+                keyPassword keyPass
+            }
         }
     }
 
@@ -38,11 +70,18 @@ android {
         debug {
             debuggable true
             applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
             buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', signedOutTesting.toString()
-            buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', minecraftSignIn.toString()
+            buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', minecraftSignInDebug.toString()
         }
         release {
             minifyEnabled false
+            shrinkResources false
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugSign) {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 
@@ -59,17 +98,11 @@ android {
     }
 }
 
-// Foundation builds are developer-only. Refuse an empty NativeActivity shell.
-androidComponents {
-    beforeVariants(selector().withBuildType("release")) { variant ->
-        variant.enable = false
-    }
-}
 tasks.register('verifyNativeLibrary') {
     doLast {
         def abi = providers.gradleProperty('vortexAbi').getOrElse('arm64-v8a')
         def lib = file("src/main/jniLibs/$abi/libvortex_android.so")
-        if (!lib.isFile()) throw new GradleException("Missing $lib. Run ./build-debug.sh from android first.")
+        if (!lib.isFile()) throw new GradleException("Missing $lib. Run ./build-debug.sh or ./build-release.sh from android first.")
     }
 }
 tasks.named('preBuild').configure { dependsOn 'verifyNativeLibrary' }
