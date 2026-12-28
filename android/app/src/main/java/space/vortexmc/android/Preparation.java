@@ -68,7 +68,7 @@ final class Preparation implements MinecraftFiles.Progress {
     }
 
     static String describe(String stage, int done, int total, long bytes, long size) {
-        if (total <= 0) return stage;
+        if (total <= 0) return size<=0 ? stage : stage+String.format(Locale.US,"\n%.1f / %.1f MiB",bytes/1048576.0,size/1048576.0);
         String files = String.format(Locale.US, "%s\n%,d / %,d files", stage, done, total);
         return size <= 0 ? files : files + String.format(Locale.US,
                 "  ·  %.1f / %.1f MiB", bytes / 1048576.0, size / 1048576.0);
@@ -83,8 +83,8 @@ final class Preparation implements MinecraftFiles.Progress {
         activity.runOnUiThread(() -> {
             if (cancelled() || activity.isDestroyed() || activity.isFinishing()) return;
             status.setText(describe(stage, done, total, bytes, size));
-            bar.setIndeterminate(total <= 0);
-            if (total > 0) bar.setProgress((int)(10000.0 * (size > 0 ? (double)bytes/size : (double)done/total)));
+            bar.setIndeterminate(total <= 0 && size <= 0);
+            if (total > 0 || size > 0) bar.setProgress((int)(10000.0 * (size > 0 ? (double)bytes/size : (double)done/total)));
         });
     }
 

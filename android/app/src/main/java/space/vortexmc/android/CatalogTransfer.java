@@ -11,9 +11,14 @@ final class CatalogTransfer {
     private final Listener listener;
     private volatile boolean stopped;
     private long last;
-    CatalogTransfer(Listener listener) { this.listener = listener; }
+    private final Runnable checkCancellation;
+    CatalogTransfer(Listener listener) { this(listener,()->{}); }
+    CatalogTransfer(Listener listener, Runnable checkCancellation) {
+        this.listener=listener;
+        this.checkCancellation=checkCancellation;
+    }
     void pause() { stopped = true; }
-    void check() throws Paused { if (stopped) throw new Paused(); }
+    void check() throws Paused { checkCancellation.run(); if (stopped) throw new Paused(); }
     void progress(String detail, long done, long size) throws Paused {
         check();
         long now = System.nanoTime();

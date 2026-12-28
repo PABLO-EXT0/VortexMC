@@ -98,12 +98,12 @@ def adapt(ui):
         }
         if root.active-view == "builds": Rectangle {
             x: 30px; y: 102px; width: parent.width - 60px; height: parent.height - 120px;
-            Text { text: "Horizon 26.3"; font-size: 34px; font-weight: 850; color: Tokens.ink; }
+            Text { x: 0px; y: 0px; text: "Horizon 26.3"; font-size: 34px; font-weight: 850; color: Tokens.ink; }
             Text { y: 62px; width: parent.width; wrap: word-wrap; color: Tokens.muted; font-size: 22px;
                 text: root.tools-done ? "The ARM64 engine is included with this developer build. Update VortexMC to update the engine." : "The native engine requires the ARM64 developer APK. This emulator can manage instances."; }
             Text { y: 168px; width: parent.width; wrap: word-wrap; color: Tokens.ink; font-size: 21px;
                 text: root.instances.length == 0 ? "Create a Horizon instance and press Play to prepare it. You can also import existing resources and compatible .hmod files from Manage." : root.notice; }
-            Chip { y: 282px; text: "New instance"; accent: true; clicked => { root.new-instance(); } }
+            Chip { x: 0px; y: 282px; text: "New instance"; accent: true; clicked => { root.new-instance(); } }
             if root.instances.length > 0: Chip { x: 245px; y: 282px; text: "Manage instance"; clicked => { root.open-instance(root.chosen-id); } }
         }
 ''' + source[end:tail] + "    }\n}\n"
@@ -117,4 +117,14 @@ def adapt(ui):
     page.write_text(source)
     edit("pages/horizon.slint", [
         ("background: transparent;\n    caption := Text {", "border-radius: 24px; background: root.chosen ? Tokens.ink : transparent;\n    caption := Text {"),
+    ])
+
+    edit("app.slint", [
+        ('horizon-host := HorizonHost { visible: root.shows("horizon"); y: root.hang("horizon"); width: parent.width; height: parent.height; }',
+         """horizon-host := HorizonHost {
+                visible: root.shows("horizon"); y: root.hang("horizon");
+                x: max(0px, root.width * 5 / 34 - root.side-width);
+                width: max(0px, parent.width - self.x - max(0px, root.width * 2 / 34 - root.right-inset));
+                height: parent.height;
+            }"""),
     ])

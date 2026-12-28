@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 final class InstanceActions {
+    private InstancePacks.Kind requestedPack;
     private final VortexActivity activity;
     private final Uri tree;
     private final String id;
@@ -63,12 +64,20 @@ final class InstanceActions {
         boolean fabric = "fabric".equals(source.optString("loader"));
         boolean horizon = "horizon".equals(source.optString("loader"));
         choose(source.optString("name"), horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
-                : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods"}
-                : new String[]{"Duplicate", "Copy world", "Sessions and crash log"}, action -> {
+                : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods", "Resource packs", "Shader packs", "Import Modrinth pack…"}
+                : new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Resource packs"}, action -> {
             if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
             else if (action == 1) background(this::worlds);
             else if (action == 2) background(this::history);
-            else if (action == 4) pickResources();
+            else if (action==4 && horizon) pickResources();
+            else if (action==6) {
+                if (!"1.21.4".equals(source.optString("version"))) { error.accept("Select a Fabric 1.21.4 instance."); return; }
+                new AlertDialog.Builder(activity).setTitle("Import a trusted Modrinth pack?")
+                    .setMessage("The launcher will download required mods from Modrinth. Mods can run code with launcher permissions. Consider duplicating the instance first.")
+                    .setNegativeButton("Cancel",(d,i)->close()).setOnCancelListener(d->close())
+                    .setPositiveButton("Select .mrpack",(d,i)->pickPack(InstancePacks.Kind.MODPACK)).show();
+            }
+            else if (!horizon && (!fabric || action>=4)) background(()->packs(action==5 ? InstancePacks.Kind.SHADER : InstancePacks.Kind.RESOURCE));
             else background(this::mods);
         });
     }
@@ -184,8 +193,43 @@ final class InstanceActions {
         });
     }
 
+    private void pickPack(InstancePacks.Kind kind) {
+        requestedPack=kind;
+        activity.pickMod(this);
+    }
+
+    private void packs(InstancePacks.Kind kind) throws Exception {
+        File home=GameHome.stage(activity,tree,id);
+        List<String> files=InstancePacks.list(home,kind);
+        String[] labels=new String[files.size()+1];
+        labels[0]="Import local ZIP…";
+        for(int i=0;i<files.size();i++) {
+            String name=files.get(i);
+            labels[i+1]=name.endsWith(".disabled") ? "Restore "+name.substring(0,name.length()-9) : "Disable "+name;
+        }
+        choose(kind==InstancePacks.Kind.RESOURCE ? "Resource packs · select in game" : "Shader packs · requires a compatible mod",labels,i->{
+            if(i==0) pickPack(kind);
+            else background(()->{ InstancePacks.toggle(home,kind,files.get(i-1)); packs(kind); });
+        });
+    }
+
     void picked(Uri uri) {
         if (uri == null) { close(); return; }
+        if (requestedPack!=null) {
+            InstancePacks.Kind kind=requestedPack;
+            requestedPack=null;
+            Preparation progress=new Preparation(activity);
+            progress.stage("Checking selected archive…");
+            background(()->{
+                try {
+                    if (!tree.equals(activity.currentLibraryTree())) throw new IOException("Library changed. Select the instance again.");
+                    InstancePacks.importFile(activity,GameHome.stage(activity,tree,id),uri,kind,progress);
+                    done.accept(new JSONObject().put("message","Pack installed in "+source.optString("name")));
+                } catch (java.util.concurrent.CancellationException cancelled) { close(); }
+                finally { activity.runOnUiThread(progress::close); }
+            });
+            return;
+        }
         background(() -> {
             File home = GameHome.stage(activity, tree, id);
             if ("horizon".equals(source.optString("loader"))) HorizonMods.importMod(activity, uri, home);

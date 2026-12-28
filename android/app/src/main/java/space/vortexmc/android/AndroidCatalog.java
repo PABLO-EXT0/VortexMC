@@ -133,13 +133,14 @@ public final class AndroidCatalog {
                 FabricMods.Mod mod = FabricMods.importJar(context, Uri.fromFile(stagedFile), root.toFile());
                 receipt = "mods/" + mod.file.getName();
             } else {
-                validateZip(stage.toFile());
+                InstancePacks.validate(stage.toFile(),"resourcepack".equals(content) ? InstancePacks.Kind.RESOURCE : InstancePacks.Kind.SHADER);
                 String folder = "resourcepack".equals(content) ? "resourcepacks" : "shaderpacks";
                 Path targetDir = safeChildDirectory(root, folder);
                 String ext = ".zip";
                 String outputName = filename.replaceAll("(?i)\\.(jar|zip)$", "") + ext;
                 Path target = targetDir.resolve(outputName).normalize();
-                if (!target.getParent().equals(targetDir) || Files.exists(target, LinkOption.NOFOLLOW_LINKS))
+                if (!target.getParent().equals(targetDir) || Files.exists(target, LinkOption.NOFOLLOW_LINKS)
+                        || Files.exists(targetDir.resolve(outputName+".disabled"),LinkOption.NOFOLLOW_LINKS))
                     throw new IOException("A pack with this filename already exists");
                 receipt = folder + "/" + outputName;
                 try { Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE); }
@@ -271,7 +272,7 @@ public final class AndroidCatalog {
         } finally { connection.disconnect(); }
     }
 
-    private static void validateZip(File archive) throws IOException {
+    static void validateZip(File archive) throws IOException {
         long expanded = 0; int count = 0;
         try (ZipFile zip = new ZipFile(archive)) {
             java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -288,11 +289,11 @@ public final class AndroidCatalog {
         } catch (java.util.zip.ZipException e) { throw new IOException("Catalog pack is not a valid zip archive", e); }
     }
 
-    private static Path safeHome(File home) throws IOException {
+    static Path safeHome(File home) throws IOException {
         if (Files.isSymbolicLink(home.toPath()) || !home.isDirectory()) throw new IOException("Unsafe private instance home");
         return home.getCanonicalFile().toPath();
     }
-    private static Path safeChildDirectory(Path root, String name) throws IOException {
+    static Path safeChildDirectory(Path root, String name) throws IOException {
         Path directory = root.resolve(name);
         if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
             if (Files.isSymbolicLink(directory) || !Files.isDirectory(directory) || !directory.toRealPath().getParent().equals(root.toRealPath()))
