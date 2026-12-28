@@ -109,8 +109,8 @@ def patch_android_entry(source: Path) -> None:
         code = code.replace(marker, guard + "\n" + marker)
     insert_before("static INSTALLATION:", "pub static VORTEX_CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);")
     insert_before("                    if error.lock().unwrap().is_some()", "                    if VORTEX_CANCEL.load(Ordering::Acquire) { break; }")
-    for marker in ("    let versions = home.join(\".local/horizon-client\");", "            let mut entry = zip.by_index(i)?;", "            let path = stage.join(\"assets\").join(relative(name)?);", "        report(InstallStage::WorldData,", "        report(InstallStage::Controls, 0, 0);", "        report(InstallStage::Finalize,"):
-        insert_before(marker, '        if VORTEX_CANCEL.load(Ordering::Acquire) { return Err("Cancelled".into()); }')
+    for stage_marker in ("    let versions = home.join(\".local/horizon-client\");", "            let mut entry = zip.by_index(i)?;", "            let path = stage.join(\"assets\").join(relative(name)?);", "        report(InstallStage::WorldData,", "        report(InstallStage::Controls, 0, 0);", "        report(InstallStage::Finalize,"):
+        insert_before(stage_marker, '        if VORTEX_CANCEL.load(Ordering::Acquire) { return Err("Cancelled".into()); }')
     installer.write_text(code)
     game_path = path.with_name("game.rs")
     game = game_path.read_text(encoding="utf-8")
@@ -137,8 +137,8 @@ def patch_android_entry(source: Path) -> None:
                         "let show_pad = crate::touch_visible() && self.pad_in_menu();\n            self.pad.touch.update_visibility(\n                show_pad,")
     game_path.write_text(game, encoding="utf-8")
     start = text.find(marker)
-    if text.find(marker, start + len(marker)) >= 0:
-        raise ValueError("Pinned Android entry file has duplicate android_main functions")
+    if start < 0 or text.count(marker) != 1:
+        raise ValueError("Pinned Android entry file must contain exactly one android_main function")
     end = text.rfind("\n}")
     if end < start:
         raise ValueError("Could not locate the end of upstream android_main")
@@ -250,7 +250,10 @@ def patch_android_entry(source: Path) -> None:
     APP.with(|slot| *slot.borrow_mut() = None);
     std::process::exit(0);
 }'''
-    path.write_text(text[:start] + body + text[end + 2:], encoding="utf-8")
+    patched = text[:start] + body + text[end + 2:]
+    if patched.count(marker) != 1:
+        raise ValueError("Expected exactly one patched Android entry point")
+    path.write_text(patched, encoding="utf-8")
 
 
 def main() -> None:
