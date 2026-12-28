@@ -5,6 +5,7 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.*;
+import android.util.Log;
 import android.view.*;
 
 import java.io.File;
@@ -15,9 +16,12 @@ import java.util.*;
 
 /** One HotSpot lifetime per private game process. Never place credentials in an Intent. */
 public final class JavaGameActivity extends Activity implements SurfaceHolder.Callback {
+    private static final String TAG = "VortexJavaGame";
     private static native void attachSurface(Surface surface);
     static native void input(int type, double x, double y, int action);
     private boolean started;
+    private boolean nativeLoaded;
+    private View.OnAttachStateChangeListener decorAttachListener;
 
     static Intent request(Context context, MinecraftSession session, File home,
                           MinecraftFiles.Installation files, boolean fabric, boolean x86) throws Exception {
@@ -69,13 +73,11 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) { finish(); return; }
-        System.loadLibrary("vortex_jvm");
-        System.loadLibrary("pojavexec");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
         SurfaceView view = new SurfaceView(this);
         view.getHolder().addCallback(this);
         view.setOnTouchListener((v,e) -> {
+            if (!nativeLoaded) return true;
             input(0, e.getX(), e.getY(), 0);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: input(1,0,0,1); break;
@@ -85,23 +87,75 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             return true;
         });
         setContentView(view);
+        View decor = getWindow().getDecorView();
+        decorAttachListener = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { applyImmersiveMode(); }
+            @Override public void onViewDetachedFromWindow(View v) { }
+        };
+        decor.addOnAttachStateChangeListener(decorAttachListener);
+        applyImmersiveMode();
+    }
+
+    /** Android 16 can create the window before its decor has an InsetsController. */
+    private void applyImmersiveMode() {
+        Window window = getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        if (decor == null || !decor.isAttachedToWindow() || !hasWindowFocus()) return;
+        WindowInsetsController controller = decor.getWindowInsetsController();
+        if (controller != null) controller.hide(WindowInsets.Type.systemBars());
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        applyImmersiveMode();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyImmersiveMode();
     }
 
     @Override public void onBackPressed() {
+        if (!nativeLoaded) { finish(); return; }
         input(2,256,0,1);
         input(2,256,0,0);
     }
-    @Override public void surfaceCreated(SurfaceHolder h) { attachSurface(h.getSurface()); }
-    @Override public void surfaceDestroyed(SurfaceHolder h) { attachSurface(null); }
+    @Override public void surfaceCreated(SurfaceHolder h) {
+        try {
+            if (!nativeLoaded) {
+                System.loadLibrary("vortex_jvm");
+                System.loadLibrary("pojavexec");
+                nativeLoaded = true;
+            }
+            attachSurface(h.getSurface());
+        } catch (LinkageError failure) {
+            // Keep logs useful without ever logging the launch arguments or account data.
+            Log.e(TAG, "Unable to initialize the Java game runtime (" + failure.getClass().getSimpleName() + ").");
+            setResult(RESULT_CANCELED);
+            finish();
+        }
+    }
+    @Override public void surfaceDestroyed(SurfaceHolder h) {
+        if (nativeLoaded) attachSurface(null);
+    }
     @Override public void surfaceChanged(SurfaceHolder h, int format, int width, int height) {
-        if (started || width <= 0 || height <= 0) return;
+        if (!nativeLoaded || started || width <= 0 || height <= 0 || isFinishing()) return;
         started = true;
         new Thread(() -> {
             int result;
-            try { result = play(width, height) == 0 ? RESULT_OK : RESULT_CANCELED; }
-            catch (Exception | LinkageError failure) { result = RESULT_CANCELED; }
+            try { result = play(width, height); }
+            catch (Exception | LinkageError failure) {
+                Log.e(TAG, "Java game launch failed (" + failure.getClass().getSimpleName() + ").");
+                result = -3;
+            }
             final int status = result;
-            runOnUiThread(() -> { setResult(status); finish(); });
+            if (status != 0) Log.w(TAG, "Java process returned code " + status);
+            runOnUiThread(() -> {
+                setResult(status == 0 ? RESULT_OK : RESULT_CANCELED,
+                        new Intent().putExtra("javaExit", status));
+                finish();
+            });
         }, "vortex-game").start();
     }
 
@@ -134,6 +188,8 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     }
 
     @Override protected void onDestroy() {
+        if (decorAttachListener != null && getWindow() != null)
+            getWindow().getDecorView().removeOnAttachStateChangeListener(decorAttachListener);
         super.onDestroy();
         if (isFinishing()) android.os.Process.killProcess(android.os.Process.myPid());
     }
