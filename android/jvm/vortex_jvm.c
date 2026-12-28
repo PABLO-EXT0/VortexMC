@@ -69,6 +69,11 @@ Java_space_vortexmc_android_JavaRuntimeService_launch(JNIEnv *env, jclass cls,
         setenv("HOME", dir, 1);
         setenv("MG_DIR_PATH", dir, 1);
         setenv("AMETHYST_RENDERER", "opengles_mobileglues", 1);
+        char logfile[4096];
+        if (!error && snprintf(logfile, sizeof(logfile), "%s/vortex-jvm.log", dir) < (int)sizeof(logfile)) {
+            freopen(logfile, "w", stderr);
+            freopen(logfile, "a", stdout);
+        }
         (*env)->ReleaseStringUTFChars(env, home, dir);
         if (error) return -107;
         const char *libs = (*env)->GetStringUTFChars(env, natives, NULL);

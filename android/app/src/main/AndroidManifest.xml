@@ -5,6 +5,7 @@
     <application
         android:usesCleartextTraffic="false"
         android:allowBackup="false"
+        android:allowNativeHeapPointerTagging="false"
         android:icon="@drawable/vortexmc"
         android:fullBackupContent="false"
         android:hasCode="true"
