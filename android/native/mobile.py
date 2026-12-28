@@ -44,6 +44,9 @@ def adapt(ui):
     (ui / "pages/skin.slint").write_text(Path(__file__).with_name("player.slint").read_text())
     edit("host/library.slint", [("    callback choose();", """    callback choose();
     callback pick-skin();
+    callback profile-page();
+    in-out property<string> profile-name;
+    in-out property<string> profile-status;
     in-out property<image> skin-front;
     in-out property<image> skin-back;
     in-out property<string> skin-error;""")])

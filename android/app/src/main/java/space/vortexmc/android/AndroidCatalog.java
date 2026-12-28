@@ -1,0 +1,328 @@
+package space.vortexmc.android;
+
+import android.content.Context;
+import android.net.Uri;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/** Modrinth v2 catalog access and verified, per-instance content installation. */
+public final class AndroidCatalog {
+    private static final String API = "https://api.modrinth.com/v2";
+    private static final String API_HOST = "api.modrinth.com";
+    private static final String CDN_HOST = "cdn.modrinth.com";
+    private static final int CONNECT_TIMEOUT = 15000;
+    private static final int READ_TIMEOUT = 30000;
+    private static final int MAX_JSON = 4 * 1024 * 1024;
+    private static final long MAX_DOWNLOAD = 512L * 1024 * 1024;
+    private static final long MAX_EXPANDED = 2L * 1024 * 1024 * 1024;
+    private static final int MAX_ZIP_ENTRIES = 100000;
+
+    private AndroidCatalog() {}
+
+    /** Search Modrinth. Search facets are encoded by the API and results are normalized for the UI. */
+    public static JSONObject search(JSONObject command) throws IOException {
+        if (command == null) throw new IllegalArgumentException("Search options are required");
+        String source = clean(command.optString("source", "modrinth"), 32).toLowerCase(Locale.ROOT);
+        if (!source.isEmpty() && !"modrinth".equals(source)) throw new IOException("Unsupported catalog source");
+        String content = contentValue(clean(command.optString("content", "Mods"), 32));
+        String projectType = projectType(content);
+        String query = clean(command.optString("query", ""), 256);
+        String loader = clean(command.optString("loader", ""), 64).toLowerCase(Locale.ROOT);
+        if ("all".equals(loader) || "any".equals(loader)) loader = "";
+        String version = clean(command.optString("version", ""), 64);
+        String category = categoryValue(clean(command.optString("category", "All categories"), 64));
+        String sort = sortValue(clean(command.optString("sort", "relevance"), 32));
+        if (!("relevance".equals(sort) || "downloads".equals(sort) || "follows".equals(sort)
+                || "newest".equals(sort) || "updated".equals(sort))) sort = "relevance";
+        int offset = Math.max(0, Math.min(100000, command.optInt("offset", 0)));
+        JSONArray facets = new JSONArray();
+        facets.put(new JSONArray().put("project_type:" + projectType));
+        if (!command.optBoolean("incompatible") && !loader.isEmpty() && ("mod".equals(projectType) || "modpack".equals(projectType)))
+            facets.put(new JSONArray().put("categories:" + loader));
+        if (!command.optBoolean("incompatible") && !version.isEmpty()) facets.put(new JSONArray().put("versions:" + version));
+        if (!category.isEmpty()) facets.put(new JSONArray().put("categories:" + category));
+        String address = API + "/search?query=" + enc(query) + "&facets=" + enc(facets.toString())
+                + "&index=" + enc(sort) + "&offset=" + offset + "&limit=20";
+        JSONObject response = getJson(address);
+        if (command.optBoolean("incompatible")) {
+            JSONArray raw = response.optJSONArray("hits");
+            if (raw != null) for (int i=0; i<raw.length(); i++) {
+                JSONObject item = raw.optJSONObject(i);
+                if (item == null) continue;
+                boolean accepts = includes(item.optJSONArray("versions"),version)
+                        && (!projectType.startsWith("mod") || includes(item.optJSONArray("categories"),loader));
+                if (!accepts) try { item.put("project_type","incompatible"); }
+                catch (JSONException ignored) { }
+            }
+        }
+        return normalizeSearch(response, offset);
+    }
+
+    private static boolean includes(JSONArray values,String value) {
+        if (values!=null) for (int i=0;i<values.length();i++) if(value.equals(values.optString(i))) return true;
+        return false;
+    }
+
+    /** Resolve the latest compatible version, verify its SHA-512, then install into the selected instance. */
+    public static void install(Context context, File home, JSONObject command) throws IOException {
+        if (context == null || home == null || command == null)
+            throw new IllegalArgumentException("Context, instance and catalog selection are required");
+        String project = clean(command.optString("project", ""), 128);
+        if (!project.matches("[A-Za-z0-9_-]{1,128}")) throw new IOException("Invalid Modrinth project id");
+        String content = projectType(contentValue(clean(command.optString("content", "Mods"), 32)));
+        String loader = clean(command.optString("loader", "fabric"), 64).toLowerCase(Locale.ROOT);
+        String gameVersion = clean(command.optString("version", "1.21.4"), 64);
+        JSONArray loaders = new JSONArray();
+        if ("mod".equals(content) || "modpack".equals(content)) {
+            if (!"fabric".equals(loader)) throw new IOException("Only Fabric mods can be installed into this instance");
+            loaders.put(loader);
+        }
+        String address = API + "/project/" + enc(project) + "/version?game_versions="
+                + enc(new JSONArray().put(gameVersion).toString());
+        if (loaders.length() > 0) address += "&loaders=" + enc(loaders.toString());
+        JSONArray versions = getJsonArray(address);
+        JSONObject version = chooseVersion(versions);
+        JSONObject file = chooseFile(version);
+        String filename = safeFilename(file.optString("filename", ""));
+        String hash = file.optJSONObject("hashes") == null ? "" : file.optJSONObject("hashes").optString("sha512", "");
+        String download = file.optString("url", "");
+        long expectedSize = file.optLong("size", -1);
+        if (!hash.matches("(?i)[0-9a-f]{128}")) throw new IOException("Modrinth file has no valid SHA-512 digest");
+        URL downloadUrl = checkedUrl(download, CDN_HOST);
+        if (expectedSize <= 0 || expectedSize > MAX_DOWNLOAD) throw new IOException("Catalog file is outside the supported size limit");
+
+        Path root = safeHome(home);
+        Path stage = Files.createTempFile(root, ".modrinth-", ".part");
+        try {
+            download(downloadUrl, stage, expectedSize, hash.toLowerCase(Locale.ROOT));
+            String receipt;
+            if ("modpack".equals(content)) {
+                ModrinthPack.install(context, stage.toFile(), root.toFile());
+                receipt = "modpack";
+            } else if ("mod".equals(content)) {
+                File stagedFile = stage.toFile();
+                FabricMods.Mod mod = FabricMods.importJar(context, Uri.fromFile(stagedFile), root.toFile());
+                receipt = "mods/" + mod.file.getName();
+            } else {
+                validateZip(stage.toFile());
+                String folder = "resourcepack".equals(content) ? "resourcepacks" : "shaderpacks";
+                Path targetDir = safeChildDirectory(root, folder);
+                String ext = ".zip";
+                String outputName = filename.replaceAll("(?i)\\.(jar|zip)$", "") + ext;
+                Path target = targetDir.resolve(outputName).normalize();
+                if (!target.getParent().equals(targetDir) || Files.exists(target, LinkOption.NOFOLLOW_LINKS))
+                    throw new IOException("A pack with this filename already exists");
+                receipt = folder + "/" + outputName;
+                try { Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE); }
+                catch (java.nio.file.AtomicMoveNotSupportedException e) { throw new IOException("Atomic pack installation is unavailable", e); }
+            }
+            context.getSharedPreferences("modrinth-installs", Context.MODE_PRIVATE).edit()
+                    .putString(root.toString()+"/"+project,receipt).apply();
+        } finally {
+            Files.deleteIfExists(stage);
+        }
+    }
+
+    static JSONObject normalizeSearch(JSONObject response, int offset) throws IOException {
+        try {
+            JSONArray raw = response.optJSONArray("hits");
+            if (raw == null) throw new IOException("Invalid Modrinth search response");
+            JSONArray hits = new JSONArray();
+            for (int i = 0; i < raw.length(); i++) {
+                JSONObject item = raw.optJSONObject(i);
+                if (item == null) continue;
+                String type = item.optString("project_type", "mod");
+                JSONArray cats = item.optJSONArray("categories");
+                String category = cats != null && cats.length() > 0 ? cats.optString(0, type) : type;
+                JSONObject hit = new JSONObject();
+                hit.put("id", item.optString("project_id", item.optString("slug", "")));
+                hit.put("title", item.optString("title", item.optString("slug", "Untitled")));
+                hit.put("author", item.optString("author", "Unknown"));
+                hit.put("category", category);
+                hit.put("updated", item.optString("date_modified", ""));
+                hit.put("summary", item.optString("description", ""));
+                hit.put("downloads", Long.toString(Math.max(0, item.optLong("downloads", 0))));
+                hit.put("count", Long.toString(Math.max(0, item.optLong("follows", 0))));
+                hit.put("can_install", "mod".equals(type) || "modpack".equals(type)
+                        || "resourcepack".equals(type) || "shader".equals(type));
+                hit.put("modpack", "modpack".equals(type));
+                String icon = item.optString("icon_url", "");
+                try { if (!icon.isEmpty()) icon = checkedUrl(icon, CDN_HOST).toString(); }
+                catch (IOException invalidIcon) { icon = ""; }
+                hit.put("icon", icon).put("icon_url", icon);
+                hits.put(hit);
+            }
+            return new JSONObject().put("hits", hits).put("more", response.optInt("total_hits", offset + raw.length()) > offset + raw.length());
+        } catch (JSONException e) { throw new IOException("Invalid Modrinth search response", e); }
+    }
+
+    static JSONObject chooseVersion(JSONArray versions) throws IOException {
+        if (versions == null || versions.length() == 0) throw new IOException("No compatible Modrinth version is available");
+        JSONObject firstRelease = null;
+        for (int i = 0; i < versions.length(); i++) {
+            JSONObject value = versions.optJSONObject(i);
+            if (value == null) continue;
+            if ("release".equalsIgnoreCase(value.optString("version_type", ""))) return value;
+            if (firstRelease == null) firstRelease = value;
+        }
+        if (firstRelease == null) throw new IOException("No usable Modrinth version is available");
+        return firstRelease;
+    }
+
+    private static JSONObject chooseFile(JSONObject version) throws IOException {
+        JSONArray files = version.optJSONArray("files");
+        if (files == null || files.length() == 0) throw new IOException("Modrinth version has no downloadable file");
+        JSONObject fallback = null;
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject item = files.optJSONObject(i);
+            if (item == null) continue;
+            if (fallback == null) fallback = item;
+            if (item.optBoolean("primary", false)) return item;
+        }
+        if (fallback == null) throw new IOException("Modrinth version has no usable file");
+        return fallback;
+    }
+
+    private static JSONObject getJson(String address) throws IOException {
+        try { return new JSONObject(new String(request(checkedUrl(address, API_HOST), MAX_JSON), StandardCharsets.UTF_8)); }
+        catch (JSONException e) { throw new IOException("Invalid Modrinth API response", e); }
+    }
+    private static JSONArray getJsonArray(String address) throws IOException {
+        try { return new JSONArray(new String(request(checkedUrl(address, API_HOST), MAX_JSON), StandardCharsets.UTF_8)); }
+        catch (JSONException e) { throw new IOException("Invalid Modrinth API response", e); }
+    }
+    private static byte[] request(URL url, int limit) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(CONNECT_TIMEOUT); connection.setReadTimeout(READ_TIMEOUT);
+        connection.setRequestProperty("User-Agent", "VortexMC/Android (Modrinth catalog)");
+        try {
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IOException("Modrinth request failed with HTTP " + connection.getResponseCode());
+            try (InputStream input = new BufferedInputStream(connection.getInputStream()); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[16384];
+                for (int n; (n = input.read(buffer)) != -1;) { if (output.size() + n > limit) throw new IOException("Modrinth response is too large"); output.write(buffer, 0, n); }
+                return output.toByteArray();
+            }
+        } finally { connection.disconnect(); }
+    }
+    private static void download(URL url, Path target, long expectedSize, String expectedHash) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false); connection.setConnectTimeout(CONNECT_TIMEOUT); connection.setReadTimeout(READ_TIMEOUT);
+        connection.setRequestProperty("User-Agent", "VortexMC/Android (Modrinth catalog)");
+        try {
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IOException("Modrinth download failed with HTTP " + connection.getResponseCode());
+            MessageDigest digest = sha512(); long total = 0;
+            try (InputStream input = new BufferedInputStream(connection.getInputStream());
+                 BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(target.toFile()))) {
+                byte[] buffer = new byte[32768];
+                for (int n; (n = input.read(buffer)) != -1;) {
+                    total += n; if (total > expectedSize || total > MAX_DOWNLOAD) throw new IOException("Modrinth download exceeds expected size");
+                    digest.update(buffer, 0, n); output.write(buffer, 0, n);
+                }
+            }
+            if (total != expectedSize) throw new IOException("Modrinth download size mismatch");
+            if (!hex(digest.digest()).equals(expectedHash)) throw new IOException("Modrinth SHA-512 verification failed");
+        } finally { connection.disconnect(); }
+    }
+
+    private static void validateZip(File archive) throws IOException {
+        long expanded = 0; int count = 0;
+        try (ZipFile zip = new ZipFile(archive)) {
+            java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement(); String name = entry.getName();
+                if (++count > MAX_ZIP_ENTRIES || name.isEmpty() || name.startsWith("/") || name.startsWith("\\") || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0)
+                    throw new IOException("Unsafe or oversized pack archive");
+                for (String part : name.split("/", -1)) if ("..".equals(part)) throw new IOException("Unsafe path in pack archive");
+                long size = entry.getSize(), compressed = entry.getCompressedSize();
+                if (size < 0 || compressed < 0 || size > MAX_EXPANDED - expanded || (expanded += size) > MAX_EXPANDED || (size > 1024 * 1024 && compressed == 0)
+                        || (compressed > 0 && size / compressed > 1000)) throw new IOException("Unsafe expanded pack archive");
+            }
+            if (count == 0) throw new IOException("Pack archive is empty");
+        } catch (java.util.zip.ZipException e) { throw new IOException("Catalog pack is not a valid zip archive", e); }
+    }
+
+    private static Path safeHome(File home) throws IOException {
+        if (Files.isSymbolicLink(home.toPath()) || !home.isDirectory()) throw new IOException("Unsafe private instance home");
+        return home.getCanonicalFile().toPath();
+    }
+    private static Path safeChildDirectory(Path root, String name) throws IOException {
+        Path directory = root.resolve(name);
+        if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            if (Files.isSymbolicLink(directory) || !Files.isDirectory(directory) || !directory.toRealPath().getParent().equals(root.toRealPath()))
+                throw new IOException("Unsafe pack storage directory");
+        } else Files.createDirectory(directory);
+        return directory.toRealPath();
+    }
+    private static URL checkedUrl(String value, String host) throws IOException {
+        URL url = new URL(value);
+        if (!"https".equalsIgnoreCase(url.getProtocol()) || !host.equalsIgnoreCase(url.getHost()) || url.getUserInfo() != null
+                || (url.getPort() != -1 && url.getPort() != 443)) throw new IOException("Untrusted Modrinth HTTPS address");
+        return url;
+    }
+    private static String projectType(String content) throws IOException {
+        switch (content) {
+            case "mod": case "modpack": case "resourcepack": case "shader": return content;
+            default: throw new IOException("Unsupported catalog content type");
+        }
+    }
+    private static String contentValue(String value) throws IOException {
+        String normalized = value.trim().toLowerCase(Locale.ROOT).replace(' ', '-');
+        switch (normalized) {
+            case "mod": case "mods": return "mod";
+            case "modpack": case "modpacks": return "modpack";
+            case "shader": case "shaders": return "shader";
+            case "resource-pack": case "resource-packs": case "resourcepack": case "resourcepacks": return "resourcepack";
+            default: throw new IOException("Unsupported catalog content type");
+        }
+    }
+    private static String categoryValue(String value) {
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty() || "all categories".equals(normalized)) return "";
+        if ("api and library".equals(normalized)) return "library";
+        if ("bug fixes".equals(normalized)) return "utility";
+        return normalized.replace(' ', '-');
+    }
+    private static String sortValue(String value) {
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        if ("recently updated".equals(normalized)) return "updated";
+        return normalized;
+    }
+    private static String safeFilename(String value) throws IOException {
+        String name = new File(value).getName();
+        if (!name.equals(value) || name.isEmpty() || name.length() > 180 || name.equals(".") || name.equals("..") || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0)
+            throw new IOException("Invalid Modrinth filename");
+        return name;
+    }
+    private static String clean(String value, int max) throws IOException {
+        if (value == null || value.length() > max || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0) throw new IOException("Invalid catalog option");
+        return value.trim();
+    }
+    private static String enc(String value) throws IOException { return URLEncoder.encode(value, "UTF-8"); }
+    private static MessageDigest sha512() { try { return MessageDigest.getInstance("SHA-512"); } catch (NoSuchAlgorithmException e) { throw new AssertionError(e); } }
+    private static String hex(byte[] bytes) { StringBuilder out = new StringBuilder(bytes.length * 2); for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 255)); return out.toString(); }
+}

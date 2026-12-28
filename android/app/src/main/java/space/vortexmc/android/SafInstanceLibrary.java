@@ -2,6 +2,7 @@ package space.vortexmc.android;
 
 
 import android.content.Context;
+import java.io.File;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -55,6 +56,17 @@ public final class SafInstanceLibrary {
                     JSONObject item = new JSONObject();
                     item.put("id", id); item.put("name", name); item.put("loader", loader); item.put("version", version);
                     item.put("loader_version", data.optString("loader_version", ""));
+                    File home = GameHome.existing(context, tree, id);
+                    JSONObject stats = SessionHistory.read(home);
+                    item.put("played", stats.optLong("last_played", 0));
+                    item.put("seconds", stats.optLong("playtime_s", 0));
+                    item.put("sessions", stats.optLong("sessions", 0));
+                    if ("horizon".equals(loader)) {
+                        try {
+                            HorizonLaunch.validateHome(context.getFilesDir(), home);
+                            item.put("prepared", new File(context.getApplicationInfo().nativeLibraryDir,"libhorizon_android.so").isFile());
+                        } catch (Exception missing) { item.put("prepared",false); }
+                    }
                     items.put(item);
                 } catch (Exception ignored) { /* Skip malformed or incomplete instance folders. */ }
             }

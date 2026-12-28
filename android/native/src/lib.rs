@@ -1,5 +1,6 @@
 slint::include_modules!();
 mod library;
+mod catalog;
 mod routing;
 mod state;
 

@@ -62,12 +62,25 @@ final class InstanceActions {
     void show() {
         boolean fabric = "fabric".equals(source.optString("loader"));
         boolean horizon = "horizon".equals(source.optString("loader"));
-        choose(source.optString("name"), fabric || horizon ? new String[]{"Duplicate", "Copy world", horizon ? "Horizon mods" : "Fabric mods"}
-                : new String[]{"Duplicate", "Copy world"}, action -> {
+        choose(source.optString("name"), fabric || horizon ? new String[]{"Duplicate", "Copy world", "Session history", horizon ? "Horizon mods" : "Fabric mods"}
+                : new String[]{"Duplicate", "Copy world", "Session history"}, action -> {
             if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
             else if (action == 1) background(this::worlds);
+            else if (action == 2) background(this::history);
             else background(this::mods);
         });
+    }
+
+    private void history() throws Exception {
+        JSONObject stats = SessionHistory.read(GameHome.existing(activity, tree, id));
+        StringBuilder text = new StringBuilder();
+        text.append(stats.optLong("sessions")).append(" sessions · ").append(stats.optLong("playtime_s")/60)
+                .append(" minutes total\nLongest session · ").append(stats.optLong("longest_session_s")/60).append(" minutes");
+        JSONArray recent = stats.optJSONArray("recent");
+        if (recent != null) for (int i=0; i<recent.length(); i++) text.append("\n").append(recent.optString(i));
+        activity.runOnUiThread(() -> new AlertDialog.Builder(activity).setTitle("Session history")
+                .setMessage(text.toString()).setPositiveButton("Done", (d, i) -> close())
+                .setOnCancelListener(d -> close()).show());
     }
 
     private void worlds() throws Exception {

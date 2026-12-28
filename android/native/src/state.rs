@@ -9,6 +9,13 @@ use slint::{ComponentHandle, Model};
 
 /// Register interactions once, before the shared library is loaded.
 pub fn setup(app: &AppWindow) {
+    let horizon = app.global::<HorizonState>();
+    let weak = app.as_weak();
+    horizon.on_open_instance(move |id| {
+        if let Some(app) = weak.upgrade() {
+            crate::library::play(&app, id.as_str());
+        }
+    });
     let home = app.global::<HomeState>();
     let weak = app.as_weak();
     home.on_select_instance(move |id| {
@@ -82,7 +89,6 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
 
     let home = app.global::<HomeState>();
     home.set_loading(false);
-    home.set_account_name("".into());
     home.set_listed(items.len() as i32);
     home.set_selected_id(selected_id.clone().into());
     home.set_selected(selected_index.map(|index| index as i32).unwrap_or(-1));
@@ -95,8 +101,12 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
                 name: item.name.clone().into(),
                 loader: display_loader(&item.loader).into(),
                 version: item.version.clone().into(),
-                played: "".into(),
-                total: "".into(),
+                played: if item.played == 0 { "Never".into() } else {
+                    let age = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs().saturating_sub(item.played);
+                    if age < 60 { "Just now".into() } else if age < 3600 { format!("{}m ago",age/60).into() }
+                    else if age < 86400 { format!("{}h ago",age/3600).into() } else { format!("{}d ago",age/86400).into() }
+                },
+                total: if item.sessions == 0 { "".into() } else { format!("{}h {}m",item.seconds/3600,item.seconds/60%60).into() },
                 state: "ready".into(),
                 downloading: false,
                 play_kind: "idle".into(),
@@ -148,7 +158,7 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
                 name: item.name.clone().into(),
                 version: item.version.clone().into(),
                 build: item.version.clone().into(),
-                ready: false,
+                ready: item.prepared,
                 build_id: item.id.clone().into(),
                 build_title: item.name.clone().into(),
                 native: true,
@@ -167,7 +177,8 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
         horizon.set_instance_build(item.name.clone().into());
         horizon.set_instance_state("Local profile".into());
         horizon.set_subtitle("Native Horizon instance".into());
-        horizon.set_notice("Gameplay is unavailable in this developer build.".into());
+        horizon.set_notice(if item.prepared { "Open this instance from Home or Instances.".into() }
+            else { "Import a prepared Horizon 26.3 Android instance to play.".into() });
     } else {
         horizon.set_instance_name("".into());
         horizon.set_instance_version("".into());
@@ -212,8 +223,8 @@ fn refresh_instances(app: &AppWindow) {
             name: item.name.clone(),
             loader: item.loader.clone(),
             version: item.version.clone(),
-            playtime: "".into(),
-            last_played: "Never".into(),
+            playtime: item.total.clone(),
+            last_played: item.played.clone(),
             cover: Default::default(),
             running: false,
             installing: false,
@@ -225,6 +236,9 @@ fn refresh_instances(app: &AppWindow) {
             screenshots: 0,
         })
         .collect();
+    if sort == "recent" {
+        rows.sort_by_key(|row|std::cmp::Reverse(crate::library::last_played(row.id.as_str())));
+    }
     if sort == "name" {
         rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     }

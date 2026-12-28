@@ -31,7 +31,8 @@ public final class VortexActivity extends NativeActivity {
 
     private JSONObject pendingImportCommand;
     private static final int REQUEST_GAME = 7104;
-    private Runnable checkpoint;
+    private java.util.function.BiConsumer<Long,Integer> checkpoint;
+    private long openedAt;
     private boolean horizonRunning;
     private static final int REQUEST_MOD = 7105;
     private InstanceActions pendingMod;
@@ -86,7 +87,16 @@ public final class VortexActivity extends NativeActivity {
         }
 
         String op = command.optString("op", "");
-        if ("java".equals(op) || "horizon".equals(op)) {
+        if ("profile".equals(op)) {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.minecraft.net/msaprofile/mygames/editskin")));
+                    sendLibraryResult(new JSONObject());
+                } catch (RuntimeException e) { sendError("No browser available."); }
+            });
+        } else if ("search".equals(op) || "project".equals(op) || "install".equals(op)) {
+            catalog(command);
+        } else if ("java".equals(op) || "horizon".equals(op)) {
             runOnUiThread(() -> prepareGame(command));
         } else if ("skin".equals(op)) {
             runOnUiThread(() -> {
@@ -106,6 +116,101 @@ public final class VortexActivity extends NativeActivity {
         } else {
             LIBRARY_IO.execute(() -> runLibraryCommand(command));
         }
+    }
+
+    private static final java.util.concurrent.ThreadPoolExecutor SEARCH =
+            new java.util.concurrent.ThreadPoolExecutor(1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.ArrayBlockingQueue<>(1), new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+
+    private static void catalogReply(JSONObject command, JSONObject result) {
+        try {
+            result.put("seq", command.optInt("seq"));
+            result.put("append", command.optInt("offset") > 0);
+            result.put("project", command.optString("project"));
+            sendLibraryResult(new JSONObject().put("catalog", result));
+        } catch (JSONException ignored) { sendError("Could not read the catalog response."); }
+    }
+
+    private void catalog(JSONObject command) {
+        String op = command.optString("op");
+        String project = command.optString("project");
+        boolean curse = "CurseForge".equals(command.optString("source"));
+        if ("search".equals(op)) {
+            SEARCH.execute(() -> {
+                try {
+                    JSONObject results = curse ? new JSONObject() : AndroidCatalog.search(command);
+                    org.json.JSONArray hits = results.optJSONArray("hits");
+                    Uri tree = currentLibraryTree();
+                    String id = command.optString("id");
+                    java.io.File home = tree == null || id.isEmpty() ? null : GameHome.existing(this, tree, id);
+                    if (hits != null) {
+                        results.put("next", command.optInt("offset") + hits.length());
+                        org.json.JSONArray visible = new org.json.JSONArray();
+                        android.content.SharedPreferences installs = getSharedPreferences("modrinth-installs",MODE_PRIVATE);
+                        for (int i=0; i<hits.length(); i++) {
+                            JSONObject row = hits.getJSONObject(i);
+                            String receipt = home == null ? "" : installs.getString(home.getPath()+"/"+row.optString("id"),"");
+                            boolean installed = !receipt.isEmpty() && home.isDirectory() &&
+                                    ("modpack".equals(receipt) || new java.io.File(home,receipt).isFile()
+                                    || new java.io.File(home,receipt+".disabled").isFile());
+                            if (installed || !command.optBoolean("installed")) visible.put(row.put("installed",installed));
+                        }
+                        results.put("hits",visible);
+                    }
+                    catalogReply(command, results);
+                    CatalogArtwork.load(results.optJSONArray("hits"), art -> catalogReply(command,art));
+                } catch (Exception failure) {
+                    try { catalogReply(command, new JSONObject().put("error", "Search failed")); }
+                    catch (JSONException ignored) { }
+                }
+            });
+            return;
+        }
+        if ("project".equals(op)) {
+            if (!curse && !project.matches("[a-zA-Z0-9]{1,64}")) return;
+            Uri url = curse ? Uri.parse("https://www.curseforge.com/minecraft/search").buildUpon()
+                    .appendQueryParameter("search", command.optString("query")).build()
+                    : Uri.parse("https://modrinth.com/project/" + project);
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
+                catch (RuntimeException e) { sendError("No browser available."); }
+            });
+            return;
+        }
+        runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing()) return;
+            Uri tree = currentLibraryTree();
+            String id = command.optString("id");
+            Runnable cancel = () -> {
+                try { catalogReply(command, new JSONObject().put("cancelled",true)); }
+                catch(JSONException ignored) { }
+            };
+            if (tree == null || id.isEmpty()) { cancel.run(); return; }
+            new android.app.AlertDialog.Builder(this).setTitle("Install from Modrinth?")
+                .setMessage("Install the selected project in " + command.optString("instance") +
+                        "? Mods run with launcher permissions. Install only projects you trust.")
+                .setNegativeButton("Cancel", (d, which) -> cancel.run()).setOnCancelListener(d -> cancel.run())
+                .setPositiveButton("Install", (d, which) -> LIBRARY_IO.execute(() -> {
+                    JSONObject result = new JSONObject();
+                    try {
+                        if (!tree.equals(currentLibraryTree())) throw new java.io.IOException("Library changed. Select the instance again.");
+                        org.json.JSONArray items = SafInstanceLibrary.list(this,tree,id).getJSONArray("items");
+                        boolean found = false;
+                        for (int i=0;i<items.length();i++) {
+                            JSONObject row = items.getJSONObject(i);
+                            if (!id.equals(row.getString("id"))) continue;
+                            found = row.getString("version").equals(command.getString("version"))
+                                    && !"horizon".equals(row.getString("loader"))
+                                    && (!"Mods".equals(command.getString("content")) || "fabric".equals(row.getString("loader")));
+                        }
+                        if (!found || curse) throw new java.io.IOException("Choose a compatible instance.");
+                        AndroidCatalog.install(this, GameHome.stage(this,tree,id),command);
+                    } catch (Exception failure) {
+                        try { result.put("error",safeMessage(failure)); } catch(JSONException ignored) { }
+                    }
+                    catalogReply(command,result);
+                })).show();
+        });
     }
 
     private void launchTreePicker(int requestCode) {
@@ -138,13 +243,16 @@ public final class VortexActivity extends NativeActivity {
             return;
         }
         if (requestCode == REQUEST_GAME) {
-            Runnable save = checkpoint;
+            java.util.function.BiConsumer<Long,Integer> save = checkpoint;
             checkpoint = null;
-            if (save != null) LIBRARY_IO.execute(save);
+            long seconds = Math.max(0, android.os.SystemClock.elapsedRealtime() - openedAt) / 1000L;
+            boolean clean = horizonRunning ? new java.io.File(getFilesDir(), HorizonLaunch.EXIT).delete() : resultCode == RESULT_OK;
+            int status = clean ? 0 : data == null ? -1 : data.getIntExtra("javaExit", -1);
+            if (save != null) LIBRARY_IO.execute(() -> save.accept(seconds, status));
             if (horizonRunning) {
                 horizonRunning = false;
                 new java.io.File(getFilesDir(), HorizonLaunch.REQUEST).delete();
-                if (new java.io.File(getFilesDir(), HorizonLaunch.EXIT).delete()) sendLibraryResult(new JSONObject());
+                if (clean) sendLibraryResult(new JSONObject());
                 else sendError("Horizon closed unexpectedly. Local saves have been retained.");
                 return;
             }
@@ -298,7 +406,11 @@ public final class VortexActivity extends NativeActivity {
                         return;
                     }
                     horizonRunning = horizon;
-                    checkpoint = () -> {
+                    openedAt = android.os.SystemClock.elapsedRealtime();
+                    checkpoint = (seconds, status) -> {
+                        SessionHistory.record(home, seconds, status);
+                        if (status == 0 && tree.equals(currentLibraryTree()))
+                            sendLibraryResult(SafInstanceLibrary.list(this, tree, id));
                         if (!new java.io.File(home, "saves").isDirectory()) return;
                         try { GameHome.archive(this, tree, id, home); }
                         catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
@@ -406,6 +518,15 @@ public final class VortexActivity extends NativeActivity {
 
     private static void sendLibraryResult(JSONObject result) {
         try {
+            if (result.has("items")) {
+                MinecraftSession session = MinecraftSession.forPlay();
+                try {
+                    result.put("profile_name", session == null ? "" : session.name);
+                    result.put("profile_status", session == null
+                            ? (MicrosoftSignIn.enabled() ? "Sign in from the launch screen to verify your account." : "Microsoft sign-in is disabled for this build.")
+                            : (session.offlineOnly() ? "Offline profile saved on this device." : "Minecraft Java ownership verified."));
+                } catch (JSONException ignored) { }
+            }
             libraryResult(result.toString());
         } catch (UnsatisfiedLinkError e) {
             Log.e(TAG, "Rust libraryResult callback is not linked", e);

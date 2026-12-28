@@ -1,0 +1,80 @@
+package space.vortexmc.android;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.UUID;
+
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner.class)
+@org.robolectric.annotation.Config(sdk=35)
+public class AndroidCatalogTest {
+    @Test public void normalizesSearchHitsAndPaginationWithoutNetwork() throws Exception {
+        JSONObject response = new JSONObject()
+                .put("total_hits", 25)
+                .put("hits", new JSONArray().put(new JSONObject()
+                        .put("project_id", "abc123")
+                        .put("title", "Example")
+                        .put("author", "Maker")
+                        .put("project_type", "mod")
+                        .put("categories", new JSONArray().put("technology"))
+                        .put("date_modified", "2025-01-02T03:04:05Z")
+                        .put("description", "A useful mod")
+                        .put("downloads", 1200)
+                        .put("follows", 42)));
+        JSONObject result = AndroidCatalog.normalizeSearch(response, 20);
+        JSONObject hit = result.getJSONArray("hits").getJSONObject(0);
+        assertEquals("abc123", hit.getString("id"));
+        assertEquals("Example", hit.getString("title"));
+        assertEquals("technology", hit.getString("category"));
+        assertEquals("1200", hit.getString("downloads"));
+        assertEquals("42", hit.getString("count"));
+        assertTrue(hit.getBoolean("can_install"));
+        assertFalse(hit.getBoolean("modpack"));
+        assertTrue(result.getBoolean("more"));
+    }
+
+    @Test public void identifiesFabricModpacksForInstaller() throws Exception {
+        JSONObject response = new JSONObject().put("total_hits", 1).put("hits", new JSONArray().put(
+                new JSONObject().put("project_id", "pack123").put("project_type", "modpack")));
+        JSONObject hit = AndroidCatalog.normalizeSearch(response, 0).getJSONArray("hits").getJSONObject(0);
+        assertTrue(hit.getBoolean("modpack"));
+        assertTrue(hit.getBoolean("can_install"));
+    }
+
+    @Test public void choosesLatestReleaseBeforePrereleaseFallback() throws Exception {
+        JSONObject chosen = AndroidCatalog.chooseVersion(new JSONArray()
+                .put(new JSONObject().put("id", "beta").put("version_type", "beta"))
+                .put(new JSONObject().put("id", "release").put("version_type", "release")));
+        assertEquals("release", chosen.getString("id"));
+    }
+
+    @Test public void rejectsUnsupportedProjectIdAndBadModpackTargetBeforeNetwork() throws Exception {
+        File home = Files.createTempDirectory("catalog-test-" + UUID.randomUUID()).toFile();
+        try {
+            try {
+                AndroidCatalog.install(null, home, new JSONObject().put("project", "../escape"));
+                fail("expected missing context validation");
+            } catch (IllegalArgumentException expected) { }
+            try {
+                AndroidCatalog.install(org.robolectric.RuntimeEnvironment.getApplication(), home,
+                        new JSONObject().put("project", "../escape"));
+                fail("expected malformed project id rejection");
+            } catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("Invalid Modrinth project id")); }
+            try {
+                AndroidCatalog.install(org.robolectric.RuntimeEnvironment.getApplication(), home,
+                        new JSONObject().put("project", "valid123").put("content", "Modpacks").put("loader", "Horizon"));
+                fail("expected unsupported modpack rejection");
+            } catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("Unsupported mod loader")); }
+        } finally {
+            Files.deleteIfExists(home.toPath());
+        }
+    }
+}

@@ -22,11 +22,22 @@ pub struct Item {
     pub version: String,
     #[serde(default)]
     pub loader_version: String,
+    #[serde(default)]
+    pub seconds: u64,
+    #[serde(default)]
+    pub played: u64,
+    #[serde(default)]
+    pub sessions: u64,
+    #[serde(default)]
+    pub prepared: bool,
 }
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Response {
+    catalog: Option<crate::catalog::Reply>,
+    profile_name: String,
+    profile_status: String,
     skin_front: Vec<i32>,
     skin_back: Vec<i32>,
     skin_error: String,
@@ -88,6 +99,10 @@ fn deliver(reply: Response) {
         let Some(app) = WINDOW.with_borrow(|w| w.upgrade()) else {
             return;
         };
+        if let Some(result) = reply.catalog {
+            crate::catalog::deliver(&app, result);
+            return;
+        }
         let ui = app.global::<LibraryState>();
         ui.set_busy(false);
         ui.set_skin_error(reply.skin_error.into());
@@ -102,6 +117,9 @@ fn deliver(reply: Response) {
             return;
         }
         if let Some(items) = reply.items {
+            ui.set_profile_name(reply.profile_name.clone().into());
+            ui.set_profile_status(reply.profile_status.into());
+            app.global::<HomeState>().set_account_name(reply.profile_name.into());
             let previous = app.global::<HomeState>().get_selected_id();
             let selected = if reply.selected.is_empty() && ui.get_folder() == reply.folder.as_str()
             {
@@ -111,6 +129,7 @@ fn deliver(reply: Response) {
             };
             ui.set_folder(reply.folder.into());
             ITEMS.with_borrow_mut(|current| *current = items.clone());
+            crate::catalog::apply(&app, &items, selected);
             crate::state::apply(&app, items, selected);
             if !reply.selected.is_empty() {
                 ui.set_create_open(false);
@@ -198,6 +217,8 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
     WINDOW.with_borrow_mut(|w| *w = app.as_weak());
     BRIDGE.with_borrow_mut(|slot| *slot = bridge.ok().map(Arc::new));
     let ui = app.global::<LibraryState>();
+    crate::catalog::setup(app);
+    ui.on_profile_page(|| request(json!({"op":"profile"}), "Opening Minecraft profile…"));
     ui.on_pick_skin(|| request(json!({"op":"skin"}), "Choose a skin PNG…"));
     ui.on_choose(|| request(json!({"op":"choose"}), "Choose a local game folder…"));
     ui.on_import_folder(|| {
@@ -246,4 +267,25 @@ pub fn disconnect() {
     BRIDGE.with_borrow_mut(|slot| *slot = None);
     WINDOW.with_borrow_mut(|w| *w = Default::default());
     ITEMS.with_borrow_mut(Vec::clear);
+}
+
+pub fn catalog_instances(app:&AppWindow, id:&str) {
+    ITEMS.with_borrow(|items| crate::catalog::apply(app,items,id));
+}
+
+pub fn catalog_request(_app:&AppWindow, command:Value, seq:u32) {
+    let bridge = BRIDGE.with_borrow(Clone::clone);
+    std::thread::spawn(move || {
+        if !bridge.is_some_and(|b| b.send(command.to_string()).is_ok()) {
+            deliver(Response { catalog:Some(crate::catalog::Reply {
+                seq, error:"Android catalog bridge unavailable.".to_owned(),
+                project:command["project"].as_str().unwrap_or_default().to_owned(),
+                ..Default::default()
+            }), ..Default::default() });
+        }
+    });
+}
+
+pub fn last_played(id: &str) -> u64 {
+    ITEMS.with_borrow(|items| items.iter().find(|i| i.id == id).map_or(0, |i|i.played))
 }

@@ -47,7 +47,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-          cache-disabled: true
+          cache-read-only: false
       - name: Install Android and Rust targets
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" "build-tools;36.0.0" "ndk;$NDK_VERSION"
@@ -58,18 +58,27 @@ jobs:
           rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
           "$RUNNER_TEMP/route-tests"
       - name: Test Android storage, skins and setup
-        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary
+        run: bash ci/test-android.sh
       - name: Check the locked entry point
         if: matrix.abi == 'x86_64'
         env:
           VORTEX_ALLOW_SIGNED_OUT_TESTING: 'false'
           VORTEX_MINECRAFT_SIGN_IN: 'false'
-        run: gradle --no-daemon --max-workers=2 -PvortexAbi="$ABI" :app:testDebugUnitTest -x :app:verifyNativeLibrary --tests '*LauncherEntryTest'
+        run: bash ci/test-android.sh --tests '*LauncherEntryTest'
+      - name: Reuse the pinned native host when its build inputs match
+        if: matrix.abi == 'arm64-v8a'
+        id: horizon-cache
+        uses: actions/cache@v4
+        with:
+          path: android/horizon/staged
+          key: horizon-arm64-${{ env.NDK_VERSION }}-${{ hashFiles('android/horizon/*.py', 'android/horizon/*.rs') }}
       - name: Compile pinned Horizon for the ARM64 developer APK
         if: matrix.abi == 'arm64-v8a'
         run: |
-          rustup target add --toolchain 1.95.0 aarch64-linux-android
-          python3 horizon/prepare_starling.py --native-only
+          if [[ "${{ steps.horizon-cache.outputs.cache-hit }}" != true ]]; then
+            rustup target add --toolchain 1.95.0 aarch64-linux-android
+            python3 horizon/prepare_starling.py --native-only
+          fi
           so=horizon/staged/libhorizon_android.so
           readelf -Ws "$so" > "$RUNNER_TEMP/horizon-symbols"
           grep 'ANativeActivity_onCreate' "$RUNNER_TEMP/horizon-symbols"

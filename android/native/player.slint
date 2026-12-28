@@ -21,8 +21,8 @@ export component SkinPage inherits Rectangle {
         Rectangle {
             y: parent.height - self.height; width: parent.width; height: 206px; background: Tokens.glass; border-radius: 30px;
             Image { x: 26px; y: 26px; width: 38px; height: 38px; source: Icons.user-round; colorize: Tokens.ink; }
-            Text { x: 82px; y: 26px; text: "Signed out"; color: Tokens.ink; font-weight: 800; font-size: 28px; }
-            Text { x: 28px; y: 92px; width: parent.width - 56px; wrap: word-wrap; text: "Microsoft sign-in is disabled in this developer build."; color: Tokens.muted; font-size: 21px; }
+            Text { x: 82px; y: 26px; text: LibraryState.profile-name == "" ? "Signed out" : LibraryState.profile-name; color: Tokens.ink; font-weight: 800; font-size: 28px; }
+            Text { x: 28px; y: 92px; width: parent.width - 56px; wrap: word-wrap; text: LibraryState.profile-status; color: Tokens.muted; font-size: 21px; }
         }
     }
     if !root.ready: Rectangle {
@@ -48,11 +48,15 @@ export component SkinPage inherits Rectangle {
             on: root.section == name; clicked => { root.section = name; }
         }
         Rectangle {
-            y: 168px; width: parent.width; height: 300px; border-radius: 30px; background: Tokens.glass;
+            y: 168px; width: parent.width; height: 352px; border-radius: 30px; background: Tokens.glass;
             Image { x: 28px; y: 30px; width: 50px; height: 50px; colorize: Tokens.accent; source: root.section == "Favorites" ? Icons.heart : root.section == "Catalog" ? Icons.palette : Icons.shirt; }
             Text { x: 28px; y: 106px; width: parent.width - 56px; text: root.section == "My skins" ? (root.ready ? "Local preview" : "No saved skins") : root.section; font-size: 29px; font-weight: 800; color: Tokens.ink; }
+            if root.section == "Capes" || root.section == "My skins": Chip {
+                x: 28px; y: 264px; height: 60px; size: 20px;
+                text: "Open Minecraft profile"; clicked => { LibraryState.profile-page(); }
+            }
             Text { x: 28px; y: 166px; width: parent.width - 56px; wrap: word-wrap; font-size: 21px; color: Tokens.muted;
-                text: root.section == "Catalog" ? "Online skin browsing is unavailable in this build." : root.section == "Favorites" ? "No favorite skins saved." : root.section == "Capes" ? "Sign in to view the capes on your account." : root.ready ? "Saved on this device. Your account skin is unchanged." : "Import a PNG to save a preview on this device."; }
+                text: root.section == "Catalog" ? "Online skin browsing is unavailable in this build." : root.section == "Favorites" ? "No favorite skins saved." : root.section == "Capes" ? "Manage your skins and capes on the official Minecraft profile page." : root.ready ? "Saved on this device. Your account skin is unchanged." : "Import a PNG to save a preview on this device."; }
         }
     }
 }

@@ -1,0 +1,147 @@
+package space.vortexmc.android;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+
+/** Private, per-instance play totals and a short log containing no identifying data. */
+final class SessionHistory {
+    private static final String FILE = ".vortex-play-stats.json";
+    private static final int RECENT_LIMIT = 20;
+    private static final long MAX_BYTES = 64 * 1024;
+
+    private SessionHistory() {}
+
+    static synchronized void record(File home, long elapsedSeconds, int status) {
+        try {
+            Path directory = checkedHome(home);
+            Path destination = directory.resolve(FILE);
+            rejectLink(destination);
+            JSONObject stats = readAt(destination);
+            long duration = Math.max(0, elapsedSeconds);
+            long total = Math.max(0, stats.optLong("playtime_s", 0));
+            long sessions = Math.max(0, stats.optLong("sessions", 0));
+            long previousLongest = Math.max(0, stats.optLong("longest_session_s", 0));
+            long now = System.currentTimeMillis() / 1000;
+            JSONArray recent = cleanRecent(stats.optJSONArray("recent"));
+            JSONArray next = new JSONArray();
+            String outcome = status == 0 ? "Session completed" : "Session ended unexpectedly";
+            next.put(outcome + " · " + formatDuration(duration));
+            for (int i = 0; i < recent.length() && i < RECENT_LIMIT - 1; i++) next.put(recent.optString(i));
+            JSONObject updated = new JSONObject()
+                    .put("playtime_s", saturatedAdd(total, duration))
+                    .put("sessions", sessions == Long.MAX_VALUE ? sessions : sessions + 1)
+                    .put("longest_session_s", Math.max(previousLongest, duration))
+                    .put("last_played", now)
+                    .put("recent", next);
+            writeAtomically(directory, destination, updated);
+        } catch (Exception ignored) {
+            // Statistics are best-effort and must never break launching or closing a game.
+        }
+    }
+
+    static synchronized JSONObject read(File home) {
+        try {
+            Path directory = checkedHome(home);
+            Path destination = directory.resolve(FILE);
+            rejectLink(destination);
+            JSONObject source = readAt(destination);
+            return new JSONObject()
+                    .put("playtime_s", Math.max(0, source.optLong("playtime_s", 0)))
+                    .put("sessions", Math.max(0, source.optLong("sessions", 0)))
+                    .put("longest_session_s", Math.max(0, source.optLong("longest_session_s", 0)))
+                    .put("last_played", Math.max(0, source.optLong("last_played", 0)))
+                    .put("recent", cleanRecent(source.optJSONArray("recent")));
+        } catch (Exception ignored) {
+            return empty();
+        }
+    }
+
+    private static Path checkedHome(File home) throws IOException {
+        if (home == null) throw new IOException("Missing instance home");
+        Path path = home.toPath().toAbsolutePath().normalize();
+        rejectLink(path);
+        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid instance home");
+        return path;
+    }
+
+    private static void rejectLink(Path path) throws IOException {
+        if (Files.isSymbolicLink(path)) throw new IOException("Symbolic links are not allowed");
+    }
+
+    private static JSONObject readAt(Path path) throws IOException {
+        rejectLink(path);
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return empty();
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid stats file");
+        if (Files.size(path) > MAX_BYTES) throw new IOException("Stats file is too large");
+        try {
+            return new JSONObject(new String(Files.readAllBytes(path), StandardCharsets.UTF_8));
+        } catch (org.json.JSONException | RuntimeException malformed) {
+            return empty();
+        }
+    }
+
+    private static void writeAtomically(Path directory, Path destination, JSONObject value) throws IOException {
+        rejectLink(destination);
+        Path temp = Files.createTempFile(directory, ".vortex-play-stats-", ".tmp");
+        try {
+            byte[] encoded = value.toString().getBytes(StandardCharsets.UTF_8);
+            if (encoded.length > MAX_BYTES) throw new IOException("Stats file is too large");
+            Files.write(temp, encoded);
+            temp.toFile().setReadable(false, false);
+            temp.toFile().setWritable(false, false);
+            temp.toFile().setReadable(true, true);
+            temp.toFile().setWritable(true, true);
+            rejectLink(destination);
+            try {
+                Files.move(temp, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING);
+            }
+            destination.toFile().setReadable(false, false);
+            destination.toFile().setWritable(false, false);
+            destination.toFile().setReadable(true, true);
+            destination.toFile().setWritable(true, true);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private static JSONArray cleanRecent(JSONArray source) {
+        JSONArray result = new JSONArray();
+        if (source == null) return result;
+        for (int i = 0; i < source.length() && result.length() < RECENT_LIMIT; i++) {
+            String line = source.optString(i, "");
+            if (line.matches("Session (completed|ended unexpectedly) · [0-9]+(s|m|h)( [0-9]+m)?")) result.put(line);
+        }
+        return result;
+    }
+
+    private static String formatDuration(long seconds) {
+        long hours = seconds / 3600, minutes = (seconds % 3600) / 60, remainder = seconds % 60;
+        if (hours > 0) return String.format(Locale.ROOT, "%dh %dm", hours, minutes);
+        if (minutes > 0) return String.format(Locale.ROOT, "%dm", minutes);
+        return String.format(Locale.ROOT, "%ds", remainder);
+    }
+
+    private static long saturatedAdd(long a, long b) {
+        return Long.MAX_VALUE - a < b ? Long.MAX_VALUE : a + b;
+    }
+
+    private static JSONObject empty() {
+        JSONObject value = new JSONObject();
+        try {
+            value.put("playtime_s", 0).put("sessions", 0).put("longest_session_s", 0)
+                    .put("last_played", 0).put("recent", new JSONArray());
+        } catch (org.json.JSONException ignored) { }
+        return value;
+    }
+}

@@ -24,6 +24,15 @@ public final class GameHome {
             DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
     private GameHome() {}
 
+    static File existing(Context context, Uri tree, String id) throws Exception {
+        if (!validId(id)) throw new IllegalArgumentException("Invalid game home selection");
+        File base = new File(context.getFilesDir(), "game-homes").getCanonicalFile();
+        String scope = digest(tree.getAuthority() + "\n" + DocumentsContract.getTreeDocumentId(tree) + "\n" + id);
+        File home = new File(new File(base, scope), id);
+        if (!home.equals(home.getCanonicalFile())) throw new IllegalArgumentException("Linked game home");
+        return home;
+    }
+
     /** Resolves and validates the selected instance, then stages its minecraft directory privately. */
     public static File stage(Context context, Uri tree, String id) throws Exception {
         if (context == null || tree == null || !validId(id)) throw new IllegalArgumentException("Invalid game home selection");
@@ -35,8 +44,7 @@ public final class GameHome {
         Uri minecraft = child(context, tree, instance, "minecraft", true);
         File base = new File(context.getFilesDir(), "game-homes").getCanonicalFile();
         if (!base.exists() && !base.mkdirs()) throw new IllegalStateException("Could not create private game home");
-        String scope = digest(tree.getAuthority() + "\n" + DocumentsContract.getTreeDocumentId(tree) + "\n" + id);
-        File target = new File(new File(base, scope), id).getCanonicalFile();
+        File target = existing(context, tree, id);
         if (!target.toPath().startsWith(base.toPath()) || target.equals(base)) throw new IllegalArgumentException("Unsafe instance id");
         if (target.isDirectory()) return target; // Keep the latest native local saves across launches.
         File parent = target.getParentFile();
@@ -108,7 +116,7 @@ public final class GameHome {
             while(cur.moveToNext()) {
                 String name=cur.getString(ni), childId=cur.getString(ii), mime=cur.getString(mi);
                 safeName(name);
-                if ("vortex-checkpoints".equals(name)) continue;
+                if ("vortex-checkpoints".equals(name) || ".vortex-play-stats.json".equals(name)) continue;
                 File out=new File(to,name).getCanonicalFile(); if(!out.toPath().startsWith(to.getCanonicalFile().toPath())) throw new IllegalArgumentException("Unsafe document path");
                 Uri child=doc(tree,childId);
                 if(DIR.equals(mime)) { if(!out.mkdir()) throw new IllegalStateException("Could not create staged folder"); copySaf(c,tree,child,out,visited); }
@@ -118,7 +126,7 @@ public final class GameHome {
     }
     static void copyLocal(Context c, File from, Uri dest) throws Exception {
         File[] children=from.listFiles(); if(children==null) throw new IllegalStateException("Cannot read native saves");
-        for(File f:children) { safeName(f.getName()); if(java.nio.file.Files.isSymbolicLink(f.toPath()) || (!f.isDirectory() && !f.isFile())) throw new IllegalArgumentException("Symbolic links are not allowed");
+        for(File f:children) { if (".vortex-play-stats.json".equals(f.getName())) continue; safeName(f.getName()); if(java.nio.file.Files.isSymbolicLink(f.toPath()) || (!f.isDirectory() && !f.isFile())) throw new IllegalArgumentException("Symbolic links are not allowed");
             if(f.isDirectory()) { Uri d=DocumentsContract.createDocument(c.getContentResolver(),dest,DIR,f.getName()); if(d==null) throw new IllegalStateException("Could not create checkpoint folder"); copyLocal(c,f,d); }
             else { Uri d=DocumentsContract.createDocument(c.getContentResolver(),dest,"application/octet-stream",f.getName()); if(d==null) throw new IllegalStateException("Could not create checkpoint file"); copyStream(new FileInputStream(f),c.getContentResolver().openOutputStream(d,"w")); }
         }
