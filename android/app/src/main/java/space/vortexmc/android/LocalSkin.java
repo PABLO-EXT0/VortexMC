@@ -88,9 +88,112 @@ public final class LocalSkin {
                 if (!installed) Files.deleteIfExists(temporary.toPath());
             }
             remember(context);
+            syncAllStagedHomes(context);
             return preview(bitmap);
         } finally {
             bitmap.recycle();
+        }
+    }
+
+    static boolean isSlim(Context context) {
+        return context != null && context.getSharedPreferences("player-skin-meta", Context.MODE_PRIVATE).getBoolean("slim", false);
+    }
+
+    static void setSlim(Context context, boolean slim) {
+        if (context == null) return;
+        context.getSharedPreferences("player-skin-meta", Context.MODE_PRIVATE)
+                .edit().putBoolean("slim", slim).apply();
+    }
+
+    /** Configures Horizon's native appearance handoff for this instance home. */
+    static void applyToHorizonHome(Context context, File gameHome) {
+        if (context == null || gameHome == null || !gameHome.isDirectory()) return;
+        File skin = skinFile(context);
+        File cfg = new File(gameHome, "horizon-appearance.json");
+        try {
+            if (!skin.isFile() || Files.isSymbolicLink(skin.toPath())) {
+                Files.deleteIfExists(cfg.toPath());
+                return;
+            }
+            JSONObject payload = new JSONObject()
+                    .put("schema", 1)
+                    .put("skin", skin.getCanonicalPath())
+                    .put("slim", isSlim(context))
+                    .put("hide_cape", false);
+            Files.write(cfg.toPath(), payload.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+    }
+
+    /** Installs a vanilla-compatible resource pack overriding all default skins cleanly without mods. */
+    static void applyToJavaHome(Context context, File gameHome) {
+        if (context == null || gameHome == null || !gameHome.isDirectory()) return;
+        File skin = skinFile(context);
+        if (!skin.isFile() || Files.isSymbolicLink(skin.toPath())) return;
+        try {
+            byte[] png = Files.readAllBytes(skin.toPath());
+            File pack = new File(gameHome, "resourcepacks/VortexGlobalSkin");
+            File wideDir = new File(pack, "assets/minecraft/textures/entity/player/wide");
+            File slimDir = new File(pack, "assets/minecraft/textures/entity/player/slim");
+            File legacyDir = new File(pack, "assets/minecraft/textures/entity");
+            if (!wideDir.isDirectory() && !wideDir.mkdirs()) return;
+            if (!slimDir.isDirectory() && !slimDir.mkdirs()) return;
+            if (!legacyDir.isDirectory() && !legacyDir.mkdirs()) return;
+            String meta = "{\"pack\":{\"pack_format\":34,\"supported_formats\":[1,99],\"description\":\"VortexMC Global Skin\"}}";
+            Files.write(new File(pack, "pack.mcmeta").toPath(), meta.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String[] defaults = {"steve.png", "alex.png", "ari.png", "efe.png", "kai.png", "makena.png", "noor.png", "sunny.png", "zuri.png"};
+            for (String name : defaults) {
+                Files.write(new File(wideDir, name).toPath(), png);
+                Files.write(new File(slimDir, name).toPath(), png);
+            }
+            Files.write(new File(legacyDir, "steve.png").toPath(), png);
+            Files.write(new File(legacyDir, "alex.png").toPath(), png);
+            ensureResourcePackEnabled(new File(gameHome, "options.txt"), "\"file/VortexGlobalSkin\"");
+        } catch (Exception ignored) { }
+    }
+
+    private static void ensureResourcePackEnabled(File optionsFile, String entry) throws IOException {
+        java.util.List<String> lines = optionsFile.isFile()
+                ? new java.util.ArrayList<>(Files.readAllLines(optionsFile.toPath(), java.nio.charset.StandardCharsets.UTF_8))
+                : new java.util.ArrayList<>();
+        boolean found = false;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (!line.startsWith("resourcePacks:")) continue;
+            found = true;
+            String raw = line.substring("resourcePacks:".length()).trim();
+            if (raw.contains(entry)) return;
+            if (raw.startsWith("[") && raw.endsWith("]")) {
+                String inner = raw.substring(1, raw.length() - 1).trim();
+                String updated = inner.isEmpty() ? ("[" + entry + "]") : ("[" + inner + "," + entry + "]");
+                lines.set(i, "resourcePacks:" + updated);
+            } else {
+                lines.set(i, "resourcePacks:[\"vanilla\"," + entry + "]");
+            }
+            break;
+        }
+        if (!found) {
+            lines.add("resourcePacks:[\"vanilla\"," + entry + "]");
+        }
+        Files.write(optionsFile.toPath(), lines, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    static void syncAllStagedHomes(Context context) {
+        if (context == null) return;
+        File base = new File(context.getFilesDir(), "game-homes");
+        File[] scopes = base.listFiles();
+        if (scopes == null) return;
+        for (File scope : scopes) {
+            if (!scope.isDirectory()) continue;
+            File[] homes = scope.listFiles();
+            if (homes == null) continue;
+            for (File home : homes) {
+                if (!home.isDirectory() || home.getName().contains(".stage-")) continue;
+                if (new File(home, ".local/horizon-client").isDirectory()) {
+                    applyToHorizonHome(context, home);
+                } else {
+                    applyToJavaHome(context, home);
+                }
+            }
         }
     }
 
@@ -140,7 +243,60 @@ public final class LocalSkin {
         return add;
     }
 
-    private static File skinFile(Context context) {
+    static boolean isFavorite(Context context, String shaHex) {
+        if (context == null || shaHex == null || shaHex.isEmpty()) return false;
+        String key = shaHex.endsWith(".png") ? shaHex : shaHex + ".png";
+        return context.getSharedPreferences("favorite-skins", 0).getBoolean(key, false);
+    }
+
+    static int[] previewFrontBytes(byte[] png) {
+        if (png == null || png.length < PNG_SIGNATURE.length) return null;
+        try {
+            Bitmap bitmap = decodePng(png);
+            try {
+                return previewFront(bitmap);
+            } finally {
+                bitmap.recycle();
+            }
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    /** Renders a standard 64x32 (or scaled) cape PNG's 10x16 front panel onto a 16x32 ARGB silhouette. */
+    static int[] capePreviewBytes(byte[] png) {
+        if (png == null || png.length < PNG_SIGNATURE.length) return null;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
+        if (bitmap == null) return null;
+        try {
+            int w = bitmap.getWidth(), h = bitmap.getHeight();
+            if (w < 22 || h < 17) return null;
+            int scale = Math.max(1, w / 64);
+            int[] pixels = new int[16 * 32];
+            for (int y = 5; y < 27; y++) {
+                int cy = Math.min(h - 1, (1 + ((y - 5) * 16) / 22) * scale);
+                for (int x = 1; x < 15; x++) {
+                    int cx = Math.min(w - 1, (1 + ((x - 1) * 10) / 14) * scale);
+                    pixels[y * 16 + x] = bitmap.getPixel(cx, cy);
+                }
+            }
+            return pixels;
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    static int[] previewFront(Bitmap skin) {
+        int[] front = new int[16 * 32];
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 16; x++) {
+                front[y * 16 + x] = projectPixel(skin, x, y, false);
+            }
+        }
+        return front;
+    }
+
+    static File skinFile(Context context) {
         return new File(context.getFilesDir(), FILE_NAME);
     }
 

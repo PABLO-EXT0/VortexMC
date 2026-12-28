@@ -191,6 +191,25 @@ public final class VortexActivity extends NativeActivity {
         } else if ("controls".equals(op)) {
             String instId = command.optString("id", "");
             runOnUiThread(() -> GameSettings.showSettingsDialog(this, null, instId.isEmpty() ? null : instId, null));
+        } else if ("open_url".equals(op)) {
+            String url = command.optString("url", "");
+            if (url.startsWith("https://")) {
+                runOnUiThread(() -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                    catch (RuntimeException e) { sendError("No browser available."); }
+                });
+            }
+        } else if ("save_settings".equals(op)) {
+            JSONObject cfg = command.optJSONObject("settings");
+            if (cfg != null) {
+                getSharedPreferences("vortex-ui-settings", MODE_PRIVATE)
+                        .edit().putString("json", cfg.toString()).apply();
+            }
+        } else if ("android_settings".equals(op)) {
+            String key = command.optString("key", "");
+            if ("fps".equals(key) || "double_swipe".equals(key) || "gamepad_hide".equals(key)) {
+                GameSettings.prefs(this).edit().putBoolean(key, command.optBoolean("value", true)).apply();
+            }
         } else if ("check_updates".equals(op)) {
             AndroidUpdates.checkStatus(this, msg -> {
                 try { sendLibraryResult(new JSONObject().put("update_status", msg)); }
@@ -447,7 +466,10 @@ public final class VortexActivity extends NativeActivity {
                 return;
             }
             LIBRARY_IO.execute(() -> {
-                try { sendLibraryResult(LocalSkin.save(this, data.getData())); }
+                try {
+                    LocalSkin.setSlim(this, false);
+                    sendLibraryResult(LocalSkin.save(this, data.getData()));
+                }
                 catch (Exception e) { skinError("Choose a valid 64 × 64 PNG."); }
             });
             return;
@@ -733,6 +755,7 @@ public final class VortexActivity extends NativeActivity {
                             : MinecraftFiles.install(client, version, progress);
                     progress.check();
                     progress.stage("Starting Java…");
+                    LocalSkin.applyToJavaHome(this, home);
                     game = JavaGameActivity.request(this, session, home, files, fabric, x86, version, id, serverAddr);
                 }
                 runOnUiThread(() -> {
@@ -804,8 +827,23 @@ public final class VortexActivity extends NativeActivity {
                     list.put("running_id", runningInstanceId);
                     list.put("trash", AndroidTrash.list(this).getJSONObject("trash"));
                     list.put("servers", AndroidServers.list(this).getJSONObject("servers"));
+                    list.put("settings", loadUiSettings());
+                    list.put("storage_stats", computeStorageStats(tree));
                 } catch (Exception e) { list.put("skin_error", "Import the PNG again to restore your preview."); }
                 sendLibraryResult(list);
+            } else if ("skin_gallery".equals(op)) {
+                sendLibraryResult(new JSONObject().put("skin_gallery",
+                        buildSkinGallery(command.optString("section", "Catalog"), command.optInt("offset", 0))));
+            } else if ("skin_pick".equals(op)) {
+                handleSkinPick(command.optString("section", ""), command.optString("id", ""));
+            } else if ("storage_stats".equals(op)) {
+                sendLibraryResult(new JSONObject().put("storage_stats", computeStorageStats(tree)));
+            } else if ("clear_caches".equals(op)) {
+                long cleared = deleteDirBytes(getCacheDir());
+                getCacheDir().mkdirs();
+                sendLibraryResult(new JSONObject()
+                        .put("storage_stats", computeStorageStats(tree))
+                        .put("security_status", "Cleared " + formatBytes(cleared) + " of cached files."));
             } else if ("trash_list".equals(op)) {
                 sendLibraryResult(AndroidTrash.list(this));
             } else if ("trash_purge".equals(op)) {
@@ -855,6 +893,231 @@ public final class VortexActivity extends NativeActivity {
         } catch (Exception e) {
             sendError(safeMessage(e));
         }
+    }
+
+    private JSONObject loadUiSettings() {
+        JSONObject obj = new JSONObject();
+        try {
+            String raw = getSharedPreferences("vortex-ui-settings", MODE_PRIVATE).getString("json", "");
+            if (!raw.isEmpty()) obj = new JSONObject(raw);
+            obj.put("android_fps", GameSettings.isFpsShown(this));
+            obj.put("android_double_swipe", GameSettings.isDoubleSwipeGuard(this));
+            obj.put("android_gamepad_hide", GameSettings.isGamepadAutoHide(this));
+        } catch (Exception ignored) { }
+        return obj;
+    }
+
+    private JSONObject buildSkinGallery(String section, int offset) {
+        try {
+            if ("Catalog".equals(section)) {
+                return PlayerContent.catalogWithPreviews(this, Math.max(0, offset));
+            }
+            if ("Capes".equals(section)) {
+                MinecraftSession owner = MinecraftSession.current();
+                if (owner == null || owner.offlineOnly()) {
+                    return new JSONObject()
+                            .put("section", "Capes")
+                            .put("offset", 0)
+                            .put("has_more", false)
+                            .put("note", "Sign in online to view and equip your capes.")
+                            .put("items", new org.json.JSONArray());
+                }
+                return PlayerContent.capesWithPreviews(owner);
+            }
+            boolean favorites = "Favorites".equals(section);
+            java.util.List<File> files = LocalSkin.library(this, favorites);
+            org.json.JSONArray items = new org.json.JSONArray();
+            for (File f : files) {
+                byte[] bytes = Files.readAllBytes(f.toPath());
+                int[] px = LocalSkin.previewFrontBytes(bytes);
+                String sha = f.getName().endsWith(".png")
+                        ? f.getName().substring(0, f.getName().length() - 4)
+                        : f.getName();
+                String shortHash = sha.length() >= 6 ? sha.substring(0, 6) : sha;
+                String dateLabel = android.text.format.DateFormat.format("MMM d · HH:mm", f.lastModified()).toString();
+                items.put(new JSONObject()
+                        .put("id", sha)
+                        .put("name", "Skin " + shortHash)
+                        .put("meta", dateLabel)
+                        .put("fav", LocalSkin.isFavorite(this, sha))
+                        .put("equipped", false)
+                        .put("pixels", PlayerContent.toPixelArray(px)));
+            }
+            String emptyMsg = favorites
+                    ? "No favorites yet. Tap a skin and press Favorite."
+                    : "No saved skins yet. Pick one from Catalog or Import PNG.";
+            return new JSONObject()
+                    .put("section", favorites ? "Favorites" : "My skins")
+                    .put("offset", 0)
+                    .put("has_more", false)
+                    .put("note", items.length() == 0 ? emptyMsg : items.length() + " saved locally")
+                    .put("items", items);
+        } catch (Exception e) {
+            try {
+                return new JSONObject()
+                        .put("section", section)
+                        .put("offset", 0)
+                        .put("has_more", false)
+                        .put("note", "Could not load " + section + ".")
+                        .put("items", new org.json.JSONArray());
+            } catch (JSONException ignored) {
+                return new JSONObject();
+            }
+        }
+    }
+
+    private void handleSkinPick(String section, String id) {
+        try {
+            if ("Capes".equals(section)) {
+                MinecraftSession owner = MinecraftSession.current();
+                if (owner == null || owner.offlineOnly()) {
+                    skinError("Sign in online to equip or remove a cape.");
+                    return;
+                }
+                java.util.List<PlayerContent.Entry> capes = PlayerContent.owned(owner);
+                PlayerContent.Entry match = null;
+                for (PlayerContent.Entry c : capes) {
+                    if (c.id.equals(id)) { match = c; break; }
+                }
+                if (match == null) { skinError("Cape not found on account."); return; }
+                final PlayerContent.Entry chosen = match;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("Change " + owner.name + "’s cape?")
+                            .setMessage(chosen.id.isEmpty() ? "Remove your current cape?" : "Equip " + chosen.label + "?")
+                            .setPositiveButton("Apply", (d, w) -> LIBRARY_IO.execute(() -> {
+                                try {
+                                    PlayerContent.cape(owner, chosen);
+                                    JSONObject reply = new JSONObject().put("skin_gallery", PlayerContent.capesWithPreviews(owner));
+                                    sendLibraryResult(reply);
+                                    runOnUiThread(() -> android.widget.Toast.makeText(this, "Cape updated", android.widget.Toast.LENGTH_SHORT).show());
+                                } catch (Exception e) { skinError("Could not update cape."); }
+                            }))
+                            .setNegativeButton("Cancel", (d, w) -> sendLibraryResult(new JSONObject()))
+                            .setOnCancelListener(d -> sendLibraryResult(new JSONObject()))
+                            .show();
+                });
+                return;
+            }
+            if ("Catalog".equals(section)) {
+                JSONObject preview = PlayerContent.preview(this, id);
+                preview.put("skin_selected_id", id);
+                sendLibraryResult(preview);
+                return;
+            }
+            if (!id.matches("[0-9a-f]{64}")) {
+                skinError("Invalid saved skin ID.");
+                return;
+            }
+            File target = new File(new File(getFilesDir(), "skin-library"), id + ".png");
+            if (!target.isFile()) {
+                skinError("Saved skin file not found.");
+                return;
+            }
+            JSONObject preview = LocalSkin.save(this, Uri.fromFile(target));
+            preview.put("skin_selected_id", id);
+            sendLibraryResult(preview);
+        } catch (Exception e) {
+            skinError("Cannot preview this skin.");
+        }
+    }
+
+    private JSONObject computeStorageStats(Uri tree) {
+        JSONObject out = new JSONObject();
+        try {
+            File filesDir = getFilesDir();
+            android.os.StatFs stat = new android.os.StatFs(filesDir.getPath());
+            long totalDisk = stat.getTotalBytes();
+            long freeDisk = stat.getAvailableBytes();
+            long runtimeBytes = dirSize(new File(filesDir, "runtime"));
+            long homesBytes = dirSize(new File(filesDir, "game-homes"));
+            long trashBytes = dirSize(new File(filesDir, "trash-vault"));
+            long backupsBytes = 0L;
+            long worldsBytes = 0L;
+            long shotsBytes = 0L;
+            File homesRoot = new File(filesDir, "game-homes");
+            File[] owners = homesRoot.listFiles();
+            if (owners != null) {
+                for (File o : owners) {
+                    File[] insts = o.listFiles();
+                    if (insts == null) continue;
+                    for (File inst : insts) {
+                        worldsBytes += dirSize(new File(inst, "saves"));
+                        shotsBytes += dirSize(new File(inst, "screenshots"));
+                        backupsBytes += dirSize(new File(inst, "backups"));
+                    }
+                }
+            }
+            long instBytes = Math.max(0L, homesBytes - worldsBytes - shotsBytes - backupsBytes) + (tree != null ? 0L : 0L);
+            long usedTotal = homesBytes + runtimeBytes + trashBytes + dirSize(new File(filesDir, "skin-library"));
+            double denom = Math.max(1.0, (double) usedTotal);
+
+            org.json.JSONArray jNames = new org.json.JSONArray();
+            org.json.JSONArray jSubs = new org.json.JSONArray();
+            File rtDir = new File(filesDir, "runtime");
+            File[] rtChildren = rtDir.listFiles();
+            if (rtChildren != null) {
+                for (File c : rtChildren) {
+                    if (c.isDirectory() && !"libraries".equals(c.getName())) {
+                        jNames.put(c.getName().startsWith("java21") ? "OpenJDK 21 (ARM64)" : c.getName());
+                        jSubs.put(formatBytes(dirSize(c)) + " · " + c.getPath());
+                    }
+                }
+            }
+
+            out.put("used", formatBytes(usedTotal))
+               .put("free", formatBytes(freeDisk))
+               .put("fill", totalDisk > 0 ? (float) ((double) (totalDisk - freeDisk) / (double) totalDisk) : 0f)
+               .put("data_folder", tree != null ? "SAF Folder + " + filesDir.getPath() : filesDir.getPath())
+               .put("instances", formatBytes(instBytes))
+               .put("worlds", formatBytes(worldsBytes))
+               .put("backups", formatBytes(backupsBytes))
+               .put("java", formatBytes(runtimeBytes))
+               .put("trash", formatBytes(trashBytes))
+               .put("screenshots", formatBytes(shotsBytes))
+               .put("instances_fill", (float) (instBytes / denom))
+               .put("worlds_fill", (float) (worldsBytes / denom))
+               .put("backups_fill", (float) (backupsBytes / denom))
+               .put("java_fill", (float) (runtimeBytes / denom))
+               .put("trash_fill", (float) (trashBytes / denom))
+               .put("screenshots_fill", (float) (shotsBytes / denom))
+               .put("java_names", jNames)
+               .put("java_subs", jSubs);
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private static long dirSize(File root) {
+        if (root == null || !root.exists()) return 0L;
+        if (root.isFile()) return root.length();
+        long sum = 0L;
+        File[] children = root.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                if (!Files.isSymbolicLink(c.toPath())) sum += dirSize(c);
+            }
+        }
+        return sum;
+    }
+
+    private static long deleteDirBytes(File root) {
+        if (root == null || !root.exists() || Files.isSymbolicLink(root.toPath())) return 0L;
+        if (root.isFile()) { long len = root.length(); root.delete(); return len; }
+        long sum = 0L;
+        File[] children = root.listFiles();
+        if (children != null) {
+            for (File c : children) sum += deleteDirBytes(c);
+        }
+        root.delete();
+        return sum;
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024L) return bytes + " B";
+        if (bytes < 1024L * 1024L) return String.format(java.util.Locale.ROOT, "%.1f KiB", bytes / 1024.0);
+        if (bytes < 1024L * 1024L * 1024L) return String.format(java.util.Locale.ROOT, "%.1f MiB", bytes / (1024.0 * 1024.0));
+        return String.format(java.util.Locale.ROOT, "%.2f GiB", bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
     private static void skinError(String text) {

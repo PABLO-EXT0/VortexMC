@@ -2,8 +2,8 @@
 //! Only summaries and requested actions cross JNI.
 use crate::{
     routing::{self, Engine},
-    AppWindow, HomeState, HorizonState, InstancesState, JoinInstance, LibraryState, Nav,
-    PanelsState, SettingsMoreState,
+    AppWindow, Chrome, HomeState, HorizonState, InstancesState, JoinInstance, LibraryState, Nav,
+    PanelsState, SettingsMoreState, SkinThumb,
 };
 use jni::{
     objects::{GlobalRef, JClass, JObject, JString, JValue},
@@ -14,6 +14,27 @@ use serde_json::{json, Value};
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::sync::Arc;
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct SkinGalleryItemPayload {
+    pub id: String,
+    pub name: String,
+    pub meta: String,
+    pub fav: bool,
+    pub equipped: bool,
+    pub pixels: Vec<i32>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct SkinGalleryPayload {
+    pub section: String,
+    pub offset: i32,
+    pub has_more: bool,
+    pub note: String,
+    pub items: Vec<SkinGalleryItemPayload>,
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Item {
@@ -46,6 +67,12 @@ struct Response {
     skin_front: Vec<i32>,
     skin_back: Vec<i32>,
     skin_error: String,
+    skin_selected_id: String,
+    skin_selected_name: String,
+    skin_gallery: Option<SkinGalleryPayload>,
+    settings: Option<crate::pages::SettingsPayload>,
+    storage_stats: Option<crate::pages::StorageStatsPayload>,
+    security_status: Option<String>,
     items: Option<Vec<Item>>,
     folder: String,
     selected: String,
@@ -104,6 +131,10 @@ pub fn running_id() -> String {
     RUNNING_ID.with_borrow(Clone::clone)
 }
 
+pub fn app_window() -> Option<AppWindow> {
+    WINDOW.with_borrow(|w| w.upgrade())
+}
+
 pub fn is_running(id: &str) -> bool {
     !id.is_empty() && RUNNING_ID.with_borrow(|r| r == id)
 }
@@ -138,6 +169,19 @@ fn skin_image(pixels: &[i32]) -> slint::Image {
     }
     slint::Image::from_rgba8(data)
 }
+
+fn skin_head_image(pixels: &[i32]) -> slint::Image {
+    let mut data = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(8, 8);
+    let dst = data.make_mut_slice();
+    for y in 0..8 {
+        for x in 0..8 {
+            let argb = pixels[y * 16 + (4 + x)];
+            let [a, r, g, b] = argb.to_be_bytes();
+            dst[y * 8 + x] = slint::Rgba8Pixel::new(r, g, b, a);
+        }
+    }
+    slint::Image::from_rgba8(data)
+}
 fn deliver(reply: Response) {
     let _ = slint::invoke_from_event_loop(move || {
         let Some(app) = WINDOW.with_borrow(|w| w.upgrade()) else {
@@ -148,19 +192,66 @@ fn deliver(reply: Response) {
             return;
         }
         let ui = app.global::<LibraryState>();
-        let is_prep_only = reply.prep.is_some()
+        let is_background_only = (reply.prep.is_some() || reply.skin_gallery.is_some())
             && reply.items.is_none()
             && reply.error.is_empty()
             && reply.notification.is_none();
-        if !is_prep_only {
+        if !is_background_only {
             ui.set_busy(false);
         }
         if !reply.skin_error.is_empty() {
             ui.set_skin_error(reply.skin_error.into());
+        } else if reply.skin_front.len() == 512 {
+            ui.set_skin_error("".into());
+        }
+        if !reply.skin_selected_id.is_empty() {
+            ui.set_skin_selected_id(reply.skin_selected_id.into());
+        }
+        if !reply.skin_selected_name.is_empty() {
+            ui.set_skin_selected_name(reply.skin_selected_name.into());
         }
         if reply.skin_front.len() == 512 && reply.skin_back.len() == 512 {
             ui.set_skin_front(skin_image(&reply.skin_front));
             ui.set_skin_back(skin_image(&reply.skin_back));
+            let chrome = app.global::<Chrome>();
+            chrome.set_avatar(skin_head_image(&reply.skin_front));
+            chrome.set_has_avatar(true);
+        }
+        if let Some(gallery) = reply.skin_gallery {
+            ui.set_skin_loading(false);
+            if !gallery.section.is_empty() {
+                ui.set_skin_section(gallery.section.into());
+            }
+            ui.set_skin_page(gallery.offset.max(0));
+            ui.set_skin_has_more(gallery.has_more);
+            ui.set_skin_gallery_note(gallery.note.into());
+            let thumbs: Vec<SkinThumb> = gallery
+                .items
+                .into_iter()
+                .map(|item| SkinThumb {
+                    id: item.id.into(),
+                    name: item.name.into(),
+                    meta: item.meta.into(),
+                    preview: if item.pixels.len() == 512 {
+                        skin_image(&item.pixels)
+                    } else {
+                        slint::Image::default()
+                    },
+                    fav: item.fav,
+                    equipped: item.equipped,
+                })
+                .collect();
+            ui.set_skin_items(crate::model(thumbs));
+        }
+        if let Some(settings) = reply.settings {
+            crate::pages::apply_settings(&app, settings);
+        }
+        if let Some(stats) = reply.storage_stats {
+            crate::pages::apply_storage_stats(&app, stats);
+        }
+        if let Some(status) = reply.security_status {
+            app.global::<SettingsMoreState>().set_notice_error(false);
+            app.global::<SettingsMoreState>().set_notice(status.into());
         }
         if let Some(rid) = reply.running_id {
             RUNNING_ID.with_borrow_mut(|slot| *slot = rid);
@@ -175,8 +266,12 @@ fn deliver(reply: Response) {
         if !reply.update_status.is_empty() {
             app.global::<PanelsState>()
                 .set_update_status(reply.update_status.clone().into());
-            app.global::<SettingsMoreState>()
-                .set_update_status(reply.update_status.into());
+            let more = app.global::<SettingsMoreState>();
+            more.set_update_status(reply.update_status.clone().into());
+            more.set_update_checking(false);
+            more.set_update_ok(true);
+            more.set_update_error(false);
+            more.set_update_last_checked("Just now".into());
         }
         if let Some(logs) = reply.logs {
             crate::pages::apply_logs(&app, logs);
@@ -221,9 +316,9 @@ fn deliver(reply: Response) {
                 app.global::<InstancesState>().set_play_error("".into());
             }
         }
-        if !is_prep_only && !reply.message.is_empty() {
+        if !is_background_only && !reply.message.is_empty() {
             ui.set_message(reply.message.into());
-        } else if !is_prep_only && reply.error.is_empty() {
+        } else if !is_background_only && reply.error.is_empty() {
             ui.set_message("".into());
         }
     });
@@ -338,6 +433,18 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
         app.global::<HorizonState>().set_notice("Developer builds include their own Horizon version. Update the APK to change it.".into());
     });
     ui.on_skins(|action| request(json!({"op":"skins","action":action.as_str()}), "Opening skins…"));
+    let weak = app.as_weak();
+    ui.on_skin_browse(move |section, offset| {
+        if let Some(app) = weak.upgrade() {
+            let ui = app.global::<LibraryState>();
+            ui.set_skin_loading(true);
+            ui.set_skin_error("".into());
+        }
+        send(json!({"op":"skin_gallery","section":section.as_str(),"offset":offset}));
+    });
+    ui.on_skin_pick(|section, id| {
+        request(json!({"op":"skin_pick","section":section.as_str(),"id":id.as_str()}), "Loading preview…");
+    });
     ui.on_profile_page(|| request(json!({"op":"profile"}), "Opening Minecraft profile…"));
     ui.on_pick_skin(|| request(json!({"op":"skin"}), "Choose a skin PNG…"));
     ui.on_choose(|| request(json!({"op":"choose"}), "Choose a local game folder…"));

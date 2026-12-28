@@ -25,6 +25,7 @@ final class HorizonLaunch {
             throw new IOException("Horizon is unavailable for this CPU in this build.");
         File root = app.getFilesDir();
         validateHome(root, home);
+        LocalSkin.applyToHorizonHome(app, home);
         Files.deleteIfExists(new File(root, EXIT).toPath());
         File temp = File.createTempFile("horizon-", ".partial", root);
         try {

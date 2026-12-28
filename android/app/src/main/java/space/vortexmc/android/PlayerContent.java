@@ -11,10 +11,15 @@ import org.json.*;
 /** Public skin textures and private profile edits have separate, fixed origins. */
 final class PlayerContent {
     private static final String PROFILE = "https://api.minecraftservices.com/minecraft/profile";
-    static final int PAGE = 16;
+    static final int PAGE = 12;
+    private static final java.util.Map<String, Boolean> CATALOG_SLIM = new java.util.concurrent.ConcurrentHashMap<>();
     static final class Entry {
-        final String id, label;
-        Entry(String id, String label) { this.id=id; this.label=label; }
+        final String id, label, url;
+        final boolean equipped;
+        Entry(String id, String label) { this(id, label, "", false); }
+        Entry(String id, String label, String url, boolean equipped) {
+            this.id=id; this.label=label; this.url=url; this.equipped=equipped;
+        }
     }
 
     static List<Entry> catalog(JSONObject response) throws Exception {
@@ -27,8 +32,10 @@ final class PlayerContent {
             String hash=row.optString("image_hash").toLowerCase(Locale.ROOT);
             if (!hash.matches("[a-f0-9]{16,64}") || !seen.add(hash)) continue;
             String tags=row.optString("tags").replaceAll("[^\\p{L}\\p{N} _-]"," ").trim();
-            String name=tags.isEmpty() ? "Skin "+hash.substring(0,6) : tags.substring(0,Math.min(tags.length(),42));
-            result.add(new Entry(hash,name+(row.optBoolean("slim")?" · Slim":" · Classic")));
+            boolean slim = row.optBoolean("slim");
+            CATALOG_SLIM.put(hash, slim);
+            String name=tags.isEmpty() ? "Skin "+hash.substring(0,6) : tags.substring(0,Math.min(tags.length(),28));
+            result.add(new Entry(hash,name+(slim?" · Slim":" · Classic")));
         }
         return result;
     }
@@ -44,10 +51,102 @@ final class PlayerContent {
             if (!id.matches("(?i)[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) continue;
             boolean worn="ACTIVE".equals(row.optString("state"));
             active |= worn;
-            entries.add(new Entry(id,row.optString("alias","Cape")+(worn?" · Equipped":"")));
+            entries.add(new Entry(id,row.optString("alias","Cape"),row.optString("url",""),worn));
         }
-        if (active) entries.add(new Entry("","Remove cape"));
+        if (active) entries.add(new Entry("","Remove cape","",false));
         return entries;
+    }
+
+    static byte[] downloadTexture(String url) throws Exception {
+        if (url == null || (!url.startsWith("https://texture.laby.net/")
+                && !url.startsWith("http://textures.minecraft.net/")
+                && !url.startsWith("https://textures.minecraft.net/"))) {
+            throw new IOException("Disallowed texture host");
+        }
+        String secure = url.startsWith("http://textures.minecraft.net/")
+                ? "https://" + url.substring("http://".length()) : url;
+        return request(null, secure, "GET", null, null);
+    }
+
+    static JSONArray toPixelArray(int[] pixels) {
+        JSONArray arr = new JSONArray();
+        if (pixels != null) {
+            for (int px : pixels) arr.put(px);
+        }
+        return arr;
+    }
+
+    static JSONObject catalogWithPreviews(Context app, int offset) throws Exception {
+        JSONObject response = page(offset);
+        List<Entry> rows = catalog(response);
+        JSONArray rawResults = response.optJSONArray("results");
+        boolean hasMore = rawResults != null && rawResults.length() >= PAGE;
+        int count = rows.size();
+        int[][] previews = new int[count][];
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                final int idx = i;
+                final String hash = rows.get(i).id;
+                futures.add(pool.submit(() -> {
+                    try {
+                        byte[] png = downloadTexture("https://texture.laby.net/" + hash + ".png");
+                        previews[idx] = LocalSkin.previewFrontBytes(png);
+                    } catch (Exception ignored) { }
+                }));
+            }
+            for (java.util.concurrent.Future<?> f : futures) {
+                try { f.get(); } catch (Exception ignored) { }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        JSONArray items = new JSONArray();
+        for (int i = 0; i < count; i++) {
+            Entry e = rows.get(i);
+            String[] parts = e.label.split(" · ", 2);
+            String title = parts[0];
+            String meta = parts.length > 1 ? parts[1] : "Classic";
+            items.put(new JSONObject()
+                    .put("id", e.id)
+                    .put("name", title)
+                    .put("meta", meta)
+                    .put("fav", false)
+                    .put("equipped", false)
+                    .put("pixels", toPixelArray(previews[i])));
+        }
+        return new JSONObject()
+                .put("section", "Catalog")
+                .put("offset", offset)
+                .put("has_more", hasMore)
+                .put("note", count == 0 ? "No more skins on Laby.net." : "Tap any skin to preview it.")
+                .put("items", items);
+    }
+
+    static JSONObject capesWithPreviews(MinecraftSession owner) throws Exception {
+        List<Entry> capes = owned(owner);
+        JSONArray items = new JSONArray();
+        for (Entry e : capes) {
+            int[] px = null;
+            if (!e.url.isEmpty()) {
+                try { px = LocalSkin.capePreviewBytes(downloadTexture(e.url)); }
+                catch (Exception ignored) { }
+            }
+            items.put(new JSONObject()
+                    .put("id", e.id)
+                    .put("name", e.label)
+                    .put("meta", e.id.isEmpty() ? "Unequip" : (e.equipped ? "Equipped" : "Owned cape"))
+                    .put("fav", false)
+                    .put("equipped", e.equipped)
+                    .put("pixels", toPixelArray(px)));
+        }
+        return new JSONObject()
+                .put("section", "Capes")
+                .put("offset", 0)
+                .put("has_more", false)
+                .put("note", capes.isEmpty() ? "No owned capes on " + owner.name + "." : "Tap a cape to equip or remove it.")
+                .put("items", items);
     }
 
     static JSONObject page(int offset) throws Exception {
@@ -58,6 +157,7 @@ final class PlayerContent {
     static JSONObject preview(Context app, String hash) throws Exception {
         if (!hash.matches("[a-f0-9]{16,64}")) throw new IOException();
         byte[] png=request(null,"https://texture.laby.net/"+hash+".png","GET",null,null);
+        LocalSkin.setSlim(app, Boolean.TRUE.equals(CATALOG_SLIM.get(hash)));
         return LocalSkin.saveBytes(app,png);
     }
 

@@ -1,69 +1,205 @@
 import { Tokens } from "../tokens.slint";
+import { ControlStyle } from "../controls/style.slint";
 import { Chip } from "../controls/kit.slint";
 import { Icons } from "../icons/icons.slint";
+import { BouncyScroll } from "../widgets/scroll.slint";
 import { LibraryState } from "../host/library.slint";
 
-// Browsing and local previews are separate from confirmed account changes.
+// Direction A: Visual Shelf Studio — live character preview stage on left, scrollable thumbnail grid on right.
 export component SkinPage inherits Rectangle {
-    in-out property<string> section: "My skins";
+    in-out property<string> section <=> LibraryState.skin-section;
     private property<bool> back: false;
     private property<bool> ready: LibraryState.skin-front.width > 0;
-    private property<length> column: min(500px, root.width * 0.31);
-    private property<length> middle: root.width / 2;
+    private property<length> top-pad: 74px;
+    private property<length> side-pad: 24px;
+    private property<length> stage-w: clamp(root.width * 0.37, 360px, 470px);
+    private property<length> shelf-x: root.side-pad + root.stage-w + 20px;
+    private property<length> shelf-w: max(300px, root.width - root.shelf-x - 24px);
+    private property<int> cols: 3;
+    private property<length> gap: 12px;
+    private property<length> card-w: max(110px, (root.shelf-w - 40px - (root.cols - 1) * root.gap) / root.cols);
+    private property<length> card-h: 174px;
     clip: true;
 
-    Rectangle {
-        x: 38px; y: 86px; width: root.column; height: parent.height - 190px;
-        Text { x: 0px; y: 0px; text: "Your skin"; color: Tokens.ink; font-size: 56px; font-weight: 900; }
-        Text { y: 93px; width: parent.width; wrap: word-wrap; text: "Preview a 64 × 64 PNG from your device or Catalog."; font-size: 23px; color: Tokens.ink; }
-        Chip { x: 0px; y: 196px; height: 65px; size: 22px; accent: true; icon: Icons.upload; text: "Import PNG"; enabled: !LibraryState.busy; clicked => { LibraryState.pick-skin(); } }
-        if root.ready: Chip { x: 240px; y: 196px; height: 65px; size: 21px; icon: Icons.heart; text: "Favorite"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("favorite"); } }
-        if root.ready: Chip { x: 0px; y: 280px; height: 60px; size: 21px; text: "Apply to account"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("apply"); } }
-        Text { y: root.ready ? 355px : 292px; width: parent.width; wrap: word-wrap; text: LibraryState.busy ? "Working…" : LibraryState.skin-error; font-size: 21px; color: Tokens.warn; }
-        Rectangle {
-            y: parent.height - self.height; width: parent.width; height: 206px; background: Tokens.glass; border-radius: 30px;
-            Image { x: 26px; y: 26px; width: 38px; height: 38px; source: Icons.user-round; colorize: Tokens.ink; }
-            Text { x: 82px; y: 26px; text: LibraryState.profile-name == "" ? "Signed out" : LibraryState.profile-name; color: Tokens.ink; font-weight: 800; font-size: 28px; }
-            Text { x: 28px; y: 92px; width: parent.width - 56px; wrap: word-wrap; text: LibraryState.profile-status; color: Tokens.muted; font-size: 21px; }
+    init => {
+        if LibraryState.skin-items.length == 0 && !LibraryState.skin-loading {
+            LibraryState.skin-browse(LibraryState.skin-section, 0);
         }
     }
-    if !root.ready: Rectangle {
-        x: root.middle - self.width / 2; y: parent.height * 0.38; width: 320px; height: 210px;
-        Image { x: (parent.width - self.width) / 2; y: 0px; width: 102px; height: 102px; source: Icons.shirt; colorize: Tokens.ink; }
-        Text { y: 130px; width: parent.width; horizontal-alignment: center; text: "No skin selected"; font-size: 25px; font-weight: 750; color: Tokens.ink; }
-    }
-    if root.ready: Image {
-        height: min(root.height * 0.58, (root.width - 2 * root.column - 152px) * 2);
-        width: self.height / 2; x: root.middle - self.width / 2; y: root.height * 0.835 - self.height;
-        source: root.back ? LibraryState.skin-back : LibraryState.skin-front;
-        image-rendering: pixelated;
-    }
-    if root.ready: Chip {
-        x: root.middle - self.width / 2; y: 110px; height: 58px; text: root.back ? "Show front" : "Show back"; size: 21px;
-        clicked => { root.back = !root.back; }
-    }
+
+    // Left glass character stage.
     Rectangle {
-        width: root.column; x: parent.width - self.width - 32px; y: 100px; height: 500px;
-        for name[i] in ["My skins", "Catalog", "Favorites", "Capes"]: Chip {
-            x: mod(i, 2) * (parent.width + 12px) / 2; y: floor(i / 2) * 76px;
-            width: (parent.width - 12px) / 2; height: 62px; size: 21px; text: name;
-            on: root.section == name; clicked => { root.section = name; }
+        x: root.side-pad; y: root.top-pad; width: root.stage-w; height: max(360px, root.height - root.top-pad - 24px);
+        border-radius: 28px; background: Tokens.glass; clip: true;
+
+        Text {
+            x: 24px; y: 20px; width: parent.width - 148px; height: 34px;
+            text: LibraryState.skin-selected-name != "" ? LibraryState.skin-selected-name : (root.ready ? "Selected skin" : "Your skin");
+            color: Tokens.ink; font-size: 26px; font-weight: 900; vertical-alignment: center; overflow: elide;
         }
-        Rectangle {
-            y: 168px; width: parent.width; height: 352px; border-radius: 30px; background: Tokens.glass;
-            Image { x: 28px; y: 30px; width: 50px; height: 50px; colorize: Tokens.accent; source: root.section == "Favorites" ? Icons.heart : root.section == "Catalog" ? Icons.palette : Icons.shirt; }
-            Text { x: 28px; y: 106px; width: parent.width - 56px; text: root.section == "My skins" ? (root.ready ? "Local preview" : "No saved skins") : root.section; font-size: 29px; font-weight: 800; color: Tokens.ink; }
-            if root.section == "Capes": Chip {
-                x: 28px; y: 264px; height: 60px; size: 20px;
-                text: "Manage capes"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("capes"); }
+        Text {
+            x: 24px; y: 54px; width: parent.width - 148px; height: 22px;
+            text: LibraryState.profile-name != "" ? LibraryState.profile-name + " · " + LibraryState.profile-status : "Offline preview";
+            color: Tokens.muted; font-size: 14px; vertical-alignment: center; overflow: elide;
+        }
+        if root.ready: Chip {
+            x: parent.width - self.width - 20px; y: 22px; height: 42px; size: 15px; quiet: true;
+            text: root.back ? "Front" : "Back"; icon: Icons.rotate-cw;
+            clicked => { root.back = !root.back; }
+        }
+
+        // Character preview pedestal.
+        if !root.ready: Rectangle {
+            x: 24px; y: 92px; width: parent.width - 48px; height: max(120px, parent.height - 270px);
+            Image {
+                x: (parent.width - 80px) / 2; y: max(12px, (parent.height - 124px) / 2);
+                width: 80px; height: 80px; source: Icons.shirt; colorize: Tokens.muted;
             }
-            if root.section != "Capes": Chip {
-                x: 28px; y: 264px; height: 60px; size: 20px;
-                text: root.section == "Catalog" ? "Browse Laby.net" : root.section == "Favorites" ? "Choose favorite" : "Choose skin";
-                enabled: !LibraryState.busy; clicked => { LibraryState.skins(root.section); }
+            Text {
+                y: max(100px, (parent.height - 124px) / 2 + 92px); width: parent.width;
+                horizontal-alignment: center; text: "Tap any skin on the right or import a 64×64 PNG";
+                wrap: word-wrap; font-size: 16px; font-weight: 650; color: Tokens.muted;
             }
-            Text { x: 28px; y: 166px; width: parent.width - 56px; wrap: word-wrap; font-size: 21px; color: Tokens.muted;
-                text: root.section == "Catalog" ? "Browse popular skins from Laby.net and save a local preview." : root.section == "Favorites" ? "Select a saved favorite to preview it." : root.section == "Capes" ? "Sign in online to equip or remove a cape you own." : root.ready ? "Saved on this device. Apply separately to your account." : "Import a PNG to save a preview on this device."; }
+        }
+        if root.ready: Rectangle {
+            x: 24px; y: 88px; width: parent.width - 48px; height: max(140px, parent.height - 266px);
+            Rectangle {
+                x: (parent.width - 140px) / 2; y: parent.height - 24px; width: 140px; height: 18px;
+                border-radius: 9px; background: Tokens.accent.with-alpha(0.22);
+            }
+            Image {
+                height: max(120px, parent.height - 26px);
+                width: self.height / 2;
+                x: (parent.width - self.width) / 2;
+                y: parent.height - self.height - 12px;
+                source: root.back ? LibraryState.skin-back : LibraryState.skin-front;
+                image-rendering: pixelated;
+            }
+        }
+
+        if LibraryState.busy || LibraryState.skin-error != "": Text {
+            x: 24px; y: parent.height - 170px; width: parent.width - 48px; height: 22px;
+            text: LibraryState.busy ? "Working…" : LibraryState.skin-error;
+            font-size: 14px; font-weight: 700; color: Tokens.warn; overflow: elide;
+        }
+
+        HorizontalLayout {
+            x: 20px; y: parent.height - 134px; width: parent.width - 40px; height: 50px; spacing: 10px;
+            Chip {
+                horizontal-stretch: 1; height: 50px; size: 17px; accent: true; icon: Icons.upload; text: "Import PNG";
+                enabled: !LibraryState.busy; clicked => { LibraryState.pick-skin(); }
+            }
+            if root.ready: Chip {
+                height: 50px; size: 17px; quiet: true; icon: Icons.heart; text: "Favorite";
+                enabled: !LibraryState.busy; clicked => { LibraryState.skins("favorite"); }
+            }
+        }
+        Chip {
+            x: 20px; y: parent.height - 74px; width: parent.width - 40px; height: 50px; size: 17px;
+            quiet: true; text: root.ready ? "Apply to Minecraft account" : "Select a skin first";
+            enabled: root.ready && !LibraryState.busy; clicked => { LibraryState.skins("apply"); }
+        }
+    }
+
+    // Right visual Skin & Cape Library.
+    Rectangle {
+        x: root.shelf-x; y: root.top-pad; width: root.shelf-w; height: max(360px, root.height - root.top-pad - 24px);
+        border-radius: 28px; background: Tokens.glass; clip: true;
+
+        HorizontalLayout {
+            x: 20px; y: 18px; width: parent.width - 40px; height: 46px; spacing: 8px;
+            for name in ["Catalog", "My skins", "Favorites", "Capes"]: Chip {
+                horizontal-stretch: 1; height: 44px; size: 16px; text: name;
+                on: LibraryState.skin-section == name;
+                clicked => {
+                    LibraryState.skin-section = name;
+                    LibraryState.skin-browse(name, 0);
+                }
+            }
+        }
+
+        // Subheader with count/status & pagination.
+        Text {
+            x: 22px; y: 74px; width: parent.width - 210px; height: 34px;
+            text: LibraryState.skin-loading ? "Loading " + LibraryState.skin-section + "…"
+                : LibraryState.skin-gallery-note != "" ? LibraryState.skin-gallery-note
+                : LibraryState.skin-section == "Catalog" ? "Laby.net skins" : LibraryState.skin-section;
+            color: Tokens.muted; font-size: 14.5px; font-weight: 650; vertical-alignment: center; overflow: elide;
+        }
+        if LibraryState.skin-section == "Catalog": HorizontalLayout {
+            x: parent.width - 178px; y: 74px; width: 158px; height: 34px; spacing: 8px; alignment: end;
+            Chip {
+                height: 34px; size: 14px; quiet: true; text: "Prev";
+                enabled: !LibraryState.skin-loading && LibraryState.skin-page > 0;
+                clicked => { LibraryState.skin-browse("Catalog", max(0, LibraryState.skin-page - 12)); }
+            }
+            Chip {
+                height: 34px; size: 14px; quiet: true; text: "Next";
+                enabled: !LibraryState.skin-loading && LibraryState.skin-has-more;
+                clicked => { LibraryState.skin-browse("Catalog", LibraryState.skin-page + 12); }
+            }
+        }
+
+        if !LibraryState.skin-loading && LibraryState.skin-items.length == 0: Rectangle {
+            x: 24px; y: 120px; width: parent.width - 48px; height: parent.height - 140px;
+            Image {
+                x: (parent.width - 56px) / 2; y: max(16px, (parent.height - 110px) / 2);
+                width: 56px; height: 56px; colorize: Tokens.muted;
+                source: LibraryState.skin-section == "Favorites" ? Icons.heart
+                    : LibraryState.skin-section == "Capes" ? Icons.shield : Icons.palette;
+            }
+            Text {
+                x: 16px; y: max(84px, (parent.height - 110px) / 2 + 68px); width: parent.width - 32px;
+                wrap: word-wrap; horizontal-alignment: center; font-size: 16px; font-weight: 700; color: Tokens.muted;
+                text: LibraryState.skin-gallery-note != "" ? LibraryState.skin-gallery-note : "Nothing to show here yet.";
+            }
+        }
+
+        if LibraryState.skin-items.length > 0: BouncyScroll {
+            x: 20px; y: 118px; width: parent.width - 40px; height: max(120px, parent.height - 134px);
+            content-width: parent.width - 40px;
+            content-height: max(self.height, ceil(LibraryState.skin-items.length / 3.0) * (root.card-h + root.gap));
+            for item[i] in LibraryState.skin-items: Rectangle {
+                x: mod(i, root.cols) * (root.card-w + root.gap);
+                y: floor(i / root.cols) * (root.card-h + root.gap);
+                width: root.card-w; height: root.card-h;
+                border-radius: 18px;
+                background: card-area.pressed ? Tokens.fill-2 : (LibraryState.skin-selected-id == item.id && item.id != "") ? Tokens.fill-2 : Tokens.well;
+                border-width: (LibraryState.skin-selected-id == item.id && item.id != "") || item.equipped ? 2px : 1px;
+                border-color: item.equipped ? Tokens.success : (LibraryState.skin-selected-id == item.id && item.id != "") ? Tokens.accent : Tokens.border;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+
+                if item.fav: Image {
+                    x: parent.width - 26px; y: 10px; width: 16px; height: 16px; source: Icons.heart; colorize: Tokens.accent;
+                }
+                if item.preview.width > 0: Image {
+                    x: (parent.width - 52px) / 2; y: 12px; width: 52px; height: 104px;
+                    source: item.preview; image-rendering: pixelated;
+                }
+                if item.preview.width == 0: Image {
+                    x: (parent.width - 40px) / 2; y: 42px; width: 40px; height: 40px;
+                    source: item.id == "" ? Icons.x : Icons.shirt; colorize: Tokens.muted;
+                }
+                Text {
+                    x: 10px; y: 122px; width: parent.width - 20px; height: 22px;
+                    text: item.name; color: Tokens.ink; font-size: 14px; font-weight: 800;
+                    horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+                }
+                Text {
+                    x: 10px; y: 144px; width: parent.width - 20px; height: 18px;
+                    text: item.meta; color: item.equipped ? Tokens.success : Tokens.muted; font-size: 12px; font-weight: 650;
+                    horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+                }
+                card-area := TouchArea {
+                    mouse-cursor: pointer;
+                    enabled: !LibraryState.busy;
+                    clicked => {
+                        LibraryState.skin-selected-id = item.id;
+                        LibraryState.skin-selected-name = item.name;
+                        LibraryState.skin-pick(LibraryState.skin-section, item.id);
+                    }
+                }
+            }
         }
     }
 }

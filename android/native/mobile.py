@@ -42,16 +42,39 @@ def adapt(ui):
     ])
     from pathlib import Path
     (ui / "pages/skin.slint").write_text(Path(__file__).with_name("player.slint").read_text())
-    edit("host/library.slint", [("    callback choose();", """    callback choose();
+    edit("host/library.slint", [("export global LibraryState {", """export struct SkinThumb {
+    id: string,
+    name: string,
+    meta: string,
+    preview: image,
+    fav: bool,
+    equipped: bool,
+}
+
+export global LibraryState {"""),
+        ("    callback choose();", """    callback choose();
     callback pick-skin();
     callback profile-page();
     callback skins(string);
+    callback skin-browse(string, int);
+    callback skin-pick(string, string);
     in-out property<string> profile-name;
     in-out property<string> profile-status;
     in-out property<image> skin-front;
     in-out property<image> skin-back;
-    in-out property<string> skin-error;""")])
+    in-out property<string> skin-error;
+    in-out property<[SkinThumb]> skin-items: [];
+    in-out property<string> skin-section: "Catalog";
+    in-out property<int> skin-page: 0;
+    in-out property<bool> skin-has-more: false;
+    in-out property<bool> skin-loading: false;
+    in-out property<string> skin-selected-id: "";
+    in-out property<string> skin-selected-name: "";
+    in-out property<string> skin-gallery-note: "";""")])
     edit("app.slint", [
+        ('export { LibraryState } from "host/library.slint";', 'export { LibraryState, SkinThumb } from "host/library.slint";'),
+        ('        World.goal = World.screen(root.route);\n        root.last-route = root.route;',
+         '        World.goal = World.screen(root.route);\n        root.last-route = root.route;\n        if root.route == "skin" && LibraryState.skin-items.length == 0 && !LibraryState.skin-loading { LibraryState.skin-browse(LibraryState.skin-section, 0); }'),
         ('skin-page := SkinPage { visible: root.shows("skin"); y: root.hang("skin"); width: parent.width; height: parent.height; }',
          '''skin-page := SkinPage {
             visible: root.shows("skin"); y: root.hang("skin");
@@ -214,7 +237,151 @@ export component BouncyScroll inherits Rectangle {
     edit("pages/instances.slint", [
         ('["Open", "Settings", "Open folder", "Duplicate", "Remove"]',
          '["Open", "Settings", "Controls & FPS", "Duplicate", "Remove"]'),
+        ('property<length> row-h: 430px * root.scale;\n    property<length> grid-top: 76px * root.scale;',
+         'property<length> row-h: max(255px, 320px * root.scale);\n    property<length> grid-top: 12px;'),
+        ('isles := BouncyScroll {\n        x: 0px; y: 0px; width: root.width; height: root.grid-h;',
+         'isles := BouncyScroll {\n        x: 0px; y: 156px; width: root.width; height: max(0px, root.bar-y - 162px);'),
+        ('opacity: clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);',
+         'opacity: 1;'),
     ])
+
+    edit("pages/settings.slint", [
+        ('property<length> panel-x: 359px;\n    property<length> panel-w: max(0px, root.width - 50px - root.panel-x);\n    property<length> panel-h: max(480px, root.height - 127px);',
+         'property<length> panel-x: 344px;\n    property<length> panel-w: max(0px, root.width - 28px - root.panel-x);\n    property<length> panel-h: max(360px, root.height - 104px);'),
+        ('i == 0 ? 840px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 560px - (SettingsMoreState.tray-supported ? 0px : 184px)\n            : i == 6 ? 96px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 200px : i == 8 ? 728px : i == 9 ? 580px : i == 10 ? 380px : i == 11 ? 510px : 0px',
+         'i == 0 ? 644px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 504px\n            : i == 6 ? 196px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 240px : i == 8 ? 740px : i == 9 ? 610px : i == 10 ? 410px : i == 11 ? 510px : 0px'),
+        ('x: 40px; y: 27px; width: 290px; height: 53px; border-radius: 26px; background: Tokens.glass;',
+         'x: 24px; y: 20px; width: 296px; height: 50px; border-radius: 25px; background: Tokens.glass;'),
+        ('''    sheet := Rectangle {
+        x: 40px; y: 97px; width: 290px; height: min(625px, max(0px, root.height - 127px)); border-radius: 30px; background: Tokens.glass;
+        // The light pill slides to the chosen section.
+        Rectangle {
+            x: 11px; y: 11px + root.current * 50px; width: 268px; height: 46px; border-radius: 23px; background: Tokens.ink;
+            animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+        }
+        for name[i] in root.names: Rectangle {
+            x: 11px; y: 11px + i * 50px; width: 268px; height: 46px; border-radius: 23px;
+            background: sec-area.has-hover && root.current != i ? Tokens.fill : transparent;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Image {
+                x: 16px; y: (parent.height - 20px) / 2 + (sec-area.pressed ? 1.5px : 0px); width: 20px; height: 20px;
+                colorize: root.current == i ? Tokens.base : Tokens.muted;
+                source: i == 0 ? Icons.palette : i == 1 ? Icons.image : i == 2 ? Icons.sparkles : i == 3 ? Icons.house
+                    : i == 4 ? Icons.panel-left : i == 5 ? Icons.sliders-horizontal : i == 6 ? Icons.cpu : i == 7 ? Icons.download
+                    : i == 8 ? Icons.hard-drive : i == 9 ? Icons.shield : i == 10 ? Icons.refresh-bold : Icons.info;
+            }
+            Text {
+                x: 52px; y: sec-area.pressed ? 1.5px : 0px; width: parent.width - 64px; height: parent.height; text: name;
+                color: root.current == i ? Tokens.base : Tokens.ink; font-size: 18px; font-weight: root.current == i ? 800 : 700;
+                vertical-alignment: center; overflow: elide;
+            }
+            sec-area := TouchArea { mouse-cursor: pointer; clicked => { root.select(i); } }
+        }
+    }''',
+         '''    sheet := Rectangle {
+        x: 24px; y: 84px; width: 296px; height: max(280px, root.height - 104px); border-radius: 28px; background: Tokens.glass; clip: true;
+        BouncyScroll {
+            x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
+            content-height: root.names.length * 48px + 12px;
+            Rectangle {
+                x: 11px; y: 4px + root.current * 48px; width: parent.width - 22px; height: 44px; border-radius: 22px; background: Tokens.ink;
+                animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
+            }
+            for name[i] in root.names: Rectangle {
+                x: 11px; y: 4px + i * 48px; width: parent.width - 22px; height: 44px; border-radius: 22px;
+                background: sec-area.has-hover && root.current != i ? Tokens.fill : transparent;
+                animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+                Image {
+                    x: 16px; y: (parent.height - 20px) / 2 + (sec-area.pressed ? 1.5px : 0px); width: 20px; height: 20px;
+                    colorize: root.current == i ? Tokens.base : Tokens.muted;
+                    source: i == 0 ? Icons.palette : i == 1 ? Icons.image : i == 2 ? Icons.sparkles : i == 3 ? Icons.house
+                        : i == 4 ? Icons.panel-left : i == 5 ? Icons.sliders-horizontal : i == 6 ? Icons.cpu : i == 7 ? Icons.download
+                        : i == 8 ? Icons.hard-drive : i == 9 ? Icons.shield : i == 10 ? Icons.refresh-bold : Icons.info;
+                }
+                Text {
+                    x: 50px; y: sec-area.pressed ? 1.5px : 0px; width: parent.width - 62px; height: parent.height; text: name;
+                    color: root.current == i ? Tokens.base : Tokens.ink; font-size: 17.5px; font-weight: root.current == i ? 800 : 700;
+                    vertical-alignment: center; overflow: elide;
+                }
+                sec-area := TouchArea { mouse-cursor: pointer; clicked => { root.select(i); } }
+            }
+        }
+    }'''),
+        ('x: root.panel-x; y: 97px; width: root.panel-w; height: root.panel-h; border-radius: 30px; background: Tokens.glass; clip: true;',
+         'x: root.panel-x; y: 84px; width: root.panel-w; height: root.panel-h; border-radius: 28px; background: Tokens.glass; clip: true;'),
+    ])
+
+    edit("pages/settings/look.slint", [
+        ('''    SetRow {
+        y: 552px; width: parent.width; label: "Your themes"; hint: "Save this look, share it, or bring one in";
+        HorizontalLayout {
+            x: 0px; y: (parent.height - 47px) / 2; width: parent.width - 4px; height: 47px; alignment: end; spacing: 8px;
+            Chip { text: "Save look"; icon: Icons.save; quiet: true; clicked => { root.action("save_preset", SettingsState.theme-name); } }
+            Chip { text: "Import"; icon: Icons.download; quiet: true; clicked => { root.action("import_preset", ""); } }
+            Chip { text: "Share"; icon: Icons.upload; quiet: true; clicked => { root.action("export_preset", SettingsState.theme-name); } }
+            Chip { text: "Folder"; icon: Icons.folder-open; quiet: true; clicked => { root.action("open_presets_folder", ""); } }
+        }
+    }
+    SetRow {
+        y: 644px; width: parent.width; label: "Theme name"; hint: "Used when you save or share this look";
+        TextField {
+            x: parent.width - 260px - 4px; y: (parent.height - 40px) / 2; width: 260px; height: 40px;
+            placeholder: "My look"; text <=> SettingsState.theme-name;
+            edited(value) => { root.changed("appearance.theme_name", value); }
+        }
+    }
+    SetRow {
+        y: 736px; width: parent.width; label: "Start over"; hint: "Puts everything above back, except your saved themes"; last: true;''',
+         '''    SetRow {
+        y: 552px; width: parent.width; label: "Start over"; hint: "Puts accent, blur, opacity and theme back to defaults"; last: true;'''),
+    ])
+
+    edit("pages/settings/wallpapers.slint", [
+        ('property<int> columns: 4;', 'property<int> columns: 2;'),
+        ('''    SetRow {
+        y: 92px; width: parent.width; label: "Your own pictures"; hint: "JPG or PNG, 1920 by 1080 or larger"; last: true;
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Add image"; icon: Icons.plus; quiet: true; clicked => { root.action("add_wallpaper", ""); } }
+    }''', ''),
+        ('if SettingsState.wallpaper-ids.length > 0: BouncyScroll {\n        x: 0px; y: 184px; width: parent.width; height: parent.height - 184px;',
+         'if SettingsState.wallpaper-ids.length > 0: BouncyScroll {\n        x: 0px; y: 100px; width: parent.width; height: parent.height - 100px;'),
+    ])
+
+    edit("pages/settings_more/state.slint", [
+        ('in-out property<bool> cfg-prefetch: false;',
+         'in-out property<bool> cfg-prefetch: false;\n    in-out property<bool> cfg-show-fps: true;\n    in-out property<bool> cfg-double-swipe: true;\n    in-out property<bool> cfg-gamepad-hide: true;'),
+    ])
+
+    (ui / "pages/settings_more/launcher.slint").write_text("""import { SetRow as Row, SetSwitch } from "../settings/row.slint";
+import { SettingsMoreState } from "state.slint";
+import { Chip } from "../../controls/kit.slint";
+import { Icons } from "../../icons/icons.slint";
+
+// Android Launcher & Controls section (replaces desktop-only Discord RPC and system tray rows).
+export component LauncherSection inherits Rectangle {
+    callback setting-changed(string, string);
+    background: transparent;
+    Row {
+        y: 0px; width: parent.width; label: "Controls, FPS & resolution"; hint: "Touch layouts, opacity, scale, FPS cap and Java resolution";
+        Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Configure"; icon: Icons.gamepad-2; accent: true; clicked => { SettingsMoreState.action-requested("controls"); } }
+    }
+    Row {
+        y: 92px; width: parent.width; label: "Show FPS counter"; hint: "Display live FPS pill in Java and Horizon";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-show-fps; toggled(v) => { root.setting-changed("android.fps", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 184px; width: parent.width; label: "Double-swipe guard"; hint: "Require two swipes to leave the game or pull notification shade";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-double-swipe; toggled(v) => { root.setting-changed("android.double_swipe", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 276px; width: parent.width; label: "Auto-hide touch UI with gamepad"; hint: "Hide on-screen buttons when a physical controller is connected";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-gamepad-hide; toggled(v) => { root.setting-changed("android.gamepad_hide", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 368px; width: parent.width; label: "Get version lists early"; hint: "Makes new instances quicker to create"; last: true;
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-prefetch; toggled(v) => { root.setting-changed("launcher.prefetch", v ? "true" : "false"); } }
+    }
+}
+""", encoding="utf-8")
 
     edit("pages/logs/viewer.slint", [
         ('''                Button {
