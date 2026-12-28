@@ -1,16 +1,15 @@
-# Checks every change, and builds and publishes a release when the version goes up (desktop Rust build + Android APK).
-# The Windows installer (.exe), Linux AppImage, and Android APK (.apk) each build on their own target: no cross-compiling desktop.
+# Checks every change, and builds and publishes a release when the version goes up (Rust build, native Slint window).
+# The Windows installer (.exe) and the Linux AppImage each build on their own OS: no cross-compiling.
 #
 # Releasing: in ONE commit on main, bump the workspace `version` in Cargo.toml and add its "## [x.y.z] - date" section to
 # CHANGELOG.md (then run `cargo xtask whatsnew` to refresh the Home card's notes), then push. This workflow
-# sees the new version, builds Windows, Linux, and Android, signs update.json, publishes the release (installer, AppImage,
-# archives, Android APK, update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
+# sees the new version, builds both platforms, signs update.json, publishes the release (installer, AppImage, archives,
+# update.json, update.json.sig) to VortexMC-releases in one step, then tags this repo.
 # A push to main without a version bump builds nothing. "Run workflow" builds without releasing.
 #
 # Secrets: RELEASES_TOKEN (write access to VortexMC-releases) and UPDATE_SIGNING_KEY in the
-# "release" environment (contents of ~/secrets/vortexmc-update.key). Optional Android release signing secrets
-# (required when releasing): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
-# CurseForge needs no setup: the proxy address is built in (proxy/README.md). The repository variable CURSEFORGE_PROXY_URL is optional and only points a build at another one.
+# "release" environment (contents of ~/secrets/vortexmc-update.key). CurseForge needs no setup: the proxy address is built
+# in (proxy/README.md). The repository variable CURSEFORGE_PROXY_URL is optional and only points a build at another one.
 name: Build
 
 on:
@@ -420,109 +419,8 @@ jobs:
           path: ui-shots/*.png
           if-no-files-found: error
 
-  android:
-    needs: [plan, lint-size]
-    if: ${{ !cancelled() && needs.plan.outputs.build == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.appimage_only || inputs.quick)) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    defaults:
-      run:
-        working-directory: android
-        shell: bash
-    env:
-      ABI: arm64-v8a
-      RUST_TARGET: aarch64-linux-android
-      NDK_VERSION: '30.0.16248370'
-      CARGO_BUILD_JOBS: '2'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-          cache-read-only: false
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.event_name != 'pull_request' }}
-          key: android-release-${{ needs.plan.outputs.release }}
-          workspaces: android/native
-          cache-on-failure: true
-      - name: Install Android SDK, NDK and Rust target
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" "build-tools;36.0.0" "ndk;$NDK_VERSION"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-          rustup target add "$RUST_TARGET"
-      - name: Test Android routing and storage
-        run: |
-          rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
-          "$RUNNER_TEMP/route-tests"
-          bash ci/test-android.sh
-      - name: Reuse the pinned Horizon native library when its inputs match
-        id: horizon-cache
-        uses: actions/cache@v4
-        with:
-          path: android/horizon/staged
-          key: horizon-arm64-${{ env.NDK_VERSION }}-${{ hashFiles('android/horizon/*.py', 'android/horizon/*.rs') }}
-      - name: Compile pinned Horizon engine
-        run: |
-          if [[ "${{ steps.horizon-cache.outputs.cache-hit }}" != true ]]; then
-            rustup target add --toolchain 1.95.0 "$RUST_TARGET"
-            python3 horizon/public_tables.py
-            python3 horizon/prepare_starling.py --engine-tables horizon/staged/engine-data.zip
-          fi
-          so=horizon/staged/libhorizon_android.so
-          readelf -Ws "$so" > "$RUNNER_TEMP/horizon-symbols"
-          grep 'ANativeActivity_onCreate' "$RUNNER_TEMP/horizon-symbols"
-          grep 'Java_space_vortexmc_android_HorizonActivity_input' "$RUNNER_TEMP/horizon-symbols"
-          grep 'Java_space_vortexmc_android_HorizonSetup_install' "$RUNNER_TEMP/horizon-symbols"
-      - name: Cache pinned graphics components
-        uses: actions/cache@v4
-        with:
-          path: android/build/component-cache
-          key: graphics-${{ hashFiles('android/jvm/components.py', 'android/jvm/components.tsv') }}
-      - name: Build and verify Android release APK
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          RELEASE: ${{ needs.plan.outputs.release }}
-          VERSION: ${{ needs.plan.outputs.version }}
-        run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            (umask 077; printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vortex-release.jks")
-            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/vortex-release.jks"
-          elif [ "$RELEASE" = "true" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 is required for a public release build"
-            exit 1
-          else
-            echo "No release keystore secret configured; falling back to debug signing for non-release build."
-            export VORTEX_ALLOW_DEBUG_SIGN=true
-          fi
-          ./build-release.sh "$ABI" "$VERSION"
-          apk="build/VortexMC-android-${ABI}-v${VERSION}.apk"
-          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries"
-          grep -Fx "lib/$ABI/libvortex_android.so" "$RUNNER_TEMP/apk-entries"
-          grep -Fx "lib/$ABI/libhorizon_android.so" "$RUNNER_TEMP/apk-entries"
-          grep -Fx "lib/$ABI/libvortex_jvm.so" "$RUNNER_TEMP/apk-entries"
-          unzip -p "$apk" assets/engine-data.zip | sha256sum | grep -F '26a9f29f927aa061256537e0b49c893606898ab0e14b05d5cd5bf6ce757288eb'
-          sha256sum "$apk" >> "$GITHUB_STEP_SUMMARY"
-      - name: Remove temporary keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/vortex-release.jks"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: VortexMC-android
-          path: android/build/VortexMC-android-arm64-v8a-v*.apk
-          if-no-files-found: error
-
   release:
-    needs: [check, plan, windows, linux, android]
+    needs: [check, plan, windows, linux]
     if: ${{ needs.plan.outputs.release == 'true' && needs.check.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.quick) }}   # a release still requires all checks; a quick build is never released
     runs-on: ubuntu-24.04
     environment: release            # holds UPDATE_SIGNING_KEY; add a required reviewer there to approve each release

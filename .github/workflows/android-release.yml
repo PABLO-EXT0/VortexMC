@@ -1,0 +1,260 @@
+# Independent Android build and signed release pipeline.
+#
+# Desktop releases live in .github/workflows/build.yml (vX.Y.Z tags, Latest release flag).
+# Android releases trigger on android-vX.Y.Z tags (or workflow_dispatch), sign the ARM64 APK
+# in the protected `release` environment, publish `android-vX.Y.Z` to VortexMC-releases with
+# `--latest=false`, and update the signed `android-stable/update-android.json` feed (`--latest=false`).
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Android release version (X.Y.Z)'
+        required: true
+        default: '0.1.0'
+        type: string
+      publish:
+        description: 'Publish release and update-android.json feed to VortexMC-releases'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: PABLO-EXT0/VortexMC-releases
+  ABI: arm64-v8a
+  RUST_TARGET: aarch64-linux-android
+  NDK_VERSION: '30.0.16248370'
+  CARGO_BUILD_JOBS: '2'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+    defaults:
+      run:
+        working-directory: android
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - id: meta
+        name: Resolve Android release version
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            VERSION="${GITHUB_REF_NAME#android-v}"
+            SHOULD_RELEASE="true"
+          else
+            VERSION="${{ inputs.version }}"
+            SHOULD_RELEASE="${{ inputs.publish }}"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid Android version '$VERSION' (expected X.Y.Z)"
+            exit 1
+          fi
+          IFS='.' read -r maj min pat <<< "$VERSION"
+          VERSION_CODE=$((10#$maj * 10000 + 10#$min * 100 + 10#$pat))
+          if [[ "$VERSION_CODE" -le 0 ]]; then
+            echo "::error::Computed versionCode must be positive (got $VERSION_CODE)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
+          echo "Resolved Android version=$VERSION versionCode=$VERSION_CODE should_release=$SHOULD_RELEASE"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name != 'pull_request' }}
+          key: android-release-${{ steps.meta.outputs.should_release }}
+          workspaces: android/native
+          cache-on-failure: true
+
+      - name: Install Android SDK, NDK and Rust target
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          rustup target add "$RUST_TARGET"
+
+      - name: Test Android routing and storage
+        run: |
+          rustc --edition 2021 --test native/src/routing.rs -o "$RUNNER_TEMP/route-tests"
+          "$RUNNER_TEMP/route-tests"
+          bash ci/test-android.sh
+
+      - name: Reuse the pinned Horizon native library when its inputs match
+        id: horizon-cache
+        uses: actions/cache@v4
+        with:
+          path: android/horizon/staged
+          key: horizon-arm64-${{ env.NDK_VERSION }}-${{ hashFiles('android/horizon/*.py', 'android/horizon/*.rs') }}
+
+      - name: Compile pinned Horizon engine
+        run: |
+          if [[ "${{ steps.horizon-cache.outputs.cache-hit }}" != true ]]; then
+            rustup toolchain install 1.95.0 --target "$RUST_TARGET" --profile minimal || rustup target add --toolchain 1.95.0 "$RUST_TARGET"
+            python3 horizon/public_tables.py
+            python3 horizon/prepare_starling.py --engine-tables horizon/staged/engine-data.zip
+          fi
+          so=horizon/staged/libhorizon_android.so
+          readelf -Ws "$so" > "$RUNNER_TEMP/horizon-symbols"
+          grep 'ANativeActivity_onCreate' "$RUNNER_TEMP/horizon-symbols"
+          grep 'Java_space_vortexmc_android_HorizonActivity_input' "$RUNNER_TEMP/horizon-symbols"
+          grep 'Java_space_vortexmc_android_HorizonSetup_install' "$RUNNER_TEMP/horizon-symbols"
+
+      - name: Cache pinned graphics components
+        uses: actions/cache@v4
+        with:
+          path: android/build/component-cache
+          key: graphics-${{ hashFiles('android/jvm/components.py', 'android/jvm/components.tsv') }}
+
+      - name: Build native runtime and unsigned release APK
+        run: |
+          python3 jvm/components.py "$ABI"
+          ./jvm/build.sh "$ABI"
+          ./build-native.sh --release "$RUST_TARGET"
+          mkdir -p "app/src/main/jniLibs/$ABI" app/build/generated/gameComponents/licenses/starling
+          cp horizon/staged/libhorizon_android.so "app/src/main/jniLibs/$ABI/"
+          cp horizon/staged/engine-data.zip app/build/generated/gameComponents/
+          cp horizon/staged/LICENSE horizon/staged/THIRD_PARTY_NOTICES.md horizon/staged/source-revision.txt app/build/generated/gameComponents/licenses/starling/
+          gradle --no-daemon \
+            -PvortexAbi="$ABI" \
+            -PvortexVersion="${{ steps.meta.outputs.version }}" \
+            -PvortexVersionCode="${{ steps.meta.outputs.version_code }}" \
+            :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries"
+          grep -Fx "lib/$ABI/libvortex_android.so" "$RUNNER_TEMP/apk-entries"
+          grep -Fx "lib/$ABI/libhorizon_android.so" "$RUNNER_TEMP/apk-entries"
+          grep -Fx "lib/$ABI/libvortex_jvm.so" "$RUNNER_TEMP/apk-entries"
+          unzip -p "$apk" assets/engine-data.zip | sha256sum | grep -F '26a9f29f927aa061256537e0b49c893606898ab0e14b05d5cd5bf6ce757288eb'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VortexMC-android-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  release:
+    needs: [build]
+    if: ${{ needs.build.outputs.should_release == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: release
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      VERSION_CODE: ${{ needs.build.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: VortexMC-android-unsigned
+          path: unsigned
+
+      - name: Install Android build-tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
+
+      - name: Align, sign, and verify release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::ANDROID_KEYSTORE_BASE64 is missing in release environment"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is missing in release environment"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::ANDROID_KEY_ALIAS is missing in release environment"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::ANDROID_KEY_PASSWORD is missing in release environment"; exit 1; }
+          (umask 077; printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vortex-release.jks")
+          mkdir -p out
+          zipalign -f -p 4 unsigned/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          apk="out/VortexMC-android-${ABI}-v${VERSION}.apk"
+          apksigner sign \
+            --ks "$RUNNER_TEMP/vortex-release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$apk" \
+            "$RUNNER_TEMP/aligned.apk"
+          apksigner verify --print-certs "$apk"
+          (cd out && sha256sum "VortexMC-android-${ABI}-v${VERSION}.apk" > SHA256SUMS.txt)
+          cat out/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate and sign update-android.json
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          test -n "$UPDATE_SIGNING_KEY" || { echo "::error::UPDATE_SIGNING_KEY is missing in release environment"; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
+          "$RUNNER_TEMP/venv/bin/python" android/updates/generate_manifest.py \
+            --apk "out/VortexMC-android-${ABI}-v${VERSION}.apk" \
+            --abi "$ABI" \
+            --version "$VERSION" \
+            --version-code "$VERSION_CODE" \
+            --output "feed/update-android.json"
+          test -f feed/update-android.json
+          test -f feed/update-android.json.sig
+
+      - name: Publish Android release and stable update feed
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::RELEASES_TOKEN is missing"; exit 1; }
+          tag="android-v${VERSION}"
+          if gh release view "$tag" --repo "$RELEASES_REPO" --json isDraft -q .isDraft 2>/dev/null | grep -qx true; then
+            gh release delete "$tag" --repo "$RELEASES_REPO" --cleanup-tag --yes
+          fi
+          gh release create "$tag" \
+            "out/VortexMC-android-${ABI}-v${VERSION}.apk" \
+            "out/SHA256SUMS.txt" \
+            --repo "$RELEASES_REPO" \
+            --draft \
+            --latest=false \
+            --title "VortexMC Android ${VERSION}" \
+            --notes "Android ARM64 release (${tag})."
+          gh release edit "$tag" --repo "$RELEASES_REPO" --draft=false --latest=false
+
+          if gh release view android-stable --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload android-stable feed/update-android.json feed/update-android.json.sig --repo "$RELEASES_REPO" --clobber
+            gh release edit android-stable --repo "$RELEASES_REPO" --latest=false
+          else
+            gh release create android-stable feed/update-android.json feed/update-android.json.sig \
+              --repo "$RELEASES_REPO" \
+              --latest=false \
+              --title "VortexMC Android Stable Feed" \
+              --notes "Rolling signed update manifest for VortexMC on Android."
+          fi
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vortex-release.jks"
