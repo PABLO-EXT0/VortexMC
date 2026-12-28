@@ -37,6 +37,7 @@ public final class VortexActivity extends NativeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         MinecraftSession.initialize(this);
+        if (!BuildConfig.DEBUG) AndroidUpdates.check(this);
         applyImmersiveMode();
     }
 
@@ -71,7 +72,9 @@ public final class VortexActivity extends NativeActivity {
         }
 
         String op = command.optString("op", "");
-        if ("skin".equals(op)) {
+        if ("java".equals(op)) {
+            runOnUiThread(() -> prepareGame(command));
+        } else if ("skin".equals(op)) {
             runOnUiThread(() -> {
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -117,7 +120,14 @@ public final class VortexActivity extends NativeActivity {
             Runnable save = checkpoint;
             checkpoint = null;
             if (save != null) LIBRARY_IO.execute(save);
-            if (resultCode != RESULT_OK) sendError("Game process closed unexpectedly. Local saves have been retained.");
+            if (resultCode != RESULT_OK) {
+                int code = data == null ? 0 : data.getIntExtra("javaExit", 0);
+                String reason = code == -2 ? "Not enough available memory to start Java."
+                        : code == -1 ? "The game launch request expired."
+                        : code == 0 ? "Game process closed unexpectedly."
+                        : "Java stopped with code " + code + ".";
+                sendError(reason + " Local saves have been retained.");
+            }
             else sendLibraryResult(new JSONObject());
             return;
         }
@@ -188,6 +198,82 @@ public final class VortexActivity extends NativeActivity {
         return network == null || !network.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
     }
 
+    private Preparation preparation;
+
+    @Override protected void onDestroy() {
+        if (preparation != null) {
+            preparation.close();
+            preparation = null;
+        }
+        super.onDestroy();
+    }
+
+    private boolean endPreparation(Preparation progress) {
+        if (preparation != progress || isDestroyed() || isFinishing()) return false;
+        boolean cancelled = progress.cancelled();
+        preparation = null;
+        progress.close();
+        if (cancelled) sendError("Preparation cancelled. Verified files kept.");
+        return !cancelled;
+    }
+
+    private void prepareGame(JSONObject command) {
+        if (preparation != null || isDestroyed() || isFinishing()) return;
+        Uri tree = currentLibraryTree();
+        if (tree == null) { sendError("Choose a library folder first"); return; }
+        Preparation progress = new Preparation(this);
+        preparation = progress;
+        LIBRARY_IO.execute(() -> {
+            try {
+                progress.check();
+                boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
+                MinecraftSession session = MinecraftSession.forPlay();
+                boolean cachedOnly = session != null && (session.offlineOnly() || offline());
+                if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
+                    throw new java.io.IOException("Offline play is locked. Connect and verify ownership first.");
+                }
+                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
+                progress.check();
+                boolean fabric = "fabric".equals(command.optString("loader"));
+                if (session == null) {
+                    runOnUiThread(() -> { if (endPreparation(progress)) checkRuntime(fabric); });
+                    return;
+                }
+                progress.stage("Opening instance…");
+                String id = command.getString("id");
+                java.io.File home = GameHome.stage(this, tree, id);
+                progress.check();
+                progress.stage("Checking game files…");
+                java.io.File client = new java.io.File(getFilesDir(), "java-client");
+                MinecraftFiles.Installation files = cachedOnly
+                        ? MinecraftFiles.cached(client, session, progress) : MinecraftFiles.install(client, progress);
+                progress.check();
+                progress.stage("Starting Java…");
+                Intent game = JavaGameActivity.request(this, session, home, files, fabric, x86);
+                runOnUiThread(() -> {
+                    if (!endPreparation(progress)) return;
+                    checkpoint = () -> {
+                        if (!new java.io.File(home, "saves").isDirectory()) return;
+                        try { GameHome.archive(this, tree, id, home); }
+                        catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
+                    };
+                    try { startActivityForResult(game, REQUEST_GAME); }
+                    catch (RuntimeException error) { checkpoint = null; sendError("Unable to open the game window."); }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!endPreparation(progress)) return;
+                    String reason = safeMessage(e);
+                    new android.app.AlertDialog.Builder(this).setTitle("Could not prepare the game")
+                            .setMessage(reason + "\nVerified files will be reused on retry.")
+                            .setCancelable(false)
+                            .setPositiveButton("Retry", (d, button) -> prepareGame(command))
+                            .setNegativeButton("Close", (d, button) -> sendError(reason)).show();
+                });
+            }
+        });
+    }
+
     private void runLibraryCommand(JSONObject command) {
         try {
             String op = command.optString("op", "");
@@ -203,36 +289,6 @@ public final class VortexActivity extends NativeActivity {
                 sendLibraryResult(list);
             } else if (tree == null) {
                 sendError("Choose a library folder first");
-            } else if ("java".equals(op)) {
-                boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
-                MinecraftSession session = MinecraftSession.forPlay();
-                boolean cachedOnly = session != null && (session.offlineOnly() || offline());
-                if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
-                    sendError("Offline play is locked. Connect and verify ownership first.");
-                    return;
-                }
-                JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
-                boolean fabric = "fabric".equals(command.optString("loader"));
-                if (session == null) {
-                    runOnUiThread(() -> checkRuntime(fabric));
-                    return;
-                }
-                String id = command.getString("id");
-                java.io.File home = GameHome.stage(this, tree, id);
-                java.io.File client = new java.io.File(getFilesDir(), "java-client");
-                MinecraftFiles.Installation files = cachedOnly
-                        ? MinecraftFiles.cached(client, session) : MinecraftFiles.install(client);
-                Intent game = JavaGameActivity.request(this, session, home, files, fabric, x86);
-                runOnUiThread(() -> {
-                    if (isDestroyed() || isFinishing()) return;
-                    checkpoint = () -> {
-                        if (!new java.io.File(home, "saves").isDirectory()) return;
-                        try { GameHome.archive(this, tree, id, home); }
-                        catch (Exception error) { sendError("Could not export saves. Your local copy is safe."); }
-                    };
-                    try { startActivityForResult(game, REQUEST_GAME); }
-                    catch (RuntimeException error) { checkpoint = null; sendError("Unable to open the game window."); }
-                });
             } else if ("create".equals(op)) {
                 sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
             } else if ("duplicate".equals(op)) {

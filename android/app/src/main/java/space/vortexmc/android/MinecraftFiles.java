@@ -10,6 +10,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.*;
 
+
 /** Resolves Mojang's official 1.21.4 files into a local Java instance directory. */
 public final class MinecraftFiles {
     public static final String VERSION = "1.21.4";
@@ -18,15 +19,32 @@ public final class MinecraftFiles {
     private static final String VERSION_JSON_URL = "https://piston-meta.mojang.com/v1/packages/" + VERSION_JSON_SHA1 + "/1.21.4.json";
     private static final String[] HOSTS = {"piston-data.mojang.com", "piston-meta.mojang.com", "resources.download.minecraft.net", "libraries.minecraft.net", "launcher.mojang.com", "launchermeta.mojang.com"};
     private static final long MAX_METADATA = 16L << 20, MAX_INDEX = 32L << 20, MAX_OBJECT = 512L << 20;
+    private static final int ASSET_WORKERS = 8;
+    private static final long REQUEST_PACING_MS = 25;
+    private static long nextRequestAt;
     private MinecraftFiles() {}
+
+    /** Monotonic installation progress. Cancellation is checked before every network attempt. */
+    public interface Progress {
+        void update(String stage, int done, int total, long bytes, long totalBytes);
+        boolean cancelled();
+    }
 
     /** Downloads official 1.21.4 metadata and files. Entitlement is checked by the caller. */
     public static Installation install(File root) throws Exception {
+        return install(root, null);
+    }
+
+    public static Installation install(File root, Progress progress) throws Exception {
         if (root == null) throw new IllegalArgumentException("Instance root is required");
         File base = root.getCanonicalFile(); ensureDirectory(base);
-        byte[] bytes = fetchMetadata(new URL(VERSION_JSON_URL), VERSION_JSON_SHA1, MAX_METADATA);
+        checkCancelled(progress);
         File metadata = new File(base, VERSION_JSON_SHA1 + ".json");
-        if (!metadata.isFile() || !VERSION_JSON_SHA1.equals(hash(metadata))) {
+        byte[] bytes;
+        if (metadata.isFile() && metadata.length() <= MAX_METADATA && VERSION_JSON_SHA1.equals(hash(metadata))) {
+            bytes = Files.readAllBytes(metadata.toPath());
+        } else {
+            bytes = fetchMetadata(new URL(VERSION_JSON_URL), VERSION_JSON_SHA1, MAX_METADATA);
             File tmp = File.createTempFile("metadata-", ".tmp", base);
             try {
                 Files.write(tmp.toPath(), bytes);
@@ -35,7 +53,7 @@ public final class MinecraftFiles {
         }
         JSONObject version = new JSONObject(new String(bytes, "UTF-8"));
         if (!VERSION.equals(version.optString("id"))) throw new IOException("Unexpected Minecraft metadata version");
-        return resolve(base, version);
+        return resolve(base, version, false, progress);
     }
 
     /** Downloads and verifies client, assets, and the Android-applicable library classpath. */
@@ -43,37 +61,61 @@ public final class MinecraftFiles {
         return resolve(root, version, false);
     }
 
+    static Installation resolve(File root, JSONObject version, Progress progress) throws Exception {
+        return resolve(root, version, false, progress);
+    }
+
     static Installation cached(File root, MinecraftSession session) throws Exception {
+        return cached(root, session, null);
+    }
+
+    static Installation cached(File root, MinecraftSession session, Progress progress) throws Exception {
         if (!MinecraftSession.canPlayOffline(session)) throw new SecurityException("Verify Minecraft ownership first.");
         File metadata = new File(root, VERSION_JSON_SHA1 + ".json");
         if (!metadata.isFile() || metadata.length() > MAX_METADATA || !VERSION_JSON_SHA1.equals(hash(metadata)))
             throw new IOException("Connect once to install Minecraft 1.21.4.");
-        return resolve(root, new JSONObject(new String(Files.readAllBytes(metadata.toPath()), "UTF-8")), true);
+        return resolve(root, new JSONObject(new String(Files.readAllBytes(metadata.toPath()), "UTF-8")), true, progress);
     }
 
     private static Installation resolve(File root, JSONObject version, boolean offline) throws Exception {
+        return resolve(root, version, offline, null);
+    }
+
+    private static Installation resolve(File root, JSONObject version, boolean offline, Progress progress) throws Exception {
         if (root == null || version == null) throw new IllegalArgumentException("Root and version metadata are required");
         if (!VERSION.equals(version.optString("id"))) throw new IOException("Only Minecraft 1.21.4 is supported");
         File base = root.getCanonicalFile(); ensureDirectory(base);
+        List<Artifact> audit = new ArrayList<>();
         JSONObject downloads = version.getJSONObject("downloads"), ci = downloads.getJSONObject("client");
         File client = new File(base, "versions/1.21.4/1.21.4.jar");
-        fetchArtifact(offline, ci.getString("url"), client, ci.getLong("size"), ci.getString("sha1"), 512L << 20);
+        report(progress,"Preparing client",0,1,0,ci.getLong("size"));
+        fetchArtifact(offline, ci.getString("url"), client, ci.getLong("size"), ci.getString("sha1"), 512L << 20, progress);
+        report(progress,"Client ready",1,1,ci.getLong("size"),ci.getLong("size"));
+        audit.add(new Artifact(client, ci.getLong("size"), ci.getString("sha1")));
 
         JSONObject ai = version.getJSONObject("assetIndex"); String indexId = ai.getString("id");
         if (!indexId.matches("[A-Za-z0-9._-]{1,128}")) throw new IOException("Invalid asset index id");
         File indexFile = new File(base, "assets/indexes/" + indexId + ".json");
-        fetchArtifact(offline, ai.getString("url"), indexFile, ai.getLong("size"), ai.getString("sha1"), MAX_INDEX);
+        report(progress,"Preparing asset index",0,1,0,ai.getLong("size"));
+        fetchArtifact(offline, ai.getString("url"), indexFile, ai.getLong("size"), ai.getString("sha1"), MAX_INDEX, progress);
+        report(progress,"Asset index ready",1,1,ai.getLong("size"),ai.getLong("size"));
+        audit.add(new Artifact(indexFile, ai.getLong("size"), ai.getString("sha1")));
         JSONObject objects = new JSONObject(new String(Files.readAllBytes(indexFile.toPath()), "UTF-8")).getJSONObject("objects");
         long total = 0;
+        LinkedHashMap<String, Artifact> assets = new LinkedHashMap<>();
         for (Iterator<String> it = objects.keys(); it.hasNext();) {
             JSONObject object = objects.getJSONObject(it.next()); String sha = object.getString("hash").toLowerCase(Locale.ROOT); long size = object.getLong("size");
             if (!sha.matches("[0-9a-f]{40}") || size < 0 || size > MAX_OBJECT) throw new IOException("Invalid asset object metadata");
             total = Math.addExact(total, size); if (total > (8L << 30)) throw new IOException("Asset index exceeds supported size");
             String prefix = sha.substring(0, 2);
-            fetchArtifact(offline, "https://resources.download.minecraft.net/" + prefix + "/" + sha,
-                    new File(base, "assets/objects/" + prefix + "/" + sha), size, sha, MAX_OBJECT);
+            File assetFile = new File(base, "assets/objects/" + prefix + "/" + sha);
+            if (assets.containsKey(sha) && assets.get(sha).size != size) throw new IOException("Conflicting asset sizes");
+            assets.putIfAbsent(sha, new Artifact(assetFile, size, sha, "https://resources.download.minecraft.net/" + prefix + "/" + sha));
         }
+        downloadBatch(assets.values(), offline, progress, "Preparing assets");
+        audit.addAll(assets.values());
 
+        List<Artifact> libFiles = new ArrayList<>();
         List<File> libraries = new ArrayList<>(); JSONArray entries = version.optJSONArray("libraries");
         if (entries != null) for (int i = 0; i < entries.length(); i++) {
             JSONObject library = entries.getJSONObject(i);
@@ -81,11 +123,74 @@ public final class MinecraftFiles {
             JSONObject all = library.optJSONObject("downloads"); JSONObject artifact = all == null ? null : all.optJSONObject("artifact");
             if (artifact == null) continue; // Omit native classifiers; the app supplies Android natives.
             File dest = safeChild(new File(base, "libraries"), artifact.getString("path"));
-            fetchArtifact(offline, artifact.getString("url"), dest, artifact.getLong("size"), artifact.getString("sha1"), 256L << 20);
+            checkedUrl(artifact.getString("url"));
+            long length = artifact.getLong("size");
+            if (length < 0 || length > (256L << 20)) throw new IOException("Invalid library size");
+            libFiles.add(new Artifact(dest, length, artifact.getString("sha1"), artifact.getString("url")));
             libraries.add(dest);
+            audit.add(new Artifact(dest, artifact.getLong("size"), artifact.getString("sha1")));
         }
+        downloadBatch(libFiles, offline, progress, "Preparing libraries");
+        long checked = 0, auditBytes = sumSizes(audit);
+        int processed = 0;
+        report(progress, "Verifying files", 0, audit.size(), 0, auditBytes);
+        for (Artifact artifact : audit) {
+            checkCancelled(progress);
+            verify(artifact);
+            checked += artifact.size;
+            report(progress, "Verifying files", ++processed, audit.size(), checked, auditBytes);
+        }
+        report(progress, "Ready", audit.size(), audit.size(), sumSizes(audit), sumSizes(audit));
         return new Installation(client, new File(base, "assets"), Collections.unmodifiableList(libraries), indexId);
     }
+
+    private static final class Artifact {
+        final File file; final long size; final String sha1; final String url;
+        Artifact(File file, long size, String sha1) { this(file, size, sha1, null); }
+        Artifact(File file, long size, String sha1, String url) { this.file=file; this.size=size; this.sha1=sha1; this.url=url; }
+    }
+
+    private static long sumSizes(Collection<Artifact> artifacts) throws IOException {
+        long n=0; for (Artifact a:artifacts) try { n=Math.addExact(n,a.size); } catch (ArithmeticException e) { throw new IOException("Asset size overflow",e); } return n;
+    }
+
+    private static void downloadBatch(Collection<Artifact> files, boolean offline, Progress progress,
+                                      String stage) throws Exception {
+        long totalBytes = sumSizes(files);
+        List<Artifact> missing = new ArrayList<>();
+        class Totals {
+            long bytes;
+            int done;
+            void add(Artifact file) {
+                bytes += file.size;
+                report(progress, stage, ++done, files.size(), bytes, totalBytes);
+            }
+        }
+        Totals totals = new Totals();
+        report(progress, stage, 0, files.size(), 0, totalBytes);
+        for (Artifact file : files) {
+            checkCancelled(progress);
+            if (isVerified(file)) totals.add(file);
+            else if (offline) throw new IOException("Missing or damaged game file. Reconnect to repair the instance.");
+            else missing.add(file);
+        }
+        // Worker byte callbacks must not replace the aggregate counters on the UI.
+        Progress cancellation = new Progress() {
+            public void update(String name, int done, int total, long bytes, long size) {}
+            public boolean cancelled() { return progress != null && progress.cancelled(); }
+        };
+        DownloadBatch.run(missing, ASSET_WORKERS, progress, file ->
+                fetchArtifact(false, file.url, file.file, file.size, file.sha1, MAX_OBJECT, cancellation), totals::add);
+    }
+
+    private static boolean isVerified(Artifact a) throws Exception {
+        return a.file.isFile() && a.file.length()==a.size && normalizeSha1(a.sha1).equals(hash(a.file));
+    }
+    private static void verify(Artifact a) throws Exception {
+        if (!isVerified(a)) throw new IOException("Minecraft integrity audit failed for " + a.file.getName());
+    }
+    private static void checkCancelled(Progress p) throws IOException { if (Thread.currentThread().isInterrupted() || (p!=null && p.cancelled())) throw new IOException("Minecraft download cancelled"); }
+    private static void report(Progress p,String stage,int done,int total,long bytes,long totalBytes) { if (p!=null) p.update(stage,done,total,bytes,totalBytes); }
 
     public static final class Installation {
         public final File client, assets;
@@ -122,6 +227,9 @@ public final class MinecraftFiles {
         if ((!dir.isDirectory() && !dir.mkdirs()) || !dir.isDirectory()) throw new IOException("Cannot create Minecraft instance directory");
     }
     private static void fetchArtifact(boolean offline, String address, File dest, long size, String sha1, long maximum) throws Exception {
+        fetchArtifact(offline,address,dest,size,sha1,maximum,null);
+    }
+    private static void fetchArtifact(boolean offline, String address, File dest, long size, String sha1, long maximum, Progress progress) throws Exception {
         if (size < 0 || size > maximum) throw new IOException("Artifact exceeds supported size");
         URL url = checkedUrl(address); String expected = normalizeSha1(sha1);
         if (dest.isFile() && dest.length() == size && expected.equals(hash(dest))) return;
@@ -129,7 +237,27 @@ public final class MinecraftFiles {
         File parent = dest.getCanonicalFile().getParentFile(); ensureDirectory(parent);
         File temporary = File.createTempFile(".vortex-mc-", ".part", parent); boolean installed = false;
         try {
-            String actual = download(url, temporary, size); if (!expected.equals(actual)) throw new IOException("Official Minecraft artifact SHA-1 mismatch");
+            String actual = null;
+            for (int attempt=0;attempt<5;attempt++) {
+                checkCancelled(progress);
+                try {
+                    actual = download(url, temporary, size, progress);
+                    break;
+                } catch (IOException failure) {
+                    if (attempt == 4 || !retryable(failure)) throw failure;
+                    long retryAfter = failure instanceof RetryableDownloadException
+                            ? ((RetryableDownloadException) failure).retryAfterMs : 0;
+                    if (retryAfter > 30000) throw new IOException("Rate limited. Try again later.");
+                    long wait = Math.max(retryAfter, 500L << attempt);
+                    while (wait > 0) {
+                        checkCancelled(progress);
+                        Thread.sleep(Math.min(100, wait));
+                        wait -= 100;
+                    }
+                }
+            }
+            checkCancelled(progress);
+            if (!expected.equals(actual)) throw new IOException("Official Minecraft artifact SHA-1 mismatch");
             try { Files.move(temporary.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
             catch (AtomicMoveNotSupportedException e) { throw new IOException("Atomic artifact install unavailable", e); }
             installed = true;
@@ -146,17 +274,26 @@ public final class MinecraftFiles {
             byte[] result = out.toByteArray(); if (!normalizeSha1(sha).equals(hash(result))) throw new IOException("Official version manifest SHA-1 mismatch"); return result;
         } finally { c.disconnect(); }
     }
-    private static String download(URL url, File temp, long size) throws Exception {
+    private static String download(URL url, File temp, long size, Progress progress) throws Exception {
+        paceRequest();
         HttpURLConnection c = (HttpURLConnection) url.openConnection(); configure(c);
         try {
-            if (c.getResponseCode() != 200) throw new IOException("Minecraft artifact request failed with HTTP " + c.getResponseCode());
+            int status=c.getResponseCode(); if (status != 200) { IOException failure=new IOException("Minecraft artifact request failed with HTTP " + status); if(status==429 || status>=500) failure=new RetryableDownloadException(failure.getMessage(), retryAfter(c)); throw failure; }
             MessageDigest digest = MessageDigest.getInstance("SHA-1"); long count = 0;
             try (InputStream in = new BufferedInputStream(c.getInputStream()); BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
-                byte[] b = new byte[32768]; int n; while ((n = in.read(b)) != -1) { count += n; if (count > size) throw new IOException("Minecraft artifact exceeds expected size"); digest.update(b, 0, n); out.write(b, 0, n); }
+                byte[] b = new byte[32768]; int n; while ((n = in.read(b)) != -1) { checkCancelled(progress); count += n; if (count > size) throw new IOException("Minecraft artifact exceeds expected size"); digest.update(b, 0, n); out.write(b, 0, n); if(progress!=null) progress.update("Downloading files",0,1,count,size); }
             }
-            if (count != size) throw new IOException("Minecraft artifact size mismatch"); return hex(digest.digest());
+            if (count != size) throw new RetryableDownloadException("Minecraft artifact size mismatch", 0); return hex(digest.digest());
         } finally { c.disconnect(); }
     }
+    private static boolean retryable(IOException e) { return e instanceof RetryableDownloadException || e instanceof SocketTimeoutException || e instanceof SocketException || e instanceof EOFException; }
+    private static long retryAfter(HttpURLConnection c) {
+        String value=c.getHeaderField("Retry-After"); if(value==null) return 0;
+        try { return Math.max(0,Long.parseLong(value.trim())*1000L); }
+        catch(NumberFormatException ignored) { try { return Math.max(0,Date.parse(value)-System.currentTimeMillis()); } catch(Exception invalid) { return 0; } }
+    }
+    private static final class RetryableDownloadException extends IOException { final long retryAfterMs; RetryableDownloadException(String message,long delay) { super(message); retryAfterMs=delay; } }
+    private static synchronized void paceRequest() throws InterruptedException { long now=System.nanoTime()/1000000L, wait=nextRequestAt-now; if(wait>0) Thread.sleep(wait); nextRequestAt=System.nanoTime()/1000000L+REQUEST_PACING_MS; }
     private static void configure(HttpURLConnection c) { c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(false); c.setRequestProperty("User-Agent", "VortexMC-Android"); }
     private static URL checkedUrl(String value) throws Exception {
         URL u = new URL(value); boolean ok = false; for (String host : HOSTS) if (host.equalsIgnoreCase(u.getHost())) ok = true;

@@ -20,13 +20,13 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'space.vortexmc.android.dev'
+        applicationId 'space.vortexmc.android'
         minSdk 31
         targetSdk 35
         buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', 'false'
         buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', 'false'
-        versionCode 8
-        versionName '0.3.4-dev'
+        versionCode 9
+        versionName '0.3.5-dev'
 
         ndk {
             abiFilters providers.gradleProperty('vortexAbi').getOrElse('arm64-v8a')
@@ -36,6 +36,7 @@ android {
     buildTypes {
         debug {
             debuggable true
+            applicationIdSuffix '.dev'
             buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', signedOutTesting.toString()
             buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', minecraftSignIn.toString()
             buildConfigField "boolean", "M_OWNER", (developerSettings.getProperty("M_OWNER", "false") == "true").toString()
@@ -74,6 +75,8 @@ tasks.register('verifyNativeLibrary') {
 tasks.named('preBuild').configure { dependsOn 'verifyNativeLibrary' }
 
 dependencies {
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
     implementation 'org.tukaani:xz:1.10'
     implementation 'org.apache.commons:commons-compress:1.27.1'
     testImplementation 'junit:junit:4.13.2'
