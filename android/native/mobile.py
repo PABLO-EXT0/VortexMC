@@ -66,3 +66,18 @@ def adapt(ui):
         ("source-clip-y: root.slice(tab.id); source-clip-height: 304;", "source-clip-y: root.slice(tab.id) + 76; source-clip-height: 152;"),
         ("size: 45px; x: 7px;", "size: 38px; x: 11px;"),
     ])
+    edit("host/horizon.slint", [
+        ('import { NewInstanceState } from "new_instance.slint";', 'import { LibraryState } from "library.slint";'),
+        ('NewInstanceState.show-horizon();', 'LibraryState.create-name = ""; LibraryState.create-loader = "horizon"; LibraryState.create-open = true;'),
+    ])
+    edit("pages/horizon.slint", [
+        ("property<bool> step-1-done: root.builds.length > 0;", "property<bool> step-1-done: root.tools-done;"),
+        ("property<bool> builds-installed: root.builds.length > 0;", "property<bool> builds-installed: root.tools-done;"),
+        ('"Open Accounts"', '"View profile"'),
+        ('"Horizon is not set up"', '"Horizon needs the ARM64 build"'),
+        ('"It runs Minecraft natively, without Java. Setup needs about 2 GB."', '"Use the ARM64 developer APK on a compatible phone."'),
+        ('"Set up Horizon"', '"Details"'),
+        ('root.instance-name + " needs a build"', 'root.instance-name + " needs resources"'),
+        ('"Prepare the game files before you launch."', '"Choose a prepared Android 26.3 resource folder."'),
+        ('"Prepare game"', '"Import folder"'),
+    ])

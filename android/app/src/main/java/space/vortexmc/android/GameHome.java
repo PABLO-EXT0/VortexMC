@@ -118,12 +118,46 @@ public final class GameHome {
                 safeName(name);
                 if ("vortex-checkpoints".equals(name) || ".vortex-play-stats.json".equals(name)) continue;
                 File out=new File(to,name).getCanonicalFile(); if(!out.toPath().startsWith(to.getCanonicalFile().toPath())) throw new IllegalArgumentException("Unsafe document path");
+                if (out.exists()) throw new java.io.IOException("Duplicate document in instance.");
                 Uri child=doc(tree,childId);
                 if(DIR.equals(mime)) { if(!out.mkdir()) throw new IllegalStateException("Could not create staged folder"); copySaf(c,tree,child,out,visited); }
                 else copyStream(c.getContentResolver().openInputStream(child),new FileOutputStream(out));
             }
         }
     }
+    /** A selected resource tree is copied read-only, never merged into the user's existing files. */
+    static void importResources(Context context, Uri source, File home) throws Exception {
+        Uri root = doc(source, DocumentsContract.getTreeDocumentId(source));
+        child(context,source,root,"assets",true);
+        for (String marker : HorizonLaunch.MARKERS) child(context,source,root,marker,false);
+        stageResources(home, stage -> copySaf(context, source, root, stage, new HashSet<>()));
+    }
+
+    interface ResourceCopy { void copy(File stage) throws Exception; }
+
+    static void stageResources(File home, ResourceCopy copy) throws Exception {
+        if (!home.isDirectory() || !home.equals(home.getCanonicalFile()))
+            throw new java.io.IOException("Invalid Horizon instance.");
+        File parent = home;
+        for (String name : new String[]{".local","horizon-client"}) {
+            parent = new File(parent,name);
+            if (java.nio.file.Files.isSymbolicLink(parent.toPath()) ||
+                    (!parent.isDirectory() && !parent.mkdir()))
+                throw new java.io.IOException("Unsafe Horizon resource directory.");
+        }
+        File target = new File(parent,"26.3");
+        if (java.nio.file.Files.exists(target.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            throw new java.io.IOException("This instance already contains resources. Choose an empty instance.");
+        File staging = java.nio.file.Files.createTempDirectory(parent.toPath(),".resources-").toFile();
+        try {
+            copy.copy(staging);
+            HorizonLaunch.validateResources(staging);
+            java.nio.file.Files.move(staging.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            if (staging.exists()) removeTree(staging,parent);
+        }
+    }
+
     static void copyLocal(Context c, File from, Uri dest) throws Exception {
         File[] children=from.listFiles(); if(children==null) throw new IllegalStateException("Cannot read native saves");
         for(File f:children) { if (".vortex-play-stats.json".equals(f.getName())) continue; safeName(f.getName()); if(java.nio.file.Files.isSymbolicLink(f.toPath()) || (!f.isDirectory() && !f.isFile())) throw new IllegalArgumentException("Symbolic links are not allowed");

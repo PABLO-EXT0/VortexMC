@@ -9,13 +9,6 @@ use slint::{ComponentHandle, Model};
 
 /// Register interactions once, before the shared library is loaded.
 pub fn setup(app: &AppWindow) {
-    let horizon = app.global::<HorizonState>();
-    let weak = app.as_weak();
-    horizon.on_open_instance(move |id| {
-        if let Some(app) = weak.upgrade() {
-            crate::library::play(&app, id.as_str());
-        }
-    });
     let home = app.global::<HomeState>();
     let weak = app.as_weak();
     home.on_select_instance(move |id| {
@@ -144,11 +137,22 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
     instances.set_filter_labels(crate::model(labels.into_iter().map(Into::into).collect()));
     refresh_instances(app);
 
-    let horizon_items: Vec<_> = items
+    let mut horizon_items: Vec<_> = items
         .iter()
         .filter(|item| item.loader.eq_ignore_ascii_case("horizon"))
         .collect();
     let horizon = app.global::<HorizonState>();
+    horizon_items.sort_by_key(|item| item.id != selected_id);
+    let signed_in=!app.global::<HomeState>().get_account_name().is_empty();
+    let host=cfg!(target_arch="aarch64");
+    let prepared=horizon_items.first().is_some_and(|i|i.prepared);
+    let played=horizon_items.first().is_some_and(|i|i.sessions>0);
+    horizon.set_tools_done(host);
+    horizon.set_player_done(signed_in);
+    horizon.set_prepared_done(prepared);
+    horizon.set_played_done(played);
+    horizon.set_current_step(if !signed_in {0} else if !host {1} else if !prepared {2} else if !played {3} else {-1});
+    horizon.set_update_label("Engine info".into());
     horizon.set_loading(false);
     horizon.set_instances(crate::model(
         horizon_items
@@ -174,11 +178,11 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
     {
         horizon.set_instance_name(item.name.clone().into());
         horizon.set_instance_version(item.version.clone().into());
-        horizon.set_instance_build(item.name.clone().into());
+        horizon.set_instance_build(item.version.clone().into());
         horizon.set_instance_state("Local profile".into());
         horizon.set_subtitle("Native Horizon instance".into());
-        horizon.set_notice(if item.prepared { "Open this instance from Home or Instances.".into() }
-            else { "Import a prepared Horizon 26.3 Android instance to play.".into() });
+        horizon.set_notice(if item.prepared { "Open the instance to manage mods and copy worlds.".into() }
+            else { "Import prepared Android resources for Horizon 26.3.".into() });
     } else {
         horizon.set_instance_name("".into());
         horizon.set_instance_version("".into());

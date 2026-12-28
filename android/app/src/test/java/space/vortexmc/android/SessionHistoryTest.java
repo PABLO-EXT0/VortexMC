@@ -67,4 +67,18 @@ public class SessionHistoryTest {
         File notDirectory = temp.newFile("not-a-home");
         assertEquals(0, SessionHistory.read(notDirectory).getLong("sessions"));
     }
+
+    @Test public void reportsOnlyBoundedExitMetadataAcrossSuccessfulSessions() throws Exception {
+        File home=temp.newFolder("instance");
+        for (int i=0;i<25;i++) SessionHistory.record(home,1,-112,false,0);
+        SessionHistory.record(home,2,Integer.MIN_VALUE,true,android.app.ApplicationExitInfo.REASON_CRASH_NATIVE);
+        SessionHistory.record(home,3,0);
+        JSONArray failures=SessionHistory.read(home).getJSONArray("failures");
+        assertEquals(20,failures.length());
+        JSONObject latest=failures.getJSONObject(0);
+        assertEquals(4,latest.length());
+        assertTrue(latest.getBoolean("horizon"));
+        assertEquals("Native crash",SessionHistory.describe(latest.getInt("code"),latest.getInt("reason")));
+        assertEquals("Java networking library loading failed",SessionHistory.describe(failures.getJSONObject(1).getInt("code"),0));
+    }
 }

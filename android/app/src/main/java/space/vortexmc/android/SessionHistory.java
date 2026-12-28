@@ -20,7 +20,23 @@ final class SessionHistory {
 
     private SessionHistory() {}
 
-    static synchronized void record(File home, long elapsedSeconds, int status) {
+    static void record(File home, long elapsedSeconds, int status) {
+        record(home, elapsedSeconds, status, false, 0);
+    }
+
+    static int systemReason(android.content.Context context, boolean horizon, long since) {
+        // Never copy descriptions, process arguments, user names, or stack traces.
+        try {
+            android.app.ActivityManager manager=context.getSystemService(android.app.ActivityManager.class);
+            String process=context.getPackageName()+(horizon ? ":horizon" : ":game");
+            for (android.app.ApplicationExitInfo event : manager.getHistoricalProcessExitReasons(null,0,20)) {
+                if (event.getTimestamp() >= since && process.equals(event.getProcessName())) return event.getReason();
+            }
+        } catch (RuntimeException ignored) { }
+        return 0;
+    }
+
+    static synchronized void record(File home, long elapsedSeconds, int status, boolean horizon, int reason) {
         try {
             Path directory = checkedHome(home);
             Path destination = directory.resolve(FILE);
@@ -36,7 +52,14 @@ final class SessionHistory {
             String outcome = status == 0 ? "Session completed" : "Session ended unexpectedly";
             next.put(outcome + " · " + formatDuration(duration));
             for (int i = 0; i < recent.length() && i < RECENT_LIMIT - 1; i++) next.put(recent.optString(i));
+            JSONArray previous=cleanFailures(stats.optJSONArray("failures"));
+            JSONArray failures=new JSONArray();
+            if (status!=0) failures.put(new JSONObject().put("timestamp",now).put("horizon",horizon)
+                    .put("code",status).put("reason",reason));
+            for(int i=0;i<previous.length() && failures.length()<RECENT_LIMIT;i++)
+                failures.put(previous.getJSONObject(i));
             JSONObject updated = new JSONObject()
+                    .put("failures",failures)
                     .put("playtime_s", saturatedAdd(total, duration))
                     .put("sessions", sessions == Long.MAX_VALUE ? sessions : sessions + 1)
                     .put("longest_session_s", Math.max(previousLongest, duration))
@@ -59,6 +82,7 @@ final class SessionHistory {
                     .put("sessions", Math.max(0, source.optLong("sessions", 0)))
                     .put("longest_session_s", Math.max(0, source.optLong("longest_session_s", 0)))
                     .put("last_played", Math.max(0, source.optLong("last_played", 0)))
+                    .put("failures",cleanFailures(source.optJSONArray("failures")))
                     .put("recent", cleanRecent(source.optJSONArray("recent")));
         } catch (Exception ignored) {
             return empty();
@@ -115,6 +139,43 @@ final class SessionHistory {
         }
     }
 
+    private static JSONArray cleanFailures(JSONArray input) throws org.json.JSONException {
+        JSONArray output=new JSONArray();
+        for (int i=0;input!=null && i<input.length() && output.length()<RECENT_LIMIT;i++) {
+            JSONObject item=input.optJSONObject(i);
+            if (item==null || item.optLong("timestamp")<=0 || item.optInt("code")==0) continue;
+            output.put(new JSONObject().put("timestamp",item.optLong("timestamp"))
+                    .put("code",item.optInt("code")).put("reason",item.optInt("reason"))
+                    .put("horizon",item.optBoolean("horizon")));
+        }
+        return output;
+    }
+
+    static String describe(int code, int reason) {
+        if (code!=Integer.MIN_VALUE) {
+            switch(code) {
+                case -1: return "Launch request expired";
+                case -2: return "Insufficient memory";
+                case -3: return "Java startup failed";
+                case -4: return "Exited before first frame";
+                case -103: return "JLI loading failed";
+                case -110: return "JVM loading failed";
+                case -111: return "Java library loading failed";
+                case -112: return "Java networking library loading failed";
+                default: return "Exit code "+code;
+            }
+        }
+        switch (reason) {
+            case android.app.ApplicationExitInfo.REASON_CRASH: return "Android exception";
+            case android.app.ApplicationExitInfo.REASON_CRASH_NATIVE: return "Native crash";
+            case android.app.ApplicationExitInfo.REASON_LOW_MEMORY: return "Android reclaimed memory";
+            case android.app.ApplicationExitInfo.REASON_ANR: return "Game stopped responding";
+            case android.app.ApplicationExitInfo.REASON_SIGNALED: return "Process terminated by signal";
+            case android.app.ApplicationExitInfo.REASON_USER_REQUESTED: return "Stopped by user";
+            default: return "Process closed without reporting a result";
+        }
+    }
+
     private static JSONArray cleanRecent(JSONArray source) {
         JSONArray result = new JSONArray();
         if (source == null) return result;
@@ -140,7 +201,7 @@ final class SessionHistory {
         JSONObject value = new JSONObject();
         try {
             value.put("playtime_s", 0).put("sessions", 0).put("longest_session_s", 0)
-                    .put("last_played", 0).put("recent", new JSONArray());
+                    .put("last_played", 0).put("recent", new JSONArray()).put("failures",new JSONArray());
         } catch (org.json.JSONException ignored) { }
         return value;
     }

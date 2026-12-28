@@ -102,7 +102,7 @@ public final class AndroidCatalog {
         String gameVersion = clean(command.optString("version", "1.21.4"), 64);
         JSONArray loaders = new JSONArray();
         if ("mod".equals(content) || "modpack".equals(content)) {
-            if (!"fabric".equals(loader)) throw new IOException("Only Fabric mods can be installed into this instance");
+            if (!"fabric".equals(loader)) throw new IOException("Unsupported mod loader. Choose a Fabric instance for mods and modpacks.");
             loaders.put(loader);
         }
         String address = API + "/project/" + enc(project) + "/version?game_versions="

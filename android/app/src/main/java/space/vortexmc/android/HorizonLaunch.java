@@ -40,9 +40,18 @@ final class HorizonLaunch {
         File resources = new File(home, ".local/horizon-client/26.3");
         if (!resources.getCanonicalFile().toPath().startsWith(home.getCanonicalFile().toPath()))
             throw new IOException("Invalid Horizon resource directory.");
-        for (String name : new String[]{"horizon-resources.json","android-downloads-v2.json","audio-complete.json"}) {
-            if (!Files.isRegularFile(new File(resources, name).toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("This build requires an imported Horizon 26.3 instance with prepared Android resources.");
+        validateResources(resources);
+    }
+
+    static final String[] MARKERS = {"horizon-resources.json","android-downloads-v2.json","audio-complete.json","asset-index.json"};
+
+    static void validateResources(File resources) throws IOException {
+        File assets = new File(resources, "assets");
+        if (!Files.isDirectory(assets.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Missing Horizon assets. Import a complete Android 26.3 folder.");
+        for (String name : MARKERS) {
+            if (!Files.isRegularFile(new File(resources, name).toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) || new File(resources,name).length()==0)
+                throw new IOException("Open Manage → Import Horizon resources and select a prepared Android 26.3 directory.");
         }
     }
 }

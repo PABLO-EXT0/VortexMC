@@ -1,4 +1,4 @@
-# Horizon Android integration scaffold
+# Horizon Android integration
 
 This directory stages the native Horizon Rust engine from the exact Starling
 revision `87a7645d4c462cc5eb1dfb99c4103fa35fe18295`. It does not add a second
@@ -37,8 +37,13 @@ table artifact exists, the build stops with an explicit missing-input error.
 
 The upstream `official_install` still downloads game files on the device from
 its hash-checked, HTTPS-restricted Mojang endpoints. This keeps game assets out
-of the repository and build artifact. The integration does not edit any GitHub
-workflow, modify desktop files, or alter Vortex authentication.
+of the repository and build artifact. The ARM64 Android debug workflow uses native-only mode. Desktop files and account checks stay separate.
 
-This is a source/build integration scaffold only. It has not been compiled,
-run on Android, or verified in gameplay.
+The native host compiled and exported its activity and input symbols in ARM64 CI. Gameplay remains unverified.
+
+For a prepared instance, use Manage → Import Horizon resources and select the
+26.3 directory inside .local/horizon-client from a trusted Android installation.
+The launcher stages it privately, checks the assets directory and nonempty markers,
+and refuses to replace an existing resource directory. These checks verify the
+expected layout only. Fresh preparation requires the trusted generated tables
+described above.

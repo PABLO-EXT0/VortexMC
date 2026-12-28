@@ -2,7 +2,7 @@
 //! Only summaries and requested actions cross JNI.
 use crate::{
     routing::{self, Engine},
-    AppWindow, HomeState, InstancesState, LibraryState, Nav,
+    AppWindow, HomeState, InstancesState, LibraryState, Nav, HorizonState,
 };
 use jni::{
     objects::{GlobalRef, JClass, JObject, JString, JValue},
@@ -218,6 +218,32 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
     BRIDGE.with_borrow_mut(|slot| *slot = bridge.ok().map(Arc::new));
     let ui = app.global::<LibraryState>();
     crate::catalog::setup(app);
+    let horizon=app.global::<HorizonState>();
+    horizon.on_open_instance(|id| request(json!({"op":"manage","id":id.as_str()}),"Opening instance…"));
+    let weak=app.as_weak();
+    horizon.on_setup_step(move |step| {
+        let Some(app)=weak.upgrade() else {return};
+        let page=app.global::<HorizonState>();
+        let library=app.global::<LibraryState>();
+        if step==0 {app.global::<Nav>().invoke_go("skin".into());return;}
+        if step==1 || !page.get_tools_done() {
+            page.set_notice(if page.get_tools_done() {"Native engine included in this APK.".into()}
+                else {"Install the ARM64 developer APK to run Horizon.".into()});
+            return;
+        }
+        let Some(item)=slint::Model::row_data(&page.get_instances(),0) else {
+            library.set_create_loader("horizon".into());
+            library.set_create_open(true);
+            return;
+        };
+        if step==3 {play(&app,item.id.as_str());}
+        else if item.ready {page.invoke_open_instance(item.id);}
+        else {request(json!({"op":"resources","id":item.id.as_str()}),"Choose prepared resources…");}
+    });
+    let weak=app.as_weak();
+    horizon.on_check_update(move || if let Some(app)=weak.upgrade(){
+        app.global::<HorizonState>().set_notice("Developer builds include their own Horizon version. Update the APK to change it.".into());
+    });
     ui.on_skins(|action| request(json!({"op":"skins","action":action.as_str()}), "Opening skins…"));
     ui.on_profile_page(|| request(json!({"op":"profile"}), "Opening Minecraft profile…"));
     ui.on_pick_skin(|| request(json!({"op":"skin"}), "Choose a skin PNG…"));

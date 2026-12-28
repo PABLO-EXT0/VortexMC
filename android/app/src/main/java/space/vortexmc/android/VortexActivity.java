@@ -36,6 +36,20 @@ public final class VortexActivity extends NativeActivity {
     private boolean horizonRunning;
     private static final int REQUEST_MOD = 7105;
     private InstanceActions pendingMod;
+    private static final int REQUEST_RESOURCES = 7106;
+    private InstanceActions pendingResources;
+
+    void pickResources(InstanceActions actions) {
+        pendingResources = actions;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .putExtra(Intent.EXTRA_LOCAL_ONLY,true), REQUEST_RESOURCES);
+        } catch (RuntimeException e) {
+            pendingResources = null;
+            sendError("Cannot open the Android folder picker.");
+        }
+    }
 
     void pickMod(InstanceActions actions) {
         pendingMod = actions;
@@ -296,6 +310,13 @@ public final class VortexActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_RESOURCES) {
+            InstanceActions actions = pendingResources;
+            pendingResources = null;
+            if (actions != null) actions.resourcesPicked(resultCode == RESULT_OK && data != null ? data.getData() : null);
+            else sendError("Instance changed. Choose the resource folder again.");
+            return;
+        }
         if (requestCode == REQUEST_MOD) {
             InstanceActions actions = pendingMod;
             pendingMod = null;
@@ -308,7 +329,7 @@ public final class VortexActivity extends NativeActivity {
             checkpoint = null;
             long seconds = Math.max(0, android.os.SystemClock.elapsedRealtime() - openedAt) / 1000L;
             boolean clean = horizonRunning ? new java.io.File(getFilesDir(), HorizonLaunch.EXIT).delete() : resultCode == RESULT_OK;
-            int status = clean ? 0 : data == null ? -1 : data.getIntExtra("javaExit", -1);
+            int status = clean ? 0 : data == null ? Integer.MIN_VALUE : data.getIntExtra("javaExit", Integer.MIN_VALUE);
             if (save != null) LIBRARY_IO.execute(() -> save.accept(seconds, status));
             if (horizonRunning) {
                 horizonRunning = false;
@@ -384,7 +405,7 @@ public final class VortexActivity extends NativeActivity {
         });
     }
 
-    private Uri currentLibraryTree() {
+    Uri currentLibraryTree() {
         String value = getPreferences(MODE_PRIVATE).getString("library_tree", "");
         if (value == null || value.isEmpty()) return null;
         try {
@@ -470,8 +491,10 @@ public final class VortexActivity extends NativeActivity {
                     }
                     horizonRunning = horizon;
                     openedAt = android.os.SystemClock.elapsedRealtime();
+                    long launchTime=System.currentTimeMillis();
                     checkpoint = (seconds, status) -> {
-                        SessionHistory.record(home, seconds, status);
+                        int reason=status==Integer.MIN_VALUE ? SessionHistory.systemReason(this,horizon,launchTime) : 0;
+                        SessionHistory.record(home, seconds, status, horizon, reason);
                         if (status == 0 && tree.equals(currentLibraryTree()))
                             sendLibraryResult(SafInstanceLibrary.list(this, tree, id));
                         if (!new java.io.File(home, "saves").isDirectory()) return;
@@ -513,12 +536,12 @@ public final class VortexActivity extends NativeActivity {
                 sendLibraryResult(list);
             } else if (tree == null) {
                 sendError("Choose a library folder first");
-            } else if ("manage".equals(op)) {
+            } else if ("manage".equals(op) || "resources".equals(op)) {
                 String id = command.getString("id");
                 org.json.JSONArray items = SafInstanceLibrary.list(this, tree, id).getJSONArray("items");
                 InstanceActions actions = new InstanceActions(this, tree, id, items, LIBRARY_IO,
                         VortexActivity::sendLibraryResult, VortexActivity::sendError);
-                runOnUiThread(actions::show);
+                runOnUiThread(() -> { if ("resources".equals(op)) actions.pickResources(); else actions.show(); });
             } else if ("create".equals(op)) {
                 sendLibraryResult(SafInstanceLibrary.create(this, tree, command));
             } else if ("duplicate".equals(op)) {

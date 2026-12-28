@@ -62,12 +62,35 @@ final class InstanceActions {
     void show() {
         boolean fabric = "fabric".equals(source.optString("loader"));
         boolean horizon = "horizon".equals(source.optString("loader"));
-        choose(source.optString("name"), fabric || horizon ? new String[]{"Duplicate", "Copy world", "Session history", horizon ? "Horizon mods" : "Fabric mods"}
-                : new String[]{"Duplicate", "Copy world", "Session history"}, action -> {
+        choose(source.optString("name"), horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
+                : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods"}
+                : new String[]{"Duplicate", "Copy world", "Sessions and crash log"}, action -> {
             if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
             else if (action == 1) background(this::worlds);
             else if (action == 2) background(this::history);
+            else if (action == 4) pickResources();
             else background(this::mods);
+        });
+    }
+
+    void pickResources() {
+        if (!"horizon".equals(source.optString("loader")) || !"26.3".equals(source.optString("version"))) {
+            error.accept("Choose a Horizon 26.3 instance.");
+            return;
+        }
+        new AlertDialog.Builder(activity).setTitle("Import prepared Horizon resources")
+                .setMessage("Select the 26.3 folder from your trusted Android installation under .local/horizon-client. Vortex copies its contents into this instance. Existing data is never replaced.")
+                .setPositiveButton("Choose folder", (d, i) -> activity.pickResources(this))
+                .setNegativeButton("Cancel", (d, i) -> close()).setOnCancelListener(d -> close()).show();
+    }
+
+    void resourcesPicked(Uri uri) {
+        if (uri == null) { close(); return; }
+        background(() -> {
+            if (!tree.equals(activity.currentLibraryTree())) throw new IOException("Library changed. Choose the instance again.");
+            File home = GameHome.stage(activity, tree, id);
+            GameHome.importResources(activity, uri, home);
+            done.accept(SafInstanceLibrary.list(activity, tree, id).put("message", "Horizon resources imported."));
         });
     }
 
@@ -78,7 +101,17 @@ final class InstanceActions {
                 .append(" minutes total\nLongest session · ").append(stats.optLong("longest_session_s")/60).append(" minutes");
         JSONArray recent = stats.optJSONArray("recent");
         if (recent != null) for (int i=0; i<recent.length(); i++) text.append("\n").append(recent.optString(i));
-        activity.runOnUiThread(() -> new AlertDialog.Builder(activity).setTitle("Session history")
+        JSONArray failures=stats.optJSONArray("failures");
+        if(failures!=null && failures.length()>0) {
+            text.append("\n\nUnexpected exits");
+            for(int i=0;i<failures.length();i++) {
+                JSONObject f=failures.getJSONObject(i);
+                text.append("\n").append(android.text.format.DateFormat.format("MMM d, HH:mm",f.getLong("timestamp")*1000L))
+                    .append(f.getBoolean("horizon") ? " · Horizon · " : " · Java · ")
+                    .append(SessionHistory.describe(f.getInt("code"),f.getInt("reason")));
+            }
+        }
+        activity.runOnUiThread(() -> new AlertDialog.Builder(activity).setTitle("Sessions and crash log")
                 .setMessage(text.toString()).setPositiveButton("Done", (d, i) -> close())
                 .setOnCancelListener(d -> close()).show());
     }
