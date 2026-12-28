@@ -324,7 +324,21 @@ JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPos(JNIEnv *e,jcla
 JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nglfwGetCursorPosA(JNIEnv *e,jclass c,jlong w,jdoubleArray x,jdoubleArray y){(void)c;(void)w;pthread_mutex_lock(&state_lock);double xy[2]={cursor_x,cursor_y};pthread_mutex_unlock(&state_lock);if(x)(*e)->SetDoubleArrayRegion(e,x,0,1,&xy[0]);if(y)(*e)->SetDoubleArrayRegion(e,y,0,1,&xy[1]);}
 JNIEXPORT jlong JNICALL Java_org_lwjgl_glfw_GLFW_internalGetGamepadDataPointer(JNIEnv *e,jclass c){(void)e;(void)c;return 0;}
 
-JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nativeInitializeGLFWNativeBridge(JNIEnv *e,jclass c){(void)e;(void)c;}
+JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nativeInitializeGLFWNativeBridge(JNIEnv *e, jclass c) {
+    int w = 0, h = 0;
+    pthread_mutex_lock(&state_lock);
+    if (native_window != NULL) {
+        w = ANativeWindow_getWidth(native_window);
+        h = ANativeWindow_getHeight(native_window);
+    }
+    pthread_mutex_unlock(&state_lock);
+    if (w <= 0 || h <= 0) { w = 1280; h = 720; }
+    jfieldID fw = (*e)->GetStaticFieldID(e, c, "mGLFWWindowWidth", "I");
+    jfieldID fh = (*e)->GetStaticFieldID(e, c, "mGLFWWindowHeight", "I");
+    if (fw != NULL) (*e)->SetStaticIntField(e, c, fw, w);
+    if (fh != NULL) (*e)->SetStaticIntField(e, c, fh, h);
+    if ((*e)->ExceptionCheck(e)) (*e)->ExceptionClear(e);
+}
 JNIEXPORT void JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeSendData(JNIEnv *e,jclass c,jboolean android,jint type,jstring data){(void)e;(void)c;(void)android;(void)type;(void)data;}
 JNIEXPORT jboolean JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeSetInputReady(JNIEnv *e,jclass c,jboolean ready){(void)e;(void)c;pthread_mutex_lock(&state_lock);input_ready=ready?1:0;pthread_mutex_unlock(&state_lock);return ready;}
 JNIEXPORT jstring JNICALL Java_org_lwjgl_glfw_CallbackBridge_nativeClipboard(JNIEnv *e,jclass c,jint action,jbyteArray copy){(void)c;pthread_mutex_lock(&state_lock);if(action==2000&&copy!=NULL){jsize n=(*e)->GetArrayLength(e,copy);if(n>(jsize)(sizeof(clipboard_text)-1))n=(jsize)(sizeof(clipboard_text)-1);(*e)->GetByteArrayRegion(e,copy,0,n,(jbyte*)clipboard_text);clipboard_text[n]='\0';}char result[sizeof(clipboard_text)];memcpy(result,clipboard_text,sizeof(result));pthread_mutex_unlock(&state_lock);return (*e)->NewStringUTF(e,action==2001?result:"");}
