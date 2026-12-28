@@ -12,6 +12,12 @@ esac
 python3 jvm/components.py "$abi"
 ./jvm/build.sh "$abi"
 ./build-native.sh "$target"
+if [[ "$abi" == arm64-v8a && -f horizon/staged/libhorizon_android.so ]]; then
+  mkdir -p "app/src/main/jniLibs/$abi" app/build/generated/gameComponents/licenses/starling
+  cp horizon/staged/libhorizon_android.so "app/src/main/jniLibs/$abi/"
+  cp horizon/staged/engine-data.zip app/build/generated/gameComponents/
+  cp horizon/staged/LICENSE horizon/staged/THIRD_PARTY_NOTICES.md horizon/staged/source-revision.txt app/build/generated/gameComponents/licenses/starling/
+fi
 gradle --no-daemon -PvortexAbi="$abi" :app:assembleDebug
 src=app/build/outputs/apk/debug/app-debug.apk
 tools="$ANDROID_HOME/build-tools/36.0.0"

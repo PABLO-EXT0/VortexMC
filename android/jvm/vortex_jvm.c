@@ -74,6 +74,15 @@ Java_space_vortexmc_android_JavaRuntimeService_launch(JNIEnv *env, jclass cls,
             freopen(logfile, "w", stderr);
             freopen(logfile, "a", stdout);
         }
+        char cfg[4096];
+        if (!error && snprintf(cfg, sizeof(cfg), "%s/config.json", dir) < (int)sizeof(cfg)
+                && access(cfg, F_OK) != 0) {
+            FILE *fp = fopen(cfg, "w");
+            if (fp != NULL) {
+                fputs("{\"enableANGLE\":0,\"ignoreError\":0,\"enableExtComputeShader\":0,\"enableExtTimerQuery\":0,\"enableExtDirectStateAccess\":0,\"maxGlslCacheSize\":32,\"angleDepthClearFixMode\":0,\"bufferCoherentAsFlush\":1}\n", fp);
+                fclose(fp);
+            }
+        }
         (*env)->ReleaseStringUTFChars(env, home, dir);
         if (error) return -107;
         const char *libs = (*env)->GetStringUTFChars(env, natives, NULL);

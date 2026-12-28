@@ -78,7 +78,7 @@ static _Atomic int frame_limit = 60;
 static __thread int64_t last_presented_ns;
 JNIEXPORT void JNICALL Java_space_vortexmc_android_JavaGameActivity_frameLimit(JNIEnv *env, jclass cls, jint fps) {
     (void)env; (void)cls;
-    if (fps >= 15 && fps <= 120) atomic_store(&frame_limit, fps);
+    if (fps == 0 || (fps >= 15 && fps <= 120)) atomic_store(&frame_limit, fps);
 }
 
 static int64_t now_ns(void) {
@@ -269,10 +269,13 @@ __attribute__((visibility("default"))) void pojavSwapBuffers(void *handle) {
         if (!fn_make_current(egl_display, ctx->surface, ctx->surface, ctx->egl)) return;
         thread_context = ctx;
     }
-    int64_t remaining = last_presented_ns + 1000000000LL / atomic_load(&frame_limit) - now_ns();
-    if (remaining > 0 && remaining < 1000000000LL) {
-        struct timespec delay = {0, (long)remaining};
-        nanosleep(&delay, NULL);
+    int cap = atomic_load(&frame_limit);
+    if (cap > 0) {
+        int64_t remaining = last_presented_ns + 1000000000LL / cap - now_ns();
+        if (remaining > 0 && remaining < 1000000000LL) {
+            struct timespec delay = {0, (long)remaining};
+            nanosleep(&delay, NULL);
+        }
     }
     last_presented_ns = now_ns();
     if (fn_swap_buffers(egl_display, ctx->surface))
