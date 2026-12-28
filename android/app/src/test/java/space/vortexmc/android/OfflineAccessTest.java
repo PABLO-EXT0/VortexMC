@@ -25,28 +25,111 @@ public final class OfflineAccessTest {
     @After public void reset() { MinecraftSession.signOut(); }
 
     @Test public void restartRestoresOnlyOfflineIdentityAndLogoutRemovesIt() throws Exception {
-        android.content.SharedPreferences prefs = context.getSharedPreferences("developer_offline", android.content.Context.MODE_PRIVATE);
-        assertTrue(prefs.contains("M_OWNER"));
+        android.content.SharedPreferences prefs = context.getSharedPreferences("vortex_offline", android.content.Context.MODE_PRIVATE);
+        assertFalse(OfflineAccess.isOwner());
         assertFalse(prefs.getBoolean("M_OWNER", true));
         MinecraftSession first = response(begin(), true, "PlayerOne");
+        assertTrue(OfflineAccess.isOwner());
         assertTrue(prefs.getBoolean("M_OWNER", false));
         assertTrue(MinecraftSession.canPlayOffline(first));
-        java.lang.reflect.Field field = MinecraftSession.class.getDeclaredField("active");
-        field.setAccessible(true);
-        field.set(null, null);
-        MinecraftSession.initialize(context);
+
+        simulateColdRestart();
         MinecraftSession offline = MinecraftSession.forPlay();
+        assertNotNull(offline);
+        assertTrue(OfflineAccess.isOwner());
+        assertTrue(offline.offlineOnly());
         assertTrue(MinecraftSession.canPlayOffline(offline));
         assertNull(MinecraftSession.current());
         assertNull(offline.token);
-        assertEquals(first.uuid, offline.uuid);
         assertFalse(MinecraftSession.canPlayOffline(first));
+
         MinecraftSession.signOut();
-        assertTrue(prefs.contains("M_OWNER"));
+        assertFalse(OfflineAccess.isOwner());
         assertFalse(prefs.getBoolean("M_OWNER", true));
-        assertFalse(prefs.contains("uuid"));
-        MinecraftSession.initialize(context);
+        simulateColdRestart();
+        assertFalse(OfflineAccess.isOwner());
         assertNull(MinecraftSession.forPlay());
+    }
+
+    @Test public void mOwnerSurvivesRestartAndControlsOfflineSessionLifecycle() throws Exception {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("vortex_offline", android.content.Context.MODE_PRIVATE);
+        assertFalse(OfflineAccess.isOwner());
+        assertNull(MinecraftSession.forPlay());
+
+        OfflineAccess.setOwner(true);
+        assertTrue(prefs.getBoolean("M_OWNER", false));
+        MinecraftSession proxyOffline = MinecraftSession.forPlay();
+        assertNotNull(proxyOffline);
+        assertTrue(proxyOffline.offlineOnly());
+        assertTrue(MinecraftSession.canPlayOffline(proxyOffline));
+
+        simulateColdRestart();
+        assertTrue(OfflineAccess.isOwner());
+        MinecraftSession afterRestart = MinecraftSession.forPlay();
+        assertNotNull(afterRestart);
+        assertTrue(afterRestart.offlineOnly());
+        assertTrue(MinecraftSession.canPlayOffline(afterRestart));
+
+        MinecraftSession.signOut();
+        assertFalse(OfflineAccess.isOwner());
+        assertFalse(prefs.getBoolean("M_OWNER", true));
+        simulateColdRestart();
+        assertFalse(OfflineAccess.isOwner());
+        assertNull(MinecraftSession.forPlay());
+
+        MinecraftSession signedInAgain = response(begin(), true, "PlayerOne");
+        assertTrue(OfflineAccess.isOwner());
+        assertTrue(prefs.getBoolean("M_OWNER", false));
+        assertTrue(MinecraftSession.canPlayOffline(signedInAgain));
+        simulateColdRestart();
+        assertTrue(OfflineAccess.isOwner());
+        assertNotNull(MinecraftSession.forPlay());
+        assertTrue(MinecraftSession.canPlayOffline(MinecraftSession.forPlay()));
+    }
+
+    @Test public void firstLaunchPreservesBundledMOwnerState() throws Exception {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("vortex_offline", android.content.Context.MODE_PRIVATE);
+        java.lang.reflect.Field ownerField = OfflineAccess.class.getDeclaredField("M_OWNER");
+        ownerField.setAccessible(true);
+
+        prefs.edit().clear().commit();
+        ownerField.setBoolean(null, false);
+        MinecraftSession.initialize(context);
+        assertFalse(OfflineAccess.isOwner());
+        assertFalse(prefs.getBoolean("M_OWNER", true));
+        assertNull(MinecraftSession.forPlay());
+
+        prefs.edit().clear().commit();
+        ownerField.setBoolean(null, true);
+        MinecraftSession.initialize(context);
+        assertTrue(OfflineAccess.isOwner());
+        assertTrue(prefs.getBoolean("M_OWNER", false));
+        MinecraftSession session = MinecraftSession.forPlay();
+        assertNotNull(session);
+        assertTrue(session.offlineOnly());
+        assertTrue(MinecraftSession.canPlayOffline(session));
+    }
+
+    @Test public void offlineAccountAllowsDownloadsWhenOnlineAndUsesCacheWhenDeviceOffline() {
+        OfflineAccess.setOwner(true);
+        MinecraftSession session = MinecraftSession.forPlay();
+        assertNotNull(session);
+        assertTrue(session.offlineOnly());
+        assertFalse(MinecraftSession.shouldUseCacheOnly(session, false));
+        assertTrue(MinecraftSession.shouldUseCacheOnly(session, true));
+    }
+
+    private void simulateColdRestart() throws Exception {
+        java.lang.reflect.Field activeField = MinecraftSession.class.getDeclaredField("active");
+        activeField.setAccessible(true);
+        activeField.set(null, null);
+        java.lang.reflect.Field rememberedField = MinecraftSession.class.getDeclaredField("remembered");
+        rememberedField.setAccessible(true);
+        rememberedField.set(null, null);
+        java.lang.reflect.Field ownerField = OfflineAccess.class.getDeclaredField("M_OWNER");
+        ownerField.setAccessible(true);
+        ownerField.setBoolean(null, false);
+        MinecraftSession.initialize(context);
     }
 
     // Exercise the private response parser without a network or an enrollment hook in the APK.

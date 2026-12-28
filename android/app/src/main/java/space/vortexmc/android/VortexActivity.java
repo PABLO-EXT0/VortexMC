@@ -459,10 +459,12 @@ public final class VortexActivity extends NativeActivity {
                 progress.check();
                 boolean x86 = "x86_64".equals(android.os.Build.SUPPORTED_ABIS[0]);
                 MinecraftSession session = MinecraftSession.forPlay();
-                boolean cachedOnly = session != null && (session.offlineOnly() || offline());
-                if (cachedOnly && !MinecraftSession.canPlayOffline(session)) {
+                boolean noNetwork = offline();
+                boolean needsOfflineAccess = session != null && (session.offlineOnly() || noNetwork);
+                if (needsOfflineAccess && !MinecraftSession.canPlayOffline(session)) {
                     throw new java.io.IOException("Offline play is locked. Connect and verify ownership first.");
                 }
+                boolean cachedOnly = MinecraftSession.shouldUseCacheOnly(session, noNetwork);
                 boolean horizon = "horizon".equals(command.optString("op"));
                 if (horizon && session == null) throw new java.io.IOException("Verify Minecraft ownership before opening Horizon.");
                 if (!horizon) JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);

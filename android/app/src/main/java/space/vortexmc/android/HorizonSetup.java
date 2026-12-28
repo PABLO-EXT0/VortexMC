@@ -36,7 +36,7 @@ final class HorizonSetup {
             HorizonLaunch.validateHome(app.getFilesDir(),home);
             return;
         }
-        if (cachedOnly || account.offlineOnly())
+        if (cachedOnly)
             throw new IOException("Connect and verify ownership to prepare a new Horizon instance.");
         progress.check();
         progress.stage("Verifying Horizon engine tables…");

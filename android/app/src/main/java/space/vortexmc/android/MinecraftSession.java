@@ -34,19 +34,17 @@ final class MinecraftSession {
     private static MinecraftSession active;
     private static long generation;
     private static MinecraftSession remembered;
+    private static final MinecraftSession OFFLINE_SESSION =
+            new MinecraftSession(null, null, null, "Player", "00000000000000000000000000000000");
 
     static synchronized void initialize(android.content.Context context) {
-        if (active == null && remembered == null) restore(OfflineAccess.initialize(context));
-    }
-
-    private static void restore(String[] profile) {
-        if (profile == null) return;
-        remembered = new MinecraftSession(null, null, null, profile[1], profile[0]);
-        OfflineAccess.activate(remembered);
+        OfflineAccess.initialize(context);
     }
 
     static synchronized MinecraftSession forPlay() {
-        return active != null ? active : remembered;
+        if (active != null) return active;
+        if (!OfflineAccess.isOwner()) return null;
+        return remembered != null ? remembered : OFFLINE_SESSION;
     }
 
     boolean offlineOnly() { return token == null; }
@@ -57,11 +55,15 @@ final class MinecraftSession {
         generation++;
         active = null;
         remembered = null;
-        OfflineAccess.clear();
+        OfflineAccess.setOwner(false);
     }
 
     static synchronized boolean canPlayOffline(MinecraftSession session) {
-        return forPlay() == session && OfflineAccess.allows(session);
+        return session != null && forPlay() == session && OfflineAccess.allows(session);
+    }
+
+    static boolean shouldUseCacheOnly(MinecraftSession session, boolean deviceOffline) {
+        return session != null && deviceOffline;
     }
 
     private static synchronized long beginVerification() {
@@ -104,7 +106,8 @@ final class MinecraftSession {
         synchronized (MinecraftSession.class) {
             if (attempt != generation || !valid.getAsBoolean()) throw new IOException("Sign-in was cancelled.");
             MinecraftSession verified = new MinecraftSession(token, xuid, clientId, name, uuid);
-            OfflineAccess.verified(verified);
+            remembered = new MinecraftSession(null, null, null, name, uuid);
+            OfflineAccess.setOwner(true);
             active = verified;
             return active;
         }
