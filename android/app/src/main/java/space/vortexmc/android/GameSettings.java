@@ -14,9 +14,9 @@ import android.view.WindowInsetsController;
 final class GameSettings {
     static final String PREFS = "game-controls";
     private static final String[] FPS_LABELS = {
-            "Battery saver · 30 FPS", "Balanced · 60 FPS", "High · 90 FPS", "Ultra · 120 FPS", "Uncapped"};
+            "Battery saver · 30 FPS", "Balanced · 60 FPS", "High · 90 FPS", "Ultra · 120 FPS", "Uncapped (Bypass >120 FPS)"};
     private static final String[] LAYOUT_LABELS = {
-            "Bedrock Classic (D-Pad)", "Bedrock New Touch (Joystick)", "Classic D-Pad", "Classic Joystick"};
+            "Horizon D-Pad (MCPE)", "Horizon Joystick (Default)", "Classic D-Pad", "Fixed Joystick"};
     private static final int[] OPACITY_VALUES = {0, 25, 50, 75, 100};
     private static final String[] OPACITY_LABELS = {
             "0% (Hide for screenshots)", "25%", "50%", "75%", "100%"};
@@ -38,7 +38,7 @@ final class GameSettings {
 
     static TouchControls.Preset getPreset(Context context, String instanceId) {
         SharedPreferences p = prefs(context);
-        int def = p.getInt("touch.preset", TouchControls.Preset.BEDROCK_CLASSIC.ordinal());
+        int def = p.getInt("touch.preset", TouchControls.Preset.BEDROCK_NEW.ordinal());
         int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "touch.preset"), def);
         TouchControls.Preset[] values = TouchControls.Preset.values();
         return values[Math.max(0, Math.min(values.length - 1, raw))];
@@ -75,6 +75,62 @@ final class GameSettings {
     static void setFpsPreset(Context context, String instanceId, int preset) {
         int clamped = Math.max(0, Math.min(FPS_LABELS.length - 1, preset));
         prefs(context).edit().putInt(instKey(instanceId, "pace"), clamped).apply();
+    }
+
+    static boolean isFpsBypass(Context context) {
+        return getFpsPreset(context, null) == 4;
+    }
+
+    static void setFpsBypass(Context context, boolean enabled) {
+        SharedPreferences p = prefs(context);
+        int targetPreset = enabled ? 4 : 3;
+        SharedPreferences.Editor ed = p.edit().putInt("pace", targetPreset);
+        for (String key : new java.util.ArrayList<>(p.getAll().keySet())) {
+            if (key.startsWith("inst.") && key.endsWith(".pace")) {
+                ed.putInt(key, targetPreset);
+            }
+        }
+        ed.apply();
+    }
+
+    /** Syncs FPS cap, VSync, and Horizon swapchain present mode before game startup. */
+    static void applyFpsToOptions(Context context, String instanceId, java.io.File gameHome, boolean horizon) {
+        if (context == null || gameHome == null || !gameHome.isDirectory()) return;
+        int target = GameMonitor.target(getFpsPreset(context, instanceId), 0);
+        try {
+            java.util.LinkedHashMap<String, String> optUpdates = new java.util.LinkedHashMap<>();
+            optUpdates.put("enableVsync", "false");
+            optUpdates.put("maxFps", target <= 0 ? "260" : String.valueOf(target));
+            updateColonConfig(new java.io.File(gameHome, "options.txt"), optUpdates);
+            if (horizon) {
+                java.util.LinkedHashMap<String, String> gfxUpdates = new java.util.LinkedHashMap<>();
+                gfxUpdates.put("presentMode", target <= 0 ? "immediate" : "auto");
+                updateColonConfig(new java.io.File(gameHome, "horizon-graphics.txt"), gfxUpdates);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static void updateColonConfig(java.io.File file, java.util.Map<String, String> updates) throws java.io.IOException {
+        java.util.List<String> lines = file.isFile()
+                ? new java.util.ArrayList<>(java.nio.file.Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8))
+                : new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            int colon = line.indexOf(':');
+            if (colon <= 0) continue;
+            String key = line.substring(0, colon).trim();
+            if (updates.containsKey(key)) {
+                lines.set(i, key + ":" + updates.get(key));
+                seen.add(key);
+            }
+        }
+        for (java.util.Map.Entry<String, String> entry : updates.entrySet()) {
+            if (!seen.contains(entry.getKey())) {
+                lines.add(entry.getKey() + ":" + entry.getValue());
+            }
+        }
+        java.nio.file.Files.write(file.toPath(), lines, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     static boolean isFpsShown(Context context) {

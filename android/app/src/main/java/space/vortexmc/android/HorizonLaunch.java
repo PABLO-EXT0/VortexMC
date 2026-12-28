@@ -26,6 +26,7 @@ final class HorizonLaunch {
         File root = app.getFilesDir();
         validateHome(root, home);
         LocalSkin.applyToHorizonHome(app, home);
+        GameSettings.applyFpsToOptions(app, instanceId, home, true);
         Files.deleteIfExists(new File(root, EXIT).toPath());
         File temp = File.createTempFile("horizon-", ".partial", root);
         try {

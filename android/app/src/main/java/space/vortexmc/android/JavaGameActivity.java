@@ -278,8 +278,13 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             attachSurface(h.getSurface());
             if (Build.VERSION.SDK_INT >= 31) {
                 int fps = GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0);
-                h.getSurface().setFrameRate(fps > 0 ? fps : 120f,
-                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+                if (fps > 0) {
+                    h.getSurface().setFrameRate((float) fps,
+                            Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+                } else {
+                    h.getSurface().setFrameRate(0f,
+                            Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS);
+                }
             }
             if (monitor == null) {
                 controls = new TouchControls(this, (type, x, y, action) -> {

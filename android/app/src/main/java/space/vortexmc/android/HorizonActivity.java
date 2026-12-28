@@ -27,6 +27,8 @@ public final class HorizonActivity extends NativeActivity {
     private static native void setFpsVisible(boolean visible);
     private static native void setTouchSuppressed(boolean suppressed);
     private static native void input(int kind, double x, double y, int action);
+    @SuppressWarnings("unused")
+    private native void nativeDocumentResult(int requestCode, int resultCode, String uri);
 
     private GameMonitor monitor;
     private TextView keyboardBtn;
@@ -55,11 +57,16 @@ public final class HorizonActivity extends NativeActivity {
         Surface surface = activeHolder.getSurface();
         if (surface == null || !surface.isValid()) return;
         int target = GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0);
-        int normalized = target > 0 ? target : 120;
+        int normalized = target > 0 ? target : 0;
         if (!force && normalized == lastSurfaceFps) return;
         lastSurfaceFps = normalized;
-        surface.setFrameRate((float) normalized,
-                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+        if (normalized <= 0) {
+            surface.setFrameRate(0f,
+                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS);
+        } else {
+            surface.setFrameRate((float) normalized,
+                    Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+        }
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {
@@ -128,10 +135,32 @@ public final class HorizonActivity extends NativeActivity {
     }
 
     private void toggleKeyboard() {
+        View content = findViewById(android.R.id.content);
+        android.widget.EditText imeEdit = null;
+        if (content instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) content;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (child instanceof android.widget.EditText) {
+                    imeEdit = (android.widget.EditText) child;
+                    break;
+                }
+            }
+        }
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imeEdit != null) {
+            imeEdit.setFocusable(true);
+            imeEdit.setFocusableInTouchMode(true);
+            imeEdit.requestFocus();
+            if (imm != null) {
+                imm.restartInput(imeEdit);
+                imm.showSoftInput(imeEdit, InputMethodManager.SHOW_IMPLICIT);
+            }
+            return;
+        }
         View decor = getWindow().getDecorView();
         decor.setFocusableInTouchMode(true);
         decor.requestFocus();
-        InputMethodManager imm = getSystemService(InputMethodManager.class);
         if (imm != null) {
             imm.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0);
         }

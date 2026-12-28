@@ -31,6 +31,7 @@ pub struct SettingsPayload {
     pub tab_labels: Vec<String>,
     pub tab_visible: Vec<bool>,
     pub android_fps: bool,
+    pub android_fps_bypass: bool,
     pub android_double_swipe: bool,
     pub android_gamepad_hide: bool,
     pub prefetch: bool,
@@ -72,6 +73,7 @@ impl Default for SettingsPayload {
             ],
             tab_visible: vec![true, true, true, true, true, true],
             android_fps: true,
+            android_fps_bypass: false,
             android_double_swipe: true,
             android_gamepad_hide: true,
             prefetch: false,
@@ -342,6 +344,7 @@ pub fn apply_settings(app: &AppWindow, payload: SettingsPayload) {
     }
     let more = app.global::<SettingsMoreState>();
     more.set_cfg_show_fps(payload.android_fps);
+    more.set_cfg_fps_bypass(payload.android_fps_bypass);
     more.set_cfg_double_swipe(payload.android_double_swipe);
     more.set_cfg_gamepad_hide(payload.android_gamepad_hide);
     more.set_cfg_prefetch(payload.prefetch);
@@ -685,6 +688,12 @@ fn setup_settings(app: &AppWindow) {
                 cfg.android_fps = on;
                 m.set_cfg_show_fps(on);
                 library::send(json!({"op":"android_settings","key":"fps","value":on}));
+            }
+            "android.fps_bypass" => {
+                let on = v == "true";
+                cfg.android_fps_bypass = on;
+                m.set_cfg_fps_bypass(on);
+                library::send(json!({"op":"android_settings","key":"fps_bypass","value":on}));
             }
             "android.double_swipe" => {
                 let on = v == "true";

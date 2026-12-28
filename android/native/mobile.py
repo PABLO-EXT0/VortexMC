@@ -237,10 +237,12 @@ export component BouncyScroll inherits Rectangle {
     edit("pages/instances.slint", [
         ('["Open", "Settings", "Open folder", "Duplicate", "Remove"]',
          '["Open", "Settings", "Controls & FPS", "Duplicate", "Remove"]'),
+        ('property<length> isle-size: min(252px, root.col-w * 0.64);',
+         'property<length> isle-size: min(210px, min(root.col-w * 0.64, max(112px, (root.bar-y - 200px) * 0.65)));'),
         ('property<length> row-h: 430px * root.scale;\n    property<length> grid-top: 76px * root.scale;',
-         'property<length> row-h: max(255px, 320px * root.scale);\n    property<length> grid-top: 12px;'),
+         'property<length> row-h: max(root.isle-size * 1.48 + 58px, 240px);\n    property<length> grid-top: 16px;'),
         ('isles := BouncyScroll {\n        x: 0px; y: 0px; width: root.width; height: root.grid-h;',
-         'isles := BouncyScroll {\n        x: 0px; y: 156px; width: root.width; height: max(0px, root.bar-y - 162px);'),
+         'isles := BouncyScroll {\n        x: 0px; y: 152px; width: root.width; height: max(0px, root.bar-y - 156px);'),
         ('opacity: clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);',
          'opacity: 1;'),
     ])
@@ -249,7 +251,7 @@ export component BouncyScroll inherits Rectangle {
         ('property<length> panel-x: 359px;\n    property<length> panel-w: max(0px, root.width - 50px - root.panel-x);\n    property<length> panel-h: max(480px, root.height - 127px);',
          'property<length> panel-x: 344px;\n    property<length> panel-w: max(0px, root.width - 28px - root.panel-x);\n    property<length> panel-h: max(360px, root.height - 104px);'),
         ('i == 0 ? 840px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 560px - (SettingsMoreState.tray-supported ? 0px : 184px)\n            : i == 6 ? 96px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 200px : i == 8 ? 728px : i == 9 ? 580px : i == 10 ? 380px : i == 11 ? 510px : 0px',
-         'i == 0 ? 644px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 504px\n            : i == 6 ? 196px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 240px : i == 8 ? 740px : i == 9 ? 610px : i == 10 ? 410px : i == 11 ? 510px : 0px'),
+         'i == 0 ? 644px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 596px\n            : i == 6 ? 196px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 240px : i == 8 ? 740px : i == 9 ? 610px : i == 10 ? 410px : i == 11 ? 510px : 0px'),
         ('x: 40px; y: 27px; width: 290px; height: 53px; border-radius: 26px; background: Tokens.glass;',
          'x: 24px; y: 20px; width: 296px; height: 50px; border-radius: 25px; background: Tokens.glass;'),
         ('''    sheet := Rectangle {
@@ -348,7 +350,7 @@ export component BouncyScroll inherits Rectangle {
 
     edit("pages/settings_more/state.slint", [
         ('in-out property<bool> cfg-prefetch: false;',
-         'in-out property<bool> cfg-prefetch: false;\n    in-out property<bool> cfg-show-fps: true;\n    in-out property<bool> cfg-double-swipe: true;\n    in-out property<bool> cfg-gamepad-hide: true;'),
+         'in-out property<bool> cfg-prefetch: false;\n    in-out property<bool> cfg-fps-bypass: false;\n    in-out property<bool> cfg-show-fps: true;\n    in-out property<bool> cfg-double-swipe: true;\n    in-out property<bool> cfg-gamepad-hide: true;'),
     ])
 
     (ui / "pages/settings_more/launcher.slint").write_text("""import { SetRow as Row, SetSwitch } from "../settings/row.slint";
@@ -365,19 +367,23 @@ export component LauncherSection inherits Rectangle {
         Chip { x: parent.width - self.width - 4px; y: (parent.height - 47px) / 2; text: "Configure"; icon: Icons.gamepad-2; accent: true; clicked => { SettingsMoreState.action-requested("controls"); } }
     }
     Row {
-        y: 92px; width: parent.width; label: "Show FPS counter"; hint: "Display live FPS pill in Java and Horizon";
+        y: 92px; width: parent.width; label: "Bypass 120 FPS cap (Uncapped)"; hint: "Disable VSync and SurfaceFlinger cap for >120 FPS";
+        SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-fps-bypass; toggled(v) => { root.setting-changed("android.fps_bypass", v ? "true" : "false"); } }
+    }
+    Row {
+        y: 184px; width: parent.width; label: "Show FPS counter"; hint: "Display live FPS pill in Java and Horizon";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-show-fps; toggled(v) => { root.setting-changed("android.fps", v ? "true" : "false"); } }
     }
     Row {
-        y: 184px; width: parent.width; label: "Double-swipe guard"; hint: "Require two swipes to leave the game or pull notification shade";
+        y: 276px; width: parent.width; label: "Double-swipe guard"; hint: "Require two swipes to leave the game or pull notification shade";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-double-swipe; toggled(v) => { root.setting-changed("android.double_swipe", v ? "true" : "false"); } }
     }
     Row {
-        y: 276px; width: parent.width; label: "Auto-hide touch UI with gamepad"; hint: "Hide on-screen buttons when a physical controller is connected";
+        y: 368px; width: parent.width; label: "Auto-hide touch UI with gamepad"; hint: "Hide on-screen buttons when a physical controller is connected";
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-gamepad-hide; toggled(v) => { root.setting-changed("android.gamepad_hide", v ? "true" : "false"); } }
     }
     Row {
-        y: 368px; width: parent.width; label: "Get version lists early"; hint: "Makes new instances quicker to create"; last: true;
+        y: 460px; width: parent.width; label: "Get version lists early"; hint: "Makes new instances quicker to create"; last: true;
         SetSwitch { x: parent.width - self.width - 4px; y: (parent.height - self.height) / 2; checked <=> SettingsMoreState.cfg-prefetch; toggled(v) => { root.setting-changed("launcher.prefetch", v ? "true" : "false"); } }
     }
 }

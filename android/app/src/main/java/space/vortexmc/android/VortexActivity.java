@@ -209,6 +209,8 @@ public final class VortexActivity extends NativeActivity {
             String key = command.optString("key", "");
             if ("fps".equals(key) || "double_swipe".equals(key) || "gamepad_hide".equals(key)) {
                 GameSettings.prefs(this).edit().putBoolean(key, command.optBoolean("value", true)).apply();
+            } else if ("fps_bypass".equals(key)) {
+                GameSettings.setFpsBypass(this, command.optBoolean("value", false));
             }
         } else if ("check_updates".equals(op)) {
             AndroidUpdates.checkStatus(this, msg -> {
@@ -756,6 +758,7 @@ public final class VortexActivity extends NativeActivity {
                     progress.check();
                     progress.stage("Starting Java…");
                     LocalSkin.applyToJavaHome(this, home);
+                    GameSettings.applyFpsToOptions(this, id, home, false);
                     game = JavaGameActivity.request(this, session, home, files, fabric, x86, version, id, serverAddr);
                 }
                 runOnUiThread(() -> {
@@ -901,6 +904,7 @@ public final class VortexActivity extends NativeActivity {
             String raw = getSharedPreferences("vortex-ui-settings", MODE_PRIVATE).getString("json", "");
             if (!raw.isEmpty()) obj = new JSONObject(raw);
             obj.put("android_fps", GameSettings.isFpsShown(this));
+            obj.put("android_fps_bypass", GameSettings.isFpsBypass(this));
             obj.put("android_double_swipe", GameSettings.isDoubleSwipeGuard(this));
             obj.put("android_gamepad_hide", GameSettings.isGamepadAutoHide(this));
         } catch (Exception ignored) { }
@@ -913,16 +917,7 @@ public final class VortexActivity extends NativeActivity {
                 return PlayerContent.catalogWithPreviews(this, Math.max(0, offset));
             }
             if ("Capes".equals(section)) {
-                MinecraftSession owner = MinecraftSession.current();
-                if (owner == null || owner.offlineOnly()) {
-                    return new JSONObject()
-                            .put("section", "Capes")
-                            .put("offset", 0)
-                            .put("has_more", false)
-                            .put("note", "Sign in online to view and equip your capes.")
-                            .put("items", new org.json.JSONArray());
-                }
-                return PlayerContent.capesWithPreviews(owner);
+                return LocalSkin.localCapesGallery(this);
             }
             boolean favorites = "Favorites".equals(section);
             java.util.List<File> files = LocalSkin.library(this, favorites);
@@ -969,35 +964,13 @@ public final class VortexActivity extends NativeActivity {
     private void handleSkinPick(String section, String id) {
         try {
             if ("Capes".equals(section)) {
-                MinecraftSession owner = MinecraftSession.current();
-                if (owner == null || owner.offlineOnly()) {
-                    skinError("Sign in online to equip or remove a cape.");
-                    return;
-                }
-                java.util.List<PlayerContent.Entry> capes = PlayerContent.owned(owner);
-                PlayerContent.Entry match = null;
-                for (PlayerContent.Entry c : capes) {
-                    if (c.id.equals(id)) { match = c; break; }
-                }
-                if (match == null) { skinError("Cape not found on account."); return; }
-                final PlayerContent.Entry chosen = match;
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    new android.app.AlertDialog.Builder(this)
-                            .setTitle("Change " + owner.name + "’s cape?")
-                            .setMessage(chosen.id.isEmpty() ? "Remove your current cape?" : "Equip " + chosen.label + "?")
-                            .setPositiveButton("Apply", (d, w) -> LIBRARY_IO.execute(() -> {
-                                try {
-                                    PlayerContent.cape(owner, chosen);
-                                    JSONObject reply = new JSONObject().put("skin_gallery", PlayerContent.capesWithPreviews(owner));
-                                    sendLibraryResult(reply);
-                                    runOnUiThread(() -> android.widget.Toast.makeText(this, "Cape updated", android.widget.Toast.LENGTH_SHORT).show());
-                                } catch (Exception e) { skinError("Could not update cape."); }
-                            }))
-                            .setNegativeButton("Cancel", (d, w) -> sendLibraryResult(new JSONObject()))
-                            .setOnCancelListener(d -> sendLibraryResult(new JSONObject()))
-                            .show();
-                });
+                boolean equipped = LocalSkin.equipLocalCape(this, id);
+                JSONObject reply = LocalSkin.load(this);
+                reply.put("skin_gallery", LocalSkin.localCapesGallery(this));
+                sendLibraryResult(reply);
+                runOnUiThread(() -> android.widget.Toast.makeText(this,
+                        equipped ? "Local cape applied to all instances" : "Cape removed",
+                        android.widget.Toast.LENGTH_SHORT).show());
                 return;
             }
             if ("Catalog".equals(section)) {

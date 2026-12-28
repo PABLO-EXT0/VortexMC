@@ -51,28 +51,37 @@ final class PlayerActions {
 
     void start(String action) {
         if ("Catalog".equals(action)) { catalog(0); return; }
-        if (owner==null || owner.offlineOnly()) {
-            error.accept("Sign in online to change your Minecraft profile.");
-            return;
-        }
         if ("capes".equals(action)) {
-            background("Could not load capes. Check your connection and sign-in.",()->{
-                List<PlayerContent.Entry> capes=PlayerContent.owned(owner);
-                if (capes.isEmpty()) { error.accept("No owned capes on this account."); return; }
-                ui(()->dialog("Capes · "+owner.name).setItems(labels(capes),(d,i)->{
-                    PlayerContent.Entry entry=capes.get(i);
-                    confirm(entry.id.isEmpty()?"Remove your current cape?":"Equip "+entry.label+"?",
-                            ()->PlayerContent.cape(owner,entry));
-                }).show());
-            });
+            ui(()->dialog("Local capes · All instances").setItems(LocalSkin.CAPE_NAMES,(d,i)->{
+                String capeId = LocalSkin.CAPE_IDS[i];
+                background("Could not update local cape.", () -> {
+                    boolean equipped = LocalSkin.equipLocalCape(activity, capeId);
+                    ui(() -> Toast.makeText(activity,
+                            equipped ? "Local cape applied to all instances" : "Cape removed",
+                            Toast.LENGTH_SHORT).show());
+                    done.accept(LocalSkin.load(activity));
+                });
+            }).show());
             return;
         }
         background("Select a skin first.",()->{
             String id=LocalSkin.remember(activity);
-            ui(()->dialog("Choose the arm model").setItems(new String[]{"Classic","Slim"},(d,i)->{
-                String variant=i==0?"classic":"slim";
-                confirm("Upload the selected PNG to Minecraft as your "+variant+" skin?",
-                        ()->PlayerContent.upload(activity,owner,variant,id));
+            LocalSkin.syncAllStagedHomes(activity);
+            if (owner==null || owner.offlineOnly()) {
+                ui(()->Toast.makeText(activity,"Global skin applied to all instances",Toast.LENGTH_SHORT).show());
+                finish();
+                return;
+            }
+            String[] choices = {"Apply locally (all instances)", "Upload to Minecraft profile · Classic", "Upload to Minecraft profile · Slim"};
+            ui(()->dialog("Apply skin").setItems(choices,(d,i)->{
+                if (i==0) {
+                    Toast.makeText(activity,"Global skin applied to all instances",Toast.LENGTH_SHORT).show();
+                    finish();
+                } else {
+                    String variant = i==1 ? "classic" : "slim";
+                    confirm("Upload the selected PNG to Minecraft as your "+variant+" skin?",
+                            ()->PlayerContent.upload(activity,owner,variant,id));
+                }
             }).show());
         });
     }

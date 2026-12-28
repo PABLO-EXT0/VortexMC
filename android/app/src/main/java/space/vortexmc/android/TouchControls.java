@@ -15,14 +15,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Configurable, multi-touch game controls. Coordinates sent to Sink are GLFW input codes. */
+/** Horizon-matched MCPE/Bedrock multi-touch controls. Coordinates sent to Sink are GLFW input codes. */
 public final class TouchControls extends View {
     public interface Sink { void input(int type, double x, double y, int action); }
     public enum Preset { BEDROCK_CLASSIC, BEDROCK_NEW, D_PAD, JOYSTICK }
-    private enum Id { UP, DOWN, LEFT, RIGHT, JUMP, SNEAK, INVENTORY, ATTACK, PLACE, PAUSE, CHAT, HOTBAR }
+    private enum Id {
+        UP, DOWN, LEFT, RIGHT, JUMP, SNEAK, SPRINT, ATTACK, PLACE,
+        PAUSE, CHAT, INVENTORY, PERSPECTIVE, HOTBAR
+    }
 
     private static final int KEY = 2, MOUSE = 1;
-    private static final int KEY_SNEAK = 340, KEY_SPRINT = 341;
+    private static final int KEY_SNEAK = 340, KEY_SPRINT = 341, KEY_PERSPECTIVE = 294;
     private static final int[] HOTBAR_KEYS = {49, 50, 51, 52, 53, 54, 55, 56, 57};
 
     private final Sink sink;
@@ -44,9 +47,12 @@ public final class TouchControls extends View {
     private int opacity = 80;
     private boolean editor;
     private boolean sneakToggled;
+    private boolean sprintToggled;
     private int selectedSlot;
     private float safeLeft, safeTop, safeRight, safeBottom, density, baseSize, size;
     private Id dragging;
+    private int activeJoystickPointer = -1;
+    private float joystickAnchorX = Float.NaN, joystickAnchorY = Float.NaN;
 
     public TouchControls(Context context, Sink sink) {
         super(context);
@@ -55,7 +61,7 @@ public final class TouchControls extends View {
         density = getResources().getDisplayMetrics().density;
         baseSize = 27 * density;
         prefs = context.getSharedPreferences("game-controls", Context.MODE_PRIVATE);
-        int savedPreset = prefs.getInt("touch.preset", Preset.BEDROCK_CLASSIC.ordinal());
+        int savedPreset = prefs.getInt("touch.preset", Preset.BEDROCK_NEW.ordinal());
         preset = Preset.values()[Math.max(0, Math.min(Preset.values().length - 1, savedPreset))];
         scale = clamp(prefs.getFloat("touch.scale", 1.0f), 0.6f, 1.5f);
         opacity = Math.max(0, Math.min(100, prefs.getInt("touch.opacity", 80)));
@@ -114,7 +120,9 @@ public final class TouchControls extends View {
     public void resetPositions() {
         releaseAll();
         SharedPreferences.Editor ed = prefs.edit();
+        String prefix = "touch.pos." + preset.name().toLowerCase(Locale.ROOT) + ".";
         for (Id id : Id.values()) {
+            ed.remove(prefix + id.name().toLowerCase(Locale.ROOT));
             ed.remove("touch.pos." + id.name().toLowerCase(Locale.ROOT));
         }
         ed.apply();
@@ -132,8 +140,13 @@ public final class TouchControls extends View {
     /** Release every key/button still held; call when the game loses focus or pauses. */
     public void releaseAll() {
         sneakToggled = false;
-        for (Integer code : new ArrayList<>(held.keySet()))
+        sprintToggled = false;
+        activeJoystickPointer = -1;
+        joystickAnchorX = Float.NaN;
+        joystickAnchorY = Float.NaN;
+        for (Integer code : new ArrayList<>(held.keySet())) {
             sink.input(heldTypes.getOrDefault(code, KEY), code, 0, 0);
+        }
         held.clear(); heldTypes.clear(); pointers.clear(); pointerCodes.clear();
         pointerX.clear(); pointerY.clear(); joystickKeys.clear(); lookPointers.clear();
         dragging = null;
@@ -148,44 +161,48 @@ public final class TouchControls extends View {
     private static float[] defaultPos(Preset p, Id id) {
         if (p == Preset.BEDROCK_CLASSIC || p == Preset.D_PAD) {
             switch (id) {
-                case UP: return new float[]{.13f, .58f};
-                case DOWN: return new float[]{.13f, .86f};
-                case LEFT: return new float[]{.065f, .72f};
-                case RIGHT: return new float[]{.195f, .72f};
+                case UP: return new float[]{.135f, .57f};
+                case DOWN: return new float[]{.135f, .85f};
+                case LEFT: return new float[]{.070f, .71f};
+                case RIGHT: return new float[]{.200f, .71f};
                 case SNEAK: return p == Preset.BEDROCK_CLASSIC
-                        ? new float[]{.13f, .72f}
-                        : new float[]{.76f, .80f};
-                case JUMP: return new float[]{.89f, .75f};
-                case ATTACK: return new float[]{.79f, .56f};
-                case PLACE: return new float[]{.90f, .54f};
-                case PAUSE: return new float[]{.44f, .07f};
-                case CHAT: return new float[]{.50f, .07f};
-                case INVENTORY: return new float[]{.56f, .07f};
-                case HOTBAR: return new float[]{.50f, .92f};
+                        ? new float[]{.135f, .71f}
+                        : new float[]{.81f, .86f};
+                case SPRINT: return new float[]{.735f, .78f};
+                case JUMP: return new float[]{.92f, .78f};
+                case ATTACK: return new float[]{.84f, .68f};
+                case PLACE: return new float[]{.92f, .57f};
+                case PAUSE: return new float[]{.56f, .05f};
+                case CHAT: return new float[]{.50f, .05f};
+                case PERSPECTIVE: return new float[]{.44f, .05f};
+                case INVENTORY: return new float[]{.735f, .94f};
+                case HOTBAR: return new float[]{.50f, .93f};
             }
         }
-        // BEDROCK_NEW / JOYSTICK
+        // BEDROCK_NEW (Horizon Default) / JOYSTICK (Fixed)
         switch (id) {
             case UP: return new float[]{.13f, .58f};
-            case DOWN: return new float[]{.13f, .86f};
-            case LEFT: return new float[]{.13f, .72f};
-            case RIGHT: return new float[]{.195f, .72f};
-            case SNEAK: return new float[]{.77f, .79f};
-            case JUMP: return new float[]{.89f, .75f};
-            case ATTACK: return new float[]{.79f, .56f};
-            case PLACE: return new float[]{.90f, .54f};
-            case PAUSE: return new float[]{.44f, .07f};
-            case CHAT: return new float[]{.50f, .07f};
-            case INVENTORY: return new float[]{.56f, .07f};
-            case HOTBAR: return new float[]{.50f, .92f};
+            case DOWN: return new float[]{.13f, .85f};
+            case LEFT: return new float[]{.11f, .77f};
+            case RIGHT: return new float[]{.20f, .72f};
+            case PLACE: return new float[]{.92f, .57f};
+            case JUMP: return new float[]{.92f, .78f};
+            case ATTACK: return new float[]{.84f, .68f};
+            case SPRINT: return new float[]{.735f, .78f};
+            case SNEAK: return new float[]{.81f, .86f};
+            case INVENTORY: return new float[]{.735f, .94f};
+            case PERSPECTIVE: return new float[]{.44f, .05f};
+            case CHAT: return new float[]{.50f, .05f};
+            case PAUSE: return new float[]{.56f, .05f};
+            case HOTBAR: return new float[]{.50f, .93f};
             default: return new float[]{.5f, .5f};
         }
     }
 
     private void loadPositions() {
+        String prefix = "touch.pos." + preset.name().toLowerCase(Locale.ROOT) + ".";
         for (Id id : Id.values()) {
-            String key = "touch.pos." + id.name().toLowerCase(Locale.ROOT);
-            String saved = prefs.getString(key, null);
+            String saved = prefs.getString(prefix + id.name().toLowerCase(Locale.ROOT), null);
             float[] def = defaultPos(preset, id);
             float x = def[0], y = def[1];
             if (saved != null) {
@@ -198,32 +215,35 @@ public final class TouchControls extends View {
                     y = def[1];
                 }
             }
-            positions.put(id, new float[]{clamp(x, .03f, .97f), clamp(y, .05f, .95f)});
+            positions.put(id, new float[]{clamp(x, .03f, .97f), clamp(y, .03f, .97f)});
         }
     }
 
     private boolean isJoystickMode() { return preset == Preset.BEDROCK_NEW || preset == Preset.JOYSTICK; }
-    private boolean isBedrockStyle() { return preset == Preset.BEDROCK_CLASSIC || preset == Preset.BEDROCK_NEW; }
-    private boolean isToggleSneak() { return isBedrockStyle(); }
+    private boolean isDynamicJoystick() { return preset == Preset.BEDROCK_NEW; }
+    private boolean isMcpeStyle() { return preset == Preset.BEDROCK_CLASSIC || preset == Preset.BEDROCK_NEW; }
+    private boolean isToggleSneak() { return isMcpeStyle(); }
 
     private float left() { return safeLeft + size + 8 * density; }
-    private float top() { return safeTop + size + 8 * density; }
+    private float top() { return safeTop + size * 0.72f + 4 * density; }
     private float right() { return Math.max(left(), getWidth() - safeRight - size - 8 * density); }
-    private float bottom() { return Math.max(top(), getHeight() - safeBottom - size - 8 * density); }
+    private float bottom() { return Math.max(top(), getHeight() - safeBottom - size * 0.72f - 4 * density); }
     private float cx(Id id) { return left() + positions.get(id)[0] * (right() - left()); }
     private float cy(Id id) { return top() + positions.get(id)[1] * (bottom() - top()); }
 
     private float radius(Id id) {
         switch (id) {
-            case JUMP: return size * 1.12f;
-            case ATTACK:
-            case PLACE: return size * 1.02f;
-            case SNEAK: return isBedrockStyle() && !isJoystickMode() ? size * 0.86f : size * 0.90f;
+            case JUMP:
+            case PLACE:
+            case ATTACK: return size * 1.00f;
+            case SNEAK:
+            case SPRINT: return size * 0.80f;
+            case INVENTORY: return size * 0.68f;
             case PAUSE:
             case CHAT:
-            case INVENTORY: return size * 0.68f;
+            case PERSPECTIVE: return size * 0.56f;
             case HOTBAR: return size * 0.66f;
-            default: return size * 0.95f;
+            default: return size * 0.90f;
         }
     }
 
@@ -249,18 +269,22 @@ public final class TouchControls extends View {
 
         drawActionButton(canvas, Id.JUMP);
         drawActionButton(canvas, Id.SNEAK);
+        drawActionButton(canvas, Id.SPRINT);
         drawActionButton(canvas, Id.ATTACK);
         drawActionButton(canvas, Id.PLACE);
-        drawTopButton(canvas, Id.PAUSE);
+        drawActionButton(canvas, Id.INVENTORY);
+        drawTopButton(canvas, Id.PERSPECTIVE);
         drawTopButton(canvas, Id.CHAT);
-        drawTopButton(canvas, Id.INVENTORY);
-        drawHotbar(canvas);
+        drawTopButton(canvas, Id.PAUSE);
+        if (editor) {
+            drawHotbarGuide(canvas);
+        }
 
         if (editor) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xee17212b);
-            rect.set(getWidth() / 2f - 140 * density, safeTop + 6 * density,
-                    getWidth() / 2f + 140 * density, safeTop + 36 * density);
+            rect.set(getWidth() / 2f - 148 * density, safeTop + 6 * density,
+                    getWidth() / 2f + 148 * density, safeTop + 36 * density);
             canvas.drawRoundRect(rect, 14 * density, 14 * density, paint);
             paint.setColor(0xffffffff);
             paint.setTextAlign(Paint.Align.CENTER);
@@ -272,253 +296,310 @@ public final class TouchControls extends View {
 
     private boolean isButtonPressed(Id id) {
         if (id == Id.SNEAK && isToggleSneak() && sneakToggled) return true;
+        if (id == Id.SPRINT && sprintToggled) return true;
         return pointers.containsValue(id);
     }
 
     private void drawMovePad(Canvas c, Id id) {
         float x = cx(id), y = cy(id), r = radius(id);
         boolean pressed = isButtonPressed(id);
-        float alphaBoost = editor ? 1f : (pressed ? 1.25f : 1f);
-        if (preset == Preset.BEDROCK_CLASSIC) {
-            drawBevelTile(c, x, y, r * 0.96f, r * 0.96f, 8 * density, pressed, alphaBoost);
+        if (isMcpeStyle()) {
+            drawHorizonTile(c, x, y, r * 0.94f, r * 0.94f, 4 * density, pressed);
         } else {
-            drawCircleControl(c, x, y, r, pressed, alphaBoost);
+            drawCircleControl(c, x, y, r, pressed);
         }
-        drawIcon(c, id, x, y, r * 0.52f);
+        drawIcon(c, id, x, y, r * 0.50f, pressed);
     }
 
     private void drawActionButton(Canvas c, Id id) {
         float x = cx(id), y = cy(id), r = radius(id);
         boolean pressed = isButtonPressed(id);
-        float alphaBoost = editor ? 1f : (pressed ? 1.25f : 1f);
-        if (preset == Preset.BEDROCK_CLASSIC) {
-            drawBevelTile(c, x, y, r * 0.96f, r * 0.96f, 12 * density, pressed, alphaBoost);
+        if (isMcpeStyle()) {
+            float half = id == Id.INVENTORY ? r * 0.92f : r * 0.95f;
+            drawHorizonTile(c, x, y, half, half, 4 * density, pressed);
         } else {
-            drawCircleControl(c, x, y, r, pressed, alphaBoost);
+            drawCircleControl(c, x, y, r, pressed);
         }
-        drawIcon(c, id, x, y, r * 0.54f);
+        drawIcon(c, id, x, y, r * 0.52f, pressed);
     }
 
     private void drawTopButton(Canvas c, Id id) {
         float x = cx(id), y = cy(id);
-        float halfW = size * 0.72f, halfH = size * 0.54f;
+        float half = size * 0.56f;
         boolean pressed = isButtonPressed(id);
-        drawBevelTile(c, x, y, halfW, halfH, 8 * density, pressed, editor ? 1f : 1f);
-        drawIcon(c, id, x, y, halfH * 0.62f);
+        drawHorizonTile(c, x, y, half, half, 3.5f * density, pressed);
+        drawIcon(c, id, x, y, half * 0.62f, pressed);
     }
 
-    private void drawBevelTile(Canvas c, float x, float y, float hw, float hh, float corner,
-                               boolean pressed, float boost) {
+    /** Exact Horizon MCPE translucent light-slate tile with inner top-left highlight and dark outer border. */
+    private void drawHorizonTile(Canvas c, float x, float y, float hw, float hh, float corner, boolean pressed) {
+        float bw = Math.max(1.4f * density, Math.min(hw, hh) * 0.08f);
         rect.set(x - hw, y - hh, x + hw, y + hh);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(editor ? 0xb836d5bd : (pressed ? 0xb836d5bd : 0xa0181c22), boost));
+        paint.setColor(withAlpha(editor ? 0x9936d5bd : (pressed ? 0xb8d8dde6 : 0x8ca8aeb8), 1f));
         c.drawRoundRect(rect, corner, corner, paint);
+
+        // Top & left crisp light inner bevel highlight
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.6f * density);
-        paint.setColor(withAlpha(editor || pressed ? 0xffa7fff1 : 0x88ffffff, boost));
+        paint.setStrokeWidth(bw);
+        paint.setColor(withAlpha(pressed ? 0xffffffff : 0x99ffffff, 1f));
+        c.drawLine(rect.left + bw, rect.top + bw * 0.6f, rect.right - bw, rect.top + bw * 0.6f, paint);
+        c.drawLine(rect.left + bw * 0.6f, rect.top + bw, rect.left + bw * 0.6f, rect.bottom - bw, paint);
+
+        // Crisp dark charcoal outer border matching Horizon
+        paint.setStrokeWidth(1.5f * density);
+        paint.setColor(withAlpha(editor ? 0xffa7fff1 : 0xc81a1c20, 1f));
         c.drawRoundRect(rect, corner, corner, paint);
     }
 
-    private void drawCircleControl(Canvas c, float x, float y, float r, boolean pressed, float boost) {
+    /** Classic circular control option for non-Horizon presets. */
+    private void drawCircleControl(Canvas c, float x, float y, float r, boolean pressed) {
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(editor ? 0xb836d5bd : (pressed ? 0xb84ade80 : 0x9814181e), boost));
+        paint.setColor(withAlpha(editor ? 0xaa36d5bd : (pressed ? 0x98d8dde6 : 0x7a18181c), 1f));
         c.drawCircle(x, y, r, paint);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.8f * density);
-        paint.setColor(withAlpha(editor || pressed ? 0xffbbf7d0 : 0x99ffffff, boost));
+        paint.setStrokeWidth(pressed ? 2.0f * density : 1.5f * density);
+        paint.setColor(withAlpha(editor ? 0xffa7fff1 : (pressed ? 0xffffffff : 0x8ce8ecf2), 1f));
         c.drawCircle(x, y, r, paint);
     }
 
-    private void drawHotbar(Canvas c) {
+    /** Drawn only inside the layout editor so Minecraft's real hotbar stays completely unobstructed during play. */
+    private void drawHotbarGuide(Canvas c) {
         float slotW = size * 1.18f;
         float slotH = size * 1.12f;
         float totalW = slotW * 9f;
         float leftX = cx(Id.HOTBAR) - totalW / 2f;
         float topY = cy(Id.HOTBAR) - slotH / 2f;
-        float corner = 6 * density;
+        float corner = 5 * density;
 
         rect.set(leftX, topY, leftX + totalW, topY + slotH);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(0xb816191e, editor ? 1f : 1f));
+        paint.setColor(withAlpha(0x7a18181c, 1f));
         c.drawRoundRect(rect, corner, corner, paint);
 
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.4f * density);
-        paint.setColor(withAlpha(editor ? 0xffa7fff1 : 0x99a0acbc, 1f));
+        paint.setStrokeWidth(1.5f * density);
+        paint.setColor(withAlpha(0xffa7fff1, 1f));
         c.drawRoundRect(rect, corner, corner, paint);
 
-        for (int i = 0; i < 9; i++) {
-            float sx = leftX + i * slotW;
-            if (i > 0) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(1f * density);
-                paint.setColor(withAlpha(0x55a0acbc, 1f));
-                c.drawLine(sx, topY + 3 * density, sx, topY + slotH - 3 * density, paint);
-            }
-            if (i == selectedSlot) {
-                rect.set(sx + 1.5f * density, topY + 1.5f * density,
-                        sx + slotW - 1.5f * density, topY + slotH - 1.5f * density);
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(withAlpha(0x88384250, 1f));
-                c.drawRoundRect(rect, 3 * density, 3 * density, paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(1.8f * density);
-                paint.setColor(withAlpha(0xffffffff, 1f));
-                c.drawRoundRect(rect, 3 * density, 3 * density, paint);
-            }
-            paint.setStyle(Paint.Style.FILL);
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(11.5f * density);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
-            paint.setColor(withAlpha(i == selectedSlot ? 0xffffffff : 0xdde5e7eb, 1f));
-            c.drawText(Integer.toString(i + 1), sx + slotW / 2f, topY + slotH / 2f + 4 * density, paint);
-        }
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(10.5f * density);
+        paint.setColor(withAlpha(0xffffffff, 1f));
+        c.drawText("HOTBAR TAP ZONE", cx(Id.HOTBAR), topY + slotH / 2f + 3.5f * density, paint);
     }
 
-    private void drawJoystick(Canvas c) {
-        float x = cx(Id.LEFT), y = cy(Id.LEFT), r = size * 1.95f;
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(0x6614181e, 1f));
-        c.drawCircle(x, y, r, paint);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.6f * density);
-        paint.setColor(withAlpha(editor ? 0xffa7fff1 : 0x77ffffff, 1f));
-        c.drawCircle(x, y, r, paint);
+    private float joystickBaseX() {
+        return !Float.isNaN(joystickAnchorX) ? joystickAnchorX : cx(Id.LEFT);
+    }
 
-        if (preset == Preset.BEDROCK_NEW) {
-            // Subtle outer sprint arc indicator above the stick.
-            rect.set(x - r * 0.85f, y - r * 0.85f, x + r * 0.85f, y + r * 0.85f);
-            paint.setColor(withAlpha(0x55a7fff1, 1f));
-            c.drawArc(rect, 225, 90, false, paint);
+    private float joystickBaseY() {
+        return !Float.isNaN(joystickAnchorY) ? joystickAnchorY : cy(Id.LEFT);
+    }
+
+    /** Horizon rounded-square MCPE joystick frame + inner rounded-square thumb knob. */
+    private void drawJoystick(Canvas c) {
+        float x = joystickBaseX(), y = joystickBaseY(), half = size * 1.80f;
+        float corner = 8 * density;
+        boolean active = activeJoystickPointer != -1;
+
+        if (preset == Preset.JOYSTICK) {
+            drawCircleControl(c, x, y, half, active);
+        } else {
+            rect.set(x - half, y - half, x + half, y + half);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(withAlpha(editor ? 0x6636d5bd : 0x44a8aeb8, 1f));
+            c.drawRoundRect(rect, corner, corner, paint);
+
+            // Subtle inner light edge + crisp dark outer frame matching Horizon
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.4f * density);
+            paint.setColor(withAlpha(0x88ffffff, 1f));
+            rect.set(x - half + 1.5f * density, y - half + 1.5f * density,
+                    x + half - 1.5f * density, y + half - 1.5f * density);
+            c.drawRoundRect(rect, corner * 0.8f, corner * 0.8f, paint);
+
+            rect.set(x - half, y - half, x + half, y + half);
+            paint.setStrokeWidth(1.6f * density);
+            paint.setColor(withAlpha(editor ? 0xffa7fff1 : 0xc81a1c20, 1f));
+            c.drawRoundRect(rect, corner, corner, paint);
         }
 
         float kx = x, ky = y;
-        for (Map.Entry<Integer, Id> entry : pointers.entrySet()) {
-            if (entry.getValue() == Id.LEFT) {
-                Float px = pointerX.get(entry.getKey()), py = pointerY.get(entry.getKey());
-                if (px != null && py != null) {
-                    float dx = px - x, dy = py - y, lim = r * 0.56f;
+        boolean autoSprint = false;
+        if (active) {
+            Float px = pointerX.get(activeJoystickPointer), py = pointerY.get(activeJoystickPointer);
+            if (px != null && py != null) {
+                float lim = half * 0.66f;
+                float dx = px - x, dy = py - y;
+                if (preset == Preset.JOYSTICK) {
                     float dist = (float) Math.hypot(dx, dy);
                     if (dist > lim) { dx *= lim / dist; dy *= lim / dist; }
-                    kx += dx; ky += dy;
-                    break;
+                } else {
+                    dx = clamp(dx, -lim, lim);
+                    dy = clamp(dy, -lim, lim);
                 }
+                kx += dx; ky += dy;
+                autoSprint = isDynamicJoystick() && dy < -half * 0.48f;
             }
         }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(editor ? 0xd936d5bd : 0xd0ffffff, 1f));
-        c.drawCircle(kx, ky, size * 0.82f, paint);
+
+        float kh = size * 0.66f;
+        float kCorner = 5 * density;
+        if (preset == Preset.JOYSTICK) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(withAlpha(editor ? 0xd936d5bd : 0xd0ffffff, 1f));
+            c.drawCircle(kx, ky, kh, paint);
+        } else {
+            rect.set(kx - kh, ky - kh, kx + kh, ky + kh);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(withAlpha(editor ? 0xd936d5bd : (active || autoSprint ? 0xc8d8dde6 : 0x9ea8aeb8), 1f));
+            c.drawRoundRect(rect, kCorner, kCorner, paint);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.3f * density);
+            paint.setColor(withAlpha(0x99ffffff, 1f));
+            c.drawLine(rect.left + 2 * density, rect.top + 1.2f * density, rect.right - 2 * density, rect.top + 1.2f * density, paint);
+            c.drawLine(rect.left + 1.2f * density, rect.top + 2 * density, rect.left + 1.2f * density, rect.bottom - 2 * density, paint);
+
+            paint.setStrokeWidth(1.6f * density);
+            paint.setColor(withAlpha(0xc81a1c20, 1f));
+            c.drawRoundRect(rect, kCorner, kCorner, paint);
+        }
     }
 
-    private void drawIcon(Canvas c, Id id, float x, float y, float s) {
-        paint.setColor(withAlpha(0xfff6f8fa, 1f));
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeJoin(Paint.Join.ROUND);
+    private void drawIcon(Canvas c, Id id, float x, float y, float s, boolean pressed) {
+        int iconColor = isMcpeStyle()
+                ? withAlpha(pressed ? 0xff0d0f12 : 0xee1a1c20, 1f)
+                : withAlpha(pressed ? 0xffffffff : 0xfff2f2f6, 1f);
+        paint.setColor(iconColor);
+        paint.setStrokeCap(Paint.Cap.SQUARE);
+        paint.setStrokeJoin(Paint.Join.MITER);
         iconPath.reset();
         switch (id) {
             case UP:
                 paint.setStyle(Paint.Style.FILL);
-                iconPath.moveTo(x, y - s * 0.65f);
-                iconPath.lineTo(x - s * 0.68f, y + s * 0.52f);
-                iconPath.lineTo(x + s * 0.68f, y + s * 0.52f);
+                iconPath.moveTo(x, y - s * 0.62f);
+                iconPath.lineTo(x - s * 0.66f, y + s * 0.48f);
+                iconPath.lineTo(x + s * 0.66f, y + s * 0.48f);
                 iconPath.close();
                 c.drawPath(iconPath, paint);
                 break;
             case DOWN:
                 paint.setStyle(Paint.Style.FILL);
-                iconPath.moveTo(x, y + s * 0.65f);
-                iconPath.lineTo(x - s * 0.68f, y - s * 0.52f);
-                iconPath.lineTo(x + s * 0.68f, y - s * 0.52f);
+                iconPath.moveTo(x, y + s * 0.62f);
+                iconPath.lineTo(x - s * 0.66f, y - s * 0.48f);
+                iconPath.lineTo(x + s * 0.66f, y - s * 0.48f);
                 iconPath.close();
                 c.drawPath(iconPath, paint);
                 break;
             case LEFT:
                 paint.setStyle(Paint.Style.FILL);
-                iconPath.moveTo(x - s * 0.65f, y);
-                iconPath.lineTo(x + s * 0.52f, y - s * 0.68f);
-                iconPath.lineTo(x + s * 0.52f, y + s * 0.68f);
+                iconPath.moveTo(x - s * 0.62f, y);
+                iconPath.lineTo(x + s * 0.48f, y - s * 0.66f);
+                iconPath.lineTo(x + s * 0.48f, y + s * 0.66f);
                 iconPath.close();
                 c.drawPath(iconPath, paint);
                 break;
             case RIGHT:
                 paint.setStyle(Paint.Style.FILL);
-                iconPath.moveTo(x + s * 0.65f, y);
-                iconPath.lineTo(x - s * 0.52f, y - s * 0.68f);
-                iconPath.lineTo(x - s * 0.52f, y + s * 0.68f);
+                iconPath.moveTo(x + s * 0.62f, y);
+                iconPath.lineTo(x - s * 0.48f, y - s * 0.66f);
+                iconPath.lineTo(x - s * 0.48f, y + s * 0.66f);
                 iconPath.close();
                 c.drawPath(iconPath, paint);
                 break;
             case JUMP:
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.4f * density);
-                c.drawLine(x, y + s * 0.68f, x, y - s * 0.62f, paint);
-                iconPath.moveTo(x - s * 0.58f, y - s * 0.08f);
-                iconPath.lineTo(x, y - s * 0.68f);
-                iconPath.lineTo(x + s * 0.58f, y - s * 0.08f);
+                // Horizon style: crisp up-arrow above ground bar
+                paint.setStyle(Paint.Style.FILL);
+                float jw = s * 0.24f;
+                iconPath.moveTo(x, y - s * 0.66f);
+                iconPath.lineTo(x + s * 0.56f, y - s * 0.10f);
+                iconPath.lineTo(x + jw, y - s * 0.10f);
+                iconPath.lineTo(x + jw, y + s * 0.28f);
+                iconPath.lineTo(x - jw, y + s * 0.28f);
+                iconPath.lineTo(x - jw, y - s * 0.10f);
+                iconPath.lineTo(x - s * 0.56f, y - s * 0.10f);
+                iconPath.close();
                 c.drawPath(iconPath, paint);
+                c.drawRect(x - s * 0.64f, y + s * 0.44f, x + s * 0.64f, y + s * 0.64f, paint);
                 break;
             case SNEAK:
+                // Horizon style: crisp down-arrow over ground bar
+                paint.setStyle(Paint.Style.FILL);
+                float sw = s * 0.24f;
+                iconPath.moveTo(x - sw, y - s * 0.58f);
+                iconPath.lineTo(x + sw, y - s * 0.58f);
+                iconPath.lineTo(x + sw, y - s * 0.10f);
+                iconPath.lineTo(x + s * 0.54f, y - s * 0.10f);
+                iconPath.lineTo(x, y + s * 0.42f);
+                iconPath.lineTo(x - s * 0.54f, y - s * 0.10f);
+                iconPath.lineTo(x - sw, y - s * 0.10f);
+                iconPath.close();
+                c.drawPath(iconPath, paint);
+                c.drawRect(x - s * 0.62f, y + s * 0.50f, x + s * 0.62f, y + s * 0.68f, paint);
+                break;
+            case SPRINT:
+                // Bold Horizon >> chevrons
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.1f * density);
-                c.drawCircle(x, y - s * 0.45f, s * 0.24f, paint);
-                iconPath.moveTo(x - s * 0.42f, y + s * 0.05f);
-                iconPath.lineTo(x, y - s * 0.14f);
-                iconPath.lineTo(x + s * 0.42f, y + s * 0.05f);
-                iconPath.moveTo(x - s * 0.22f, y + s * 0.02f);
-                iconPath.lineTo(x - s * 0.34f, y + s * 0.62f);
-                iconPath.moveTo(x + s * 0.22f, y + s * 0.02f);
-                iconPath.lineTo(x + s * 0.34f, y + s * 0.62f);
+                paint.setStrokeWidth(Math.max(2.4f * density, s * 0.24f));
+                iconPath.moveTo(x - s * 0.58f, y - s * 0.46f);
+                iconPath.lineTo(x - s * 0.08f, y);
+                iconPath.lineTo(x - s * 0.58f, y + s * 0.46f);
+                iconPath.moveTo(x + s * 0.08f, y - s * 0.46f);
+                iconPath.lineTo(x + s * 0.58f, y);
+                iconPath.lineTo(x + s * 0.08f, y + s * 0.46f);
                 c.drawPath(iconPath, paint);
                 break;
             case ATTACK:
+                // Bold pixel-stepped sword matching Horizon attack icon
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.3f * density);
-                c.drawLine(x - s * 0.55f, y + s * 0.55f, x + s * 0.58f, y - s * 0.58f, paint);
-                c.drawLine(x - s * 0.52f, y + s * 0.08f, x - s * 0.08f, y + s * 0.52f, paint);
-                c.drawLine(x + s * 0.16f, y - s * 0.58f, x + s * 0.58f, y - s * 0.58f, paint);
-                c.drawLine(x + s * 0.58f, y - s * 0.58f, x + s * 0.58f, y - s * 0.16f, paint);
+                paint.setStrokeWidth(Math.max(2.6f * density, s * 0.26f));
+                c.drawLine(x - s * 0.52f, y + s * 0.52f, x + s * 0.52f, y - s * 0.52f, paint);
+                c.drawLine(x - s * 0.52f, y + s * 0.06f, x - s * 0.06f, y + s * 0.52f, paint);
                 break;
             case PLACE:
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(2.1f * density);
-                iconPath.moveTo(x, y - s * 0.68f);
-                iconPath.lineTo(x + s * 0.60f, y - s * 0.34f);
-                iconPath.lineTo(x + s * 0.60f, y + s * 0.34f);
-                iconPath.lineTo(x, y + s * 0.68f);
-                iconPath.lineTo(x - s * 0.60f, y + s * 0.34f);
-                iconPath.lineTo(x - s * 0.60f, y - s * 0.34f);
-                iconPath.close();
-                iconPath.moveTo(x - s * 0.60f, y - s * 0.34f);
-                iconPath.lineTo(x, y);
-                iconPath.lineTo(x + s * 0.60f, y - s * 0.34f);
-                iconPath.moveTo(x, y);
-                iconPath.lineTo(x, y + s * 0.68f);
-                c.drawPath(iconPath, paint);
+                // Split crosshair 4 bars with center gap (exact Horizon Use/Place icon)
+                paint.setStyle(Paint.Style.FILL);
+                float t = Math.max(1.8f * density, s * 0.16f);
+                float gap = s * 0.22f;
+                c.drawRect(x - s * 0.68f, y - t, x - gap, y + t, paint);
+                c.drawRect(x + gap, y - t, x + s * 0.68f, y + t, paint);
+                c.drawRect(x - t, y - s * 0.68f, x + t, y - gap, paint);
+                c.drawRect(x - t, y + gap, x + t, y + s * 0.68f, paint);
                 break;
             case PAUSE:
                 paint.setStyle(Paint.Style.FILL);
-                c.drawRoundRect(new RectF(x - s * 0.45f, y - s * 0.55f, x - s * 0.12f, y + s * 0.55f), 2 * density, 2 * density, paint);
-                c.drawRoundRect(new RectF(x + s * 0.12f, y - s * 0.55f, x + s * 0.45f, y + s * 0.55f), 2 * density, 2 * density, paint);
+                c.drawRect(x - s * 0.44f, y - s * 0.54f, x - s * 0.14f, y + s * 0.54f, paint);
+                c.drawRect(x + s * 0.14f, y - s * 0.54f, x + s * 0.44f, y + s * 0.54f, paint);
                 break;
             case CHAT:
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(1.9f * density);
-                iconPath.moveTo(x - s * 0.65f, y - s * 0.45f);
-                iconPath.lineTo(x + s * 0.65f, y - s * 0.45f);
-                iconPath.lineTo(x + s * 0.65f, y + s * 0.32f);
-                iconPath.lineTo(x - s * 0.15f, y + s * 0.32f);
-                iconPath.lineTo(x - s * 0.52f, y + s * 0.65f);
-                iconPath.lineTo(x - s * 0.42f, y + s * 0.32f);
-                iconPath.lineTo(x - s * 0.65f, y + s * 0.32f);
+                iconPath.moveTo(x - s * 0.62f, y - s * 0.44f);
+                iconPath.lineTo(x + s * 0.62f, y - s * 0.44f);
+                iconPath.lineTo(x + s * 0.62f, y + s * 0.30f);
+                iconPath.lineTo(x - s * 0.12f, y + s * 0.30f);
+                iconPath.lineTo(x - s * 0.48f, y + s * 0.62f);
+                iconPath.lineTo(x - s * 0.38f, y + s * 0.30f);
+                iconPath.lineTo(x - s * 0.62f, y + s * 0.30f);
                 iconPath.close();
                 c.drawPath(iconPath, paint);
                 break;
             case INVENTORY:
                 paint.setStyle(Paint.Style.FILL);
-                float dotR = Math.max(1.8f * density, s * 0.16f);
-                c.drawCircle(x - s * 0.52f, y, dotR, paint);
-                c.drawCircle(x, y, dotR, paint);
-                c.drawCircle(x + s * 0.52f, y, dotR, paint);
+                float dotHalf = Math.max(1.7f * density, s * 0.15f);
+                c.drawRect(x - s * 0.56f - dotHalf, y - dotHalf, x - s * 0.56f + dotHalf, y + dotHalf, paint);
+                c.drawRect(x - dotHalf, y - dotHalf, x + dotHalf, y + dotHalf, paint);
+                c.drawRect(x + s * 0.56f - dotHalf, y - dotHalf, x + s * 0.56f + dotHalf, y + dotHalf, paint);
+                break;
+            case PERSPECTIVE:
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.8f * density);
+                rect.set(x - s * 0.56f, y - s * 0.34f, x + s * 0.56f, y + s * 0.46f);
+                c.drawRoundRect(rect, 2 * density, 2 * density, paint);
+                c.drawCircle(x, y + s * 0.06f, s * 0.22f, paint);
+                c.drawLine(x - s * 0.22f, y - s * 0.52f, x + s * 0.22f, y - s * 0.52f, paint);
                 break;
             default:
                 break;
@@ -550,6 +631,11 @@ public final class TouchControls extends View {
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             float x = e.getX(index), y = e.getY(index);
             Id hit = nearest(x, y);
+            // In dynamic Horizon Joystick mode, touching anywhere in the lower-left strip spawns the joystick smoothly.
+            if (hit == null && isDynamicJoystick() && activeJoystickPointer == -1
+                    && x < getWidth() * 0.42f && y > getHeight() * 0.34f) {
+                hit = Id.LEFT;
+            }
             if (hit == null) {
                 if (action == MotionEvent.ACTION_POINTER_DOWN && !pointers.isEmpty()) {
                     lookPointers.put(id, new float[]{x, y});
@@ -570,7 +656,19 @@ public final class TouchControls extends View {
                 sneakToggled = !sneakToggled;
                 if (sneakToggled) pressCode(KEY, KEY_SNEAK);
                 else releaseCode(KEY, KEY_SNEAK);
+            } else if (hit == Id.SPRINT) {
+                sprintToggled = !sprintToggled;
+                if (sprintToggled) pressCode(KEY, KEY_SPRINT);
+                else releaseCode(KEY, KEY_SPRINT);
             } else if (isJoystickMode() && hit == Id.LEFT) {
+                activeJoystickPointer = id;
+                if (isDynamicJoystick()) {
+                    joystickAnchorX = x;
+                    joystickAnchorY = y;
+                } else {
+                    joystickAnchorX = cx(Id.LEFT);
+                    joystickAnchorY = cy(Id.LEFT);
+                }
                 updateJoystick(id, x, y);
             } else {
                 press(hit);
@@ -607,6 +705,7 @@ public final class TouchControls extends View {
                 Integer selected = pointerCodes.remove(id);
                 if (selected != null) releaseCode(KEY, selected);
                 else if (hit == Id.SNEAK && isToggleSneak()) { /* toggle state stays until tapped again */ }
+                else if (hit == Id.SPRINT) { /* sprint toggle stays until tapped again */ }
                 else if (isJoystickMode() && hit == Id.LEFT) clearJoystick(id);
                 else release(hit);
                 invalidate();
@@ -638,7 +737,7 @@ public final class TouchControls extends View {
                 continue;
             }
             float bx = cx(id), by = cy(id);
-            float r = (id == Id.LEFT && isJoystickMode()) ? size * 2.1f : radius(id) * 1.28f;
+            float r = (id == Id.LEFT && isJoystickMode()) ? size * 2.0f : radius(id) * 1.24f;
             float d = (x - bx) * (x - bx) + (y - by) * (y - by);
             if (d < r * r && d < distance) { distance = d; best = id; }
         }
@@ -683,26 +782,27 @@ public final class TouchControls extends View {
             case RIGHT: return 68;
             case JUMP: return 32;
             case SNEAK: return KEY_SNEAK;
+            case SPRINT: return KEY_SPRINT;
             case INVENTORY: return 69;
             case ATTACK: return 0;
             case PLACE: return 1;
             case PAUSE: return 256;
             case CHAT: return 84;
+            case PERSPECTIVE: return KEY_PERSPECTIVE;
             default: return -1;
         }
     }
 
     private void updateJoystick(int pointer, float x, float y) {
-        float dx = x - cx(Id.LEFT), dy = y - cy(Id.LEFT), limit = size * 1.95f;
-        if (dx * dx + dy * dy > limit * limit) {
-            double s = limit / Math.sqrt(dx * dx + dy * dy);
-            dx *= (float) s; dy *= (float) s;
-        }
-        setJoystickKey(pointer, 87, dy < -size * .35f);
-        setJoystickKey(pointer, 83, dy > size * .35f);
-        setJoystickKey(pointer, 65, dx < -size * .35f);
-        setJoystickKey(pointer, 68, dx > size * .35f);
-        setJoystickKey(pointer, KEY_SPRINT, preset == Preset.BEDROCK_NEW && dy < -size * 1.25f);
+        float ax = joystickBaseX(), ay = joystickBaseY();
+        float dx = x - ax, dy = y - ay, limit = size * 1.80f;
+        dx = clamp(dx, -limit, limit);
+        dy = clamp(dy, -limit, limit);
+        setJoystickKey(pointer, 87, dy < -size * .32f);
+        setJoystickKey(pointer, 83, dy > size * .32f);
+        setJoystickKey(pointer, 65, dx < -size * .32f);
+        setJoystickKey(pointer, 68, dx > size * .32f);
+        setJoystickKey(pointer, KEY_SPRINT, isDynamicJoystick() && dy < -limit * 0.48f);
     }
 
     private void setJoystickKey(int pointer, int key, boolean down) {
@@ -728,6 +828,11 @@ public final class TouchControls extends View {
     }
 
     private void clearJoystick(int pointer) {
+        if (activeJoystickPointer == pointer) {
+            activeJoystickPointer = -1;
+            joystickAnchorX = Float.NaN;
+            joystickAnchorY = Float.NaN;
+        }
         List<Integer> pressed = joystickKeys.remove(pointer);
         if (pressed == null) return;
         for (int key : new ArrayList<>(pressed)) {
@@ -744,7 +849,8 @@ public final class TouchControls extends View {
 
     private void savePosition(Id id) {
         float[] p = positions.get(id);
-        prefs.edit().putString("touch.pos." + id.name().toLowerCase(Locale.ROOT), p[0] + "," + p[1]).apply();
+        prefs.edit().putString("touch.pos." + preset.name().toLowerCase(Locale.ROOT) + "."
+                + id.name().toLowerCase(Locale.ROOT), p[0] + "," + p[1]).apply();
     }
 
     private static float clamp(float n, float low, float high) { return Math.max(low, Math.min(high, n)); }
