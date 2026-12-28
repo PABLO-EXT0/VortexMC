@@ -414,8 +414,172 @@ export component LauncherSection inherits Rectangle {
     ])
 
     edit("pages/instance.slint", [
+        ('    out property<length> panel-x: max(330px, root.width - 1104px);\n'
+         '    out property<length> panel-w: root.width - root.panel-x - 18px;\n'
+         '    property<length> panel-y: 92px;\n'
+         '    property<length> panel-h: max(0px, root.height - root.panel-y - 18px);',
+         '    out property<length> panel-x: clamp(root.width * 0.30, 348px, 430px);\n'
+         '    out property<length> panel-w: max(0px, root.width - root.panel-x - 16px);\n'
+         '    property<length> panel-y: 84px;\n'
+         '    property<length> panel-h: max(0px, root.height - root.panel-y - 16px);'),
+        ('    property<length> tabs-gap: max(0px, (root.panel-w - 28px - 988px) / 9);',
+         '    property<length> tabs-strip-w: max(0px, root.panel-w - 28px);\n'
+         '    property<length> tabs-content-w: max(root.tabs-strip-w, 988px);\n'
+         '    property<length> tabs-gap: max(0px, (root.tabs-content-w - 988px) / 9);'),
+        ('function slot-x(i: int) -> length { return 14px + root.slots[i].x0 + i * root.tabs-gap; }',
+         'function slot-x(i: int) -> length { return root.slots[i].x0 + i * root.tabs-gap; }'),
+        ('''    property<length> hero-cx: 270px * root.wx;
+    property<length> hero-w: round(480px * root.sc / 1phx) * 1phx;
+    property<bool> still: ControlStyle.reduced-motion || SettingsState.lite || SettingsState.motion-style == "subtle";
+    hub := Floating {
+        property<length> size: root.hero-w;
+        width: self.size; height: isle.height;
+        x: round((root.hero-cx - self.size / 2) / 1phx) * 1phx;
+        y: round((665px * root.wy - isle.height) / 1phx) * 1phx + self.lift;''',
+         '''    property<length> hero-col-w: root.panel-x - 16px;
+    property<length> hero-cx: root.hero-col-w / 2;
+    property<length> hero-w: round(min(root.hero-col-w - 32px, root.height * 0.42) / 1phx) * 1phx;
+    property<length> actions-y: root.height - 64px;
+    property<length> play-y: root.actions-y - 76px;
+    property<length> sub-y: root.play-y - 30px;
+    property<length> title-y: root.sub-y - 52px;
+    property<bool> still: ControlStyle.reduced-motion || SettingsState.lite || SettingsState.motion-style == "subtle";
+    hub := Floating {
+        property<length> size: root.hero-w;
+        width: self.size; height: isle.height;
+        x: round((root.hero-cx - self.size / 2) / 1phx) * 1phx;
+        y: round(max(16px, root.title-y - isle.height - 8px) / 1phx) * 1phx + self.lift;'''),
+        ('''    SkyText {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(664px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 96px;
+        text: root.instance-name; weight: 900; align: center; depth: 0.3;
+        size: root.name-len <= 10 ? 53px : root.name-len <= 14 ? 43px : root.name-len <= 20 ? 35px : 29px;
+    }
+    SkyText {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(754px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 28px;
+        text: (root.loader == "" ? "" : root.loader + " ") + root.minecraft-version
+            + (root.last-played == "" ? ", not played yet" : ", last opened " + root.last-played);
+        size: 18px; weight: 700; align: center;
+    }
+    // The big action: Play, Stop, Preparing (busy) or Repair, from the Play flow.
+    PlayPill {
+        x: round((root.hero-cx - 161px) / 1phx) * 1phx; y: round(805px * root.wy / 1phx) * 1phx;
+        width: 322px; height: 84px; text-size: 36px;
+        kind: root.play-kind; label: root.play-label; progress: -1;
+        play => { root.launch-instance(); }
+        stop => { root.stop-instance(); }
+    }
+    HorizontalLayout {
+        x: round((root.hero-cx - self.preferred-width / 2) / 1phx) * 1phx; y: round(905px * root.wy / 1phx) * 1phx;
+        height: 52px; spacing: 11px; alignment: start;
+        Chip { text: "Logs"; icon: Icons.terminal; clicked => { root.open-log(); } }
+        Chip { text: "Change version"; icon: Icons.git-branch; clicked => { root.navigate-content("mods"); root.navigate-tab("content"); } }
+        more-tap := IconTap { size: 48px; mark: 20px; solid: true; icon: Icons.ellipsis; label: "More actions"; tip: false;
+            clicked => { root.more-open = !root.more-open; } }
+    }
+    // A line for a save that failed, under the hero, so nothing about the page goes quiet when it fails.
+    if root.save-error != "": Text {
+        x: round((root.hero-cx - root.hero-w / 2) / 1phx) * 1phx; y: round(964px * root.wy / 1phx) * 1phx; width: root.hero-w; height: 22px;
+        text: root.save-error; color: Tokens.error; font-size: 15px; horizontal-alignment: center; overflow: elide;
+    }''',
+         '''    SkyText {
+        x: 10px; y: root.title-y; width: root.hero-col-w - 20px; height: 50px;
+        text: root.instance-name; weight: 900; align: center; depth: 0.3;
+        size: root.name-len <= 10 ? 38px : root.name-len <= 14 ? 32px : root.name-len <= 20 ? 26px : 22px;
+    }
+    SkyText {
+        x: 10px; y: root.sub-y; width: root.hero-col-w - 20px; height: 24px;
+        text: (root.loader == "" ? "" : root.loader + " ") + root.minecraft-version
+            + (root.last-played == "" ? ", not played yet" : ", last opened " + root.last-played);
+        size: 14.5px; weight: 700; align: center;
+    }
+    // The big action: Play, Stop, Preparing (busy) or Repair, from the Play flow.
+    PlayPill {
+        x: round((root.hero-cx - min(256px, root.hero-col-w - 32px) / 2) / 1phx) * 1phx; y: root.play-y;
+        width: min(256px, root.hero-col-w - 32px); height: 64px; text-size: 28px;
+        kind: root.play-kind; label: root.play-label; progress: -1;
+        play => { root.launch-instance(); }
+        stop => { root.stop-instance(); }
+    }
+    HorizontalLayout {
+        x: round((root.hero-cx - self.preferred-width / 2) / 1phx) * 1phx; y: root.actions-y;
+        height: 44px; spacing: 8px; alignment: start;
+        Chip { height: 44px; size: 15px; text: "Logs"; icon: Icons.terminal; clicked => { root.open-log(); } }
+        Chip { height: 44px; size: 15px; text: "Version"; icon: Icons.git-branch; clicked => { root.navigate-content("mods"); root.navigate-tab("content"); } }
+        more-tap := IconTap { size: 44px; mark: 18px; solid: true; icon: Icons.ellipsis; label: "More actions"; tip: false;
+            clicked => { root.more-open = !root.more-open; } }
+    }
+    // A line for a save that failed, under the hero, so nothing about the page goes quiet when it fails.
+    if root.save-error != "": Text {
+        x: 10px; y: root.height - 20px; width: root.hero-col-w - 20px; height: 18px;
+        text: root.save-error; color: Tokens.error; font-size: 13px; horizontal-alignment: center; overflow: elide;
+    }'''),
+        ('''    // The light pill slides to the chosen tab.
+    Rectangle {
+        x: root.panel-x + root.slot-x(root.sel-index); y: root.panel-y + 14px;
+        width: root.slots[root.sel-index].w; height: 48px; border-radius: 24px; background: Tokens.ink;
+        animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+    }
+    for slot[i] in root.slots: Rectangle {
+        x: root.panel-x + root.slot-x(i); y: root.panel-y + 14px; width: slot.w; height: 48px; border-radius: 24px;
+        background: i == root.sel-index ? #00000000 : tab-area.has-hover ? Tokens.fill : #00000000;
+        animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+        Text {
+            width: parent.width; height: parent.height; text: slot.label;
+            color: i == root.sel-index ? Tokens.base : Tokens.ink;
+            font-size: 17px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+            animate color { duration: ControlStyle.fast; }
+        }
+        tab-area := TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer;
+            accessible-role: button; accessible-label: slot.label;
+            clicked => {
+                root.more-open = false;
+                if slot.id == "overview" || slot.id == "diagnostics" || slot.id == "settings" { root.navigate-tab(slot.id); }
+                else if slot.id == "mods" || slot.id == "resource-packs" || slot.id == "shaders" { root.navigate-tab("content"); root.navigate-content(slot.id); }
+                else { root.navigate-tab("saves"); root.navigate-more(slot.id == "saved-servers" ? "Servers" : slot.id == "worlds" ? "Worlds" : slot.id == "screenshots" ? "Screenshots" : "Backups"); }
+            }
+        }
+    }''',
+         '''    // The light pill slides to the chosen tab inside a horizontal strip clipped cleanly to the panel.
+    Flickable {
+        x: root.panel-x + 14px; y: root.panel-y + 12px; width: root.tabs-strip-w; height: 52px;
+        content-width: root.tabs-content-w; content-height: 52px;
+        interactive: root.tabs-content-w > root.tabs-strip-w;
+        Rectangle {
+            x: root.slot-x(root.sel-index); y: 2px;
+            width: root.slots[root.sel-index].w; height: 48px; border-radius: 24px; background: Tokens.ink;
+            animate x, width { duration: ControlStyle.slow; easing: ControlStyle.spring; }
+        }
+        for slot[i] in root.slots: Rectangle {
+            x: root.slot-x(i); y: 2px; width: slot.w; height: 48px; border-radius: 24px;
+            background: i == root.sel-index ? #00000000 : tab-area.has-hover ? Tokens.fill : #00000000;
+            animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+            Text {
+                width: parent.width; height: parent.height; text: slot.label;
+                color: i == root.sel-index ? Tokens.base : Tokens.ink;
+                font-size: 16.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center;
+                animate color { duration: ControlStyle.fast; }
+            }
+            tab-area := TouchArea {
+                width: parent.width; height: parent.height; mouse-cursor: pointer;
+                accessible-role: button; accessible-label: slot.label;
+                clicked => {
+                    root.more-open = false;
+                    if slot.id == "overview" { root.navigate-tab(slot.id); }
+                    else if slot.id == "diagnostics" { root.navigate-more("Diagnostics"); root.navigate-tab("diagnostics"); }
+                    else if slot.id == "settings" { root.navigate-more("Settings"); root.navigate-tab("settings"); }
+                    else if slot.id == "mods" || slot.id == "resource-packs" || slot.id == "shaders" { root.navigate-tab("content"); root.navigate-content(slot.id); }
+                    else { root.navigate-tab("saves"); root.navigate-more(slot.id == "saved-servers" ? "Servers" : slot.id == "worlds" ? "Worlds" : slot.id == "screenshots" ? "Screenshots" : "Backups"); }
+                }
+            }
+        }
+    }'''),
+        ('open-diagnostics() => { root.navigate-tab("diagnostics"); }',
+         'open-diagnostics() => { root.navigate-more("Diagnostics"); root.navigate-tab("diagnostics"); }'),
         ('items: ["Open folder", "Export pack", "Check for updates", "Settings"];',
          'items: ["Controls & FPS", "Backup Worlds", "Show Logs", "Settings"];'),
+        ('else { root.navigate-tab("settings"); }',
+         'else { root.navigate-more("Settings"); root.navigate-tab("settings"); }'),
     ])
 
     edit("pages/instance/content.slint", [
@@ -423,8 +587,86 @@ export component LauncherSection inherits Rectangle {
          '? ["Toggle", "Change version", "Information", "Remove"]\n        : ["Toggle", "Information", "Remove"];'),
         ('if root.menu-labels[i] == "Open folder" { root.reveal-item(root.item-files[root.menu-index]); }',
          'if root.menu-labels[i] == "Toggle" { root.toggle-item(root.item-files[root.menu-index], !root.enabled(root.menu-index)); }'),
-        ('InstanceActionButton { width: 128px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }',
-         'InstanceActionButton { width: 152px; height: 40px; label: "Controls & FPS"; clicked => { root.open-folder(); } }'),
+        ('''    SearchField {
+        x: 0px; y: 0px; width: min(340px, max(120px, root.width - 230px)); height: 44px;
+        placeholder: root.mods ? "Search installed mods" : root.selected-content == "shaders" ? "Search shaders" : "Search resource packs";
+        text <=> root.item-query; edited(t) => { root.search-items(t); }
+    }
+    HorizontalLayout {
+        x: 356px; y: 0px; height: 44px; spacing: 8px; alignment: start;
+        visible: root.width >= 620px;
+        for label[i] in (root.mods ? ["All", "Enabled", "Disabled", "Issues"] : ["All", "Enabled", "Disabled"]): Chip {
+            text: label; quiet: true; on: root.filter == i; height: 44px;
+            clicked => { root.filter = i; }
+        }
+    }
+    Dropdown {
+        x: root.width - 186px; y: 0px; width: 186px; height: 44px; value <=> root.sort; open <=> root.sort-open;
+        options: root.mods ? ["Installed order", "Issues first", "Enabled first", "Disabled first"] : ["Installed order", "Enabled first", "Disabled first"];
+        opened(opened) => { if opened { root.close-overlays(); } }
+        z: root.sort-open ? 10 : 0;
+    }
+
+    // Row two: build controls on the left (Horizon), the actions of this tab on the right.
+    if root.is-horizon: InstanceActionButton {
+        x: 0px; y: 56px; width: 196px; height: 40px;
+        label: root.horizon-controls-open ? "Hide build controls" : "Build controls";
+        clicked => { root.horizon-controls-open = !root.horizon-controls-open; }
+    }
+    HorizontalLayout {
+        x: 0px; y: 56px; width: parent.width; height: 40px; spacing: 8px; alignment: end;
+        if root.filtered: InstanceActionButton { width: 80px; height: 40px; label: "Clear";
+            clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); } }
+        if root.mods: InstanceActionButton { width: 176px; height: 40px;
+            label: root.operation-state == "checking" ? "Checking…" : "Check for updates";
+            disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+        InstanceActionButton { width: 128px; height: 40px; label: "Open folder"; clicked => { root.open-folder(); } }
+        if root.mods: InstanceActionButton { width: 132px; height: 40px; label: "Export pack";
+            disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+        if !(root.is-nightly && root.mods): InstanceActionButton { width: 150px; height: 40px; primary: true;
+            label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add packs";
+            disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    }''',
+         '''    SearchField {
+        x: 0px; y: 0px; width: min(220px, max(120px, root.width - 490px)); height: 44px;
+        placeholder: root.mods ? "Search mods" : root.selected-content == "shaders" ? "Search shaders" : "Search packs";
+        text <=> root.item-query; edited(t) => { root.search-items(t); }
+    }
+    HorizontalLayout {
+        x: min(232px, max(132px, root.width - 478px)); y: 0px; height: 44px; spacing: 6px; alignment: start;
+        visible: root.width >= 680px;
+        for label[i] in (root.mods ? ["All", "Enabled", "Disabled", "Issues"] : ["All", "Enabled", "Disabled"]): Chip {
+            text: label; quiet: true; on: root.filter == i; height: 44px; size: 15px;
+            clicked => { root.filter = i; }
+        }
+    }
+    Dropdown {
+        x: root.width - 172px; y: 0px; width: 172px; height: 44px; value <=> root.sort; open <=> root.sort-open;
+        options: root.mods ? ["Installed order", "Issues first", "Enabled first", "Disabled first"] : ["Installed order", "Enabled first", "Disabled first"];
+        opened(opened) => { if opened { root.close-overlays(); } }
+        z: root.sort-open ? 10 : 0;
+    }
+
+    // Row two: build controls on the left (Horizon), the actions of this tab on the right.
+    if root.is-horizon: InstanceActionButton {
+        x: 0px; y: 56px; width: 148px; height: 40px;
+        label: root.horizon-controls-open ? "Hide controls" : "Build controls";
+        clicked => { root.horizon-controls-open = !root.horizon-controls-open; }
+    }
+    HorizontalLayout {
+        x: root.is-horizon ? 156px : 0px; y: 56px; width: root.is-horizon ? max(0px, parent.width - 156px) : parent.width; height: 40px; spacing: 8px; alignment: end;
+        if root.filtered: InstanceActionButton { width: 72px; height: 40px; label: "Clear";
+            clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); } }
+        if root.mods: InstanceActionButton { width: 158px; height: 40px;
+            label: root.operation-state == "checking" ? "Checking…" : "Check updates";
+            disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
+        InstanceActionButton { width: 164px; height: 40px; label: "Controls & FPS"; clicked => { root.open-folder(); } }
+        if root.mods: InstanceActionButton { width: 98px; height: 40px; label: "Export";
+            disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
+        if !(root.is-nightly && root.mods): InstanceActionButton { width: 122px; height: 40px; primary: true;
+            label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add packs";
+            disabled: root.operation-state != ""; clicked => { root.add-content(); } }
+    }'''),
     ])
 
     edit("pages/instance/mod_information.slint", [
