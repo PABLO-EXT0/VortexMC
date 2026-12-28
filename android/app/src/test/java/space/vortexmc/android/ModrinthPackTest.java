@@ -50,14 +50,13 @@ public final class ModrinthPackTest {
         File home = Files.createTempDirectory("mrpack-home-" + UUID.randomUUID()).toFile();
         File archive = new File(home, "offline.mrpack");
         try {
-            JSONObject skipped = modFile("mods/unsupported.jar", "unsupported", "https://cdn.modrinth.com/data/project/ignored.jar")
-                    .put("unused", "marker");
+            JSONObject skipped = modFile("mods/unsupported.jar", "unsupported", "https://cdn.modrinth.com/data/project/ignored.jar");
             JSONObject optional = modFile("mods/optional.jar", "optional", "https://cdn.modrinth.com/data/project/optional.jar");
             writePack(archive, validIndex().put("files", new JSONArray().put(skipped).put(optional)), "overrides/config/example.txt", "local config");
             Context context = RuntimeEnvironment.getApplication();
             ModrinthPack.install(context, archive, home);
             assertEquals("local config", new String(Files.readAllBytes(new File(home, "config/example.txt").toPath()), StandardCharsets.UTF_8));
-            assertFalse(new File(home, "mods/ignored.jar").exists());
+            assertFalse(new File(home, "mods/unsupported.jar").exists());
             assertFalse(new File(home, "mods/optional.jar").exists());
         } finally { deleteTree(home); }
     }

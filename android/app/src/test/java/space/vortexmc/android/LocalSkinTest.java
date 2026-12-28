@@ -73,6 +73,11 @@ public final class LocalSkinTest {
         assertTrue(normalized.length >= 8);
         assertEquals((byte) 0x89, normalized[0]);
         assertEquals((byte) 'P', normalized[1]);
+        assertEquals(1,LocalSkin.library(context,false).size());
+        assertTrue(LocalSkin.toggleFavorite(context));
+        assertEquals(1,LocalSkin.library(context,true).size());
+        assertFalse(LocalSkin.toggleFavorite(context));
+        assertTrue(LocalSkin.library(context,true).isEmpty());
         JSONObject reopened = LocalSkin.load(context);
         assertEquals(front.getInt(4), reopened.getJSONArray("skin_front").getInt(4));
         assertEquals(back.getInt(4), reopened.getJSONArray("skin_back").getInt(4));

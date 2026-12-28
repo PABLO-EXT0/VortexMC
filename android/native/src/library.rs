@@ -218,6 +218,7 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
     BRIDGE.with_borrow_mut(|slot| *slot = bridge.ok().map(Arc::new));
     let ui = app.global::<LibraryState>();
     crate::catalog::setup(app);
+    ui.on_skins(|action| request(json!({"op":"skins","action":action.as_str()}), "Opening skins…"));
     ui.on_profile_page(|| request(json!({"op":"profile"}), "Opening Minecraft profile…"));
     ui.on_pick_skin(|| request(json!({"op":"skin"}), "Choose a skin PNG…"));
     ui.on_choose(|| request(json!({"op":"choose"}), "Choose a local game folder…"));

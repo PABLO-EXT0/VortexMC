@@ -3,7 +3,51 @@ use crate::{AppWindow, DiscoverResult, DiscoverState, LibraryState, HomeState, l
 use serde::Deserialize;
 use serde_json::{json,Value};
 use slint::{ComponentHandle, Model, SharedString};
-use std::cell::Cell;
+use std::cell::{Cell,RefCell};
+use crate::{PanelsState,PanelLiveDownload,PanelStoppedGroup,Chrome};
+thread_local! { static INSTALL: RefCell<Option<Value>> = const { RefCell::new(None) }; }
+
+fn clear_download(app:&AppWindow) {
+    let panel=app.global::<PanelsState>();
+    panel.set_live_downloads(crate::model(vec![]));
+    panel.set_stopped_groups(crate::model(vec![]));
+    panel.set_failed_count(0);
+    panel.set_any_resumable(false);
+    app.global::<Chrome>().set_download_progress(-1.);
+}
+
+fn retry(app:&AppWindow) {
+    if app.global::<PanelsState>().get_stopped_groups().row_count()==0 {return;}
+    if let Some(data)=INSTALL.with_borrow(Clone::clone) {
+        clear_download(app);
+        app.global::<DiscoverState>().set_install_error_id("".into());
+        library::catalog_request(app,data,0);
+    }
+}
+
+fn downloads(app:&AppWindow) {
+    let panel=app.global::<PanelsState>();
+    let weak=app.as_weak();
+    panel.on_pause_all_downloads(move || if let Some(app)=weak.upgrade() {
+        library::catalog_request(&app,json!({"op":"pauseCatalog"}),0);
+    });
+    let weak=app.as_weak();
+    panel.on_resume_all_downloads(move || if let Some(app)=weak.upgrade() {retry(&app);});
+    let weak=app.as_weak();
+    panel.on_resume_download_group(move |_| if let Some(app)=weak.upgrade() {retry(&app);});
+    let weak=app.as_weak();
+    panel.on_retry_failed_downloads(move |_| if let Some(app)=weak.upgrade() {retry(&app);});
+    let weak=app.as_weak();
+    panel.on_dismiss_download_group(move |_| if let Some(app)=weak.upgrade() {
+        if app.global::<PanelsState>().get_stopped_groups().row_count()==0 {return;}
+        clear_download(&app);
+        INSTALL.set(None);
+        let ui=app.global::<DiscoverState>();
+        ui.set_installing_id("".into());
+        ui.set_install_error_id("".into());
+    });
+}
+
 
 thread_local! { static NEXT: Cell<usize> = const { Cell::new(0) }; static SERIAL: Cell<u32> = const { Cell::new(0) }; }
 
@@ -11,6 +55,7 @@ thread_local! { static NEXT: Cell<usize> = const { Cell::new(0) }; static SERIAL
 #[serde(default)]
 pub struct Reply {
     pub next: usize, pub seq: u32, pub project: String, pub error: String, pub more: bool,
+    pub detail: String, pub done:u64, pub total:u64, pub paused:bool,
     pub art: String, pub pixels: Vec<i32>,
     pub hits: Vec<Hit>, pub append: bool, pub cancelled: bool,
 }
@@ -79,8 +124,35 @@ pub fn deliver(app: &AppWindow, reply: Reply) {
         return;
     }
     if !reply.project.is_empty() {
-        ui.set_installing_id("".into());
-        if reply.cancelled {return;}
+        let Some(request)=INSTALL.with_borrow(Clone::clone) else {return;};
+        if request["project"].as_str()!=Some(reply.project.as_str()) {return;}
+        let title=SharedString::from(request["title"].as_str().unwrap_or(&reply.project));
+        let panel=app.global::<PanelsState>();
+        if !reply.detail.is_empty() {
+            let fraction=reply.done as f32 / reply.total.max(1) as f32;
+            let percent=if reply.total==0 {String::new()} else {format!("{:.0}%",100.*fraction)};
+            panel.set_live_downloads(crate::model(vec![PanelLiveDownload{
+                id:reply.project.into(),title,detail:reply.detail.into(),percent:percent.into(),fraction
+            }]));
+            app.global::<Chrome>().set_download_progress(fraction);
+            return;
+        }
+        clear_download(app);
+        if reply.paused || !reply.error.is_empty() {
+            let failed_count=i32::from(!reply.paused);
+            panel.set_any_resumable(reply.paused);
+            panel.set_failed_count(failed_count);
+            panel.set_stopped_groups(crate::model(vec![PanelStoppedGroup{
+                group:reply.project.clone().into(),title,resumable:reply.paused,failed_count,
+                message:if reply.paused {"Paused · Resume restarts this download".into()} else {reply.error.clone().into()},
+                failed_text:reply.error.clone().into(),
+            }]));
+            if reply.paused {return;}
+        } else {
+            INSTALL.set(None);
+            ui.set_installing_id("".into());
+        }
+        if reply.cancelled || request["id"].as_str()!=Some(ui.get_instance_id().as_str()) {return;}
         if !reply.error.is_empty() {
             ui.set_install_error_id(reply.project.into());
             ui.set_install_error_message(reply.error.into());
@@ -118,6 +190,7 @@ pub fn deliver(app: &AppWindow, reply: Reply) {
 }
 
 pub fn setup(app:&AppWindow) {
+    downloads(app);
     let ui=app.global::<DiscoverState>();
     ui.set_minecraft_value("1.21.4".into());
     ui.set_versions(crate::model(vec!["1.21.4".into()]));
@@ -163,7 +236,10 @@ pub fn setup(app:&AppWindow) {
         if ui.get_instance_id().is_empty() || !ui.get_installing_id().is_empty(){return;}
         ui.set_install_error_id("".into());
         ui.set_installing_id(id.clone());
-        library::catalog_request(&app,command(&app,"install",id.as_str(),0),0);
+        let mut data=command(&app,"install",id.as_str(),0);
+        if let Some(hit)=ui.get_results().iter().find(|r|r.id==id) { data["title"]=json!(hit.title.as_str()); }
+        INSTALL.set(Some(data.clone()));
+        library::catalog_request(&app,data,0);
     });
     let weak=app.as_weak();
     ui.on_create_instance_request(move || if let Some(app)=weak.upgrade(){

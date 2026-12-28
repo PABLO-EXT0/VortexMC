@@ -87,13 +87,61 @@ public final class VortexActivity extends NativeActivity {
         }
 
         String op = command.optString("op", "");
-        if ("profile".equals(op)) {
+        if ("skins".equals(op)) {
+            LIBRARY_IO.execute(() -> {
+                try {
+                    String action = command.optString("action");
+                    if ("favorite".equals(action)) {
+                        boolean added = LocalSkin.toggleFavorite(this);
+                        runOnUiThread(() -> android.widget.Toast.makeText(this,
+                                added ? "Added to favorites" : "Removed from favorites", android.widget.Toast.LENGTH_SHORT).show());
+                        sendLibraryResult(new JSONObject());
+                        return;
+                    }
+                    boolean favorites = "Favorites".equals(action);
+                    java.util.List<java.io.File> files = LocalSkin.library(this, favorites);
+                    if (files.isEmpty()) { skinError(favorites ? "No favorites yet. Select a skin and tap the heart." : "Import a PNG first."); return; }
+                    String[] labels = new String[files.size()];
+                    for (int i=0; i<files.size(); i++)
+                        labels[i] = android.text.format.DateFormat.format("MMM d, yyyy  HH:mm",files.get(i).lastModified())
+                                + "   ·   " + files.get(i).getName().substring(0,6);
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(this,
+                                android.R.layout.simple_list_item_1,labels) {
+                            @Override public View getView(int pos,View recycled,android.view.ViewGroup parent) {
+                                android.widget.TextView line=(android.widget.TextView)super.getView(pos,recycled,parent);
+                                android.graphics.Bitmap skin=android.graphics.BitmapFactory.decodeFile(files.get(pos).getPath());
+                                if (skin!=null && skin.getWidth()==64 && skin.getHeight()==64) {
+                                    android.graphics.Bitmap face=android.graphics.Bitmap.createBitmap(skin,8,8,8,8);
+                                    android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(
+                                            getResources(),android.graphics.Bitmap.createScaledBitmap(face,64,64,false));
+                                    icon.setBounds(0,0,64,64);
+                                    line.setCompoundDrawables(icon,null,null,null);
+                                    line.setCompoundDrawablePadding(18);
+                                }
+                                return line;
+                            }
+                        };
+                        new android.app.AlertDialog.Builder(this).setTitle(favorites ? "Favorites" : "My skins")
+                            .setAdapter(adapter,(d, index) -> LIBRARY_IO.execute(() -> {
+                                try { sendLibraryResult(LocalSkin.save(this,Uri.fromFile(files.get(index)))); }
+                                catch (Exception e) { skinError("Cannot open the selected skin."); }
+                            })).setNegativeButton("Cancel",(d, i)->sendLibraryResult(new JSONObject()))
+                            .setOnCancelListener(d -> sendLibraryResult(new JSONObject())).show();
+                    });
+                } catch (Exception failure) { skinError(safeMessage(failure)); }
+            });
+        } else if ("profile".equals(op)) {
             runOnUiThread(() -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.minecraft.net/msaprofile/mygames/editskin")));
                     sendLibraryResult(new JSONObject());
                 } catch (RuntimeException e) { sendError("No browser available."); }
             });
+        } else if ("pauseCatalog".equals(op)) {
+            CatalogTransfer current = activeTransfer;
+            if (current != null) current.pause();
         } else if ("search".equals(op) || "project".equals(op) || "install".equals(op)) {
             catalog(command);
         } else if ("java".equals(op) || "horizon".equals(op)) {
@@ -130,6 +178,8 @@ public final class VortexActivity extends NativeActivity {
             sendLibraryResult(new JSONObject().put("catalog", result));
         } catch (JSONException ignored) { sendError("Could not read the catalog response."); }
     }
+
+    private volatile CatalogTransfer activeTransfer;
 
     private void catalog(JSONObject command) {
         String op = command.optString("op");
@@ -204,7 +254,18 @@ public final class VortexActivity extends NativeActivity {
                                     && (!"Mods".equals(command.getString("content")) || "fabric".equals(row.getString("loader")));
                         }
                         if (!found || curse) throw new java.io.IOException("Choose a compatible instance.");
-                        AndroidCatalog.install(this, GameHome.stage(this,tree,id),command);
+                        CatalogTransfer transfer = new CatalogTransfer((detail, done, total) -> {
+                            try {
+                                catalogReply(command, new JSONObject().put("detail",detail)
+                                        .put("done",done).put("total",total));
+                            } catch (JSONException ignored) { }
+                        });
+                        activeTransfer = transfer;
+                        try {
+                            AndroidCatalog.install(this, GameHome.stage(this,tree,id),command,transfer);
+                        } finally { activeTransfer = null; }
+                    } catch (CatalogTransfer.Paused stopped) {
+                        try { result.put("paused",true); } catch (JSONException ignored) { }
                     } catch (Exception failure) {
                         try { result.put("error",safeMessage(failure)); } catch(JSONException ignored) { }
                     }
@@ -342,6 +403,8 @@ public final class VortexActivity extends NativeActivity {
     private Preparation preparation;
 
     @Override protected void onDestroy() {
+        CatalogTransfer current = activeTransfer;
+        if (current != null) current.pause();
         if (preparation != null) {
             preparation.close();
             preparation = null;

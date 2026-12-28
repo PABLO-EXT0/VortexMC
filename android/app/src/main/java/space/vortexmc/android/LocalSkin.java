@@ -76,10 +76,57 @@ public final class LocalSkin {
             } finally {
                 if (!installed) Files.deleteIfExists(temporary.toPath());
             }
+            remember(context);
             return preview(bitmap);
         } finally {
             bitmap.recycle();
         }
+    }
+
+    static String remember(Context context) throws IOException {
+        File skin=skinFile(context);
+        if (!skin.isFile() || Files.isSymbolicLink(skin.toPath()) || skin.length()>MAX_INPUT_BYTES)
+            throw new IOException("Import a skin first.");
+        File folder=new File(context.getFilesDir(),"skin-library");
+        if (Files.isSymbolicLink(folder.toPath()) || (!folder.isDirectory() && !folder.mkdir()))
+            throw new IOException("Cannot open the skin library.");
+        byte[] bytes=Files.readAllBytes(skin.toPath());
+        StringBuilder id=new StringBuilder();
+        try {
+            for(byte b:java.security.MessageDigest.getInstance("SHA-256").digest(bytes))
+                id.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        } catch(java.security.NoSuchAlgorithmException unavailable){throw new IOException(unavailable);}
+        File dest=new File(folder,id+".png");
+        if (!dest.exists()) {
+            File temp=File.createTempFile("import-", ".part",folder);
+            try {
+                Files.write(temp.toPath(),bytes);
+                Files.move(temp.toPath(),dest.toPath(),StandardCopyOption.ATOMIC_MOVE);
+            } finally { Files.deleteIfExists(temp.toPath()); }
+        }
+        return id.toString();
+    }
+
+    static java.util.List<File> library(Context context, boolean favorites) throws IOException {
+        if (skinFile(context).isFile()) remember(context);
+        File folder=new File(context.getFilesDir(),"skin-library");
+        File[] files=folder.listFiles();
+        java.util.List<File> result=new java.util.ArrayList<>();
+        if (files==null) return result;
+        android.content.SharedPreferences prefs=context.getSharedPreferences("favorite-skins",0);
+        for(File file:files) if(file.isFile() && !Files.isSymbolicLink(file.toPath())
+                && file.getName().matches("[0-9a-f]{64}[.]png") && file.length()<=MAX_INPUT_BYTES
+                && (!favorites || prefs.getBoolean(file.getName(),false))) result.add(file);
+        result.sort((a,b)->Long.compare(b.lastModified(),a.lastModified()));
+        return result;
+    }
+
+    static boolean toggleFavorite(Context context) throws IOException {
+        String key=remember(context)+".png";
+        android.content.SharedPreferences prefs=context.getSharedPreferences("favorite-skins",0);
+        boolean add=!prefs.getBoolean(key,false);
+        prefs.edit().putBoolean(key,add).apply();
+        return add;
     }
 
     private static File skinFile(Context context) {

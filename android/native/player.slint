@@ -17,6 +17,7 @@ export component SkinPage inherits Rectangle {
         Text { x: 0px; y: 0px; text: "Your skin"; color: Tokens.ink; font-size: 56px; font-weight: 900; }
         Text { y: 93px; width: parent.width; wrap: word-wrap; text: "Preview a classic 64 × 64 PNG from your device."; font-size: 23px; color: Tokens.ink; }
         Chip { x: 0px; y: 196px; height: 65px; size: 22px; accent: true; icon: Icons.upload; text: "Import PNG"; enabled: !LibraryState.busy; clicked => { LibraryState.pick-skin(); } }
+        if root.ready: Chip { x: 240px; y: 196px; height: 65px; size: 21px; icon: Icons.heart; text: "Favorite"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("favorite"); } }
         Text { y: 292px; width: parent.width; wrap: word-wrap; text: LibraryState.skin-error; font-size: 21px; color: Tokens.warn; }
         Rectangle {
             y: parent.height - self.height; width: parent.width; height: 206px; background: Tokens.glass; border-radius: 30px;
@@ -51,12 +52,17 @@ export component SkinPage inherits Rectangle {
             y: 168px; width: parent.width; height: 352px; border-radius: 30px; background: Tokens.glass;
             Image { x: 28px; y: 30px; width: 50px; height: 50px; colorize: Tokens.accent; source: root.section == "Favorites" ? Icons.heart : root.section == "Catalog" ? Icons.palette : Icons.shirt; }
             Text { x: 28px; y: 106px; width: parent.width - 56px; text: root.section == "My skins" ? (root.ready ? "Local preview" : "No saved skins") : root.section; font-size: 29px; font-weight: 800; color: Tokens.ink; }
-            if root.section == "Capes" || root.section == "My skins": Chip {
+            if root.section == "Capes": Chip {
                 x: 28px; y: 264px; height: 60px; size: 20px;
                 text: "Open Minecraft profile"; clicked => { LibraryState.profile-page(); }
             }
+            if root.section != "Capes": Chip {
+                x: 28px; y: 264px; height: 60px; size: 20px;
+                text: root.section == "Favorites" ? "Choose favorite" : "Choose skin";
+                enabled: !LibraryState.busy; clicked => { LibraryState.skins(root.section); }
+            }
             Text { x: 28px; y: 166px; width: parent.width - 56px; wrap: word-wrap; font-size: 21px; color: Tokens.muted;
-                text: root.section == "Catalog" ? "Online skin browsing is unavailable in this build." : root.section == "Favorites" ? "No favorite skins saved." : root.section == "Capes" ? "Manage your skins and capes on the official Minecraft profile page." : root.ready ? "Saved on this device. Your account skin is unchanged." : "Import a PNG to save a preview on this device."; }
+                text: root.section == "Catalog" ? "Browse skins imported on this device." : root.section == "Favorites" ? "Select a saved favorite to preview it." : root.section == "Capes" ? "Manage your skins and capes on the official Minecraft profile page." : root.ready ? "Saved on this device. Your account skin is unchanged." : "Import a PNG to save a preview on this device."; }
         }
     }
 }

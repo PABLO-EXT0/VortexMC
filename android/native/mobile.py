@@ -45,6 +45,7 @@ def adapt(ui):
     edit("host/library.slint", [("    callback choose();", """    callback choose();
     callback pick-skin();
     callback profile-page();
+    callback skins(string);
     in-out property<string> profile-name;
     in-out property<string> profile-status;
     in-out property<image> skin-front;

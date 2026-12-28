@@ -7,9 +7,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,12 +35,13 @@ public final class ModrinthPack {
     private static final int MAX_ENTRIES = 10000;
     private static final long MAX_ENTRY = 512L * 1024 * 1024;
     private static final long MAX_TOTAL = 2L * 1024 * 1024 * 1024;
-    private static final String CDN_PREFIX = "https://cdn.modrinth.com/data/";
-
     private ModrinthPack() {}
 
     /** Validate, download and stage package contents before no-replace commit into an instance. */
     public static void install(Context context, File archive, File home) throws IOException {
+        install(context, archive, home, new CatalogTransfer((label, done, total) -> {}));
+    }
+    static void install(Context context, File archive, File home, CatalogTransfer transfer) throws IOException {
         if (context == null || archive == null || home == null) throw new IllegalArgumentException("Context, pack and instance are required");
         Path root = safeHome(home);
         if (!archive.isFile() || Files.isSymbolicLink(archive.toPath())) throw new IOException("Unsafe Modrinth pack archive");
@@ -61,8 +60,9 @@ public final class ModrinthPack {
                 if (!paths.add(path)) throw new IOException("Duplicate path in Modrinth pack: " + path);
                 String env = item.optJSONObject("env") == null ? "required" : item.optJSONObject("env").optString("client", "required");
                 if ("unsupported".equals(env) || "optional".equals(env)) continue;
-                downloadFile(item, stage.resolve(path));
+                downloadFile(item, stage.resolve(path), transfer, (i + 1) + "/" + files.length() + " · " + path);
             }
+            transfer.check();
             commit(stage, root, created);
             installed = true;
         } catch (JSONException e) {
@@ -151,7 +151,7 @@ public final class ModrinthPack {
         }
     }
 
-    private static void downloadFile(JSONObject item, Path destination) throws IOException {
+    private static void downloadFile(JSONObject item, Path destination, CatalogTransfer transfer, String label) throws IOException {
         JSONArray urls = item.optJSONArray("downloads"); String address = "";
         for (int i = 0; urls != null && i < urls.length(); i++) if (trustedDownload(urls.optString(i, ""))) { address = urls.optString(i); break; }
         if (address.isEmpty()) throw new IOException("No approved Modrinth download URL");
@@ -162,9 +162,10 @@ public final class ModrinthPack {
         try {
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IOException("Modrinth CDN request failed with HTTP " + connection.getResponseCode());
             MessageDigest digest = sha512(); long size = 0; long expected = item.getLong("fileSize");
+            transfer.progress(label, 0, expected);
             try (InputStream in = new BufferedInputStream(connection.getInputStream()); FileOutputStream out = new FileOutputStream(destination.toFile())) {
                 byte[] buffer = new byte[32768]; int n;
-                while ((n = in.read(buffer)) != -1) { size += n; if (size > expected || size > MAX_ENTRY) throw new IOException("Modrinth file exceeded declared size"); digest.update(buffer, 0, n); out.write(buffer, 0, n); }
+                while ((n = in.read(buffer)) != -1) { size += n; if (size > expected || size > MAX_ENTRY) throw new IOException("Modrinth file exceeded declared size"); digest.update(buffer, 0, n); out.write(buffer, 0, n); transfer.progress(label, size, expected); }
             }
             if (size != expected || !hex(digest.digest()).equalsIgnoreCase(item.getJSONObject("hashes").getString("sha512"))) throw new IOException("Modrinth file size or SHA-512 verification failed");
         } catch (JSONException e) { throw new IOException("Invalid Modrinth file metadata", e); }

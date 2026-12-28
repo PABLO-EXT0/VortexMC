@@ -89,6 +89,10 @@ public final class AndroidCatalog {
 
     /** Resolve the latest compatible version, verify its SHA-512, then install into the selected instance. */
     public static void install(Context context, File home, JSONObject command) throws IOException {
+        install(context, home, command, new CatalogTransfer((label, done, total) -> {}));
+    }
+    static void install(Context context, File home, JSONObject command, CatalogTransfer transfer) throws IOException {
+        transfer.progress("Checking compatibility", 0, 0);
         if (context == null || home == null || command == null)
             throw new IllegalArgumentException("Context, instance and catalog selection are required");
         String project = clean(command.optString("project", ""), 128);
@@ -118,10 +122,11 @@ public final class AndroidCatalog {
         Path root = safeHome(home);
         Path stage = Files.createTempFile(root, ".modrinth-", ".part");
         try {
-            download(downloadUrl, stage, expectedSize, hash.toLowerCase(Locale.ROOT));
+            download(downloadUrl, stage, expectedSize, hash.toLowerCase(Locale.ROOT), transfer, filename);
+            transfer.check();
             String receipt;
             if ("modpack".equals(content)) {
-                ModrinthPack.install(context, stage.toFile(), root.toFile());
+                ModrinthPack.install(context, stage.toFile(), root.toFile(), transfer);
                 receipt = "modpack";
             } else if ("mod".equals(content)) {
                 File stagedFile = stage.toFile();
@@ -229,7 +234,8 @@ public final class AndroidCatalog {
             }
         } finally { connection.disconnect(); }
     }
-    private static void download(URL url, Path target, long expectedSize, String expectedHash) throws IOException {
+    private static void download(URL url, Path target, long expectedSize, String expectedHash, CatalogTransfer transfer, String filename) throws IOException {
+        transfer.progress(filename, 0, expectedSize);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setInstanceFollowRedirects(false); connection.setConnectTimeout(CONNECT_TIMEOUT); connection.setReadTimeout(READ_TIMEOUT);
         connection.setRequestProperty("User-Agent", "VortexMC/Android (Modrinth catalog)");
@@ -242,6 +248,7 @@ public final class AndroidCatalog {
                 for (int n; (n = input.read(buffer)) != -1;) {
                     total += n; if (total > expectedSize || total > MAX_DOWNLOAD) throw new IOException("Modrinth download exceeds expected size");
                     digest.update(buffer, 0, n); output.write(buffer, 0, n);
+                    transfer.progress(filename, total, expectedSize);
                 }
             }
             if (total != expectedSize) throw new IOException("Modrinth download size mismatch");
