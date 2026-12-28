@@ -191,6 +191,11 @@ public final class GameHome {
     private static void copyStream(InputStream in, OutputStream out) throws Exception { if(in==null||out==null) throw new IllegalStateException("Could not copy game data"); try(InputStream a=in;OutputStream b=out){byte[] buf=new byte[65536];int n;while((n=a.read(buf))!=-1)b.write(buf,0,n);b.flush();} }
     private static void safeName(String name) { if(name==null||name.isEmpty()||".".equals(name)||"..".equals(name)||name.contains("/")||name.contains("\\")||name.indexOf('\0')>=0) throw new IllegalArgumentException("Unsafe document name"); }
     private static String digest(String value) throws Exception { byte[] bytes=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)); StringBuilder out=new StringBuilder(); for(byte b:bytes) out.append(String.format(java.util.Locale.ROOT,"%02x",b&255)); return out.toString(); }
+    static void discard(Context context, Uri tree, String id) throws Exception {
+        File home = existing(context,tree,id);
+        if (home.exists()) removeTree(home,home.getParentFile());
+    }
+
     static void clearSetup(File scratch,File root) throws Exception {
         if (!scratch.getName().startsWith(".horizon-install-") || !root.equals(scratch.getParentFile())
                 || !scratch.equals(scratch.getCanonicalFile())) throw new java.io.IOException("Unsafe temporary directory");

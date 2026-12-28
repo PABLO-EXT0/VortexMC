@@ -3,7 +3,7 @@ import { Chip } from "../controls/kit.slint";
 import { Icons } from "../icons/icons.slint";
 import { LibraryState } from "../host/library.slint";
 
-// Android signed-out view. Only local previews are available without an account.
+// Browsing and local previews are separate from confirmed account changes.
 export component SkinPage inherits Rectangle {
     in-out property<string> section: "My skins";
     private property<bool> back: false;
@@ -15,10 +15,11 @@ export component SkinPage inherits Rectangle {
     Rectangle {
         x: 38px; y: 86px; width: root.column; height: parent.height - 190px;
         Text { x: 0px; y: 0px; text: "Your skin"; color: Tokens.ink; font-size: 56px; font-weight: 900; }
-        Text { y: 93px; width: parent.width; wrap: word-wrap; text: "Preview a classic 64 × 64 PNG from your device."; font-size: 23px; color: Tokens.ink; }
+        Text { y: 93px; width: parent.width; wrap: word-wrap; text: "Preview a 64 × 64 PNG from your device or Catalog."; font-size: 23px; color: Tokens.ink; }
         Chip { x: 0px; y: 196px; height: 65px; size: 22px; accent: true; icon: Icons.upload; text: "Import PNG"; enabled: !LibraryState.busy; clicked => { LibraryState.pick-skin(); } }
         if root.ready: Chip { x: 240px; y: 196px; height: 65px; size: 21px; icon: Icons.heart; text: "Favorite"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("favorite"); } }
-        Text { y: 292px; width: parent.width; wrap: word-wrap; text: LibraryState.skin-error; font-size: 21px; color: Tokens.warn; }
+        if root.ready: Chip { x: 0px; y: 280px; height: 60px; size: 21px; text: "Apply to account"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("apply"); } }
+        Text { y: root.ready ? 355px : 292px; width: parent.width; wrap: word-wrap; text: LibraryState.busy ? "Working…" : LibraryState.skin-error; font-size: 21px; color: Tokens.warn; }
         Rectangle {
             y: parent.height - self.height; width: parent.width; height: 206px; background: Tokens.glass; border-radius: 30px;
             Image { x: 26px; y: 26px; width: 38px; height: 38px; source: Icons.user-round; colorize: Tokens.ink; }
@@ -54,15 +55,15 @@ export component SkinPage inherits Rectangle {
             Text { x: 28px; y: 106px; width: parent.width - 56px; text: root.section == "My skins" ? (root.ready ? "Local preview" : "No saved skins") : root.section; font-size: 29px; font-weight: 800; color: Tokens.ink; }
             if root.section == "Capes": Chip {
                 x: 28px; y: 264px; height: 60px; size: 20px;
-                text: "Open Minecraft profile"; clicked => { LibraryState.profile-page(); }
+                text: "Manage capes"; enabled: !LibraryState.busy; clicked => { LibraryState.skins("capes"); }
             }
             if root.section != "Capes": Chip {
                 x: 28px; y: 264px; height: 60px; size: 20px;
-                text: root.section == "Favorites" ? "Choose favorite" : "Choose skin";
+                text: root.section == "Catalog" ? "Browse Laby.net" : root.section == "Favorites" ? "Choose favorite" : "Choose skin";
                 enabled: !LibraryState.busy; clicked => { LibraryState.skins(root.section); }
             }
             Text { x: 28px; y: 166px; width: parent.width - 56px; wrap: word-wrap; font-size: 21px; color: Tokens.muted;
-                text: root.section == "Catalog" ? "Browse skins imported on this device." : root.section == "Favorites" ? "Select a saved favorite to preview it." : root.section == "Capes" ? "Manage your skins and capes on the official Minecraft profile page." : root.ready ? "Saved on this device. Your account skin is unchanged." : "Import a PNG to save a preview on this device."; }
+                text: root.section == "Catalog" ? "Browse popular skins from Laby.net and save a local preview." : root.section == "Favorites" ? "Select a saved favorite to preview it." : root.section == "Capes" ? "Sign in online to equip or remove a cape you own." : root.ready ? "Saved on this device. Apply separately to your account." : "Import a PNG to save a preview on this device."; }
         }
     }
 }

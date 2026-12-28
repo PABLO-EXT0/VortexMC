@@ -101,7 +101,10 @@ public final class VortexActivity extends NativeActivity {
         }
 
         String op = command.optString("op", "");
-        if ("skins".equals(op)) {
+        if ("skins".equals(op) && PlayerActions.handles(command.optString("action"))) {
+            new PlayerActions(this, LIBRARY_IO, VortexActivity::sendLibraryResult, VortexActivity::skinError)
+                    .start(command.optString("action"));
+        } else if ("skins".equals(op)) {
             LIBRARY_IO.execute(() -> {
                 try {
                     String action = command.optString("action");
@@ -249,9 +252,13 @@ public final class VortexActivity extends NativeActivity {
                 try { catalogReply(command, new JSONObject().put("cancelled",true)); }
                 catch(JSONException ignored) { }
             };
-            if (tree == null || id.isEmpty()) { cancel.run(); return; }
+            if (tree == null || id.isEmpty() || !DocumentsContract.getTreeDocumentId(tree).equals(command.optString("folder"))) {
+                cancel.run();
+                android.widget.Toast.makeText(this,"Library changed. Select the project again.",android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
             new android.app.AlertDialog.Builder(this).setTitle("Install from Modrinth?")
-                .setMessage("Install the selected project in " + command.optString("instance") +
+                .setMessage("Install " + command.optString("title",project) + " in " + command.optString("instance") +
                         "? Mods run with launcher permissions. Install only projects you trust.")
                 .setNegativeButton("Cancel", (d, which) -> cancel.run()).setOnCancelListener(d -> cancel.run())
                 .setPositiveButton("Install", (d, which) -> LIBRARY_IO.execute(() -> {

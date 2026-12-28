@@ -86,6 +86,21 @@ public final class SafInstanceLibraryTest {
         assertTrue(new File(new File(new File(backingRoot, "instances"), id), "instance.json").isFile());
     }
 
+    @Test public void deletingConfirmedCopyPreservesOriginal() throws Exception {
+        String id=SafInstanceLibrary.create(context,tree,new JSONObject().put("name","Original")
+                .put("loader","fabric").put("version","1.21.4")).getString("selected");
+        String copy=SafInstanceLibrary.duplicate(context,tree,new JSONObject().put("id",id)).getString("selected");
+        File home=GameHome.stage(context,tree,copy);
+        org.junit.Assert.assertThrows(IllegalArgumentException.class,
+                ()->SafInstanceLibrary.deleteInstance(context,tree,copy,"Original"));
+        assertTrue(home.isDirectory());
+        JSONObject after=SafInstanceLibrary.deleteInstance(context,tree,copy,"Original copy");
+        assertFalse(home.exists());
+        assertEquals(1,after.getJSONArray("items").length());
+        assertEquals(id,firstItem(after).getString("id"));
+        assertTrue(GameHome.existing(context,tree,id).isDirectory());
+    }
+
     @Test public void listsOnlyLocalWorldsAndScreenshotsForThisProfile() throws Exception {
         JSONObject created=SafInstanceLibrary.create(context,tree,
                 new JSONObject().put("name","Library").put("loader","fabric").put("version","1.21.4"));

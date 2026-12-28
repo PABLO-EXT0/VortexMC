@@ -7,6 +7,41 @@ use std::cell::{Cell,RefCell};
 use crate::{PanelsState,PanelLiveDownload,PanelStoppedGroup,Chrome};
 thread_local! { static INSTALL: RefCell<Option<Value>> = const { RefCell::new(None) }; }
 
+thread_local! {
+    static QUEUE: RefCell<std::collections::VecDeque<Value>> = RefCell::new(std::collections::VecDeque::new());
+}
+
+fn show_queue(app:&AppWindow, active:Option<PanelLiveDownload>) {
+    let mut rows:Vec<_> = active.into_iter().collect();
+    QUEUE.with_borrow(|pending| for item in pending {
+        rows.push(PanelLiveDownload {
+            id:item["project"].as_str().unwrap_or_default().into(),
+            title:item["title"].as_str().unwrap_or_default().into(),
+            detail:format!("Queued · {}",item["instance"].as_str().unwrap_or_default()).into(),
+            percent:"".into(),fraction:0.0
+        });
+    });
+    app.global::<PanelsState>().set_live_downloads(crate::model(rows));
+}
+
+fn advance(app:&AppWindow) {
+    let ui=app.global::<DiscoverState>();
+    let next=QUEUE.with_borrow_mut(|q|q.pop_front());
+    INSTALL.set(next.clone());
+    if let Some(data)=next {
+        let project=data["project"].as_str().unwrap_or_default();
+        ui.set_installing_id(project.into());
+        show_queue(app,Some(PanelLiveDownload{
+            id:project.into(),title:data["title"].as_str().unwrap_or(project).into(),
+            detail:"Awaiting confirmation".into(),percent:"".into(),fraction:0.0
+        }));
+        library::catalog_request(app,data,0);
+    } else {
+        ui.set_installing_id("".into());
+        show_queue(app,None);
+    }
+}
+
 fn clear_download(app:&AppWindow) {
     let panel=app.global::<PanelsState>();
     panel.set_live_downloads(crate::model(vec![]));
@@ -41,9 +76,8 @@ fn downloads(app:&AppWindow) {
     panel.on_dismiss_download_group(move |_| if let Some(app)=weak.upgrade() {
         if app.global::<PanelsState>().get_stopped_groups().row_count()==0 {return;}
         clear_download(&app);
-        INSTALL.set(None);
+        advance(&app);
         let ui=app.global::<DiscoverState>();
-        ui.set_installing_id("".into());
         ui.set_install_error_id("".into());
     });
 }
@@ -131,9 +165,9 @@ pub fn deliver(app: &AppWindow, reply: Reply) {
         if !reply.detail.is_empty() {
             let fraction=reply.done as f32 / reply.total.max(1) as f32;
             let percent=if reply.total==0 {String::new()} else {format!("{:.0}%",100.*fraction)};
-            panel.set_live_downloads(crate::model(vec![PanelLiveDownload{
+            show_queue(app,Some(PanelLiveDownload{
                 id:reply.project.into(),title,detail:reply.detail.into(),percent:percent.into(),fraction
-            }]));
+            }));
             app.global::<Chrome>().set_download_progress(fraction);
             return;
         }
@@ -147,10 +181,10 @@ pub fn deliver(app: &AppWindow, reply: Reply) {
                 message:if reply.paused {"Paused · Resume restarts this download".into()} else {reply.error.clone().into()},
                 failed_text:reply.error.clone().into(),
             }]));
+            show_queue(app,None);
             if reply.paused {return;}
         } else {
-            INSTALL.set(None);
-            ui.set_installing_id("".into());
+            advance(app);
         }
         if reply.cancelled || request["id"].as_str()!=Some(ui.get_instance_id().as_str()) {return;}
         if !reply.error.is_empty() {
@@ -233,13 +267,25 @@ pub fn setup(app:&AppWindow) {
     let weak=app.as_weak();
     ui.on_install_request(move |id|if let Some(app)=weak.upgrade(){
         let ui=app.global::<DiscoverState>();
-        if ui.get_instance_id().is_empty() || !ui.get_installing_id().is_empty(){return;}
-        ui.set_install_error_id("".into());
-        ui.set_installing_id(id.clone());
+        if ui.get_instance_id().is_empty(){return;}
         let mut data=command(&app,"install",id.as_str(),0);
         if let Some(hit)=ui.get_results().iter().find(|r|r.id==id) { data["title"]=json!(hit.title.as_str()); }
-        INSTALL.set(Some(data.clone()));
-        library::catalog_request(&app,data,0);
+        data["folder"]=json!(app.global::<LibraryState>().get_folder().as_str());
+        let same=|item:&Value| item["project"]==data["project"] && item["id"]==data["id"] && item["folder"]==data["folder"];
+        if INSTALL.with_borrow(|active| active.as_ref().is_some_and(&same)) ||
+            QUEUE.with_borrow(|q|q.iter().any(&same)) {
+            ui.set_install_error_id(id);
+            ui.set_install_error_message("Already in Downloads".into());
+            return;
+        }
+        ui.set_install_error_id("".into());
+        QUEUE.with_borrow_mut(|q|q.push_back(data));
+        if INSTALL.with_borrow(Option::is_none) { advance(&app); }
+        else {
+            let first=app.global::<PanelsState>().get_live_downloads().row_data(0)
+                .filter(|_|app.global::<PanelsState>().get_stopped_groups().row_count()==0);
+            show_queue(&app,first);
+        }
     });
     let weak=app.as_weak();
     ui.on_create_instance_request(move || if let Some(app)=weak.upgrade(){

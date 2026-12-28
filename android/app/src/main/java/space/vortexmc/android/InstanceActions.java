@@ -68,9 +68,27 @@ final class InstanceActions {
         String[] actions = horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
                 : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods", "Resource packs", "Shader packs", "Import Modrinth pack…"}
                 : new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Resource packs"};
-        String[] rows = java.util.Arrays.copyOf(actions, actions.length + 1);
+        String[] rows = java.util.Arrays.copyOf(actions, actions.length + 2);
+        rows[actions.length+1] = "Delete instance…";
         rows[actions.length] = "Import saved world…";
         choose(source.optString("name"), rows, action -> {
+            if (action == actions.length+1) {
+                String name=source.optString("name");
+                android.widget.EditText confirm=new android.widget.EditText(activity);
+                confirm.setSingleLine(true);
+                confirm.setHint("Instance name");
+                new AlertDialog.Builder(activity).setTitle("Delete "+name+"?")
+                    .setMessage("This permanently removes this instance, including its worlds, mods and checkpoints. Type the instance name to confirm.")
+                    .setView(confirm).setNegativeButton("Cancel",(d,i)->close()).setOnCancelListener(d->close())
+                    .setPositiveButton("Delete",(d,i)->{
+                        if (!name.equals(confirm.getText().toString())) { error.accept("Name did not match. Nothing deleted."); return; }
+                        background(()->{
+                            if (!tree.equals(activity.currentLibraryTree())) throw new IOException("Library changed. Select the instance again.");
+                            done.accept(SafInstanceLibrary.deleteInstance(activity,tree,id,name));
+                        });
+                    }).show();
+                return;
+            }
             if (action == actions.length) {
                 new AlertDialog.Builder(activity).setTitle("Import saved world")
                     .setMessage("Close the game first. Select a world folder containing level.dat from a save or checkpoint. Existing worlds are never replaced. Use a new instance to restore a world with the same name.")

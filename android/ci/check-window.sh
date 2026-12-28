@@ -86,6 +86,16 @@ if adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedAct
         adb shell input tap 207 "${page#*:}"
         sleep 3
         adb exec-out screencap -p > "build/screens/${page%:*}.png"
+        if [[ "${page%:*}" == player ]]; then
+            for section in catalog:112 capes:175; do
+                adb shell input tap 1796 "${section#*:}"
+                sleep 1
+                adb exec-out screencap -p > "build/screens/player-${section%:*}.png"
+            done
+            adb shell input tap 1600 480
+            sleep 1
+            adb exec-out screencap -p > build/screens/player-signed-out.png
+        fi
     done
     timeout 150s python3 ci/check-picker.py || picker_status=$?
 elif [[ "${VORTEX_ALLOW_SIGNED_OUT_TESTING:-false}" == true ]]; then

@@ -53,6 +53,17 @@ public final class LocalSkin {
             if (input == null) throw new IOException("Could not open the selected skin image");
             bytes = readBounded(input);
         }
+        return saveBytes(context,bytes);
+    }
+
+    static byte[] selected(Context context, String expected) throws IOException {
+        if (!remember(context).equals(expected)) throw new IOException("Skin selection changed");
+        byte[] png = Files.readAllBytes(skinFile(context).toPath());
+        decodePng(png).recycle();
+        return png;
+    }
+
+    static JSONObject saveBytes(Context context, byte[] bytes) throws IOException {
         Bitmap bitmap = decodePng(bytes);
         try {
             File destination = skinFile(context);

@@ -3,6 +3,7 @@ package space.vortexmc.android;
 
 import android.content.Context;
 import java.io.File;
+import java.io.IOException;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -122,6 +123,24 @@ public final class SafInstanceLibrary {
             success = true;
             return list(context, tree, id);
         } finally { if (!success) deleteCreatedFolder(context, dest); }
+    }
+
+    static JSONObject deleteInstance(Context context, Uri tree, String id, String confirmedName) throws Exception {
+        if (!validId(id)) throw new IllegalArgumentException("Invalid instance");
+        Uri instances=ensureInstances(context,tree);
+        Uri target=findChild(context,tree,instances,id,true);
+        String docId=DocumentsContract.getDocumentId(target);
+        if (docId.equals(DocumentsContract.getTreeDocumentId(tree)) ||
+                docId.equals(DocumentsContract.getDocumentId(instances))) throw new IOException("Unsafe instance folder");
+        JSONObject current=readMetadata(context,tree,child(context,tree,docId,META,false));
+        validateMetadata(current,id);
+        if (!id.equals(current.getString("id")) || !confirmedName.equals(current.getString("name")))
+            throw new IllegalArgumentException("Instance changed. Confirm the name again.");
+        GameHome.existing(context,tree,id);
+        if (!DocumentsContract.deleteDocument(context.getContentResolver(),target))
+            throw new IOException("Storage provider refused to delete this instance.");
+        GameHome.discard(context,tree,id);
+        return list(context,tree,"").put("message","Instance deleted.");
     }
 
     public static JSONObject duplicate(Context context, Uri tree, JSONObject command) throws Exception {
