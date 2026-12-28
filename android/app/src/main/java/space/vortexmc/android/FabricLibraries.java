@@ -65,4 +65,14 @@ final class FabricLibraries {
         }
         return paths.toString();
     }
+
+    static boolean overrides(File library) {
+        String normalized = library.getPath().replace('\\', '/');
+        for (Artifact a : LOCK) {
+            String[] parts = a.name.split(":");
+            String prefix = "/" + parts[0].replace('.', '/') + "/" + parts[1] + "/";
+            if (normalized.contains(prefix)) return true;
+        }
+        return false;
+    }
 }

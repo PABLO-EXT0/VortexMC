@@ -60,7 +60,9 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         }
         if (paths.isEmpty()) throw new IllegalStateException("Android graphics bindings are missing.");
         if (fabric) paths.add(FabricLibraries.classPath(new File(runtime, "libraries")).substring(1));
-        for (File lib : files.libraries) paths.add(lib.getAbsolutePath());
+        for (File lib : files.libraries) {
+            if (!fabric || !FabricLibraries.overrides(lib)) paths.add(lib.getAbsolutePath());
+        }
         paths.add(files.client.getAbsolutePath());
         String cp = String.join(":", paths);
         // A single-use capability, consumed by the same app UID in the game process.
