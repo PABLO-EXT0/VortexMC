@@ -40,7 +40,8 @@ final class CatalogArtwork {
     }
 
     private static int[] fetch(URL url) throws Exception {
-        if (!"https".equals(url.getProtocol()) || !"cdn.modrinth.com".equalsIgnoreCase(url.getHost())
+        if (!"https".equals(url.getProtocol()) || !("cdn.modrinth.com".equalsIgnoreCase(url.getHost())
+                || "media.forgecdn.net".equalsIgnoreCase(url.getHost()) || "mediafilez.forgecdn.net".equalsIgnoreCase(url.getHost()))
                 || url.getUserInfo()!=null || url.getPort()!=-1) return null;
         HttpURLConnection c=(HttpURLConnection) url.openConnection();
         c.setInstanceFollowRedirects(false);

@@ -205,13 +205,13 @@ public final class VortexActivity extends NativeActivity {
         if ("search".equals(op)) {
             SEARCH.execute(() -> {
                 try {
-                    JSONObject results = curse ? new JSONObject() : AndroidCatalog.search(command);
+                    JSONObject results = curse ? AndroidCatalog.curseSearch(command) : AndroidCatalog.search(command);
                     org.json.JSONArray hits = results.optJSONArray("hits");
                     Uri tree = currentLibraryTree();
                     String id = command.optString("id");
                     java.io.File home = tree == null || id.isEmpty() ? null : GameHome.existing(this, tree, id);
                     if (hits != null) {
-                        results.put("next", command.optInt("offset") + hits.length());
+                        if (!curse) results.put("next", command.optInt("offset") + hits.length());
                         org.json.JSONArray visible = new org.json.JSONArray();
                         android.content.SharedPreferences installs = getSharedPreferences("modrinth-installs",MODE_PRIVATE);
                         for (int i=0; i<hits.length(); i++) {
@@ -235,8 +235,7 @@ public final class VortexActivity extends NativeActivity {
         }
         if ("project".equals(op)) {
             if (!curse && !project.matches("[a-zA-Z0-9]{1,64}")) return;
-            Uri url = curse ? Uri.parse("https://www.curseforge.com/minecraft/search").buildUpon()
-                    .appendQueryParameter("search", command.optString("query")).build()
+            Uri url = curse ? AndroidCatalog.curseProject(project,command.optString("content"),command.optString("query"))
                     : Uri.parse("https://modrinth.com/project/" + project);
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }

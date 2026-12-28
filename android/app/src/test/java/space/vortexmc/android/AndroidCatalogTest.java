@@ -16,6 +16,25 @@ import java.util.UUID;
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner.class)
 @org.robolectric.annotation.Config(sdk=35)
 public class AndroidCatalogTest {
+    @Test public void curseForgeBrowsePreservesPaginationAndRestrictsProjectLinks() throws Exception {
+        JSONObject item=new JSONObject().put("slug","sodium").put("name","Sodium")
+                .put("authors",new JSONArray().put(new JSONObject().put("name","Team")))
+                .put("downloadCount",1200);
+        JSONObject response=new JSONObject().put("data",new JSONArray().put(item)
+                .put(new JSONObject().put("slug","../unsafe")))
+                .put("pagination",new JSONObject().put("totalCount",25));
+        JSONObject result=AndroidCatalog.curseRows(response,20);
+        assertEquals(22,result.getInt("next"));
+        assertTrue(result.getBoolean("more"));
+        assertEquals(1,result.getJSONArray("hits").length());
+        JSONObject hit=result.getJSONArray("hits").getJSONObject(0);
+        assertFalse(hit.getBoolean("can_install"));
+        assertEquals("Team",hit.getString("author"));
+        assertEquals("https://www.curseforge.com/minecraft/mc-mods/sodium",
+                AndroidCatalog.curseProject(hit.getString("id"),"Mods","").toString());
+        assertEquals("www.curseforge.com",AndroidCatalog.curseProject("cf:../unsafe","Mods","").getHost());
+    }
+
     @Test public void normalizesSearchHitsAndPaginationWithoutNetwork() throws Exception {
         JSONObject response = new JSONObject()
                 .put("total_hits", 25)

@@ -228,6 +228,53 @@ public final class AndroidCatalog {
         return fallback;
     }
 
+    // Same public search endpoint as the desktop launcher. Never forward profile or folder data.
+    static JSONObject curseSearch(JSONObject command) throws Exception {
+        String content=contentValue(command.optString("content","Mods"));
+        int kind=content.equals("mod") ? 6 : content.equals("modpack") ? 4471 : content.equals("shader") ? 6552 : 12;
+        int offset=Math.max(0,Math.min(9980,command.optInt("offset")));
+        String sort=sortValue(command.optString("sort",""));
+        int order="downloads".equals(sort) ? 6 : "updated".equals(sort) ? 3 : "newest".equals(sort) ? 11 : 2;
+        String url="https://cf-proxy.vortexmc.workers.dev/v1/mods/search?gameId=432&classId="+kind
+                +"&pageSize=20&index="+offset+"&sortField="+order+"&sortOrder=desc&searchFilter="+enc(clean(command.optString("query"),256));
+        if (!command.optBoolean("incompatible")) {
+            url+="&gameVersion="+enc(clean(command.optString("version","1.21.4"),64));
+            if (kind==6 || kind==4471) url+="&modLoaderType=4";
+        }
+        byte[] bytes=request(checkedUrl(url,"cf-proxy.vortexmc.workers.dev"),MAX_JSON);
+        return curseRows(new JSONObject(new String(bytes, StandardCharsets.UTF_8)),offset);
+    }
+
+    static JSONObject curseRows(JSONObject response,int offset) throws Exception {
+        JSONArray raw=response.getJSONArray("data"), hits=new JSONArray();
+        for (int i=0;i<raw.length();i++) {
+            JSONObject row=raw.getJSONObject(i);
+            String slug=row.optString("slug");
+            if (!slug.matches("[a-zA-Z0-9_-]{1,160}")) continue;
+            String count=compactDownloads(row.optLong("downloadCount",-1));
+            JSONObject logo=row.optJSONObject("logo");
+            JSONArray authors=row.optJSONArray("authors"), categories=row.optJSONArray("categories");
+            String author=authors==null || authors.optJSONObject(0)==null ? "" : authors.optJSONObject(0).optString("name");
+            String category=categories==null || categories.optJSONObject(0)==null ? "" : categories.optJSONObject(0).optString("name");
+            hits.put(new JSONObject().put("id","cf:"+slug).put("title",row.optString("name",slug))
+                .put("author",author).put("category",category).put("updated",row.optString("dateModified"))
+                .put("summary",row.optString("summary")).put("count",count).put("downloads",count.isEmpty()?"":count+" downloads")
+                .put("icon_url",logo==null?"":logo.optString("thumbnailUrl")).put("can_install",false));
+        }
+        JSONObject page=response.optJSONObject("pagination");
+        int next=offset+raw.length();
+        return new JSONObject().put("hits",hits).put("next",next)
+                .put("more",raw.length()>0 && next<10000 && (page==null ? raw.length()==20 : next<page.optInt("totalCount")));
+    }
+
+    static Uri curseProject(String project,String content,String query) {
+        if (!project.matches("cf:[a-zA-Z0-9_-]{1,160}"))
+            return Uri.parse("https://www.curseforge.com/minecraft/search").buildUpon().appendQueryParameter("search",query).build();
+        String path="Modpacks".equals(content)?"modpacks":"Shaders".equals(content)?"shaders":
+                "Resource packs".equals(content)?"texture-packs":"mc-mods";
+        return Uri.parse("https://www.curseforge.com/minecraft/"+path+"/"+project.substring(3));
+    }
+
     private static JSONObject getJson(String address) throws IOException {
         try { return new JSONObject(new String(request(checkedUrl(address, API_HOST), MAX_JSON), StandardCharsets.UTF_8)); }
         catch (JSONException e) { throw new IOException("Invalid Modrinth API response", e); }

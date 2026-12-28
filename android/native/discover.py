@@ -73,8 +73,13 @@ def adapt(ui: Path) -> None:
     text = text.replace('["Fabric", "Quilt", "Forge", "NeoForge", "Horizon"]', '["Fabric"]')
     text = text.replace('["Mods", "Modpacks", "Shaders", "Resource packs", "Data packs", "Worlds", "Horizon mods"]', '["Mods", "Modpacks", "Shaders", "Resource packs"]')
     text = text.replace('title: root.result-state == "loading" ? "Discover"', 'title: root.source-value == "CurseForge" ? "CurseForge" : root.result-state == "loading" ? "Discover"')
-    text = text.replace('detail: root.result-state == "loading" ? "Searching Modrinth…"', 'detail: root.source-value == "CurseForge" ? "Browse on CurseForge and import a trusted Fabric JAR from Manage." : root.result-state == "loading" ? "Searching Modrinth…"')
+    text = text.replace('detail: root.result-state == "loading" ? "Searching Modrinth…"', 'detail: root.source-value == "CurseForge" ? "Search CurseForge or open the website for more options." : root.result-state == "loading" ? "Searching Modrinth…"')
     text = text.replace('if root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {', 'if root.source-value == "CurseForge": Chip { text: "Open CurseForge"; clicked => { DiscoverState.project-page-request(""); } }\n        if root.source-value != "CurseForge" && root.result-state != "loading" && !root.show-incompatible && !root.installed-only: Chip {')
+    detail = ui / "pages" / "discover" / "detail.slint"
+    card = detail.read_text(encoding="utf-8")
+    card = _replace(card, 'action: root.item.installed ?', 'action: root.source-name == "CurseForge" ? "Open on CurseForge" : root.item.installed ?', "CurseForge external download")
+    card = _replace(card, 'clicked => { root.install-request(root.item.id); }', 'clicked => { if root.source-name == "CurseForge" { root.project-page-request(root.item.id); } else { root.install-request(root.item.id); } }', "CurseForge project link")
+    detail.write_text(card, encoding="utf-8")
     page.write_text(text, encoding="utf-8")
     app = ui / "app.slint"
     app.write_text(_replace(app.read_text(), "        PageRoute.current = root.route;", '        PageRoute.current = root.route;\n        if root.route == "discover" && DiscoverState.results.length == 0 { DiscoverState.search-request(DiscoverState.search-text); }', "Discover first visit"))

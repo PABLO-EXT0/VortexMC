@@ -86,6 +86,13 @@ if adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedAct
         adb shell input tap 207 "${page#*:}"
         sleep 3
         adb exec-out screencap -p > "build/screens/${page%:*}.png"
+        if [[ "${page%:*}" == discover ]]; then
+            adb shell input tap 657 151
+            sleep 1
+            adb shell input tap 680 200
+            sleep 5
+            adb exec-out screencap -p > build/screens/curseforge.png
+        fi
         if [[ "${page%:*}" == player ]]; then
             for section in catalog:112 capes:175; do
                 adb shell input tap 1796 "${section#*:}"
@@ -98,6 +105,16 @@ if adb shell dumpsys activity activities | grep 'mResumedActivity\|topResumedAct
         fi
     done
     timeout 150s python3 ci/check-picker.py || picker_status=$?
+    if [[ "$picker_status" == 0 ]]; then
+        # Inspect the public metadata picker only. Do not select a skin or change an account.
+        adb shell input tap 207 300
+        sleep 2
+        adb shell input tap 1796 112
+        sleep 1
+        adb shell input tap 1600 480
+        sleep 8
+        adb exec-out screencap -p > build/screens/player-catalog-rows.png
+    fi
 elif [[ "${VORTEX_ALLOW_SIGNED_OUT_TESTING:-false}" == true ]]; then
     echo "Launcher entry failed to reach VortexActivity."
     picker_status=1
