@@ -67,7 +67,7 @@ final class GameSettings {
 
     static int getFpsPreset(Context context, String instanceId) {
         SharedPreferences p = prefs(context);
-        int def = p.getInt("pace", 1);
+        int def = p.getInt("pace", 3);
         int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "pace"), def);
         return Math.max(0, Math.min(FPS_LABELS.length - 1, raw));
     }
@@ -112,6 +112,40 @@ final class GameSettings {
             }
         }
         return false;
+    }
+
+    static void applyRefreshRate(Activity activity, int targetFps) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        Window window = activity.getWindow();
+        if (window == null) return;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.Display display = activity.getDisplay();
+            if (display != null) {
+                android.view.Display.Mode active = display.getMode();
+                android.view.Display.Mode[] modes = display.getSupportedModes();
+                android.view.Display.Mode best = active;
+                float want = targetFps <= 0 ? 1000f : (float) targetFps;
+                float bestDiff = Float.MAX_VALUE;
+                for (android.view.Display.Mode m : modes) {
+                    if (m.getPhysicalWidth() != active.getPhysicalWidth()
+                            || m.getPhysicalHeight() != active.getPhysicalHeight()) continue;
+                    float r = m.getRefreshRate();
+                    if (targetFps <= 0) {
+                        if (r > best.getRefreshRate()) best = m;
+                    } else {
+                        float diff = r >= want ? (r - want) : (want - r) + 500f;
+                        if (diff < bestDiff) { bestDiff = diff; best = m; }
+                    }
+                }
+                android.view.WindowManager.LayoutParams lp = window.getAttributes();
+                if (lp.preferredDisplayModeId != best.getModeId()
+                        || Math.abs(lp.preferredRefreshRate - best.getRefreshRate()) > 0.1f) {
+                    lp.preferredDisplayModeId = best.getModeId();
+                    lp.preferredRefreshRate = best.getRefreshRate();
+                    window.setAttributes(lp);
+                }
+            }
+        }
     }
 
     /** Enforces transient system bars so accidental single swipes do not linger or pull the shade. */

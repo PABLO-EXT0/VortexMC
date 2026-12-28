@@ -19,12 +19,12 @@ def adapt(ui):
                 width: max(0px, parent.width - self.x - max(0px, root.width * 2 / 34 - root.right-inset));
                 height: parent.height;
             }"""),
-        ("property<length> side-width: 282px;", """// The user's front camera overlaps the left rail. Some OEMs report zero
-    // while immersive, so reserve at least 96 design pixels plus the normal gap.
-    property<length> rail-inset: max(96px, root.safe-area-insets.left + 16px);
+        ("property<length> side-width: 282px;", """// Reserve left-notch clearance without dwarfing the workspace at phone DPI.
+    property<length> rail-inset: max(76px, root.safe-area-insets.left + 8px);
     property<length> right-inset: root.safe-area-insets.right;
-    property<length> side-width: 282px + root.rail-inset;"""),
+    property<length> side-width: 240px + root.rail-inset;"""),
         ("SideBar { x: World.arrived ? 16px", "SideBar { x: World.arrived ? root.rail-inset + 16px"),
+        ("y: 16px; width: 266px; height: root.height - 32px;", "y: 16px; width: 228px; height: root.height - 32px;"),
         ("x: root.side-width; y: 0px; width: max(0px, root.width - self.x);",
          "x: root.side-width; y: 0px; width: max(0px, root.width - self.x - root.right-inset);"),
         ("x: root.width - self.width - 16px; y: World.arrived",
@@ -61,11 +61,85 @@ def adapt(ui):
          }'''),
     ])
     edit("chrome/side.slint", [
-        ("x: 25px; y: 0px; width: 38px; height: parent.height; clip: true;", "x: 25px; y: 5px; width: 38px; height: parent.height - 10px; clip: true; border-radius: 10px;"),
+        ("text: root.label; color: root.on || area.has-hover ? Tokens.ink : Tokens.muted; font-size: 18px; font-weight: 700;",
+         "text: root.label; color: root.on || area.has-hover ? Tokens.ink : Tokens.muted; font-size: 18px; font-weight: 700;"),
+        ("x: root.text-x; width: parent.width - self.x - 34px; height: parent.height;",
+         "x: root.text-x; width: parent.width - self.x - 16px; height: parent.height;"),
+        ("property<length> row-h: 55px;\n    property<length> top: 88px;", "property<length> row-h: 46px;\n    property<length> top: 72px;"),
+        ('Image { x: 15px; y: 10px; width: 42px; height: 42px; source: @image-url("vortex-swirl.png"); colorize: Tokens.ink; image-fit: contain; }\n        Text { x: 70px; y: 0px; height: parent.height; text: "VortexMC"; font-size: 24px; font-weight: 900; color: Tokens.ink; vertical-alignment: center; }',
+         'Image { x: 8px; y: 13px; width: 36px; height: 36px; source: @image-url("vortex-swirl.png"); colorize: Tokens.ink; image-fit: contain; }\n        Text { x: 52px; y: 0px; height: parent.height; text: "VortexMC"; font-size: 22px; font-weight: 900; color: Tokens.ink; vertical-alignment: center; }'),
+        ("x: 76px; y: root.slot-y + 2px; width: parent.width - 76px - 17px; height: 51px;", "x: 68px; y: root.slot-y + 2px; width: parent.width - 68px - 12px; height: 42px;"),
+        ("x: 76px; y: 2px; width: parent.width - 76px - 17px; height: 51px;", "x: 68px; y: 2px; width: parent.width - 68px - 12px; height: 42px;"),
+        ("text: root.level(tab.id);", 'text: "";'),
+        ("x: 25px; y: 0px; width: 38px; height: parent.height; clip: true;", "x: 20px; y: 5px; width: 36px; height: parent.height - 10px; clip: true; border-radius: 10px;"),
         ("width: 38px; height: root.row-h; source: World.map;", "x: 0px; y: 0px; width: parent.width; height: parent.height; source: World.map;"),
         ("source-clip-y: root.slice(tab.id); source-clip-height: 304;", "source-clip-y: root.slice(tab.id) + 76; source-clip-height: 152;"),
-        ("size: 45px; x: 7px;", "size: 38px; x: 11px;"),
+        ("x: 21px; y: root.slot-y; width: 46px; height: root.row-h; border-radius: 14px;",
+         "x: 16px; y: root.slot-y + 1px; width: 44px; height: root.row-h - 2px; border-radius: 12px;"),
+        ("size: 45px; x: 7px;", "size: 36px; x: 10px;"),
+        ("x: 20px; y: parent.height - 60px; height: 47px; width: parent.width - 40px; spacing: 6px; alignment: start;",
+         "x: 12px; y: parent.height - 56px; height: 47px; width: parent.width - 24px; spacing: 0px; alignment: space-between;"),
     ])
+    (ui / "widgets/scroll.slint").write_text("""import { ControlStyle } from "../controls/style.slint";
+
+export component BouncyScroll inherits Rectangle {
+    in property<length> content-width: root.width;
+    in property<length> content-height: 800px;
+    in-out property<length> content-y <=> flick.viewport-y;
+    in property<bool> interactive: true;
+    in property<bool> disabled: false;
+    in property<length> max-pull: 24px;
+    out property<length> max-scroll: max(0px, root.content-height - root.height);
+    out property<length> drawn-y: flick.viewport-y;
+
+    public pure function sees(y: length, h: length) -> bool {
+        y + h > -flick.viewport-y - 300px && y < root.height - flick.viewport-y + 300px
+    }
+
+    property<length> clamp-y: max(-root.max-scroll, min(0px, flick.viewport-y));
+    property<length> thumb-len: max(28px, (root.height - 8px) * min(1, root.height / max(1px, root.content-height)));
+    property<length> thumb-y: root.max-scroll <= 0px ? 0px : (-root.clamp-y / root.max-scroll) * (root.height - 8px - root.thumb-len);
+
+    changed max-scroll => {
+        if flick.viewport-y < -root.max-scroll {
+            flick.viewport-y = -root.max-scroll;
+        }
+    }
+
+    clip: true;
+    background: transparent;
+
+    flick := Flickable {
+        width: parent.width;
+        height: parent.height;
+        viewport-width: max(self.width, root.content-width);
+        viewport-height: max(self.height, root.content-height);
+        interactive: root.interactive && !root.disabled;
+        changed viewport-y => {
+            bar-timer.restart();
+        }
+        @children
+    }
+
+    bar-timer := Timer {
+        interval: 800ms;
+        triggered => { self.running = false; }
+    }
+
+    thumb := Rectangle {
+        x: parent.width - self.width - 3px;
+        y: 4px + root.thumb-y;
+        width: 4px;
+        height: root.thumb-len;
+        border-radius: self.width / 2;
+        background: #FFFFFF59;
+        opacity: (root.max-scroll > 0px && bar-timer.running) ? 1 : 0;
+        animate opacity { duration: ControlStyle.fast; easing: ControlStyle.ease; }
+    }
+
+    opacity: root.disabled ? 0.55 : 1;
+}
+""", encoding="utf-8")
     edit("host/horizon.slint", [
         ('import { NewInstanceState } from "new_instance.slint";', 'import { LibraryState } from "library.slint";'),
         ('NewInstanceState.show-horizon();', 'LibraryState.create-name = ""; LibraryState.create-loader = "horizon"; LibraryState.create-open = true;'),

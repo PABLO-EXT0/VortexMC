@@ -114,6 +114,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         if (state != null) { finish(); return; }
         instanceId = getIntent() != null ? getIntent().getStringExtra("instanceId") : null;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        GameSettings.applyRefreshRate(this, GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0));
         SurfaceView view = new SurfaceView(this);
         view.getHolder().addCallback(this);
         view.setOnTouchListener(this::touchSurface);
@@ -221,6 +222,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             controls.post(checkGrab);
         }
         applyImmersiveMode();
+        GameSettings.applyRefreshRate(this, GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0));
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
@@ -274,6 +276,11 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 nativeLoaded = true;
             }
             attachSurface(h.getSurface());
+            if (Build.VERSION.SDK_INT >= 31) {
+                int fps = GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0);
+                h.getSurface().setFrameRate(fps > 0 ? fps : 120f,
+                        Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+            }
             if (monitor == null) {
                 controls = new TouchControls(this, (type, x, y, action) -> {
                     if (type == 0 && action == 2) {

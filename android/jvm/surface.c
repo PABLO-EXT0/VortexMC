@@ -74,7 +74,8 @@ static ScrollCallback scroll_callback;
 static int input_ready;
 static int cursor_grabbed;
 static _Atomic unsigned long long presented_frames;
-static _Atomic int frame_limit = 60;
+static _Atomic int frame_limit = 120;
+static _Atomic int last_swap_interval = -1;
 static __thread int64_t last_presented_ns;
 JNIEXPORT void JNICALL Java_space_vortexmc_android_JavaGameActivity_frameLimit(JNIEnv *env, jclass cls, jint fps) {
     (void)env; (void)cls;
@@ -270,6 +271,10 @@ __attribute__((visibility("default"))) void pojavSwapBuffers(void *handle) {
         thread_context = ctx;
     }
     int cap = atomic_load(&frame_limit);
+    if (cap == 0 && fn_swap_interval != NULL && atomic_load(&last_swap_interval) != 0) {
+        fn_swap_interval(egl_display, 0);
+        atomic_store(&last_swap_interval, 0);
+    }
     if (cap > 0) {
         int64_t remaining = last_presented_ns + 1000000000LL / cap - now_ns();
         if (remaining > 0 && remaining < 1000000000LL) {
@@ -282,7 +287,11 @@ __attribute__((visibility("default"))) void pojavSwapBuffers(void *handle) {
         atomic_fetch_add_explicit(&presented_frames, 1, memory_order_relaxed);
 }
 __attribute__((visibility("default"))) void pojavSwapInterval(int interval) {
-    if (egl_ready) fn_swap_interval(egl_display, interval);
+    int want = atomic_load(&frame_limit) == 0 ? 0 : interval;
+    if (egl_ready && fn_swap_interval != NULL) {
+        fn_swap_interval(egl_display, want);
+        atomic_store(&last_swap_interval, want);
+    }
 }
 __attribute__((visibility("default"))) void pojavPumpEvents(void *window) {
     GameEvent batch[EVENT_CAPACITY];

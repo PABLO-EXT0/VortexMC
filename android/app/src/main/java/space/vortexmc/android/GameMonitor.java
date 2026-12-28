@@ -29,6 +29,7 @@ final class GameMonitor {
     private final Runnable onQuit;
     private final ScheduledExecutorService samples = Executors.newSingleThreadScheduledExecutor();
     private long lastFrames, lastMs;
+    private volatile int lastAppliedFps = -1;
     private volatile boolean running;
 
     GameMonitor(Activity host, LongSupplier frames, IntConsumer limit, TouchControls controls) {
@@ -85,6 +86,10 @@ final class GameMonitor {
         running = true;
         lastMs = SystemClock.elapsedRealtime();
         lastFrames = frames.getAsLong();
+        int initialFps = target(GameSettings.getFpsPreset(host, instanceId), power.getCurrentThermalStatus());
+        lastAppliedFps = initialFps;
+        limit.accept(initialFps);
+        host.runOnUiThread(() -> GameSettings.applyRefreshRate(host, initialFps));
         samples.scheduleWithFixedDelay(this::sample, 0, 1, TimeUnit.SECONDS);
     }
 
@@ -99,7 +104,12 @@ final class GameMonitor {
     private void sample() {
         if (!running) return;
         int thermal = power.getCurrentThermalStatus();
-        limit.accept(target(GameSettings.getFpsPreset(host, instanceId), thermal));
+        int targetFps = target(GameSettings.getFpsPreset(host, instanceId), thermal);
+        limit.accept(targetFps);
+        if (targetFps != lastAppliedFps) {
+            lastAppliedFps = targetFps;
+            host.runOnUiThread(() -> GameSettings.applyRefreshRate(host, targetFps));
+        }
         long now = SystemClock.elapsedRealtime(), count = frames.getAsLong();
         long fps = Math.round((count - lastFrames) * 1000.0 / Math.max(1, now - lastMs));
         lastFrames = count;
@@ -135,8 +145,11 @@ final class GameMonitor {
                     switch (action) {
                         case 0:
                             GameSettings.showSettingsDialog(host, controls, instanceId, () -> {
-                                limit.accept(target(GameSettings.getFpsPreset(host, instanceId),
-                                        power.getCurrentThermalStatus()));
+                                int nextFps = target(GameSettings.getFpsPreset(host, instanceId),
+                                        power.getCurrentThermalStatus());
+                                lastAppliedFps = nextFps;
+                                limit.accept(nextFps);
+                                GameSettings.applyRefreshRate(host, nextFps);
                                 updateChipAlpha();
                             });
                             break;

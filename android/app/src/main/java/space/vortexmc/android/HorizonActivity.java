@@ -2,10 +2,13 @@ package space.vortexmc.android;
 
 import android.app.NativeActivity;
 import android.graphics.Insets;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.Surface;
+import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -28,6 +31,8 @@ public final class HorizonActivity extends NativeActivity {
     private GameMonitor monitor;
     private TextView keyboardBtn;
     private String instanceId;
+    private SurfaceHolder activeHolder;
+    private int lastSurfaceFps = -1;
     private long lastBackMs;
 
     private final Runnable sync = new Runnable() {
@@ -38,17 +43,48 @@ public final class HorizonActivity extends NativeActivity {
                 setTouchSuppressed(GameSettings.isGamepadAutoHide(HorizonActivity.this)
                         && GameSettings.hasGamepad());
             } catch (UnsatisfiedLinkError ignored) { }
+            applySurfaceFrameRate(false);
             if (monitor != null) monitor.bringToFront();
             if (keyboardBtn != null) keyboardBtn.bringToFront();
             getWindow().getDecorView().postDelayed(this, 500);
         }
     };
 
+    private void applySurfaceFrameRate(boolean force) {
+        if (Build.VERSION.SDK_INT < 31 || activeHolder == null) return;
+        Surface surface = activeHolder.getSurface();
+        if (surface == null || !surface.isValid()) return;
+        int target = GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0);
+        int normalized = target > 0 ? target : 120;
+        if (!force && normalized == lastSurfaceFps) return;
+        lastSurfaceFps = normalized;
+        surface.setFrameRate((float) normalized,
+                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS);
+    }
+
+    @Override public void surfaceCreated(SurfaceHolder holder) {
+        super.surfaceCreated(holder);
+        activeHolder = holder;
+        applySurfaceFrameRate(true);
+    }
+
+    @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+        super.surfaceChanged(holder, format, width, height);
+        activeHolder = holder;
+        applySurfaceFrameRate(true);
+    }
+
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (activeHolder == holder) activeHolder = null;
+        super.surfaceDestroyed(holder);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         GameSettings.applyImmersive(this);
         instanceId = getIntent() != null ? getIntent().getStringExtra("instanceId") : null;
+        GameSettings.applyRefreshRate(this, GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0));
         addKeyboardButton();
         monitor = new GameMonitor(this, HorizonActivity::presentedFrames, HorizonActivity::frameLimit,
                 null, instanceId, () -> {
@@ -109,6 +145,7 @@ public final class HorizonActivity extends NativeActivity {
     @Override protected void onResume() {
         super.onResume();
         GameSettings.applyImmersive(this);
+        GameSettings.applyRefreshRate(this, GameMonitor.target(GameSettings.getFpsPreset(this, instanceId), 0));
         if (monitor != null) monitor.bringToFront();
         if (keyboardBtn != null) keyboardBtn.bringToFront();
         getWindow().getDecorView().post(sync);

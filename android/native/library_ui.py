@@ -45,7 +45,7 @@ def adapt(ui: Path) -> None:
         '        SideBar { x: World.arrived ? 16px : -290px;',
         '''        if Nav.route == "home": Rectangle {
             x: root.side-width + 18px; y: root.height - 72px; width: min(580px, root.width - root.side-width - 300px); height: 46px;
-            border-radius: 18px; background: Tokens.glass; visible: self.width > 180px;
+            border-radius: 18px; background: Tokens.glass; visible: self.width > 180px && (LibraryState.folder == "" || LibraryState.message != "");
             Text {
                 x: 14px; width: parent.width - 150px; height: parent.height;
                 text: LibraryState.message != "" ? LibraryState.message : LibraryState.folder == "" ? "Choose where to store games" : LibraryState.folder;

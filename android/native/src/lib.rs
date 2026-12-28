@@ -12,10 +12,10 @@ use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc};
 
 fn fit_canvas(app: &AppWindow) {
-    // Match vx-ui-shell's logical canvas, including on extra-wide phones.
+    // Tune the logical canvas for phone readability while keeping full 20:9 Skylands geometry.
     let window = app.window();
     let size = window.size();
-    let scale_factor = (size.width as f32 / 1920.).min(size.height as f32 / 1080.);
+    let scale_factor = (size.width as f32 / 1440.).min(size.height as f32 / 810.);
     if scale_factor > 0. && (window.scale_factor() - scale_factor).abs() > 0.0001 {
         window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor });
         window.dispatch_event(WindowEvent::Resized {

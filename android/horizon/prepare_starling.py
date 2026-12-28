@@ -153,31 +153,25 @@ def patch_android_entry(source: Path) -> None:
     if game.count(old_exit) != 1:
         raise ValueError("Unexpected exit_app in Starling game.rs")
     game = game.replace(old_exit, "fn exit_app(events: &dyn event_loop::EventLoopCtl) {\n    events.exit();\n}")
-    ime_marker = "        self.flush_ime(&mut hud);"
-    if game.count(ime_marker) != 1:
-        raise ValueError("Unexpected flush_ime marker in Starling game.rs")
-    fps_hud = """        #[cfg(target_os = "android")]
-        if crate::vortex_input::fps_visible() {
-            let mut ui = horizon_client::ui_theme::Ui::mobile(&self.gui.atlas, &mut hud, (0.0, 0.0));
-            let theme = horizon_client::ui_theme::active_theme();
-            let label = format!("{} FPS", self.fps.round() as i32);
-            let bw = (ui.measure(horizon_client::ui_theme::Face::SemiBold, 10.5, &label) + 18.0)
-                .clamp(56.0, 110.0);
-            let (bx, by) = (56.0_f32, 10.0_f32);
-            ui.rounded(bx, by, bw, 24.0, 12.0, theme.bg_solid);
-            ui.border(bx, by, bw, 24.0, 12.0, theme.accent);
-            ui.centered_fit(
-                horizon_client::ui_theme::Face::SemiBold,
-                10.0,
-                [bx + 6.0, by, bw - 12.0, 24.0],
-                theme.accent_text,
-                &label,
-            );
-            ui.finish();
-        }
-"""
-    game = game.replace(ime_marker, fps_hud + ime_marker)
     game_path.write_text(game, encoding="utf-8")
+
+    options_path = path.parent / "game" / "options.rs"
+    options = options_path.read_text(encoding="utf-8")
+    fps_marker = """    pub(super) fn framerate_limit(&self) -> i32 {
+        let context = FrameContext {"""
+    if options.count(fps_marker) != 1:
+        raise ValueError("Unexpected framerate_limit in Starling game/options.rs")
+    options = options.replace(fps_marker, """    pub(super) fn framerate_limit(&self) -> i32 {
+        #[cfg(target_os = "android")]
+        {
+            if self.backgrounded {
+                return 10;
+            }
+            let cap = crate::vortex_input::cap();
+            return if cap == 0 { 260 } else { cap as i32 };
+        }
+        let context = FrameContext {""")
+    options_path.write_text(options, encoding="utf-8")
     start = text.find(marker)
     if start < 0 or text.count(marker) != 1:
         raise ValueError("Pinned Android entry file must contain exactly one android_main function")

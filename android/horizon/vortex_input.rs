@@ -9,7 +9,7 @@ static PLAYING: AtomicBool = AtomicBool::new(false);
 static SHOW_FPS: AtomicBool = AtomicBool::new(true);
 static SUPPRESS_TOUCH: AtomicBool = AtomicBool::new(false);
 static FRAMES: AtomicU64 = AtomicU64::new(0);
-static CAP: AtomicU64 = AtomicU64::new(60);
+static CAP: AtomicU64 = AtomicU64::new(120);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 static EVENTS: Mutex<Vec<(&'static str, bool)>> = Mutex::new(Vec::new());
 static MOTION: Mutex<(f64,f64)> = Mutex::new((0.,0.));
@@ -20,6 +20,10 @@ pub fn fps_visible() -> bool {
 
 pub fn touch_suppressed() -> bool {
     SUPPRESS_TOUCH.load(Relaxed)
+}
+
+pub fn cap() -> u64 {
+    CAP.load(Relaxed)
 }
 
 #[unsafe(no_mangle)]
