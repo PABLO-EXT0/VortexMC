@@ -23,6 +23,7 @@ android {
         applicationId 'space.vortexmc.android'
         minSdk 31
         targetSdk 35
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', 'false'
         buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', 'false'
         versionCode 9
@@ -75,6 +76,9 @@ tasks.register('verifyNativeLibrary') {
 tasks.named('preBuild').configure { dependsOn 'verifyNativeLibrary' }
 
 dependencies {
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
     implementation 'androidx.core:core:1.15.0'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
     implementation 'org.tukaani:xz:1.10'
@@ -95,3 +99,13 @@ android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/jvmCh
 tasks.named('preBuild').configure { dependsOn jvmProbe }
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/gameComponents'))
 tasks.withType(Test).configureEach { testLogging { exceptionFormat = 'full' } }
+
+// The OpenJDK diagnostic lives in the instrumentation APK only.
+def windowProbe = tasks.register('compileWindowCheck', JavaCompile) {
+    source = files('../jvm/VortexWindowCheck.java')
+    classpath = fileTree("build/generated/gameComponents/bindings") { include "*.jar" }
+    destinationDirectory = layout.buildDirectory.dir('generated/windowCheck')
+    options.release = 17
+}
+android.sourceSets.androidTest.assets.srcDir(layout.buildDirectory.dir('generated/windowCheck'))
+tasks.matching { it.name == 'mergeDebugAndroidTestAssets' }.configureEach { dependsOn windowProbe }

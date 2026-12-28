@@ -86,3 +86,24 @@ jobs:
           path: android/build/VortexMC-*-dev-${{ matrix.abi }}.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Verify Java game window on Android 16
+        if: matrix.abi == 'x86_64'
+        timeout-minutes: 18
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+          bash ci/check-window.sh
+
+  horizon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile pinned ARM64 Horizon host without game assets
+        run: |
+          rustup target add --toolchain 1.95.0 aarch64-linux-android
+          python3 android/horizon/prepare_starling.py --native-only
+          readelf -Ws android/horizon/staged/libhorizon_android.so | grep 'ANativeActivity_onCreate'

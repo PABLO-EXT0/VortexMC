@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Build and stage the pinned Starling Android native library in CI.
+
+No Minecraft assets are downloaded on the build worker. Generated engine tables
+are supplied as a separately approved ZIP and checked against a strict allowlist.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+PIN = "87a7645d4c462cc5eb1dfb99c4103fa35fe18295"
+REPOSITORY = "https://github.com/Arrtron/starling.git"
+MAX_TABLE_BYTES = 128 * 1024 * 1024
+ROOT = Path(__file__).resolve().parents[2]
+OUTPUT = Path(__file__).resolve().parent / "staged"
+TOP_FILES = {
+    "attributes.json", "block-behaviours.json", "cached-collision.nbt",
+    "command-registries.json", "commands.json", "creative-inventory.json",
+    "damage-catalog.json", "entity-models.json", "entity-types.json",
+    "facts.json", "gameplay-facts.json", "horizon-resources.json", "items.json",
+    "landing-definitions.json", "mob-data.json", "model-states.json",
+    "movement-properties.nbt", "occlusion.nbt", "player-float-ids.json",
+    "registries.json", "render-definitions.json",
+}
+BIOME_FILES = {
+    "biome-parameters/nether.json", "biome-parameters/overworld.json",
+    "worldgen/biome_parameters/nether.json", "worldgen/biome_parameters/overworld.json",
+}
+WORLDGEN_FILES = {
+    "block-properties.nbt", "cached-collision.nbt", "cached-support.nbt",
+    "survival-rules.json", "survival-extra-definitions.json",
+    "placement-definitions.json", "structure-blocks.json",
+}
+
+
+def allowed_table(name: str) -> bool:
+    path = PurePosixPath(name)
+    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        return False
+    if len(path.parts) == 1:
+        return path.name in TOP_FILES
+    if name in BIOME_FILES or name == "worldgen/block_flags.json":
+        return True
+    return len(path.parts) == 3 and path.parts[:2] == ("worldgen", "blocks") and path.name in WORLDGEN_FILES
+
+
+def run(args: list[str], *, cwd: Path, env: dict[str, str] | None = None) -> None:
+    print("+", " ".join(args), flush=True)
+    subprocess.run(args, cwd=cwd, env=env, check=True)
+
+
+def extract_tables(archive_path: Path, destination: Path) -> list[str]:
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"Approved generated engine-table archive is missing: {archive_path}")
+    names: list[str] = []
+    total = 0
+    with zipfile.ZipFile(archive_path) as archive:
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            name = item.filename
+            if not allowed_table(name):
+                raise ValueError(f"Engine-table archive contains a disallowed file: {name}")
+            if name in names:
+                raise ValueError(f"Engine-table archive contains a duplicate: {name}")
+            if (item.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError(f"Engine-table archive contains a symlink: {name}")
+            total += item.file_size
+            if total > MAX_TABLE_BYTES:
+                raise ValueError("Generated engine tables exceed the 128 MiB safety limit")
+            target = destination.joinpath(*PurePosixPath(name).parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(item) as src, target.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            names.append(name)
+    required = {"horizon-resources.json", "worldgen/blocks/structure-blocks.json"}
+    missing = required - set(names)
+    if missing:
+        raise ValueError("Generated tables are incomplete: " + ", ".join(sorted(missing)))
+    return names
+
+
+def patch_android_entry(source: Path) -> None:
+    marker = "fn android_main(app: AndroidApp) {"
+    matches = []
+    for path in source.rglob("*.rs"):
+        text = path.read_text(encoding="utf-8")
+        if marker in text:
+            matches.append((path, text))
+    if len(matches) != 1:
+        raise ValueError(f"Expected one pinned Android entry point; found {len(matches)}")
+    path, text = matches[0]
+    start = text.find(marker)
+    if text.find(marker, start + len(marker)) >= 0:
+        raise ValueError("Pinned Android entry file has duplicate android_main functions")
+    end = text.rfind("\n}")
+    if end < start:
+        raise ValueError("Could not locate the end of upstream android_main")
+    body = r'''fn android_main(app: AndroidApp) {
+    use winit::platform::android::activity::input::Axis;
+    use std::path::PathBuf;
+    for axis in [Axis::Vscroll, Axis::Hscroll, Axis::RelativeX, Axis::RelativeY] {
+        app.enable_motion_axis(axis);
+    }
+    init_logging();
+    let Some(app_home) = app.internal_data_path() else {
+        log::error!("Android supplied no private files directory");
+        return;
+    };
+    let request_path = app_home.join("vortex-horizon-request.json");
+    let bytes = match std::fs::read(&request_path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            log::error!("Missing one-shot Vortex Horizon launch request: {error}");
+            return;
+        }
+    };
+    let _ = std::fs::remove_file(&request_path);
+    #[derive(serde::Deserialize)]
+    struct Request { name: String, home: PathBuf }
+    let request: Request = match serde_json::from_slice(&bytes) {
+        Ok(request) => request,
+        Err(error) => {
+            log::error!("Invalid Vortex Horizon launch request: {error}");
+            return;
+        }
+    };
+    if request.name.is_empty() || request.name.len() > 16
+        || !request.name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        || !request.home.is_absolute()
+    {
+        log::error!("Rejected invalid Vortex Horizon launch request");
+        return;
+    }
+    let game_root = app_home.join("game-homes");
+    let (Ok(game_root), Ok(game_home)) = (
+        std::fs::canonicalize(&game_root), std::fs::canonicalize(&request.home),
+    ) else {
+        log::error!("Vortex Horizon game home is missing or inaccessible");
+        return;
+    };
+    if !game_home.starts_with(&game_root) || !game_home.is_dir() {
+        log::error!("Rejected Horizon home outside private game-homes directory");
+        return;
+    }
+    backend::initialize(game_home.clone());
+    let Some(cache) = platform::cache_dir() else {
+        log::error!("Android supplied no application cache directory");
+        return;
+    };
+    horizon_client::android_runtime::configure_cache_dir(cache.clone());
+    horizon_client::official_install::configure_download_cache_dir(cache);
+    horizon_client::android_runtime::install_clipboard(horizon_client::android_runtime::ClipboardHooks {
+        get: platform::clipboard_get, set: platform::clipboard_set,
+    });
+    if !horizon_client::official_install::ready(&game_home) {
+        let Some(mut tables) = app.asset_manager().open(c"engine-data.zip") else {
+            log::error!("Horizon resources are incomplete and this APK has no approved generated engine tables");
+            return;
+        };
+        let table_copy = (|| -> std::io::Result<()> {
+            let staging = game_home.join("engine-data.partial");
+            let mut file = std::fs::File::create(&staging)?;
+            std::io::copy(&mut tables, &mut file)?;
+            drop(file);
+            std::fs::rename(staging, game_home.join("engine-data.zip"))
+        })();
+        if let Err(error) = table_copy {
+            log::error!("Cannot stage generated Horizon tables: {error}");
+            return;
+        }
+        if let Err(error) = horizon_client::official_install::install_with_progress(&game_home, |_| {}) {
+            log::error!("Official on-device Horizon resource preparation failed: {error}");
+            let _ = std::fs::write(game_home.join("horizon-install-error.txt"), error.to_string());
+            return;
+        }
+    }
+    let resources = game_home.join(".local/horizon-client").join(horizon_core::VANILLA_VERSION);
+    let request = game_launch::LaunchRequest {
+        resources, game_home, session_file: None, offline_name: request.name,
+        server: String::new(), control_socket: None, extra_arguments: Vec::new(),
+        open_gl: false, gpu_batching: false,
+    };
+    APP.with(|slot| *slot.borrow_mut() = Some(app));
+    let result = match android_event_loop() {
+        Ok(events) => match game_launch::start(request) {
+            Ok(mut game) => events.run_app(&mut *game).map_err(Into::into),
+            Err(error) => Err(error),
+        },
+        Err(error) => Err(error.into()),
+    };
+    if let Err(error) = result {
+        log::error!("Horizon game failed: {error}");
+        let _ = std::fs::write(game_home.join("horizon-android-error.txt"), error.to_string());
+    }
+    std::process::exit(0);
+}'''
+    path.write_text(text[:start] + body + text[end + 2:], encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native-only", action="store_true", help="Compile the Android Rust library without generated tables; it can only start a game home that is already officially prepared")
+    parser.add_argument("--engine-tables", type=Path, help="Approved generated-table ZIP; required unless --native-only is selected")
+    parser.add_argument("--abi", choices=("arm64-v8a", "x86_64"), default=os.environ.get("HORIZON_ABI", "arm64-v8a"))
+    args = parser.parse_args()
+    if args.native_only == bool(args.engine_tables):
+        parser.error("provide --engine-tables OR --native-only")
+    tables_zip = args.engine_tables.resolve() if args.engine_tables else None
+    output = OUTPUT.resolve()
+    with tempfile.TemporaryDirectory(prefix="vortex-starling-") as temporary:
+        checkout = Path(temporary) / "starling"
+        run(["git", "clone", "--filter=blob:none", "--no-checkout", REPOSITORY, str(checkout)], cwd=ROOT)
+        run(["git", "checkout", "--detach", PIN], cwd=checkout)
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+        if revision != PIN:
+            raise RuntimeError(f"Starling checkout pin mismatch: {revision}")
+        lock = json.loads((checkout / "research-lock.json").read_text(encoding="utf-8"))
+        version = lock["minecraft"]["version"]
+        digest = "not-supplied"
+        if tables_zip is not None:
+            resource_dir = checkout / ".local" / "horizon-client" / version
+            table_names = extract_tables(tables_zip, resource_dir)
+            digest = hashlib.sha256(tables_zip.read_bytes()).hexdigest()
+            print(f"Accepted {len(table_names)} generated table files; SHA-256={digest}")
+        else:
+            print("Native-only build: no generated table input is copied or bundled")
+        patch_android_entry(checkout)
+        env = dict(os.environ)
+        env["HORIZON_TELEMETRY_URL"] = ""
+        env["HORIZON_ANDROID_PUBLIC"] = "1"
+        run(["python3", str(checkout / "tools/android_build.py"), "--abi", args.abi,
+             "--rust-only", "--public", "--profile", "release"], cwd=checkout, env=env)
+        target = "aarch64-linux-android" if args.abi == "arm64-v8a" else "x86_64-linux-android"
+        library = checkout / "target" / target / "release" / "libhorizon_android.so"
+        if not library.is_file():
+            raise FileNotFoundError(f"Expected native library was not produced: {library}")
+        for notice in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            if not (checkout / notice).is_file():
+                raise FileNotFoundError(f"Pinned checkout is missing required {notice}")
+        output.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(library, output / "libhorizon_android.so")
+        shutil.copy2(checkout / "LICENSE", output / "LICENSE")
+        shutil.copy2(checkout / "THIRD_PARTY_NOTICES.md", output / "THIRD_PARTY_NOTICES.md")
+        (output / "source-revision.txt").write_text(revision + "\n", encoding="utf-8")
+        (output / "engine-tables.sha256").write_text(digest + "\n", encoding="utf-8")
+        print(f"Staged Horizon Rust library and notices at {output}")
+
+
+if __name__ == "__main__":
+    main()

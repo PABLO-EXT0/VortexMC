@@ -2,7 +2,7 @@
 """Create an Android stable update feed from an existing signed APK.
 
 Requires apksigner and Python cryptography. Reads the existing raw Ed25519 seed
-from VORTEX_UPDATE_SIGNING_KEY, validates its public key, and never writes the key.
+from UPDATE_SIGNING_KEY, validates its public key, and never writes the key.
 """
 import argparse
 import base64
@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import zipfile
 from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -31,8 +32,8 @@ def main():
     if not re.fullmatch(r"\d+\.\d+\.\d+", args.version) or args.version_code <= 0:
         parser.error("version must be X.Y.Z and version-code must be positive")
     if not args.apk.is_file(): parser.error("APK must exist")
-    encoded_seed = os.environ.get("VORTEX_UPDATE_SIGNING_KEY")
-    if not encoded_seed: parser.error("VORTEX_UPDATE_SIGNING_KEY must contain the existing base64 raw Ed25519 seed")
+    encoded_seed = os.environ.pop("UPDATE_SIGNING_KEY", None)
+    if not encoded_seed: parser.error("UPDATE_SIGNING_KEY must contain the existing base64 raw Ed25519 seed")
     try:
         seed = base64.b64decode(encoded_seed, validate=True)
         if len(seed) != 32: raise ValueError("seed must be 32 bytes")
@@ -46,6 +47,13 @@ def main():
     match = re.search(r"certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", cert_text)
     if not match:
         parser.error("apksigner did not report a verified certificate SHA-256")
+    badging = subprocess.check_output(["aapt", "dump", "badging", str(args.apk)], text=True)
+    app = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging, re.MULTILINE)
+    if not app or app.group(1) != PACKAGE or int(app.group(2)) != args.version_code or app.group(3) != args.version:
+        parser.error("APK package, version code, or version name does not match requested stable manifest")
+    with zipfile.ZipFile(args.apk) as archive:
+        if not any(entry.startswith(f"lib/{args.abi}/") for entry in archive.namelist()):
+            parser.error("APK does not contain native libraries for the requested ABI")
     raw_apk = args.apk.read_bytes()
     name = f"VortexMC-android-{args.abi}-v{args.version}.apk"
     manifest = {
@@ -65,7 +73,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(data)
     signature = private_key.sign(data)
-    args.output.with_name("update-android.json.sig").write_text(base64.b64encode(signature).decode("ascii") + "\n")
+    args.output.with_name(args.output.name + ".sig").write_text(base64.b64encode(signature).decode("ascii") + "\n")
     print(f"Wrote {args.output} and detached signature; release the APK as android-v{args.version}/{name}.")
 
 if __name__ == "__main__":
