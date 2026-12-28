@@ -1,6 +1,5 @@
 package space.vortexmc.android;
 
-import android.app.NativeActivity;
 import android.content.Context;
 import android.content.Intent;
 import org.json.JSONObject;
@@ -30,7 +29,7 @@ final class HorizonLaunch {
             Files.move(temp.toPath(), new File(root, REQUEST).toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { temp.delete(); }
-        return new Intent(app, NativeActivity.class);
+        return new Intent(app, HorizonActivity.class);
     }
 
     static void validateHome(File root, File home) throws IOException {

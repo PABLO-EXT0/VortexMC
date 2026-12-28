@@ -62,7 +62,11 @@ public final class FabricModsTest {
         FabricMods.Mod disabled = FabricMods.setEnabled(home, "cool_mod", false);
         assertFalse(disabled.enabled);
         assertEquals("cool-mod-1.2.3.jar.disabled", disabled.file.getName());
-        assertFalse(FabricMods.list(new File(base, "instance-b")).size() > 0);
+        File second = new File(base, "instance-b");
+        try { FabricMods.list(second); fail("Missing homes must not be created by a mod operation"); }
+        catch (java.io.IOException expected) { assertFalse(second.exists()); }
+        assertTrue(second.mkdir());
+        assertTrue(FabricMods.list(second).isEmpty());
         FabricMods.Mod enabled = FabricMods.setEnabled(home, "cool_mod", true);
         assertTrue(enabled.enabled);
         assertEquals("cool-mod-1.2.3.jar", enabled.file.getName());

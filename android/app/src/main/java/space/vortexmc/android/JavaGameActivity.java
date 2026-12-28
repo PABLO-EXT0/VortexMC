@@ -19,6 +19,21 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     private static final String TAG = "VortexJavaGame";
     private static native void attachSurface(Surface surface);
     static native void input(int type, double x, double y, int action);
+    static native long presentedFrames();
+    static native void frameLimit(int fps);
+    private GameMonitor monitor;
+    private TouchControls controls;
+    private boolean mouseDown, looking;
+    private float lastX, lastY;
+    private double lookX, lookY;
+    private final Runnable checkGrab = new Runnable() {
+        @Override public void run() {
+            if (!nativeLoaded || controls == null || isFinishing()) return;
+            controls.setVisible(controls.isEditorEnabled() || grabbed());
+            controls.postDelayed(this, 100);
+        }
+    };
+    static native boolean grabbed();
     private boolean started;
     private boolean nativeLoaded;
     private View.OnAttachStateChangeListener decorAttachListener;
@@ -76,16 +91,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         SurfaceView view = new SurfaceView(this);
         view.getHolder().addCallback(this);
-        view.setOnTouchListener((v,e) -> {
-            if (!nativeLoaded) return true;
-            input(0, e.getX(), e.getY(), 0);
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: input(1,0,0,1); break;
-                case MotionEvent.ACTION_CANCEL:
-                case MotionEvent.ACTION_UP: input(1,0,0,0); break;
-            }
-            return true;
-        });
+        view.setOnTouchListener(this::touchSurface);
         setContentView(view);
         View decor = getWindow().getDecorView();
         decorAttachListener = new View.OnAttachStateChangeListener() {
@@ -94,6 +100,47 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         };
         decor.addOnAttachStateChangeListener(decorAttachListener);
         applyImmersiveMode();
+    }
+
+    private boolean touchSurface(View view, MotionEvent e) {
+        if (!nativeLoaded || (controls != null && controls.isEditorEnabled())) return true;
+        float x = e.getX(), y = e.getY();
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            looking = grabbed();
+            lastX = x;
+            lastY = y;
+            if (!looking) {
+                input(0, x, y, 0);
+                input(1, 0, 0, 1);
+                mouseDown = true;
+            }
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (looking && grabbed()) {
+                lookX += x - lastX;
+                lookY += y - lastY;
+                input(0, lookX, lookY, 0);
+            } else if (mouseDown) input(0, x, y, 0);
+            lastX = x;
+            lastY = y;
+        } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+            releasePointer();
+        }
+        return true;
+    }
+
+    private void releasePointer() {
+        if (mouseDown) input(1, 0, 0, 0);
+        mouseDown = looking = false;
+    }
+
+    @Override protected void onPause() {
+        releasePointer();
+        if (controls != null) {
+            controls.removeCallbacks(checkGrab);
+            controls.releaseAll();
+        }
+        super.onPause();
     }
 
     /** Android 16 can create the window before its decor has an InsetsController. */
@@ -108,6 +155,10 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
 
     @Override protected void onResume() {
         super.onResume();
+        if (controls != null) {
+            controls.removeCallbacks(checkGrab);
+            controls.post(checkGrab);
+        }
         applyImmersiveMode();
     }
 
@@ -129,6 +180,27 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 nativeLoaded = true;
             }
             attachSurface(h.getSurface());
+            if (monitor == null) {
+                controls = new TouchControls(this, (type, x, y, action) -> {
+                    if (type == 0 && action == 2) {
+                        lookX += x;
+                        lookY += y;
+                        input(0, lookX, lookY, 0);
+                    } else input(type, x, y, action);
+                });
+                controls.setVisible(false);
+                addContentView(controls, new android.widget.FrameLayout.LayoutParams(-1, -1));
+                controls.setOnApplyWindowInsetsListener((v, insets) -> {
+                    android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                    int gap = (int)(getResources().getDisplayMetrics().density * 24);
+                    controls.setSafeInsets(Math.max(safe.left, gap), safe.top, Math.max(safe.right, gap), safe.bottom);
+                    return insets;
+                });
+                controls.requestApplyInsets();
+                getWindow().getDecorView().post(checkGrab);
+                monitor = new GameMonitor(this, JavaGameActivity::presentedFrames, JavaGameActivity::frameLimit, controls);
+                monitor.start();
+            }
         } catch (LinkageError failure) {
             // Keep logs useful without ever logging the launch arguments or account data.
             Log.e(TAG, "Unable to initialize the Java game runtime (" + failure.getClass().getSimpleName() + ").");
@@ -148,6 +220,10 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             catch (Exception | LinkageError failure) {
                 Log.e(TAG, "Java game launch failed (" + failure.getClass().getSimpleName() + ").");
                 result = -3;
+            }
+            if (result == 0 && presentedFrames() == 0) {
+                Log.w(TAG, "Java exited before the first successful frame swap.");
+                result = -4;
             }
             final int status = result;
             if (status != 0) Log.w(TAG, "Java process returned code " + status);
@@ -188,6 +264,12 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     }
 
     @Override protected void onDestroy() {
+        if (controls != null) {
+            getWindow().getDecorView().removeCallbacks(checkGrab);
+            controls.removeCallbacks(checkGrab);
+            controls.releaseAll();
+        }
+        if (monitor != null) monitor.close();
         if (decorAttachListener != null && getWindow() != null)
             getWindow().getDecorView().removeOnAttachStateChangeListener(decorAttachListener);
         super.onDestroy();

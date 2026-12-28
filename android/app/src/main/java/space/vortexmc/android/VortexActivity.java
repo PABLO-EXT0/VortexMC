@@ -151,6 +151,11 @@ public final class VortexActivity extends NativeActivity {
             if (resultCode != RESULT_OK) {
                 int code = data == null ? 0 : data.getIntExtra("javaExit", 0);
                 String reason = code == -2 ? "Not enough available memory to start Java."
+                        : code == -4 ? "Java exited before displaying a frame."
+                        : code == -103 ? "Could not load the Java launcher library."
+                        : code == -110 ? "Could not load the Java virtual machine."
+                        : code == -111 ? "Could not load the Java runtime library."
+                        : code == -112 ? "Could not load the Java networking library."
                         : code == -1 ? "The game launch request expired."
                         : code == 0 ? "Game process closed unexpectedly."
                         : "Java stopped with code " + code + ".";

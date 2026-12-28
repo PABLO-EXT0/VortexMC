@@ -7,6 +7,8 @@
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdatomic.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -70,6 +72,32 @@ static CursorEnterCallback cursor_enter_callback;
 static ScrollCallback scroll_callback;
 static int input_ready;
 static int cursor_grabbed;
+static _Atomic unsigned long long presented_frames;
+static _Atomic int frame_limit = 60;
+static __thread int64_t last_presented_ns;
+JNIEXPORT void JNICALL Java_space_vortexmc_android_JavaGameActivity_frameLimit(JNIEnv *env, jclass cls, jint fps) {
+    (void)env; (void)cls;
+    if (fps >= 15 && fps <= 120) atomic_store(&frame_limit, fps);
+}
+
+static int64_t now_ns(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000000000LL + t.tv_nsec;
+}
+
+JNIEXPORT jlong JNICALL Java_space_vortexmc_android_JavaGameActivity_presentedFrames(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    return (jlong)atomic_load_explicit(&presented_frames, memory_order_relaxed);
+}
+
+JNIEXPORT jboolean JNICALL Java_space_vortexmc_android_JavaGameActivity_grabbed(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    pthread_mutex_lock(&state_lock);
+    int value = cursor_grabbed;
+    pthread_mutex_unlock(&state_lock);
+    return value ? JNI_TRUE : JNI_FALSE;
+}
 static char clipboard_text[65536];
 static unsigned char gamepad_buttons[16];
 static float gamepad_axes[8];
@@ -230,7 +258,24 @@ __attribute__((visibility("default"))) void pojavTerminate(void) {
 __attribute__((visibility("default"))) void pojavSetWindowHint(int hint, int value) { (void)hint; (void)value; }
 __attribute__((visibility("default"))) void pojavSwapBuffers(void *handle) {
     GameContext *ctx = (GameContext *)handle;
-    if (ctx != NULL && refresh_surface(ctx)) fn_swap_buffers(egl_display, ctx->surface);
+    if (!ctx || !refresh_surface(ctx)) {
+        struct timespec delay = {0, 32000000L};
+        nanosleep(&delay, NULL);
+        return;
+    }
+    // SurfaceView may have been recreated during a background / foreground transition.
+    if (fn_get_current_surface(EGL_DRAW) != ctx->surface || fn_get_current_context() != ctx->egl) {
+        if (!fn_make_current(egl_display, ctx->surface, ctx->surface, ctx->egl)) return;
+        thread_context = ctx;
+    }
+    int64_t remaining = last_presented_ns + 1000000000LL / atomic_load(&frame_limit) - now_ns();
+    if (remaining > 0 && remaining < 1000000000LL) {
+        struct timespec delay = {0, (long)remaining};
+        nanosleep(&delay, NULL);
+    }
+    last_presented_ns = now_ns();
+    if (fn_swap_buffers(egl_display, ctx->surface))
+        atomic_fetch_add_explicit(&presented_frames, 1, memory_order_relaxed);
 }
 __attribute__((visibility("default"))) void pojavSwapInterval(int interval) {
     if (egl_ready) fn_swap_interval(egl_display, interval);

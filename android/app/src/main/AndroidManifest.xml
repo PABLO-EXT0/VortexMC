@@ -19,7 +19,7 @@
         </activity>
         <activity android:name=".JavaGameActivity" android:exported="false" android:process=":game"
             android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
-        <activity android:name="android.app.NativeActivity" android:exported="false"
+        <activity android:name=".HorizonActivity" android:exported="false"
             android:process=":horizon" android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize">
             <meta-data android:name="android.app.lib_name" android:value="horizon_android" />

@@ -61,7 +61,8 @@ final class InstanceActions {
 
     void show() {
         boolean fabric = "fabric".equals(source.optString("loader"));
-        choose(source.optString("name"), fabric ? new String[]{"Duplicate", "Copy world", "Fabric mods"}
+        boolean horizon = "horizon".equals(source.optString("loader"));
+        choose(source.optString("name"), fabric || horizon ? new String[]{"Duplicate", "Copy world", horizon ? "Horizon mods" : "Fabric mods"}
                 : new String[]{"Duplicate", "Copy world"}, action -> {
             if (action == 0) background(() -> done.accept(SafInstanceLibrary.duplicate(activity, tree, new JSONObject().put("id", id))));
             else if (action == 1) background(this::worlds);
@@ -98,6 +99,24 @@ final class InstanceActions {
 
     private void mods() throws Exception {
         File home = GameHome.stage(activity, tree, id);
+        if ("horizon".equals(source.optString("loader"))) {
+            List<HorizonMods.Mod> packages = HorizonMods.list(home);
+            String[] choices = new String[packages.size() + 1];
+            choices[0] = "Import a Horizon .hmod…";
+            for (int i = 0; i < packages.size(); i++) {
+                HorizonMods.Mod mod = packages.get(i);
+                choices[i+1] = (mod.enabled ? "Disable " : "Enable ") + mod.name + " " + mod.version;
+            }
+            choose("Horizon mods", choices, i -> {
+                if (i == 0) activity.pickMod(this);
+                else background(() -> {
+                    HorizonMods.Mod mod = packages.get(i-1);
+                    HorizonMods.setEnabled(home, mod.id, !mod.enabled);
+                    mods();
+                });
+            });
+            return;
+        }
         List<FabricMods.Mod> mods = FabricMods.list(home);
         String[] labels = new String[mods.size() + 1];
         labels[0] = "Import a Fabric JAR…";
@@ -122,7 +141,9 @@ final class InstanceActions {
     void picked(Uri uri) {
         if (uri == null) { close(); return; }
         background(() -> {
-            FabricMods.importJar(activity, uri, GameHome.stage(activity, tree, id));
+            File home = GameHome.stage(activity, tree, id);
+            if ("horizon".equals(source.optString("loader"))) HorizonMods.importMod(activity, uri, home);
+            else FabricMods.importJar(activity, uri, home);
             mods();
         });
     }

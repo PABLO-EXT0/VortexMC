@@ -26,8 +26,8 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'boolean', 'ALLOW_SIGNED_OUT_TESTING', 'false'
         buildConfigField 'boolean', 'MINECRAFT_SIGN_IN', 'false'
-        versionCode 9
-        versionName '0.3.5-dev'
+        versionCode 10
+        versionName '0.3.6-dev'
 
         ndk {
             abiFilters providers.gradleProperty('vortexAbi').getOrElse('arm64-v8a')
@@ -81,6 +81,7 @@ dependencies {
     androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
     implementation 'androidx.core:core:1.15.0'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+    implementation 'org.tomlj:tomlj:1.1.1'
     implementation 'org.tukaani:xz:1.10'
     implementation 'org.apache.commons:commons-compress:1.27.1'
     testImplementation 'junit:junit:4.13.2'

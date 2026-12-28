@@ -90,14 +90,36 @@ def extract_tables(archive_path: Path, destination: Path) -> list[str]:
 
 def patch_android_entry(source: Path) -> None:
     marker = "fn android_main(app: AndroidApp) {"
-    matches = []
-    for path in source.rglob("*.rs"):
-        text = path.read_text(encoding="utf-8")
-        if marker in text and hashlib.sha256(text.encode()).hexdigest() == "9f849091ec192c8cad85d68ddbf8581551b8d2dc2a980128e51e48adaeaf1e81":
-            matches.append((path, text))
-    if len(matches) != 1:
-        raise ValueError(f"Expected one pinned Android entry point; found {len(matches)}")
-    path, text = matches[0]
+    path = source / "crates/horizon-client/src/android_main.rs"
+    text = path.read_text(encoding="utf-8")
+    if marker not in text or hashlib.sha256(text.encode()).hexdigest() != "9f849091ec192c8cad85d68ddbf8581551b8d2dc2a980128e51e48adaeaf1e81":
+        raise ValueError("Unexpected Starling Android host source")
+    shutil.copyfile(Path(__file__).with_name("vortex_input.rs"), path.with_name("vortex_input.rs"))
+    text = text.replace("mod game_launch;", "mod game_launch;\nmod vortex_input;")
+    game_path = path.with_name("game.rs")
+    game = game_path.read_text(encoding="utf-8")
+    before = "self.apply_mouse_look();"
+    rendered = "let rendered = self.render()?;"
+    if game.count(before) != 1 or game.count(rendered) != 1:
+        raise ValueError("Unexpected Starling game loop")
+    game = game.replace(before, """
+                    let active = self.title.is_none() && self.player.is_some()
+                        && self.screen == Screen::Playing && !self.pause && !self.pad_in_menu();
+                    let (keys, (dx,dy)) = crate::vortex_input::poll(active);
+                    for (token, down) in keys {
+                        if active || !down { self.android_custom_token_edge(token, down); }
+                    }
+                    if active && (dx != 0. || dy != 0.) {
+                        if !self.captured && self.focused { self.capture(true); }
+                        self.mouse.on_move(0.0, 0.0, dx, dy, true, true);
+                        self.last_input = Instant::now();
+                    }
+                    self.apply_mouse_look();""")
+    game = game.replace(rendered, rendered + " if rendered { crate::vortex_input::presented(); }")
+    game = game.replace("crate::touch_visible(),", "crate::touch_visible() && self.pad_in_menu(),")
+    game = game.replace("self.pad.touch.update_visibility(\n                crate::touch_visible() && self.pad_in_menu(),",
+                        "let show_pad = crate::touch_visible() && self.pad_in_menu();\n            self.pad.touch.update_visibility(\n                show_pad,")
+    game_path.write_text(game, encoding="utf-8")
     start = text.find(marker)
     if text.find(marker, start + len(marker)) >= 0:
         raise ValueError("Pinned Android entry file has duplicate android_main functions")
@@ -214,7 +236,7 @@ def patch_android_entry(source: Path) -> None:
     };
     let result = match android_event_loop() {
         Ok(events) => match game_launch::start(request) {
-            Ok(mut game) => events.run_app(&mut *game).map_err(Into::into),
+            Ok(mut game) => events.run_app(&mut game).map_err(Into::into),
             Err(error) => Err(error),
         },
         Err(error) => Err(error.into()),

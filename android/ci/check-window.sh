@@ -6,21 +6,26 @@ cd "$(dirname "$0")/.."
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 image='system-images;android-36;google_apis;x86_64'
 sdkmanager 'emulator' 'platform-tools' "$image"
+export ANDROID_USER_HOME="$RUNNER_TEMP/vortex-android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name vortex-ci --package "$image" --force
+emulator -list-avds | grep -Fx vortex-ci || { avdmanager list avd; exit 1; }
 export ANDROID_SERIAL=emulator-5554
+adb start-server
 emulator -avd vortex-ci -port 5554 -memory 4096 -cores 2 -no-window -no-boot-anim -noaudio -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/avd.log" 2>&1 &
 emu=$!
 cleanup() {
-    adb logcat -d -s VortexJavaGame:V VortexWindowCheck:V AndroidRuntime:E | tail -90 || true
-    adb emu kill >/dev/null 2>&1 || kill "$emu" || true
+    timeout 8s adb logcat -d -s VortexJavaGame:V VortexWindowCheck:V AndroidRuntime:E | tail -90 || true
+    timeout 5s adb emu kill >/dev/null 2>&1 || kill "$emu" || true
 }
 trap cleanup EXIT
 for i in {1..120}; do
     if ! kill -0 "$emu"; then tail -45 "$RUNNER_TEMP/avd.log"; exit 1; fi
-    if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+    if [[ "$(timeout 4s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
     sleep 3
 done
-[[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+[[ "$(timeout 4s adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
 adb shell wm size 922x2048
 adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
@@ -32,7 +37,7 @@ package=space.vortexmc.android.dev
 adb install -r "$apk"
 adb shell am start -W -n "$package/space.vortexmc.android.LauncherEntry"
 sleep 3
-adb shell uiautomator dump /sdcard/launcher.xml >/dev/null
+timeout 15s adb shell uiautomator dump /sdcard/launcher.xml >/dev/null
 adb exec-out cat /sdcard/launcher.xml > "$RUNNER_TEMP/launcher.xml"
 python3 - "$RUNNER_TEMP/launcher.xml" <<'PYTHON'
 import re, subprocess, sys, xml.etree.ElementTree as ET

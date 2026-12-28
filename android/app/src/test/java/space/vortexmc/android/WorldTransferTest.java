@@ -19,6 +19,7 @@ public final class WorldTransferTest {
             File source = home(root, "source"); File target = home(root, "target");
             File world = world(source, "A World");
             Files.write(new File(world, "level.dat").toPath(), new byte[]{1, 2, 3});
+            assertTrue(new File(world, "region").mkdir());
             Files.write(new File(world, "region/r.0.0.mca").toPath(), new byte[]{4, 5, 6, 7});
             new File(source, "saves/incomplete").mkdirs();
             assertEquals(Arrays.asList("A World"), WorldTransfer.list(source));
