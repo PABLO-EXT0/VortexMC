@@ -472,6 +472,8 @@ public final class VortexActivity extends NativeActivity {
                 progress.check();
                 Intent game;
                 if (horizon) {
+                    HorizonSetup.prepare(this,home,command.getString("version"),session,cachedOnly,progress);
+                    progress.check();
                     progress.stage("Opening Horizon…");
                     game = HorizonLaunch.request(this, session, home, command.getString("version"));
                 } else {

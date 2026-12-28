@@ -168,5 +168,10 @@ public final class GameHome {
     private static void copyStream(InputStream in, OutputStream out) throws Exception { if(in==null||out==null) throw new IllegalStateException("Could not copy game data"); try(InputStream a=in;OutputStream b=out){byte[] buf=new byte[65536];int n;while((n=a.read(buf))!=-1)b.write(buf,0,n);b.flush();} }
     private static void safeName(String name) { if(name==null||name.isEmpty()||".".equals(name)||"..".equals(name)||name.contains("/")||name.contains("\\")||name.indexOf('\0')>=0) throw new IllegalArgumentException("Unsafe document name"); }
     private static String digest(String value) throws Exception { byte[] bytes=MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)); StringBuilder out=new StringBuilder(); for(byte b:bytes) out.append(String.format(java.util.Locale.ROOT,"%02x",b&255)); return out.toString(); }
-    private static void removeTree(File file, File base) throws Exception { File canonical=file.getCanonicalFile(); if(!canonical.toPath().startsWith(base.getCanonicalFile().toPath())||canonical.equals(base.getCanonicalFile())) throw new IllegalArgumentException("Unsafe cleanup path"); if(file.isDirectory()){File[] a=file.listFiles();if(a!=null)for(File f:a)removeTree(f,base);} if(!file.delete())throw new IllegalStateException("Could not clear prior staging data"); }
+    static void clearSetup(File scratch,File root) throws Exception {
+        if (!scratch.getName().startsWith(".horizon-install-") || !root.equals(scratch.getParentFile())
+                || !scratch.equals(scratch.getCanonicalFile())) throw new java.io.IOException("Unsafe temporary directory");
+        removeTree(scratch,root);
+    }
+    private static void removeTree(File file, File base) throws Exception { if(java.nio.file.Files.isSymbolicLink(file.toPath())) throw new java.io.IOException("Unsafe staging link"); File canonical=file.getCanonicalFile(); if(!canonical.toPath().startsWith(base.getCanonicalFile().toPath())||canonical.equals(base.getCanonicalFile())) throw new IllegalArgumentException("Unsafe cleanup path"); if(file.isDirectory()){File[] a=file.listFiles();if(a!=null)for(File f:a)removeTree(f,base);} if(!file.delete())throw new IllegalStateException("Could not clear prior staging data"); }
 }

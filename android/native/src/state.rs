@@ -182,7 +182,7 @@ pub fn apply(app: &AppWindow, items: Vec<crate::library::Item>, selected: &str) 
         horizon.set_instance_state("Local profile".into());
         horizon.set_subtitle("Native Horizon instance".into());
         horizon.set_notice(if item.prepared { "Open the instance to manage mods and copy worlds.".into() }
-            else { "Import prepared Android resources for Horizon 26.3.".into() });
+            else { "Play prepares this instance. Manage also supports importing existing resources.".into() });
     } else {
         horizon.set_instance_name("".into());
         horizon.set_instance_version("".into());

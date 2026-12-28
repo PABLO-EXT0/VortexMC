@@ -1,6 +1,6 @@
 # VortexMC Android – developer preview
 
-The 0.3.6 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app uses network access for Microsoft authentication, runtime and game setup, and content discovery. No broad storage permission is requested. Play selects the engine from metadata. Java and Horizon gameplay still require device verification. No game files or user data are included.
+The 0.3.7 developer build uses Android NativeActivity, Rust and Slint. Home and Instances share a local folder library. Android grants access through its system folder picker. The app uses network access for Microsoft authentication, runtime and game setup, and content discovery. No broad storage permission is requested. Play selects the engine from metadata. Java and Horizon gameplay still require device verification. No game files or user data are included.
 
 ## Developer access
 
@@ -23,7 +23,7 @@ Use JDK 17, Gradle 8.9, Android SDK platform 35, build tools 34 and 36, NDK r30,
     ./build-debug.sh
     ./build-debug.sh x86_64
 
-The first command produces build/VortexMC-0.3.6-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads developer APKs and clean-emulator screenshots. A fresh runner can use a different debug signing certificate. Keep the previous APK and back up private saves before changing installations. Never uninstall to resolve a certificate mismatch without a verified backup.
+The first command produces build/VortexMC-0.3.7-dev-arm64-v8a.apk for Android 12+ ARM64 phones. The second produces a separate emulator APK. Each build validates the debug signature and native library. Release variants are disabled. The Android debug workflow verifies both architectures on GitHub Actions. It has read-only repository access and uploads developer APKs and clean-emulator screenshots. A fresh runner can use a different debug signing certificate. Keep the previous APK and back up private saves before changing installations. Never uninstall to resolve a certificate mismatch without a verified backup.
 
 ## Check the preview
 
@@ -37,7 +37,7 @@ The first command produces build/VortexMC-0.3.6-dev-arm64-v8a.apk for Android 12
 7. On Player, check the signed-out state and Catalog message. Import a local 64 × 64 classic PNG, toggle the front and back views, then reopen the app. The image stays in private storage and never updates a Microsoft profile.
 
 8. In Discover choose a compatible Fabric profile. Check a verified Modrinth install, progress in Downloads, pause and restart, duplicate refusal, and enabling or disabling the mod. Modpacks currently support compatible Fabric .mrpack files with approved sources. CurseForge opens in a browser.
-9. On ARM64, create a Horizon instance. In Manage, import a trusted prepared Android 26.3 resource folder. See [Horizon setup](horizon/README.md) for limitations. Check native startup and the two touch layouts, then copy a disposable world into another instance. Inspect the original before and after. Copying does not convert versions or guarantee mod compatibility.
+9. On ARM64, create a Horizon instance. With a verified account, press Play to prepare Horizon 26.3. You can alternatively import an existing trusted Android resource folder in Manage. See [Horizon setup](horizon/README.md) for limitations. Check native startup and the two touch layouts, then copy a disposable world into another instance. Inspect the original before and after. Copying does not convert versions or guarantee mod compatibility.
 10. In each game, check separate FPS and RAM toggles, thermal limits, resume and exit. Compare the two touch layouts and inspect both screen orientations in landscape for camera overlap. Do not treat a CI graphics probe as gameplay verification.
 
 GitHub Actions checks routing and storage before building the native libraries.

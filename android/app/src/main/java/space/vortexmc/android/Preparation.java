@@ -56,6 +56,17 @@ final class Preparation implements MinecraftFiles.Progress {
 
     void stage(String stage) { update(stage, 0, 0, 0, 0); }
 
+    void horizon(long snapshot) {
+        String stage=HorizonSetup.stage(snapshot);
+        int fraction=(int)snapshot;
+        activity.runOnUiThread(() -> {
+            if(cancelled() || activity.isDestroyed() || activity.isFinishing()) return;
+            status.setText(fraction==0 ? stage : String.format(Locale.US,"%s · %.1f%%",stage,fraction/100.0));
+            bar.setIndeterminate(fraction==0);
+            if(fraction>0) bar.setProgress(fraction);
+        });
+    }
+
     static String describe(String stage, int done, int total, long bytes, long size) {
         if (total <= 0) return stage;
         String files = String.format(Locale.US, "%s\n%,d / %,d files", stage, done, total);

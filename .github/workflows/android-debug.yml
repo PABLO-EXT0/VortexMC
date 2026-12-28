@@ -77,16 +77,19 @@ jobs:
         run: |
           if [[ "${{ steps.horizon-cache.outputs.cache-hit }}" != true ]]; then
             rustup target add --toolchain 1.95.0 aarch64-linux-android
-            python3 horizon/prepare_starling.py --native-only
+            python3 horizon/public_tables.py
+            python3 horizon/prepare_starling.py --engine-tables horizon/staged/engine-data.zip
           fi
           so=horizon/staged/libhorizon_android.so
           readelf -Ws "$so" > "$RUNNER_TEMP/horizon-symbols"
           grep 'ANativeActivity_onCreate' "$RUNNER_TEMP/horizon-symbols"
           grep 'Java_space_vortexmc_android_HorizonActivity_input' "$RUNNER_TEMP/horizon-symbols"
+          grep 'Java_space_vortexmc_android_HorizonSetup_install' "$RUNNER_TEMP/horizon-symbols"
           lib="app/src/main/jniLibs/$ABI"
           notices="app/build/generated/gameComponents/licenses/starling"
           mkdir -p "$lib" "$notices"
           cp "$so" "$lib/"
+          cp horizon/staged/engine-data.zip app/build/generated/gameComponents/
           cp horizon/staged/{LICENSE,THIRD_PARTY_NOTICES.md,source-revision.txt} "$notices/"
       - name: Compile and verify developer APK
         run: |
@@ -95,6 +98,7 @@ jobs:
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries"
           grep -Fx "lib/$ABI/libvortex_jvm.so" "$RUNNER_TEMP/apk-entries"
           if [[ "$ABI" == arm64-v8a ]]; then
+            unzip -p "$apk" assets/engine-data.zip | sha256sum | grep -F '26a9f29f927aa061256537e0b49c893606898ab0e14b05d5cd5bf6ce757288eb'
             grep -Fx "lib/$ABI/libhorizon_android.so" "$RUNNER_TEMP/apk-entries"
             grep -Fx 'assets/licenses/starling/LICENSE' "$RUNNER_TEMP/apk-entries"
           fi

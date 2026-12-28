@@ -96,6 +96,22 @@ def patch_android_entry(source: Path) -> None:
         raise ValueError("Unexpected Starling Android host source")
     shutil.copyfile(Path(__file__).with_name("vortex_input.rs"), path.with_name("vortex_input.rs"))
     text = text.replace("mod game_launch;", "mod game_launch;\nmod vortex_input;")
+    shutil.copyfile(Path(__file__).with_name("vortex_setup.rs"), path.with_name("vortex_setup.rs"))
+    text = text.replace("mod vortex_input;", "mod vortex_input;\nmod vortex_setup;")
+    installer = path.with_name("official_install.rs")
+    code = installer.read_text()
+    # Preserve upstream pinning, URL filtering, verification and atomic activation.
+    # Let a cancellation stop new transfers and subsequent stages.
+    def insert_before(marker, guard):
+        nonlocal code
+        if code.count(marker) != 1:
+            raise ValueError("Unexpected installer code: " + marker)
+        code = code.replace(marker, guard + "\n" + marker)
+    insert_before("static INSTALLATION:", "pub static VORTEX_CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);")
+    insert_before("                    if error.lock().unwrap().is_some()", "                    if VORTEX_CANCEL.load(Ordering::Acquire) { break; }")
+    for marker in ("    let versions = home.join(\".local/horizon-client\");", "            let mut entry = zip.by_index(i)?;", "            let path = stage.join(\"assets\").join(relative(name)?);", "        report(InstallStage::WorldData,", "        report(InstallStage::Controls,", "        report(InstallStage::Finalize,"):
+        insert_before(marker, '        if VORTEX_CANCEL.load(Ordering::Acquire) { return Err("Cancelled".into()); }')
+    installer.write_text(code)
     game_path = path.with_name("game.rs")
     game = game_path.read_text(encoding="utf-8")
     before = "self.apply_mouse_look();"
@@ -207,26 +223,9 @@ def patch_android_entry(source: Path) -> None:
         get: platform::clipboard_get, set: platform::clipboard_set,
     });
     if !horizon_client::official_install::ready(&game_home) {
-        let Some(mut tables) = app.asset_manager().open(c"engine-data.zip") else {
-            log::error!("Horizon resources are incomplete and this APK has no approved generated engine tables");
-            return;
-        };
-        let table_copy = (|| -> std::io::Result<()> {
-            let staging = game_home.join("engine-data.partial");
-            let mut file = std::fs::File::create(&staging)?;
-            std::io::copy(&mut tables, &mut file)?;
-            drop(file);
-            std::fs::rename(staging, game_home.join("engine-data.zip"))
-        })();
-        if let Err(error) = table_copy {
-            log::error!("Cannot stage generated Horizon tables: {error}");
-            return;
-        }
-        if let Err(error) = horizon_client::official_install::install_with_progress(&game_home, |_| {}) {
-            log::error!("Official on-device Horizon resource preparation failed: {error}");
-            let _ = std::fs::write(game_home.join("horizon-install-error.txt"), error.to_string());
-            return;
-        }
+        log::error!("Prepared Horizon resources are missing");
+        platform::finish();
+        return;
     }
     let resources = game_home.join(".local/horizon-client").join(horizon_core::VANILLA_VERSION);
     let request = game_launch::LaunchRequest {

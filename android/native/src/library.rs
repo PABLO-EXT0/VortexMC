@@ -240,9 +240,8 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
             library.set_create_open(true);
             return;
         };
-        if step==3 {play(&app,item.id.as_str());}
-        else if item.ready {page.invoke_open_instance(item.id);}
-        else {request(json!({"op":"resources","id":item.id.as_str()}),"Choose prepared resources…");}
+        if step==3 || !item.ready {play(&app,item.id.as_str());}
+        else {page.invoke_open_instance(item.id);}
     });
     let weak=app.as_weak();
     horizon.on_check_update(move || if let Some(app)=weak.upgrade(){

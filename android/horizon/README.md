@@ -14,36 +14,25 @@ connection. Online Microsoft session transfer is not implemented here.
 
 ## CI build
 
-Call `prepare_starling.py --native-only` for a real ARM64 Rust-library compile
-when there is no generated-table artifact yet. The resulting engine can start
-only a game home for which upstream `official_install::ready` is already true.
-For a fresh game home, call `prepare_starling.py --engine-tables
-<approved-generated-tables.zip>`. It clones and verifies the pinned source in a temporary
-directory, checks/extracts only the generated engine-table allowlist, applies
-the Android entry patch, and invokes upstream `android_build.py --abi arm64-v8a
---rust-only --public`. It stages `libhorizon_android.so`, `LICENSE`,
-`THIRD_PARTY_NOTICES.md`, and the source revision under this directory's
-`staged/` folder. Set `HORIZON_ABI` to `x86_64` for a separate build.
+ARM64 CI runs `public_tables.py` and passes the resulting engine-data.zip to
+`prepare_starling.py --engine-tables`. The source is the upstream
+[Horizon Android 0.7.8 public release](https://github.com/starling-client/starling/releases/tag/v0.7.8)
+at revision 68a2c4dd1b9a9e511ad3758a79ab772b6f9e5b29. Its research lock, public
+packager, official installer and Android entry match the pinned source. Both
+the release APK and its nested archive are SHA-256 pinned. The packaging job
+audits 33 generated JSON/NBT entries against the allowlist and rechecks the
+archive hash inside Vortex. No upstream executable, textures, sound files or
+game jars are taken from that release. MIT and third-party notices ship with
+the native library.
 
-The generated table zip is the one intentional external build input for a
-fresh-home build. It must
-come from a trusted/reproducible engine-table generation job or an approved
-artifact built from the same pinned Starling source. It may contain only the
-generated JSON/NBT files listed by `android_build.py::generated_engine_file`,
-including `horizon-resources.json` and, for public builds,
-`worldgen/blocks/structure-blocks.json`. Do not generate it by downloading or
-running Minecraft/vanilla assets on the Android build worker. If no approved
-table artifact exists, the build stops with an explicit missing-input error.
-
-The upstream `official_install` still downloads game files on the device from
-its hash-checked, HTTPS-restricted Mojang endpoints. This keeps game assets out
-of the repository and build artifact. The ARM64 Android debug workflow uses native-only mode. Desktop files and account checks stay separate.
-
-The native host compiled and exported its activity and input symbols in ARM64 CI. Gameplay remains unverified.
+Verified Play on a fresh home runs the pinned official installer from a worker
+thread before opening the game activity. It uses its own scratch directory and
+the application cache. Stopping requests cancellation between files and before
+publication. Completed resources move into the private instance only if the
+target does not exist. The importer also supports existing Android resources.
 
 For a prepared instance, use Manage → Import Horizon resources and select the
 26.3 directory inside .local/horizon-client from a trusted Android installation.
 The launcher stages it privately, checks the assets directory and nonempty markers,
 and refuses to replace an existing resource directory. These checks verify the
-expected layout only. Fresh preparation requires the trusted generated tables
-described above.
+expected layout only. Physical-device gameplay still requires verification.

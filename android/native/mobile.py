@@ -78,8 +78,8 @@ def adapt(ui):
         ('"It runs Minecraft natively, without Java. Setup needs about 2 GB."', '"Use the ARM64 developer APK on a compatible phone."'),
         ('"Set up Horizon"', '"Details"'),
         ('root.instance-name + " needs a build"', 'root.instance-name + " needs resources"'),
-        ('"Prepare the game files before you launch."', '"Choose a prepared Android 26.3 resource folder."'),
-        ('"Prepare game"', '"Import folder"'),
+        ('"Prepare the game files before you launch."', '"Play downloads and verifies game resources on this device."'),
+        ('"Prepare game"', '"Prepare and play"'),
     ])
     # Retain the desktop steps, action bar and instance card. The packaged
     # Android client has no desktop compiler, local server or build console.
@@ -102,7 +102,7 @@ def adapt(ui):
             Text { y: 62px; width: parent.width; wrap: word-wrap; color: Tokens.muted; font-size: 22px;
                 text: root.tools-done ? "The ARM64 engine is included with this developer build. Update VortexMC to update the engine." : "The native engine requires the ARM64 developer APK. This emulator can manage instances."; }
             Text { y: 168px; width: parent.width; wrap: word-wrap; color: Tokens.ink; font-size: 21px;
-                text: root.instances.length == 0 ? "Create a Horizon instance, then import a prepared Android 26.3 resource folder. You can manage compatible .hmod files separately." : root.notice; }
+                text: root.instances.length == 0 ? "Create a Horizon instance and press Play to prepare it. You can also import existing resources and compatible .hmod files from Manage." : root.notice; }
             Chip { y: 282px; text: "New instance"; accent: true; clicked => { root.new-instance(); } }
             if root.instances.length > 0: Chip { x: 245px; y: 282px; text: "Manage instance"; clicked => { root.open-instance(root.chosen-id); } }
         }
