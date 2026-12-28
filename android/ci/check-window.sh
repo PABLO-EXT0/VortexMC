@@ -29,26 +29,41 @@ done
 [[ "$(timeout 4s adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 922x2048
-adb shell wm density 320
+adb shell wm density 280
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 adb shell input keyevent 82
+adb shell wm dismiss-keyguard
+sleep 5
 # Exercise the exported entry and the existing signed-out button on a clean AVD.
 apk=app/build/outputs/apk/debug/app-debug.apk
 package=space.vortexmc.android.dev
 adb install -r "$apk"
 adb shell am start -W -n "$package/space.vortexmc.android.LauncherEntry"
-sleep 3
-timeout 15s adb shell uiautomator dump /sdcard/launcher.xml >/dev/null
-adb exec-out cat /sdcard/launcher.xml > "$RUNNER_TEMP/launcher.xml"
-python3 - "$RUNNER_TEMP/launcher.xml" <<'PYTHON'
+mkdir -p build/screens
+sleep 4
+adb exec-out screencap -p > build/screens/startup.png
+# First boot can foreground System UI during rotation. Only use the existing
+# signed-out control and check the foreground activity before another tap.
+for attempt in 1 2 3 4; do
+    if adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep VortexActivity; then break; fi
+    if timeout 15s adb shell uiautomator dump /sdcard/launcher.xml >/dev/null; then
+        adb exec-out cat /sdcard/launcher.xml > "$RUNNER_TEMP/launcher.xml"
+        python3 - "$RUNNER_TEMP/launcher.xml" <<'PYTHON'
 import re, subprocess, sys, xml.etree.ElementTree as ET
 for item in ET.parse(sys.argv[1]).iter('node'):
-    if item.get('text', '').lower() == 'continue without signing in':
+    if item.get('package') != 'space.vortexmc.android.dev':
+        continue
+    if item.get('class')=='android.widget.Button':
+        print('Launcher button',item.get('resource-id'),item.get('bounds'))
+    if item.get('text', '').strip().casefold() == 'continue without signing in' and item.get('enabled')=='true':
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', item.attrib['bounds']))
         subprocess.run(['adb', 'shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2)], check=True)
         break
 PYTHON
+    fi
+    sleep 4
+done
 sleep 7
 # The first-run immersive hint can still appear on Google APIs images.
 if timeout 12s adb shell uiautomator dump /sdcard/immersive.xml >/dev/null; then
