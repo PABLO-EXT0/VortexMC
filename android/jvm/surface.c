@@ -18,6 +18,7 @@
 #define INPUT_CURSOR 0
 #define INPUT_MOUSE 1
 #define INPUT_KEY 2
+#define INPUT_TEXT 3
 
 typedef struct GameContext {
     EGLContext egl;
@@ -218,7 +219,7 @@ JNIEXPORT void JNICALL
 Java_space_vortexmc_android_JavaGameActivity_input(JNIEnv *env, jclass cls, jint type,
                                                    jdouble x, jdouble y, jint action) {
     (void)env; (void)cls;
-    if (type < INPUT_CURSOR || type > INPUT_KEY) return;
+    if (type < INPUT_CURSOR || type > INPUT_TEXT) return;
     enqueue((GameEvent){ .type = type, .x = x, .y = y, .action = action });
 }
 
@@ -291,12 +292,18 @@ __attribute__((visibility("default"))) void pojavPumpEvents(void *window) {
     CursorPosCallback cursor = cursor_callback;
     MouseButtonCallback mouse = mouse_callback;
     KeyCallback key = key_callback;
+    CharCallback character = char_callback;
+    CharModsCallback character_mods = char_mods_callback;
     pthread_mutex_unlock(&state_lock);
     for (unsigned i = 0; i < count; ++i) {
         GameEvent e = batch[i];
         if (e.type == INPUT_CURSOR && cursor) cursor(window, e.x, e.y);
         else if (e.type == INPUT_MOUSE && mouse) mouse(window, (int)e.x, e.action, 0);
         else if (e.type == INPUT_KEY && key) key(window, (int)e.x, 0, e.action, 0);
+        else if (e.type == INPUT_TEXT && e.x >= 32 && e.x <= 0x10ffff) {
+            if (character_mods) character_mods(window, (unsigned int)e.x, 0);
+            if (character) character(window, (unsigned int)e.x);
+        }
     }
 }
 __attribute__((visibility("default"))) void pojavStartPumping(void) { }

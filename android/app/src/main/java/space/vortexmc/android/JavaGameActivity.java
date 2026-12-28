@@ -23,13 +23,17 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     static native void frameLimit(int fps);
     private GameMonitor monitor;
     private TouchControls controls;
+    private View keyboard;
     private boolean mouseDown, looking;
     private float lastX, lastY;
     private double lookX, lookY;
     private final Runnable checkGrab = new Runnable() {
         @Override public void run() {
             if (!nativeLoaded || controls == null || isFinishing()) return;
-            controls.setVisible(controls.isEditorEnabled() || grabbed());
+            boolean active=grabbed();
+            controls.setVisible(controls.isEditorEnabled() || active);
+            if (keyboard!=null) keyboard.setVisibility(!active && !controls.isEditorEnabled()
+                    && presentedFrames()>0 ? View.VISIBLE : View.GONE);
             controls.postDelayed(this, 100);
         }
     };
@@ -100,6 +104,48 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         };
         decor.addOnAttachStateChangeListener(decorAttachListener);
         applyImmersiveMode();
+    }
+
+    private void addKeyboard() {
+        android.widget.ImageButton button=new android.widget.ImageButton(this);
+        button.setImageResource(android.R.drawable.ic_menu_edit);
+        button.setContentDescription("Type into game");
+        button.setBackgroundColor(0x99201728);
+        button.setVisibility(View.GONE);
+        int dp=Math.round(44*getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout.LayoutParams layout=new android.widget.FrameLayout.LayoutParams(
+                dp,dp,Gravity.TOP|Gravity.START);
+        layout.setMargins(dp,dp/4,dp,0);
+        keyboard=button;
+        button.setOnClickListener(v -> {
+            if (grabbed()) return;
+            android.widget.EditText field=new android.widget.EditText(this);
+            field.setSingleLine(true);
+            field.setHint("Select a text field in the game first");
+            field.setSaveEnabled(false);
+            field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
+            field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                    | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+            android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+                    .setTitle("Type into game").setView(field)
+                    .setNegativeButton("Cancel",null)
+                    .setNeutralButton("Backspace",(d,buttonId)->{
+                        if (!grabbed()) { input(2,259,0,1); input(2,259,0,0); }
+                    })
+                    .setPositiveButton("Insert",(d,buttonId)->{
+                        if (!grabbed()) field.getText().toString().codePoints()
+                                .filter(cp->!Character.isISOControl(cp) && (cp<0xd800 || cp>0xdfff))
+                                .forEach(cp->input(3,cp,0,0));
+                    }).create();
+            dialog.setOnShowListener(d->{
+                field.requestFocus();
+                field.post(()->getSystemService(android.view.inputmethod.InputMethodManager.class)
+                        .showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));
+            });
+            dialog.show();
+        });
+        addContentView(button,layout);
     }
 
     private boolean touchSurface(View view, MotionEvent e) {
@@ -200,6 +246,7 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 getWindow().getDecorView().post(checkGrab);
                 monitor = new GameMonitor(this, JavaGameActivity::presentedFrames, JavaGameActivity::frameLimit, controls);
                 monitor.start();
+                addKeyboard();
             }
         } catch (LinkageError failure) {
             // Keep logs useful without ever logging the launch arguments or account data.

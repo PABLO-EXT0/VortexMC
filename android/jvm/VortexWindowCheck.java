@@ -44,6 +44,16 @@ public final class VortexWindowCheck {
         stage("WAIT_MENU_TAP");
         waitForEdges(edges, 0);
         stage("MENU_TAP_OK");
+        StringBuilder typed = new StringBuilder();
+        GLFW.glfwSetCharCallback(window, (handle,cp) -> typed.appendCodePoint(cp));
+        stage("WAIT_TEXT");
+        long deadline=System.nanoTime()+25_000_000_000L;
+        while(typed.length()<6 && System.nanoTime()<deadline) {
+            GLFW.glfwPollEvents();
+            Thread.sleep(10);
+        }
+        if (!typed.toString().equals("Vortex")) throw new IllegalStateException("Unexpected text input");
+        stage("TEXT_OK");
         GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
         stage("WAIT_JUMP");
         waitForEdges(edges, 1);
