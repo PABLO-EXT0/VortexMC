@@ -90,7 +90,7 @@ public class AndroidCatalogTest {
             } catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("Invalid Modrinth project id")); }
             try {
                 AndroidCatalog.install(org.robolectric.RuntimeEnvironment.getApplication(), home,
-                        new JSONObject().put("project", "valid123").put("content", "Modpacks").put("loader", "Horizon"));
+                        new JSONObject().put("project", "valid123").put("content", "Modpacks").put("loader", "unsupported-loader"));
                 fail("expected unsupported modpack rejection");
             } catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("Unsupported mod loader")); }
         } finally {

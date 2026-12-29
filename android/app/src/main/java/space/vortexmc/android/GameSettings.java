@@ -175,7 +175,14 @@ final class GameSettings {
         Window window = activity.getWindow();
         if (window == null) return;
         if (android.os.Build.VERSION.SDK_INT >= 30) {
-            android.view.Display display = activity.getDisplay();
+            android.view.Display display;
+            try {
+                display = activity.getDisplay();
+            } catch (UnsupportedOperationException noDisplay) {
+                // Activity may not have an associated display during early creation.
+                // Refresh-rate selection is optional; do not prevent game startup.
+                return;
+            }
             if (display != null) {
                 android.view.Display.Mode active = display.getMode();
                 android.view.Display.Mode[] modes = display.getSupportedModes();
