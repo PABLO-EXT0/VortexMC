@@ -91,6 +91,8 @@ export component InstancesPage inherits Rectangle {
         root.drag-from = -1;
         root.drag-to = -1;
     }
+    // A reload remakes the islands, and the one being held never hears the pointer let go.
+    changed instances => { root.drag-from = -1; root.drag-to = -1; }
     // The place shown for the row at `i` while dragging: the others step aside.
     pure function shown-at(i: int) -> int {
         root.drag-from < 0 || root.drag-to < 0 ? i

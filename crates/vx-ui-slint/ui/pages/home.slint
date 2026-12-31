@@ -49,8 +49,16 @@ export component HomePage inherits Rectangle {
     property<float> wx: root.width / 1638px;
     property<float> wy: root.height / 1080px;
 
+    // An arrow press slides the way the arrow points, also when it wraps around the end.
+    property<string> step-id: "";
+    property<int> step-by: 0;
     function step(by: int) {
-        if root.count > 0 { root.select-instance(root.instances[mod(root.selected + by + root.count, root.count)].id); }
+        if root.count > 0 {
+            let to = root.instances[mod(root.selected + by + root.count, root.count)].id;
+            root.step-id = to;
+            root.step-by = by;
+            root.select-instance(to);
+        }
     }
 
     // Changing instance: the old island leaves to one side while the new one arrives from the other.
@@ -65,12 +73,13 @@ export component HomePage inherits Rectangle {
         if root.here.id != root.shown-id {
             if root.shown-id != "" && root.visible && !root.rising {
                 root.old-key = "@" + root.shown-id;
-                root.side = root.selected > root.shown-index ? 1 : -1;
+                root.side = root.here.id == root.step-id ? root.step-by : root.selected > root.shown-index ? 1 : -1;
                 root.glide = false;
                 root.shift = 1;
                 root.glide = true;
                 root.shift = 0;
             }
+            root.step-id = "";
             root.shown-id = root.here.id;
             root.shown-index = root.selected;
         }

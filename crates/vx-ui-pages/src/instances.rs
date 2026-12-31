@@ -31,6 +31,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
     let rows = s.get_instances();
     let selected = s.get_selected_id();
+    let mut moved = false;
     MODEL.with(|m| {
         let mut m = m.borrow_mut();
         for idx in 0..rows.row_count() {
@@ -40,6 +41,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             if let Some(i) = m.instances.iter_mut().find(|i| i.id == row.id.as_str()) {
                 // The "Running" words come from the loaded list, so game events update it too.
                 if let Some(running) = play_flow::live_running(&i.id) {
+                    moved |= i.running != running;
                     i.running = running;
                     i.installing = false;
                 }
@@ -55,6 +57,10 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             }
         }
     });
+    // The Running filter is about who is listed, not only the words on them.
+    if moved && s.get_filter_key() == "running" {
+        show(ui);
+    }
 }
 
 /// A Play or Stop error from this list shows as a line above the cards. It is not the load error.
@@ -128,6 +134,10 @@ pub(crate) fn order_changed(ui: &AppWindow) {
 /// An island was dragged to another's place. What the list shows becomes "My order", which the sidebar and Home
 /// share.
 fn reorder(ui: &AppWindow, bridge: &Bridge, id: &str, target: &str) {
+    // Without Home's list there is no sidebar order to change, and saving now would drop the hidden marks.
+    if own_order(ui).is_empty() {
+        return;
+    }
     let s = ui.global::<InstancesState>();
     let sort = inst::sort_from_key(&s.get_sort_key());
     // All of them, not only the ones a filter or a search shows.

@@ -223,6 +223,7 @@ fn run_stopwatch(ui: &AppWindow) {
             Duration::from_millis(500),
             move || {
                 let Some(ui) = weak.upgrade() else { return };
+                super::home::refresh_play(&ui);
                 super::instances::refresh_play(&ui);
                 super::instance::refresh_play(&ui);
                 if read(|s| s.launch_starts.is_empty()) {

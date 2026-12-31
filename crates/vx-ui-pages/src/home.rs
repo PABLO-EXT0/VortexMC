@@ -47,6 +47,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             continue;
         };
         let (kind, label) = play_flow::cached_fields(row.id.as_str());
+        let label = play_flow::with_clock(row.id.as_str(), &kind, label);
         if row.play_kind != kind.as_str() || row.play_label != label.as_str() {
             row.play_kind = kind.into();
             row.play_label = label.into();
@@ -65,6 +66,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
     let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
+    let play_label = play_flow::with_clock(&vm.id, &play_kind, play_label);
     HomeInstance {
         id: vm.id.clone().into(),
         name: vm.name.clone().into(),
