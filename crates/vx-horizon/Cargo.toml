@@ -16,7 +16,7 @@ regex = "1"
 sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
-rand = "0.8"
+rand = "0.10"
 uuid = { version = "1", features = ["v4"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"

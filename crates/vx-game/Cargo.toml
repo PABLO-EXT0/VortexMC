@@ -22,7 +22,7 @@ sha2 = "0.10"
 hex = "0.4"
 base64 = "0.22"
 time = { version = "0.3", features = ["local-offset"] }
-rand = "0.8"
+rand = "0.10"
 url = "2"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # the OS keychain under the same service/account names the Python app used (Secret Service, Credential Manager,
