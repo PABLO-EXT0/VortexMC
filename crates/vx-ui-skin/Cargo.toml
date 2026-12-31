@@ -6,7 +6,7 @@ license.workspace=true
 [dependencies]
 image = { workspace = true }
 png="0.18"
-base64="0.22"
+base64="0.23"
 serde_json.workspace=true
 vx-ui-bridge.workspace=true
 vx-ui-core.workspace=true
