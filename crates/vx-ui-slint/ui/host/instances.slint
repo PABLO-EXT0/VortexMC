@@ -27,6 +27,7 @@ export global InstancesState {
     callback remove-broken(string);
     callback trash(string);
     callback open-folder(string);
+    callback reorder(string, string);
 }
 
 export component InstancesHost inherits InstancesPage {
@@ -51,6 +52,7 @@ export component InstancesHost inherits InstancesPage {
         InstancesState.filter-index = index;
         InstancesState.changed("filter", InstancesState.filter-keys[index]);
     }
+    reorder-requested(id, target) => { InstancesState.reorder(id, target); }
     sort-changed(value) => { InstancesState.changed("sort", value); }
     view-changed(compact) => { InstancesState.changed("view", compact ? "compact" : "cards"); }
     retry-requested => { InstancesState.retry(); }

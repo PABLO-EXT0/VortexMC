@@ -20,14 +20,21 @@ export component InstanceCell inherits Rectangle {
     in property<int> index: 0;
     callback clicked();
     callback opened();
+    // A drag: where the pointer is in the window, and where in this cell it took hold.
+    callback dragged(length, length, length, length);
+    // The pointer let go after a drag; false when the drag was called off.
+    callback dropped(bool);
+    // In the player's hand: shown at once, not risen into place.
+    in property<bool> lifted: false;
+    property<bool> moving: false;
     // Window position of the pointer (or of the cell, from the keyboard), for the page's menu.
     callback menu-requested(length, length);
     out property<bool> hovered: area.has-hover;
     property<bool> arrived: false;
     init => { root.arrived = true; }
-    property<length> rise: root.arrived ? 0px : 14px;
+    property<length> rise: root.arrived || root.lifted ? 0px : 14px;
     animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
-    property<float> fade: root.arrived ? 1 : 0;
+    property<float> fade: root.arrived || root.lifted ? 1 : 0;
     animate fade { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
     property<length> hover-lift: root.hovered ? 8px : 0px;
     animate hover-lift { duration: ControlStyle.fast; easing: ControlStyle.ease; }
@@ -57,12 +64,21 @@ export component InstanceCell inherits Rectangle {
     }
     // Only the island and its plate take the pointer: the sky above the island is not this instance.
     area := TouchArea {
-        y: isle-box.y; width: parent.width; height: root.height - isle-box.y; mouse-cursor: pointer;
+        y: isle-box.y; width: parent.width; height: root.height - isle-box.y; mouse-cursor: root.moving ? grabbing : pointer;
         accessible-role: button; accessible-label: root.title;
         accessible-action-default => { root.opened(); }
-        clicked => { root.clicked(); }
-        double-clicked => { root.opened(); }
+        // A drag that ends over its own place is not a click.
+        clicked => { if !root.moving { root.clicked(); } }
+        double-clicked => { if !root.moving { root.opened(); } }
+        moved => {
+            if !root.moving && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) { root.moving = true; }
+            if root.moving { root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, self.x + self.pressed-x, self.y + self.pressed-y); }
+        }
         pointer-event(e) => {
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && root.moving {
+                root.moving = false;
+                root.dropped(e.kind == PointerEventKind.up);
+            }
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
                 root.menu-requested(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }

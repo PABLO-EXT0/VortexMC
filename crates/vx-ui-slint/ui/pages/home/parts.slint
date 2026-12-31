@@ -49,19 +49,38 @@ export component FarIsle inherits Rectangle {
     in property<int> down: 0;
     // The float's whole pixels: the name is held still by taking them back off.
     in property<length> lift: 0px;
+    // The island is in the player's hand: its place stays empty.
+    in property<bool> lifted: false;
     callback clicked();
+    // A drag: where the pointer is in the window, and where in this island it took hold.
+    callback dragged(length, length, length, length);
+    // The pointer let go after a drag; false when the drag was called off.
+    callback dropped(bool);
+    property<bool> moving: false;
     width: max(root.size, 130px); height: isle.height + 34px;
     isle := Isle {
+        visible: !root.lifted;
         x: (parent.width - self.width) / 2; y: area.has-hover ? -5px : 0px;
         animate y { duration: ControlStyle.normal; easing: ControlStyle.spring; }
         key: root.key; size: root.size; down: root.down;
         dim: area.has-hover ? 1 : root.size < 130px ? 0.62 : root.size < 176px ? 0.78 : 0.92;
     }
-    SkyText { y: isle.height + 6px - root.lift; width: parent.width; height: 24px; text: root.name; align: center; size: 17px; weight: 750; }
+    SkyText { visible: !root.lifted; y: isle.height + 6px - root.lift; width: parent.width; height: 24px; text: root.name; align: center; size: 17px; weight: 750; }
     area := TouchArea {
-        mouse-cursor: pointer; accessible-role: button; accessible-label: root.name;
+        mouse-cursor: root.moving ? grabbing : pointer; accessible-role: button; accessible-label: root.name;
         accessible-action-default => { root.clicked(); }
-        clicked => { root.clicked(); }
+        // A drag that ends over its own island is not a click.
+        clicked => { if !root.moving { root.clicked(); } }
+        moved => {
+            if !root.moving && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) { root.moving = true; }
+            if root.moving { root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, self.pressed-x, self.pressed-y); }
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && root.moving {
+                root.moving = false;
+                root.dropped(e.kind == PointerEventKind.up);
+            }
+        }
     }
 }
 

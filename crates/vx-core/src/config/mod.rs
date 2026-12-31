@@ -49,7 +49,10 @@ const UI: &[(&str, Node)] = &[
     ("sidebar_order", V(InstanceIds)),
     ("sidebar_hidden", V(InstanceIds)),
     ("instances_view", V(Enum(&["grid", "list"]))),
-    ("instances_sort", V(Enum(&["recent", "name", "played"]))),
+    (
+        "instances_sort",
+        V(Enum(&["recent", "name", "played", "custom"])),
+    ),
     ("track_outside", V(Bool)),
     ("community_url", V(CommunityUrl)),
     ("instance_notice_key", V(Int(0, 9_007_199_254_740_991))),
