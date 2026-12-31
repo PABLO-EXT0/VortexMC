@@ -45,18 +45,20 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
     private long lastBackMs;
 
     static Intent request(Context context, MinecraftSession session, File home,
-                          MinecraftFiles.Installation files, boolean fabric, boolean x86) throws Exception {
-        return request(context, session, home, files, fabric, x86,
-                MinecraftFiles.VERSION, home != null ? home.getName() : null, null);
-    }
-
-    static Intent request(Context context, MinecraftSession session, File home,
-                          MinecraftFiles.Installation files, boolean fabric, boolean x86,
+                          MinecraftFiles.Installation files, JavaSetup.PreparedRuntime runtime,
                           String versionId, String instanceId, String serverAddress) throws Exception {
         Objects.requireNonNull(session);
-        String mcVersion = (versionId == null || versionId.trim().isEmpty()) ? MinecraftFiles.VERSION : versionId.trim();
-        File runtime = new File(context.getFilesDir(), "runtime");
-        File javaHome = new File(runtime, "java21-" + (x86 ? JavaSetup.X86_SHA : JavaSetup.SHA));
+        Objects.requireNonNull(runtime);
+        String mcVersion = (versionId == null || versionId.trim().isEmpty())
+                ? (files.versionId != null && !files.versionId.trim().isEmpty() ? files.versionId.trim() : MinecraftFiles.VERSION)
+                : versionId.trim();
+        File runtimeRoot = new File(context.getFilesDir(), "runtime");
+        File javaHome = runtime.javaHome;
+        String mainClass = (runtime.mainClass != null && !runtime.mainClass.isEmpty())
+                ? runtime.mainClass
+                : (files.mainClass != null && !files.mainClass.isEmpty()
+                        ? files.mainClass
+                        : "net.minecraft.client.main.Main");
         File bindings = new File(context.getCodeCacheDir(), "bindings");
         Files.createDirectories(bindings.toPath());
         List<String> paths = new ArrayList<>();
@@ -69,12 +71,21 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
             paths.add(dest.getAbsolutePath());
         }
         if (paths.isEmpty()) throw new IllegalStateException("Android graphics bindings are missing.");
-        if (fabric) paths.add(FabricLibraries.classPath(new File(runtime, "libraries")).substring(1));
+        if (runtime.loaderProfile != null) {
+            String loaderCp = FabricLibraries.classPath(new File(runtimeRoot, "libraries"), runtime.loaderProfile);
+            if (loaderCp != null && !loaderCp.isEmpty()) {
+                paths.add(loaderCp.startsWith(":") ? loaderCp.substring(1) : loaderCp);
+            }
+        }
         for (File lib : files.libraries) {
-            if (!fabric || !FabricLibraries.overrides(lib)) paths.add(lib.getAbsolutePath());
+            if (runtime.loaderProfile == null || !FabricLibraries.overrides(lib, runtime.loaderProfile)) {
+                paths.add(lib.getAbsolutePath());
+            }
         }
         paths.add(files.client.getAbsolutePath());
         String cp = String.join(":", paths);
+        boolean atLeast1164 = isVersionAtLeast(mcVersion, 1, 16, 4);
+        boolean atLeast120 = isVersionAtLeast(mcVersion, 1, 20, 0);
         // A single-use capability, consumed by the same app UID in the game process.
         Binder ticket = new Binder() {
             private boolean used;
@@ -85,18 +96,24 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 if (session != MinecraftSession.forPlay()) return false;
                 if (session.offlineOnly() && !MinecraftSession.canPlayOffline(session)) return false;
                 reply.writeStringArray(new String[]{javaHome.getPath(), home.getPath(), cp,
-                    fabric ? "net.fabricmc.loader.impl.launch.knot.KnotClient" : "net.minecraft.client.main.Main",
+                    mainClass,
                     "--version", mcVersion, "--versionType", "release", "--gameDir", home.getPath(),
                     "--assetsDir", files.assets.getPath(), "--assetIndex", files.assetIndex,
                     "--username", session.name, "--uuid", session.uuid, "--userType", "msa",
                     "--accessToken", session.offlineOnly() ? "" : session.token});
                 List<String> extra = new ArrayList<>();
                 if (session.offlineOnly()) {
-                    Collections.addAll(extra, "--disableMultiplayer", "--disableChat");
+                    if (atLeast1164) {
+                        Collections.addAll(extra, "--disableMultiplayer", "--disableChat");
+                    }
                 } else {
                     Collections.addAll(extra, "--xuid", session.xuid, "--clientId", session.clientId);
                     if (serverAddress != null && !serverAddress.trim().isEmpty()) {
-                        Collections.addAll(extra, "--quickPlayMultiplayer", serverAddress.trim());
+                        if (atLeast120) {
+                            Collections.addAll(extra, "--quickPlayMultiplayer", serverAddress.trim());
+                        } else {
+                            appendLegacyServerArgs(extra, serverAddress.trim());
+                        }
                     }
                 }
                 reply.writeStringArray(extra.toArray(new String[0]));
@@ -107,6 +124,46 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         request.putBinder("ticket", ticket);
         if (instanceId != null) request.putString("instanceId", instanceId);
         return new Intent(context, JavaGameActivity.class).putExtras(request);
+    }
+
+    private static boolean isVersionAtLeast(String version, int targetMajor, int targetMinor, int targetPatch) {
+        if (version == null || version.trim().isEmpty()) return true;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?").matcher(version.trim());
+        if (!m.find()) {
+            // Treat snapshots (e.g. 25w14a) and non-1.x modern IDs as modern.
+            return true;
+        }
+        int major = Integer.parseInt(m.group(1));
+        int minor = Integer.parseInt(m.group(2));
+        int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
+        if (major != targetMajor) return major > targetMajor;
+        if (minor != targetMinor) return minor > targetMinor;
+        return patch >= targetPatch;
+    }
+
+    private static void appendLegacyServerArgs(List<String> args, String rawAddr) {
+        String addr = rawAddr.trim();
+        String host = addr;
+        String port = null;
+        if (addr.startsWith("[")) {
+            int close = addr.indexOf(']');
+            if (close > 1) {
+                host = addr.substring(1, close);
+                if (close + 1 < addr.length() && addr.charAt(close + 1) == ':') {
+                    port = addr.substring(close + 2).trim();
+                }
+            }
+        } else {
+            int colon = addr.lastIndexOf(':');
+            if (colon > 0 && addr.indexOf(':') == colon) {
+                host = addr.substring(0, colon).trim();
+                port = addr.substring(colon + 1).trim();
+            }
+        }
+        Collections.addAll(args, "--server", host);
+        if (port != null && !port.isEmpty()) {
+            Collections.addAll(args, "--port", port);
+        }
     }
 
     @Override public void onCreate(Bundle state) {

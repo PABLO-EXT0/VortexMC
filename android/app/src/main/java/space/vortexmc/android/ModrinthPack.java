@@ -79,10 +79,11 @@ public final class ModrinthPack {
             if (index.optInt("formatVersion", -1) != 1 || !"minecraft".equals(index.optString("game", "")))
                 throw new IOException("Unsupported Modrinth pack format");
             JSONObject dependencies = index.getJSONObject("dependencies");
-            if (!"1.21.4".equals(dependencies.optString("minecraft", "")))
-                throw new IOException("Only Minecraft 1.21.4 modpacks are supported");
-            String fabric = dependencies.optString("fabric-loader", "");
-            if (!FabricLibraries.VERSION.equals(fabric)) throw new IOException("Modpack must use Fabric " + FabricLibraries.VERSION);
+            String mc = dependencies.optString("minecraft", "");
+            if (!mc.matches("[0-9A-Za-z._-]{1,64}") || mc.contains("..") || mc.startsWith("."))
+                throw new IOException("Modrinth pack is missing a valid Minecraft version");
+            if (!dependencies.optString("forge", "").isEmpty() || !dependencies.optString("neoforge", "").isEmpty())
+                throw new IOException("Forge/NeoForge modpacks are not yet supported on Android.");
             JSONArray files = index.getJSONArray("files");
             if (files.length() > MAX_ENTRIES) throw new IOException("Modrinth pack contains too many files");
             Set<String> seen = new HashSet<>(); long total = 0;

@@ -18,12 +18,74 @@ public final class MinecraftFiles {
     public static final String VERSION_JSON_SHA1 = "a3bcba436caa849622fd7e1e5b89489ed6c9ac63";
     private static final String VERSION_JSON_URL = "https://piston-meta.mojang.com/v1/packages/" + VERSION_JSON_SHA1 + "/1.21.4.json";
     private static final String MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+    private static final long MANIFEST_CACHE_TTL_MS = 6L * 60L * 60L * 1000L;
+    private static final List<String> FALLBACK_VERSIONS = Collections.unmodifiableList(Arrays.asList(
+            "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2", "1.16.5"));
     private static final String[] HOSTS = {"piston-data.mojang.com", "piston-meta.mojang.com", "resources.download.minecraft.net", "libraries.minecraft.net", "launcher.mojang.com", "launchermeta.mojang.com"};
     private static final long MAX_METADATA = 16L << 20, MAX_INDEX = 32L << 20, MAX_OBJECT = 512L << 20;
     private static final int ASSET_WORKERS = 8;
     private static final long REQUEST_PACING_MS = 25;
     private static long nextRequestAt;
     private MinecraftFiles() {}
+
+    static boolean isValidVersionId(String id) {
+        return id != null && id.matches("[0-9A-Za-z._-]{1,64}") && !id.startsWith(".") && !id.contains("..");
+    }
+
+    /** Returns available LWJGL 3 Minecraft versions (1.13+ releases, optionally 2024+ snapshots). */
+    public static List<String> listAvailableVersions(File cacheFile, boolean includeSnapshots) {
+        byte[] manifestBytes = null;
+        if (cacheFile != null && cacheFile.isFile() && cacheFile.length() <= MAX_METADATA
+                && (System.currentTimeMillis() - cacheFile.lastModified()) < MANIFEST_CACHE_TTL_MS) {
+            try {
+                manifestBytes = Files.readAllBytes(cacheFile.toPath());
+            } catch (IOException ignored) {}
+        }
+        if (manifestBytes == null) {
+            try {
+                manifestBytes = fetchUnpinnedMetadata(new URL(MANIFEST_URL), MAX_METADATA);
+                if (cacheFile != null) {
+                    try {
+                        File parent = cacheFile.getCanonicalFile().getParentFile();
+                        if (parent != null) ensureDirectory(parent);
+                        File tmp = File.createTempFile("manifest-", ".tmp", parent);
+                        try {
+                            Files.write(tmp.toPath(), manifestBytes);
+                            Files.move(tmp.toPath(), cacheFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        } finally {
+                            Files.deleteIfExists(tmp.toPath());
+                        }
+                    } catch (IOException ignored) {}
+                }
+            } catch (Exception ignored) {
+                if (cacheFile != null && cacheFile.isFile() && cacheFile.length() <= MAX_METADATA) {
+                    try {
+                        manifestBytes = Files.readAllBytes(cacheFile.toPath());
+                    } catch (IOException ignored2) {}
+                }
+            }
+        }
+        if (manifestBytes != null) {
+            try {
+                JSONArray versions = new JSONObject(new String(manifestBytes, "UTF-8")).getJSONArray("versions");
+                List<String> result = new ArrayList<>();
+                for (int i = 0; i < versions.length(); i++) {
+                    JSONObject entry = versions.getJSONObject(i);
+                    String id = entry.optString("id", "");
+                    String type = entry.optString("type", "");
+                    String releaseTime = entry.optString("releaseTime", "");
+                    if (!isValidVersionId(id)) continue;
+                    boolean keepRelease = "release".equals(type) && releaseTime.compareTo("2018-07-18T00:00:00") >= 0;
+                    boolean keepSnapshot = includeSnapshots && "snapshot".equals(type) && releaseTime.compareTo("2024-01-01T00:00:00") >= 0;
+                    if (keepRelease || keepSnapshot) {
+                        result.add(id);
+                    }
+                }
+                if (!result.isEmpty()) return Collections.unmodifiableList(result);
+            } catch (Exception ignored) {}
+        }
+        return FALLBACK_VERSIONS;
+    }
 
     /** Monotonic installation progress. Cancellation is checked before every network attempt. */
     public interface Progress {
@@ -43,7 +105,7 @@ public final class MinecraftFiles {
     public static Installation install(File root, String versionId, Progress progress) throws Exception {
         if (root == null) throw new IllegalArgumentException("Instance root is required");
         String target = (versionId == null || versionId.trim().isEmpty()) ? VERSION : versionId.trim();
-        if (!target.matches("[0-9]+\\.[0-9]+(\\.[0-9]+)?")) {
+        if (!isValidVersionId(target)) {
             throw new IOException("Unsupported Minecraft version format: " + target);
         }
         File base = root.getCanonicalFile(); ensureDirectory(base);
@@ -104,6 +166,7 @@ public final class MinecraftFiles {
     static Installation cached(File root, String versionId, MinecraftSession session, Progress progress) throws Exception {
         if (!MinecraftSession.canPlayOffline(session)) throw new SecurityException("Verify Minecraft ownership first.");
         String target = (versionId == null || versionId.trim().isEmpty()) ? VERSION : versionId.trim();
+        if (!isValidVersionId(target)) throw new IOException("Unsupported Minecraft version format: " + target);
         String expectedSha = VERSION.equals(target) ? VERSION_JSON_SHA1 : null;
         if (expectedSha == null) {
             File pointer = new File(root, target + ".sha1");
@@ -124,14 +187,13 @@ public final class MinecraftFiles {
 
     private static Installation resolve(File root, JSONObject version, boolean offline, Progress progress) throws Exception {
         if (root == null || version == null) throw new IllegalArgumentException("Root and version metadata are required");
-        if (!VERSION.equals(version.optString("id"))) throw new IOException("Only Minecraft 1.21.4 is supported");
         return resolveVersion(root, version, offline, progress);
     }
 
     private static Installation resolveVersion(File root, JSONObject version, boolean offline, Progress progress) throws Exception {
         if (root == null || version == null) throw new IllegalArgumentException("Root and version metadata are required");
         String id = version.optString("id");
-        if (!id.matches("[0-9A-Za-z._-]{1,64}")) throw new IOException("Unsupported Minecraft version id");
+        if (!isValidVersionId(id)) throw new IOException("Unsupported Minecraft version id");
         File base = root.getCanonicalFile(); ensureDirectory(base);
         List<Artifact> audit = new ArrayList<>();
         JSONObject downloads = version.getJSONObject("downloads"), ci = downloads.getJSONObject("client");
@@ -189,7 +251,11 @@ public final class MinecraftFiles {
             report(progress, "Verifying files", ++processed, audit.size(), checked, auditBytes);
         }
         report(progress, "Ready", audit.size(), audit.size(), sumSizes(audit), sumSizes(audit));
-        return new Installation(client, new File(base, "assets"), Collections.unmodifiableList(libraries), indexId);
+        JSONObject javaVersion = version.optJSONObject("javaVersion");
+        int javaMajor = javaVersion != null ? javaVersion.optInt("majorVersion", 8) : 8;
+        String mainClass = version.optString("mainClass", "net.minecraft.client.main.Main");
+        if (mainClass.isEmpty()) mainClass = "net.minecraft.client.main.Main";
+        return new Installation(client, new File(base, "assets"), Collections.unmodifiableList(libraries), indexId, javaMajor, mainClass, id);
     }
 
     private static final class Artifact {
@@ -257,8 +323,23 @@ public final class MinecraftFiles {
         public final File client, assets;
         public final List<File> libraries;
         public final String assetIndex;
+        public final int javaMajor;
+        public final String mainClass;
+        public final String versionId;
+
         Installation(File client, File assets, List<File> libraries, String assetIndex) {
-            this.client = client; this.assets = assets; this.libraries = libraries; this.assetIndex = assetIndex;
+            this(client, assets, libraries, assetIndex, 21, "net.minecraft.client.main.Main", VERSION);
+        }
+
+        Installation(File client, File assets, List<File> libraries, String assetIndex,
+                     int javaMajor, String mainClass, String versionId) {
+            this.client = client;
+            this.assets = assets;
+            this.libraries = libraries;
+            this.assetIndex = assetIndex;
+            this.javaMajor = javaMajor;
+            this.mainClass = mainClass;
+            this.versionId = versionId;
         }
     }
 

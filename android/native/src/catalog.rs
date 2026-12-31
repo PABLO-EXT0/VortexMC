@@ -100,17 +100,43 @@ pub struct Hit {
     summary: String, downloads: String, count: String, can_install: bool, modpack: bool, installed: bool,
 }
 
+const CURATED_VERSIONS: &[&str] = &[
+    "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2",
+    "1.16.5",
+];
+
 pub fn apply(app: &AppWindow, items: &[Item], preferred: &str) {
     let ui = app.global::<DiscoverState>();
     let packs = matches!(
         ui.get_content_value().as_str(),
         "Shaders" | "Resource packs" | "Data packs" | "Worlds"
     );
-    let version = ui.get_minecraft_value();
     let loader = ui.get_loader_value();
-    let usable: Vec<_> = items.iter().filter(|i| i.version == version.as_str() &&
-        (packs || i.loader.eq_ignore_ascii_case(loader.as_str())
-            || (loader.eq_ignore_ascii_case("Horizon mods") && i.loader.eq_ignore_ascii_case("horizon")))).collect();
+    let loader_matches = |i: &Item| {
+        packs
+            || i.loader.eq_ignore_ascii_case(loader.as_str())
+            || (loader.eq_ignore_ascii_case("fabric") && i.loader.eq_ignore_ascii_case("quilt"))
+            || (loader.eq_ignore_ascii_case("quilt") && i.loader.eq_ignore_ascii_case("fabric"))
+            || (loader.eq_ignore_ascii_case("Horizon mods")
+                && i.loader.eq_ignore_ascii_case("horizon"))
+    };
+    let mut version = ui.get_minecraft_value();
+    if let Some(pref_item) = items
+        .iter()
+        .find(|i| !preferred.is_empty() && i.id == preferred)
+    {
+        if !pref_item.version.is_empty()
+            && pref_item.version != version.as_str()
+            && loader_matches(pref_item)
+        {
+            version = pref_item.version.clone().into();
+            ui.set_minecraft_value(version.clone());
+        }
+    }
+    let usable: Vec<_> = items
+        .iter()
+        .filter(|i| i.version == version.as_str() && loader_matches(i))
+        .collect();
     let names: Vec<SharedString> = usable.iter().map(|i| {
         if usable.iter().filter(|other| other.name == i.name).count()>1 {
             format!("{} ({})",i.name,i.id).into()
@@ -231,7 +257,12 @@ pub fn setup(app:&AppWindow) {
     downloads(app);
     let ui=app.global::<DiscoverState>();
     ui.set_minecraft_value("1.21.4".into());
-    ui.set_versions(crate::model(vec!["1.21.4".into()]));
+    ui.set_versions(crate::model(
+        CURATED_VERSIONS
+            .iter()
+            .map(|v| SharedString::from(*v))
+            .collect(),
+    ));
     let weak=app.as_weak();
     ui.on_search_request(move |query| {
         let Some(app)=weak.upgrade() else{return};

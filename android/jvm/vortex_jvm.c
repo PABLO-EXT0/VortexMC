@@ -22,26 +22,59 @@ Java_space_vortexmc_android_JavaRuntimeService_launch(JNIEnv *env, jclass cls,
     char server_dir[4096];
     char jli_path[4096];
     char java_path[4096];
-    size_t n = strlen(root);
-    int good = n + sizeof("/lib") <= sizeof(lib_dir) &&
-               n + sizeof("/lib/server") <= sizeof(server_dir) &&
-               n + sizeof("/lib/libjli.so") <= sizeof(jli_path) &&
-               n + sizeof("/bin/java") <= sizeof(java_path);
-    if (!good) {
+    char ld_path[8194];
+    int w;
+
+    w = snprintf(java_path, sizeof(java_path), "%s/bin/java", root);
+    if (w < 0 || w >= (int)sizeof(java_path)) {
         (*env)->ReleaseStringUTFChars(env, runtime_root, root);
         return -102;
     }
-    strcpy(lib_dir, root); strcat(lib_dir, "/lib");
-    strcpy(server_dir, root); strcat(server_dir, "/lib/server");
-    strcpy(jli_path, root); strcat(jli_path, "/lib/libjli.so");
-    strcpy(java_path, root); strcat(java_path, "/bin/java");
-    (*env)->ReleaseStringUTFChars(env, runtime_root, root);
 
-    /* Reacquire the UTF path for environment setup after validating buffer sizes. */
-    root = (*env)->GetStringUTFChars(env, runtime_root, NULL);
-    if (root == NULL) return -101;
+    int found = 0;
+    w = snprintf(jli_path, sizeof(jli_path), "%s/lib/libjli.so", root);
+    if (w > 0 && w < (int)sizeof(jli_path) && access(jli_path, R_OK) == 0) {
+        int lw = snprintf(lib_dir, sizeof(lib_dir), "%s/lib", root);
+        int sw = snprintf(server_dir, sizeof(server_dir), "%s/lib/server", root);
+        if (lw < 0 || lw >= (int)sizeof(lib_dir) || sw < 0 || sw >= (int)sizeof(server_dir)) {
+            (*env)->ReleaseStringUTFChars(env, runtime_root, root);
+            return -102;
+        }
+        found = 1;
+    } else {
+        const char *archs[] = { "aarch64", "amd64" };
+        for (size_t i = 0; i < sizeof(archs) / sizeof(archs[0]); i++) {
+            w = snprintf(jli_path, sizeof(jli_path), "%s/lib/%s/jli/libjli.so", root, archs[i]);
+            if (w > 0 && w < (int)sizeof(jli_path) && access(jli_path, R_OK) == 0) {
+                int lw = snprintf(lib_dir, sizeof(lib_dir), "%s/lib/%s", root, archs[i]);
+                int sw = snprintf(server_dir, sizeof(server_dir), "%s/lib/%s/server", root, archs[i]);
+                if (lw < 0 || lw >= (int)sizeof(lib_dir) || sw < 0 || sw >= (int)sizeof(server_dir)) {
+                    (*env)->ReleaseStringUTFChars(env, runtime_root, root);
+                    return -102;
+                }
+                found = 1;
+                break;
+            }
+        }
+    }
+    if (!found) {
+        int lw = snprintf(lib_dir, sizeof(lib_dir), "%s/lib", root);
+        int sw = snprintf(server_dir, sizeof(server_dir), "%s/lib/server", root);
+        int jw = snprintf(jli_path, sizeof(jli_path), "%s/lib/libjli.so", root);
+        if (lw < 0 || lw >= (int)sizeof(lib_dir) || sw < 0 || sw >= (int)sizeof(server_dir)
+                || jw < 0 || jw >= (int)sizeof(jli_path)) {
+            (*env)->ReleaseStringUTFChars(env, runtime_root, root);
+            return -102;
+        }
+    }
+    w = snprintf(ld_path, sizeof(ld_path), "%s:%s", server_dir, lib_dir);
+    if (w < 0 || w >= (int)sizeof(ld_path)) {
+        (*env)->ReleaseStringUTFChars(env, runtime_root, root);
+        return -102;
+    }
+
     setenv("JAVA_HOME", root, 1);
-    setenv("LD_LIBRARY_PATH", server_dir, 1);
+    setenv("LD_LIBRARY_PATH", ld_path, 1);
     setenv("PATH", lib_dir, 1);
     unsetenv("CLASSPATH");
     unsetenv("JDK_JAVA_OPTIONS");

@@ -46,6 +46,7 @@ public final class VortexActivity extends NativeActivity {
     private String runningInstanceId = "";
     private Intent runningIntent;
     private String lastCrashLog = "";
+    private final java.util.concurrent.atomic.AtomicBoolean mcVersionsSent = new java.util.concurrent.atomic.AtomicBoolean(false);
     private MicrosoftSignIn activeSignIn;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable processPoll = new Runnable() {
@@ -293,6 +294,18 @@ public final class VortexActivity extends NativeActivity {
             runOnUiThread(() -> AndroidInstanceOps.copyOrShareLogs(this, text, share));
         } else if ("search".equals(op) || "project".equals(op) || "install".equals(op)) {
             catalog(command);
+        } else if ("list_versions".equals(op)) {
+            boolean snapshots = command.optBoolean("snapshots", false);
+            LIBRARY_IO.execute(() -> {
+                try {
+                    java.util.List<String> versions = MinecraftFiles.listAvailableVersions(
+                            new File(getCacheDir(), "mojang-versions.json"), snapshots);
+                    sendLibraryResult(new JSONObject().put("mc_versions", new org.json.JSONArray(versions)));
+                    mcVersionsSent.set(true);
+                } catch (Exception e) {
+                    sendError(safeMessage(e));
+                }
+            });
         } else if ("servers_join".equals(op)) {
             LIBRARY_IO.execute(() -> {
                 try {
@@ -809,16 +822,18 @@ public final class VortexActivity extends NativeActivity {
                 boolean cachedOnly = MinecraftSession.shouldUseCacheOnly(session, noNetwork);
                 boolean horizon = "horizon".equals(command.optString("op"));
                 if (horizon && session == null) throw new java.io.IOException("Verify Minecraft ownership before opening Horizon.");
-                if (!horizon) JavaSetup.prepare(new java.io.File(getFilesDir(), "runtime"), command, x86, cachedOnly);
-                progress.check();
-                boolean fabric = "fabric".equals(command.optString("loader"));
+                String loader = command.optString("loader", "vanilla");
+                boolean fabric = "fabric".equals(loader) || "quilt".equals(loader);
+                String version = command.optString("version", MinecraftFiles.VERSION);
                 if (session == null) {
+                    progress.stage("Preparing Java " + JavaSetup.normalizeJavaMajor(21) + " & " + loader + "…");
+                    JavaSetup.prepareRuntime(new java.io.File(getFilesDir(), "runtime"), command, 21, x86, cachedOnly);
+                    progress.check();
                     runOnUiThread(() -> { if (endPreparation(progress)) checkRuntime(fabric); });
                     return;
                 }
                 progress.stage("Opening instance…");
                 String id = command.getString("id");
-                String version = command.optString("version", MinecraftFiles.VERSION);
                 String serverAddr = command.optString("server", "");
                 java.io.File home = GameHome.stage(this, tree, id);
                 progress.check();
@@ -835,10 +850,14 @@ public final class VortexActivity extends NativeActivity {
                             ? MinecraftFiles.cached(client, version, session, progress)
                             : MinecraftFiles.install(client, version, progress);
                     progress.check();
+                    progress.stage("Preparing Java " + JavaSetup.normalizeJavaMajor(files.javaMajor) + " & " + loader + "…");
+                    JavaSetup.PreparedRuntime runtime = JavaSetup.prepareRuntime(
+                            new java.io.File(getFilesDir(), "runtime"), command, files.javaMajor, x86, cachedOnly);
+                    progress.check();
                     progress.stage("Starting Java…");
                     LocalSkin.applyToJavaHome(this, home);
                     GameSettings.applyFpsToOptions(this, id, home, false);
-                    game = JavaGameActivity.request(this, session, home, files, fabric, x86, version, id, serverAddr);
+                    game = JavaGameActivity.request(this, session, home, files, runtime, version, id, serverAddr);
                 }
                 runOnUiThread(() -> {
                     if (!endPreparation(progress) || MinecraftSession.forPlay() != session) {
@@ -914,6 +933,9 @@ public final class VortexActivity extends NativeActivity {
                     list.put("storage_stats", computeStorageStats(tree));
                 } catch (Exception e) { list.put("skin_error", "Import the PNG again to restore your preview."); }
                 sendLibraryResult(list);
+                if (mcVersionsSent.compareAndSet(false, true)) {
+                    LIBRARY_IO.execute(() -> refreshMcVersions(false));
+                }
             } else if ("skin_gallery".equals(op)) {
                 sendLibraryResult(new JSONObject().put("skin_gallery",
                         buildSkinGallery(command.optString("section", "Catalog"), command.optInt("offset", 0))));
@@ -976,6 +998,16 @@ public final class VortexActivity extends NativeActivity {
         } catch (Exception e) {
             sendError(safeMessage(e));
         }
+    }
+
+    private void refreshMcVersions(boolean includeSnapshots) {
+        try {
+            java.util.List<String> versions = MinecraftFiles.listAvailableVersions(
+                    new File(getCacheDir(), "mojang-versions.json"), includeSnapshots);
+            if (!versions.isEmpty()) {
+                sendLibraryResult(new JSONObject().put("mc_versions", new org.json.JSONArray(versions)));
+            }
+        } catch (Exception ignored) { }
     }
 
     private JSONObject loadUiSettings() {

@@ -63,10 +63,13 @@ final class InstanceActions {
     private boolean importingWorld;
 
     void show() {
-        boolean fabric = "fabric".equals(source.optString("loader"));
-        boolean horizon = "horizon".equals(source.optString("loader"));
+        String loader = source.optString("loader");
+        boolean fabric = "fabric".equals(loader);
+        boolean quilt = "quilt".equals(loader);
+        boolean modded = fabric || quilt;
+        boolean horizon = "horizon".equals(loader);
         String[] actions = horizon ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Horizon mods", "Import Horizon resources…"}
-                : fabric ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Fabric mods", "Resource packs", "Shader packs", "Import Modrinth pack…"}
+                : modded ? new String[]{"Duplicate", "Copy world", "Sessions and crash log", quilt ? "Quilt mods" : "Fabric mods", "Resource packs", "Shader packs", "Import Modrinth pack…"}
                 : new String[]{"Duplicate", "Copy world", "Sessions and crash log", "Resource packs"};
         String[] rows = java.util.Arrays.copyOf(actions, actions.length + 2);
         rows[actions.length+1] = "Delete instance…";
@@ -104,13 +107,13 @@ final class InstanceActions {
             else if (action == 2) background(this::history);
             else if (action==4 && horizon) pickResources();
             else if (action==6) {
-                if (!"1.21.4".equals(source.optString("version"))) { error.accept("Select a Fabric 1.21.4 instance."); return; }
+                if (!fabric && !"quilt".equals(loader)) { error.accept("Select a Fabric or Quilt instance."); return; }
                 new AlertDialog.Builder(activity).setTitle("Import a trusted Modrinth pack?")
                     .setMessage("The launcher will download required mods from Modrinth. Mods can run code with launcher permissions. Consider duplicating the instance first.")
                     .setNegativeButton("Cancel",(d,i)->close()).setOnCancelListener(d->close())
                     .setPositiveButton("Select .mrpack",(d,i)->pickPack(InstancePacks.Kind.MODPACK)).show();
             }
-            else if (!horizon && (!fabric || action>=4)) background(()->packs(action==5 ? InstancePacks.Kind.SHADER : InstancePacks.Kind.RESOURCE));
+            else if (!horizon && (!modded || action>=4)) background(()->packs(action==5 ? InstancePacks.Kind.SHADER : InstancePacks.Kind.RESOURCE));
             else background(this::mods);
         });
     }
@@ -210,16 +213,18 @@ final class InstanceActions {
             });
             return;
         }
+        boolean quilt = "quilt".equals(source.optString("loader"));
+        String loaderName = quilt ? "Quilt" : "Fabric";
         List<FabricMods.Mod> mods = FabricMods.list(home);
         String[] labels = new String[mods.size() + 1];
-        labels[0] = "Import a Fabric JAR…";
+        labels[0] = "Import a " + loaderName + " JAR…";
         for (int i = 0; i < mods.size(); i++) {
             FabricMods.Mod mod = mods.get(i);
             labels[i+1] = (mod.enabled ? "Disable " : "Enable ") + mod.name + " " + mod.version;
         }
-        choose("Fabric mods", labels, i -> {
+        choose(loaderName + " mods", labels, i -> {
             if (i == 0) new AlertDialog.Builder(activity).setTitle("Import a trusted mod")
-                    .setMessage("Mods run code with the launcher's permissions. Use only trusted Fabric mods for this game version.")
+                    .setMessage("Mods run code with the launcher's permissions. Use only trusted " + loaderName + " mods for this game version.")
                     .setNegativeButton("Cancel", (d, which) -> close())
                     .setOnCancelListener(d -> close())
                     .setPositiveButton("Choose file", (d, which) -> activity.pickMod(this)).show();

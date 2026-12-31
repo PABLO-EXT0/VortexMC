@@ -2,8 +2,8 @@
 //! Only summaries and requested actions cross JNI.
 use crate::{
     routing::{self, Engine},
-    AppWindow, Chrome, HomeState, HorizonState, InstancesState, JoinInstance, LibraryState, Nav,
-    PanelsState, SettingsMoreState, SkinThumb,
+    AppWindow, Chrome, DiscoverState, HomeState, HorizonState, InstancesState, JoinInstance,
+    LibraryState, Nav, PanelsState, SettingsMoreState, SkinThumb,
 };
 use jni::{
     objects::{GlobalRef, JClass, JObject, JString, JValue},
@@ -87,7 +87,13 @@ struct Response {
     instance_detail: Option<crate::pages::InstanceDetailPayload>,
     trash: Option<crate::pages::TrashPayload>,
     servers: Option<crate::pages::ServersPayload>,
+    pub mc_versions: Vec<String>,
 }
+
+const CURATED_VERSIONS: &[&str] = &[
+    "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.19.2", "1.18.2",
+    "1.16.5",
+];
 
 pub struct Bridge {
     vm: JavaVM,
@@ -193,12 +199,28 @@ fn deliver(reply: Response) {
             return;
         }
         let ui = app.global::<LibraryState>();
-        let is_background_only = (reply.prep.is_some() || reply.skin_gallery.is_some())
+        let is_background_only = (reply.prep.is_some()
+            || reply.skin_gallery.is_some()
+            || !reply.mc_versions.is_empty())
             && reply.items.is_none()
             && reply.error.is_empty()
             && reply.notification.is_none();
         if !is_background_only {
             ui.set_busy(false);
+        }
+        if !reply.mc_versions.is_empty() {
+            let versions: Vec<slint::SharedString> = reply
+                .mc_versions
+                .iter()
+                .map(|v| slint::SharedString::from(v.as_str()))
+                .collect();
+            ui.set_available_versions(crate::model(versions.clone()));
+            let discover = app.global::<DiscoverState>();
+            let current = discover.get_minecraft_value();
+            discover.set_versions(crate::model(versions));
+            if !current.is_empty() {
+                discover.set_minecraft_value(current);
+            }
         }
         if !reply.skin_error.is_empty() {
             ui.set_skin_error(reply.skin_error.into());
@@ -427,6 +449,14 @@ pub fn connect(app: &AppWindow, bridge: jni::errors::Result<Bridge>) {
     WINDOW.with_borrow_mut(|w| *w = app.as_weak());
     BRIDGE.with_borrow_mut(|slot| *slot = bridge.ok().map(Arc::new));
     let ui = app.global::<LibraryState>();
+    ui.set_available_versions(crate::model(
+        CURATED_VERSIONS
+            .iter()
+            .map(|v| slint::SharedString::from(*v))
+            .collect(),
+    ));
+    ui.on_toggle_snapshots(|on| send(json!({"op":"list_versions","snapshots": on})));
+    send(json!({"op":"list_versions","snapshots": false}));
     crate::catalog::setup(app);
     let horizon=app.global::<HorizonState>();
     horizon.on_open_instance(|id| request(json!({"op":"manage","id":id.as_str()}),"Opening instance…"));

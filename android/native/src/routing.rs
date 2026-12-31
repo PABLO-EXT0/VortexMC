@@ -23,8 +23,8 @@ pub fn validate(name: &str, loader: &str, version: &str) -> Result<(), &'static 
     {
         return Err("Use a name of 1–64 characters without path separators.");
     }
-    if !matches!(loader, "fabric" | "vanilla" | "horizon") {
-        return Err("Choose Vanilla, Fabric or Horizon.");
+    if !matches!(loader, "fabric" | "quilt" | "vanilla" | "horizon") {
+        return Err("Choose Vanilla, Fabric, Quilt or Horizon.");
     }
     if version.is_empty()
         || version.len() > 64
@@ -51,7 +51,7 @@ mod tests {
     }
     #[test]
     fn accepts_supported_local_profiles() {
-        for kind in ["vanilla", "fabric", "horizon"] {
+        for kind in ["vanilla", "fabric", "quilt", "horizon"] {
             assert!(validate("Test world", kind, "1.21.1").is_ok());
         }
     }

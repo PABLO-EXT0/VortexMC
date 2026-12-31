@@ -27,7 +27,8 @@ public final class VerifiedDownload {
     private static final int BUFFER_SIZE = 32 * 1024;
     private static final long PROGRESS_INTERVAL_MS = 150L;
     private static final String[] HOSTS = {
-            "maven.fabricmc.net", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
+            "maven.fabricmc.net", "maven.quiltmc.org", "libraries.minecraft.net", "repo1.maven.org",
+            "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
     };
 
     private VerifiedDownload() {}
@@ -49,7 +50,10 @@ public final class VerifiedDownload {
         if (size <= 0) throw new IllegalArgumentException("Expected size must be positive");
         String expectedHash = normalizeHash(sha256);
         validateUrl(url);
-        if (!"github.com".equalsIgnoreCase(url.getHost()) && !"maven.fabricmc.net".equalsIgnoreCase(url.getHost())) {
+        String host = url.getHost().toLowerCase(Locale.ROOT);
+        if (!"github.com".equals(host) && !"maven.fabricmc.net".equals(host)
+                && !"maven.quiltmc.org".equals(host) && !"libraries.minecraft.net".equals(host)
+                && !"repo1.maven.org".equals(host)) {
             throw new IOException("Unsupported download source");
         }
         if (cancelled != null && cancelled.get()) throw new IOException("Download cancelled");
