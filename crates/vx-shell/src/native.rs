@@ -143,7 +143,8 @@ pub fn run(
     boot::adopt_title_bar(&ctx.config, &ctx.paths.root, cfg!(windows));
     let cfg = ctx.config.get();
     let ui = cfg["ui"].clone();
-    let place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
+    let mut place = boot::placement(&cfg["window"], &[], MIN_SIZE); // monitors are not known before the window exists
+    place.maximized = boot::open_maximized(place.maximized, cfg!(windows));
     let frameless = boot::frameless(&ui);
     let match_accent = cfg["appearance"]["wallpaper_match_accent"]
         .as_bool()

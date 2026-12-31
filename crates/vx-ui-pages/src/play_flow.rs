@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use slint::{ComponentHandle, Weak};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 use vx_ui_bridge::{ApiError, Bridge};
 use vx_ui_core::play::{self, LaunchFail, PlayState};
 use vx_ui_core::upgrade_in_event_loop;
@@ -64,6 +65,8 @@ pub struct Store {
     crashes: HashMap<String, Crash>,
     server_addresses: HashMap<String, String>,
     busy_seen: bool,
+    /// When each launch in progress began, for its stopwatch.
+    launch_starts: HashMap<String, Instant>,
 }
 
 const GAME_STATES: [&str; 4] = ["preparing", "running", "stopped", "crashed"];
@@ -91,11 +94,31 @@ impl Store {
     }
 
     pub fn set(&mut self, id: &str, state: PlayState) {
+        // A second "Launching" (the click, then the "preparing" event) keeps the first start.
+        if state == PlayState::Launching {
+            self.launch_starts
+                .entry(id.to_owned())
+                .or_insert_with(Instant::now);
+        } else {
+            self.launch_starts.remove(id);
+        }
         self.states.insert(id.to_owned(), state);
     }
 
     pub fn forget(&mut self, id: &str) {
         self.states.remove(id);
+        self.launch_starts.remove(id);
+    }
+
+    /// The button's text, with the elapsed time while the launch is what the button shows.
+    fn clocked(&self, id: &str, kind: &str, label: String, now: Instant) -> String {
+        match self.launch_starts.get(id) {
+            Some(start) if kind == "launching" => {
+                let secs = now.saturating_duration_since(*start).as_secs();
+                format!("{label} {}:{:02}", secs / 60, secs % 60)
+            }
+            _ => label,
+        }
     }
 
     pub fn remember(&mut self, id: &str, base: Base) {
@@ -143,8 +166,7 @@ impl Store {
         let state = ev.get("state").and_then(Value::as_str).unwrap_or("");
         if GAME_STATES.contains(&state) {
             // Known states ignore the prior state.
-            self.states
-                .insert(id.clone(), play::on_game_event(&PlayState::Idle, ev));
+            self.set(&id, play::on_game_event(&PlayState::Idle, ev));
         }
         match play::crash_line(ev) {
             Some((line, fix)) => {
@@ -180,6 +202,36 @@ impl Store {
 
 thread_local! {
     static STORE: RefCell<Store> = RefCell::new(Store::default());
+    static STOPWATCH: slint::Timer = slint::Timer::default();
+}
+
+/// `label` with the launch's elapsed time, e.g. "Launching… 0:07".
+pub fn with_clock(id: &str, kind: &str, label: String) -> String {
+    read(|s| s.clocked(id, kind, label, Instant::now()))
+}
+
+/// Redraws the stopwatch while something launches, and stops by itself when nothing does.
+fn run_stopwatch(ui: &AppWindow) {
+    let weak = ui.as_weak();
+    STOPWATCH.with(|timer| {
+        if timer.running() || read(|s| s.launch_starts.is_empty()) {
+            return;
+        }
+        // Twice a second, so no second is skipped on screen.
+        timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(500),
+            move || {
+                let Some(ui) = weak.upgrade() else { return };
+                super::home::refresh_play(&ui);
+                super::instances::refresh_play(&ui);
+                super::instance::refresh_play(&ui);
+                if read(|s| s.launch_starts.is_empty()) {
+                    STOPWATCH.with(slint::Timer::stop);
+                }
+            },
+        );
+    });
 }
 
 fn with<R>(f: impl FnOnce(&mut Store) -> R) -> R {
@@ -201,6 +253,15 @@ pub fn play_fields(id: &str, base: &Base) -> (String, String) {
 /// Button kind and label from the last [`play_fields`] data for this instance.
 pub fn cached_fields(id: &str) -> (String, String) {
     read(|s| s.fields(id))
+}
+
+/// Whether the last game event says this instance's game is running. None while there is nothing definite to say.
+pub fn live_running(id: &str) -> Option<bool> {
+    read(|s| match s.states.get(id)? {
+        PlayState::Running => Some(true),
+        PlayState::Idle | PlayState::Failed(_) => Some(false),
+        _ => None,
+    })
 }
 
 /// The crash of an instance if its last game event was one.
@@ -237,6 +298,7 @@ pub fn refresh_all(ui: &AppWindow) {
     super::home::refresh_play(ui);
     super::instances::refresh_play(ui);
     super::instance::refresh_play(ui);
+    run_stopwatch(ui);
 }
 
 fn non_empty(text: Option<&str>) -> Option<String> {
@@ -524,7 +586,7 @@ fn on_close(ui: &AppWindow) {
     refresh_all(ui);
 }
 
-fn on_game(ui: &AppWindow, ev: &Value) {
+pub(super) fn on_game(ui: &AppWindow, ev: &Value) {
     if with(|s| s.apply_game(ev)).is_some() {
         refresh_all(ui);
     }
@@ -581,171 +643,5 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn ev(id: &str, state: &str) -> Value {
-        json!({"instance_id": id, "state": state})
-    }
-
-    fn base(state: &str) -> Base {
-        Base::new(state, false, None, false)
-    }
-
-    #[test]
-    fn downloading_wins_then_live_state_then_data() {
-        let mut s = Store::default();
-        let stopped = base("stopped");
-        assert_eq!(s.play_state("a", &stopped), PlayState::Idle);
-        assert_eq!(s.play_state("a", &base("running")), PlayState::Running);
-        s.set("a", PlayState::Launching);
-        assert_eq!(s.play_state("a", &stopped), PlayState::Launching);
-        assert_eq!(
-            s.play_state("a", &Base::new("stopped", true, None, false)),
-            PlayState::Downloading
-        );
-        s.forget("a");
-        assert_eq!(s.play_state("a", &stopped), PlayState::Idle);
-        assert_eq!(
-            s.play_state("a", &Base::new("stopped", false, None, true)),
-            PlayState::Broken
-        );
-    }
-
-    #[test]
-    fn busy_task_holds_the_button_until_the_data_clears_it() {
-        let mut s = Store::default();
-        s.set("a", PlayState::Launching);
-        let busy = Base::new("stopped", false, Some("Backing up world"), false);
-        assert_eq!(
-            s.play_state("a", &busy),
-            PlayState::Busy("Backing up…".into())
-        );
-        assert_eq!(s.play_state("a", &base("stopped")), PlayState::Launching);
-    }
-
-    #[test]
-    fn busy_seen_is_set_by_busy_rows_and_taken_once() {
-        let mut s = Store::default();
-        s.note(&base("stopped"));
-        assert!(!s.take_busy_seen());
-        s.note(&Base::new("stopped", false, Some("Repairing files"), false));
-        assert!(s.take_busy_seen());
-        assert!(!s.take_busy_seen());
-        s.remember("a", Base::new("stopped", true, None, false));
-        assert!(s.take_busy_seen());
-    }
-
-    #[test]
-    fn game_events_walk_launch_to_stop() {
-        let mut s = Store::default();
-        let stopped = base("stopped");
-        assert_eq!(s.apply_game(&ev("a", "preparing")), Some("a".into()));
-        assert_eq!(s.play_state("a", &stopped), PlayState::Launching);
-        s.apply_game(&ev("a", "running"));
-        assert_eq!(s.play_state("a", &stopped), PlayState::Running);
-        s.apply_game(&ev("a", "stopped"));
-        assert_eq!(s.play_state("a", &stopped), PlayState::Idle);
-    }
-
-    #[test]
-    fn events_without_an_instance_are_ignored() {
-        let mut s = Store::default();
-        assert_eq!(s.apply_game(&json!({"state": "running"})), None);
-        assert_eq!(s.apply_game(&ev("", "running")), None);
-        s.apply_game(&ev("a", "bogus"));
-        assert!(s.states.is_empty());
-    }
-
-    #[test]
-    fn crash_line_is_kept_until_the_next_event() {
-        let mut s = Store::default();
-        s.remember("a", base("stopped"));
-        let crash = json!({
-            "instance_id": "a",
-            "state": "crashed",
-            "reason": {"line": "Out of memory", "fix": {"label": "More RAM"}}
-        });
-        s.apply_game(&crash);
-        let view = s.view("a");
-        assert_eq!(view.kind, "failed");
-        assert_eq!(view.label, "Try again");
-        assert_eq!(
-            view.crash,
-            Some(Crash {
-                line: "Out of memory".into(),
-                has_fix: true
-            })
-        );
-        s.apply_game(&ev("a", "preparing"));
-        assert_eq!(s.view("a").crash, None);
-    }
-
-    #[test]
-    fn crash_without_reason_uses_the_default_line_and_no_fix() {
-        let mut s = Store::default();
-        s.apply_game(&ev("a", "crashed"));
-        assert_eq!(
-            s.view("a").crash,
-            Some(Crash {
-                line: "The game stopped with an error.".into(),
-                has_fix: false
-            })
-        );
-        s.clear_crash("a");
-        assert_eq!(s.view("a").crash, None);
-    }
-
-    #[test]
-    fn view_uses_remembered_base() {
-        let mut s = Store::default();
-        assert_eq!(s.view("x").label, "Play");
-        s.remember("x", base("running"));
-        assert_eq!(s.view("x").label, "Stop");
-        assert_eq!(s.view("x").kind, "running");
-    }
-
-    #[test]
-    fn message_of_falls_back() {
-        assert_eq!(
-            message_of(&json!({"message": "Done"}), "Fix applied."),
-            "Done"
-        );
-        assert_eq!(
-            message_of(&json!({"message": ""}), "Fix applied."),
-            "Fix applied."
-        );
-        assert_eq!(message_of(&Value::Null, "Fix applied."), "Fix applied.");
-    }
-
-    #[test]
-    fn launch_args_and_store_handle_optional_server_address() {
-        let args = |confirmed, addr| launch_args("northstar", confirmed, addr);
-        assert_eq!(
-            args(false, None),
-            [json!("northstar"), json!(false), Value::Null]
-        );
-        assert_eq!(
-            args(false, Some("   ")),
-            [json!("northstar"), json!(false), Value::Null]
-        );
-        assert_eq!(
-            args(true, Some(" play.example.net:25565 ")),
-            [
-                json!("northstar"),
-                json!(true),
-                Value::Null,
-                json!("play.example.net:25565")
-            ]
-        );
-
-        let mut s = Store::default();
-        s.set_server_address("northstar", Some(" play.example.net "));
-        assert_eq!(
-            s.server_address("northstar").as_deref(),
-            Some("play.example.net")
-        );
-        s.set_server_address("northstar", None);
-        assert_eq!(s.server_address("northstar"), None);
-    }
-}
+#[path = "play_flow_tests.rs"]
+mod tests;

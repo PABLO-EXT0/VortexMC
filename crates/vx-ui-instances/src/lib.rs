@@ -78,6 +78,8 @@ pub enum Sort {
     RecentlyPlayed,
     Name,
     MostPlayed,
+    /// The player's own order, the one the sidebar shows. See `in_order`.
+    Custom,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum View {
@@ -195,7 +197,8 @@ impl Model {
         match sort {
             Sort::Name => rows.sort_by_key(|row| row.name.to_lowercase()),
             Sort::MostPlayed => rows.sort_by_key(|row| std::cmp::Reverse(row.playtime_s)),
-            Sort::RecentlyPlayed => {} // API provides this order.
+            // API provides this order; the player's own is applied by the page, which holds it.
+            Sort::RecentlyPlayed | Sort::Custom => {}
         }
         rows
     }
@@ -473,7 +476,54 @@ pub fn sort_from_key(key: &str) -> Sort {
     match key {
         "name" => Sort::Name,
         "played" => Sort::MostPlayed,
+        "custom" => Sort::Custom,
         _ => Sort::RecentlyPlayed,
+    }
+}
+
+/// Puts `rows` in the player's order. Ones the order does not name (new instances) keep their order, on top.
+pub fn in_order<T>(rows: &mut [T], order: &[String], id: impl Fn(&T) -> &str) {
+    rows.sort_by_key(|row| {
+        let place = order.iter().position(|named| named == id(row));
+        place.map_or(0, |p| p + 1)
+    });
+}
+
+/// Moves `id` to where `target` is, the ones between stepping aside. False when nothing moved.
+pub fn moved(order: &mut Vec<String>, id: &str, target: &str) -> bool {
+    let place = |of: &str| order.iter().position(|named| named == of);
+    let (Some(from), Some(to)) = (place(id), place(target)) else {
+        return false;
+    };
+    let row = order.remove(from);
+    order.insert(to, row);
+    from != to
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn list(ids: &str) -> Vec<String> {
+        ids.chars().map(String::from).collect()
+    }
+
+    #[test]
+    fn a_move_takes_the_targets_place_either_way() {
+        let mut order = list("abcd");
+        assert!(moved(&mut order, "a", "c"));
+        assert_eq!(order, list("bcad"));
+        assert!(moved(&mut order, "d", "b"));
+        assert_eq!(order, list("dbca"));
+        assert!(!moved(&mut order, "a", "a"));
+        assert!(!moved(&mut order, "a", "z"));
+    }
+
+    #[test]
+    fn new_instances_stay_on_top_of_the_players_order() {
+        let mut rows = list("xabcy");
+        in_order(&mut rows, &list("cab"), |r| r);
+        assert_eq!(rows, list("xycab"));
     }
 }
 

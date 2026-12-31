@@ -47,6 +47,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             continue;
         };
         let (kind, label) = play_flow::cached_fields(row.id.as_str());
+        let label = play_flow::with_clock(row.id.as_str(), &kind, label);
         if row.play_kind != kind.as_str() || row.play_label != label.as_str() {
             row.play_kind = kind.into();
             row.play_label = label.into();
@@ -65,6 +66,7 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
 
 fn row(vm: &InstanceViewModel) -> HomeInstance {
     let (play_kind, play_label) = play_flow::play_fields(&vm.id, &play_base(vm));
+    let play_label = play_flow::with_clock(&vm.id, &play_kind, play_label);
     HomeInstance {
         id: vm.id.clone().into(),
         name: vm.name.clone().into(),
@@ -94,6 +96,20 @@ fn number_rows(state: &HomeState, mut rows: Vec<HomeInstance>) {
     state.set_selected(place_of(state, &selected));
 }
 
+/// Takes an order made on the Instances page: the sidebar, the islands and the arrows follow it.
+pub(crate) fn set_order(ui: &AppWindow, bridge: &Bridge, order: &[String]) {
+    let state = ui.global::<HomeState>();
+    let mut rows: Vec<HomeInstance> = state.get_instances().iter().collect();
+    vx_ui_instances::in_order(&mut rows, order, |r| r.id.as_str());
+    let hidden: Vec<String> = rows
+        .iter()
+        .filter(|r| r.hidden)
+        .map(|r| r.id.to_string())
+        .collect();
+    number_rows(&state, rows);
+    vx_ui_home::persist_sidebar(bridge, order, &hidden);
+}
+
 /// Applies a change made while arranging the sidebar and saves it.
 fn arrange(ui: &AppWindow, bridge: &Bridge, change: impl FnOnce(&mut Vec<HomeInstance>)) {
     let state = ui.global::<HomeState>();
@@ -106,6 +122,7 @@ fn arrange(ui: &AppWindow, bridge: &Bridge, change: impl FnOnce(&mut Vec<HomeIns
         .map(|r| r.id.to_string())
         .collect();
     number_rows(&state, rows);
+    super::instances::order_changed(ui);
     vx_ui_home::persist_sidebar(bridge, &order, &hidden);
 }
 
@@ -136,6 +153,7 @@ fn apply(ui: &AppWindow, vm: HomeViewModel) {
         ..row(i)
     });
     number_rows(&state, rows.collect());
+    super::instances::order_changed(ui);
     // A new launcher has never played anything: the first instance is the one to show.
     let fresh = state.get_fresh_id().to_string();
     let made = !fresh.is_empty() && vm.instances.iter().any(|i| i.id == fresh);

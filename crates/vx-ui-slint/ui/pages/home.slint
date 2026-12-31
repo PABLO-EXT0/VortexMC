@@ -1,5 +1,6 @@
 import { HomeInstance, HomeSigns } from "home/types.slint";
-import { Sign, FarIsle, PlayPill, Petals, Smoke } from "home/parts.slint";
+import { Sign, PlayPill, Petals, Smoke } from "home/parts.slint";
+import { FarIslands } from "home/far.slint";
 import { Tokens } from "../tokens.slint";
 import { ControlStyle } from "../controls/style.slint";
 import { IconTap } from "../controls/icon.slint";
@@ -27,6 +28,7 @@ export component HomePage inherits Rectangle {
     in property<string> friend-server: "";
     in property<string> friend-detail: "";
     callback select-instance(string);
+    callback place-instance(string, int);
     callback launch-instance(string);
     callback stop-instance(string);
     callback random-wallpaper();
@@ -47,8 +49,16 @@ export component HomePage inherits Rectangle {
     property<float> wx: root.width / 1638px;
     property<float> wy: root.height / 1080px;
 
+    // An arrow press slides the way the arrow points, also when it wraps around the end.
+    property<string> step-id: "";
+    property<int> step-by: 0;
     function step(by: int) {
-        if root.count > 0 { root.select-instance(root.instances[mod(root.selected + by + root.count, root.count)].id); }
+        if root.count > 0 {
+            let to = root.instances[mod(root.selected + by + root.count, root.count)].id;
+            root.step-id = to;
+            root.step-by = by;
+            root.select-instance(to);
+        }
     }
 
     // Changing instance: the old island leaves to one side while the new one arrives from the other.
@@ -63,12 +73,13 @@ export component HomePage inherits Rectangle {
         if root.here.id != root.shown-id {
             if root.shown-id != "" && root.visible && !root.rising {
                 root.old-key = "@" + root.shown-id;
-                root.side = root.selected > root.shown-index ? 1 : -1;
+                root.side = root.here.id == root.step-id ? root.step-by : root.selected > root.shown-index ? 1 : -1;
                 root.glide = false;
                 root.shift = 1;
                 root.glide = true;
                 root.shift = 0;
             }
+            root.step-id = "";
             root.shown-id = root.here.id;
             root.shown-index = root.selected;
         }
@@ -98,24 +109,11 @@ export component HomePage inherits Rectangle {
     Timer { interval: 1360ms; running: root.playing; triggered => { World.risen(); } }
 
     // --- the islands ------------------------------------------------------------------------------------------------
-    if root.some && SettingsState.scenery && World.arrived: Rectangle {
-        for spot[k] in [
-            { x: 1308px, y: 470px, size: 253px }, { x: 1412px, y: 153px, size: 165px }, { x: 1273px, y: 108px, size: 108px },
-            { x: 1124px, y: 786px, size: 141px }, { x: 343px, y: 395px, size: 113px }, { x: 278px, y: 99px, size: 162px }, { x: 26px, y: 176px, size: 224px }
-        ]: fl := Floating {
-            property<int> i: mod(root.selected + 1 + k, max(1, root.count));
-            visible: k < root.count - 1;
-            phase: k * 1.7; period: 8; still: root.still;
-            // Distant islands move less, so half the ticks are enough for a smooth float.
-            far: true; reach: 3.5px;
-            x: spot.x * root.wx + root.shift * root.side * (spot.size / 253px) * 90px;
-            y: spot.y * root.wy + self.lift;
-            width: distant.width; height: distant.height;
-            distant := FarIsle {
-                key: "@" + root.instances[i].id; name: root.instances[i].name; size: spot.size; still: root.still; down: fl.down; lift: fl.lift;
-                clicked => { root.select-instance(root.instances[i].id); }
-            }
-        }
+    far := FarIslands {
+        on: root.some && SettingsState.scenery && World.arrived;
+        instances: root.instances; selected: root.selected; wx: root.wx; wy: root.wy; shift: root.shift; side: root.side; still: root.still;
+        select(id) => { root.select-instance(id); }
+        place(id, to) => { root.place-instance(id, to); }
     }
     hub := Floating {
         property<length> size: round(730px * min(root.wx, root.wy) / 1phx) * 1phx;
@@ -230,6 +228,12 @@ export component HomePage inherits Rectangle {
             Text { x: 102px; y: 41px; width: parent.width - 126px; text: root.friend-detail; color: Tokens.muted; font-size: 16px; font-weight: 600; overflow: elide; }
             friend := TouchArea { mouse-cursor: pointer; accessible-role: button; accessible-label: "Join " + root.friend-server; clicked => { root.join-friend(); } }
         }
+    }
+
+    // The island being dragged to another place floats above the rest.
+    if far.held-id != "": Isle {
+        key: "@" + far.held-id; size: far.held-size; prompt: true;
+        x: far.held-x; y: far.held-y - 8px;
     }
 
     // --- nothing to show yet ----------------------------------------------------------------------------------------

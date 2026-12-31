@@ -154,7 +154,8 @@ impl ElySkins {
     /// skin_url changes with the picture, so every cached face and model redraws.
     fn remember(&self, id: &str, a: &Value, skin_url: Option<String>, arms: &str) -> VxResult<()> {
         let url = skin_url.map(Value::from).unwrap_or(Value::Null);
-        if a["skin_url"] != url || a["variant"] != arms {
+        // Writing the key even for "no skin" records that Ely.by has answered.
+        if a.get("skin_url") != Some(&url) || a["variant"] != arms {
             let mut f = Map::new();
             f.insert("skin_url".into(), url);
             f.insert("variant".into(), json!(arms));
@@ -167,7 +168,10 @@ impl ElySkins {
     pub fn head(&self, id: &str) -> VxResult<Value> {
         let a = self.ely(id)?;
         let mut data = self.read(id);
-        if data.is_none() && vx_core::bridge::truthy(&a["skin_url"]) {
+        // No `skin_url` at all: Ely.by was never reached (offline at sign-in), so it is asked now.
+        if data.is_none()
+            && (a.get("skin_url").is_none() || vx_core::bridge::truthy(&a["skin_url"]))
+        {
             // the copy was cleared: fetch it again, once
             match self.refresh(id) {
                 Ok(d) => data = d,

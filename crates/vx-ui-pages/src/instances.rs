@@ -7,7 +7,7 @@ use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances as inst;
-use vx_ui_slint::{AppWindow, InstanceRow, InstancesState};
+use vx_ui_slint::{AppWindow, HomeState, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
@@ -31,16 +31,25 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     let s = ui.global::<InstancesState>();
     let rows = s.get_instances();
     let selected = s.get_selected_id();
+    let mut moved = false;
     MODEL.with(|m| {
-        let m = m.borrow();
+        let mut m = m.borrow_mut();
         for idx in 0..rows.row_count() {
             let Some(mut row) = rows.row_data(idx) else {
                 continue;
             };
-            if m.instances.iter().any(|i| i.id == row.id.as_str()) {
+            if let Some(i) = m.instances.iter_mut().find(|i| i.id == row.id.as_str()) {
+                // The "Running" words come from the loaded list, so game events update it too.
+                if let Some(running) = play_flow::live_running(&i.id) {
+                    moved |= i.running != running;
+                    i.running = running;
+                    i.installing = false;
+                }
+                row.running = i.running;
+                row.installing = i.installing;
                 let (kind, label) = play_flow::cached_fields(row.id.as_str());
+                row.play_label = play_flow::with_clock(&i.id, &kind, label).into();
                 row.play_kind = kind.into();
-                row.play_label = label.into();
                 if row.id == selected {
                     s.set_chosen(row.clone());
                 }
@@ -48,6 +57,10 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
             }
         }
     });
+    // The Running filter is about who is listed, not only the words on them.
+    if moved && s.get_filter_key() == "running" {
+        show(ui);
+    }
 }
 
 /// A Play or Stop error from this list shows as a line above the cards. It is not the load error.
@@ -84,11 +97,62 @@ fn row(i: &inst::Instance) -> InstanceRow {
         installing: i.installing,
         downloading: i.downloading,
         broken: i.broken,
+        play_label: play_flow::with_clock(&i.id, &play_kind, play_label).into(),
         play_kind: play_kind.into(),
-        play_label: play_label.into(),
         worlds: i.world_count as i32,
         screenshots: i.screenshot_count as i32,
     }
+}
+
+/// The player's order: the sidebar's, which Home holds.
+fn own_order(ui: &AppWindow) -> Vec<String> {
+    let rows = ui.global::<HomeState>().get_instances();
+    rows.iter().map(|r| r.id.to_string()).collect()
+}
+
+/// Puts the islands on screen in `order`, in place: they are not made again, so nothing fades in anew.
+/// Broken folders stay last.
+fn arrange_rows(ui: &AppWindow, order: &[String]) {
+    let rows = ui.global::<InstancesState>().get_instances();
+    let mut sorted: Vec<InstanceRow> = rows.iter().collect();
+    inst::in_order(&mut sorted, order, |r| r.id.as_str());
+    sorted.sort_by_key(|r| r.broken);
+    for (i, row) in sorted.into_iter().enumerate() {
+        if rows.row_data(i).is_some_and(|old| old.id != row.id) {
+            rows.set_row_data(i, row);
+        }
+    }
+}
+
+/// The sidebar's order changed: "My order" follows it.
+pub(crate) fn order_changed(ui: &AppWindow) {
+    if ui.global::<InstancesState>().get_sort_key() == "custom" {
+        arrange_rows(ui, &own_order(ui));
+    }
+}
+
+/// An island was dragged to another's place. What the list shows becomes "My order", which the sidebar and Home
+/// share.
+fn reorder(ui: &AppWindow, bridge: &Bridge, id: &str, target: &str) {
+    // Without Home's list there is no sidebar order to change, and saving now would drop the hidden marks.
+    if own_order(ui).is_empty() {
+        return;
+    }
+    let s = ui.global::<InstancesState>();
+    let sort = inst::sort_from_key(&s.get_sort_key());
+    // All of them, not only the ones a filter or a search shows.
+    let mut all = MODEL.with(|m| m.borrow().visible("", inst::Filter::All, sort));
+    if sort == inst::Sort::Custom {
+        inst::in_order(&mut all, &own_order(ui), |i| &i.id);
+    }
+    let mut order: Vec<String> = all.into_iter().map(|i| i.id).collect();
+    if !inst::moved(&mut order, id, target) {
+        return;
+    }
+    arrange_rows(ui, &order);
+    s.set_sort_key("custom".into());
+    inst::save_toolbar(bridge, "sort", "custom");
+    super::home::set_order(ui, bridge, &order);
 }
 
 /// Rebuilds the visible islands, the chosen one and the filter chips from the stored model and the toolbar state.
@@ -132,6 +196,9 @@ fn show(ui: &AppWindow) {
             .map(row)
             .filter(|r| !issues || r.broken || r.play_kind == "failed")
             .collect();
+        if sort == inst::Sort::Custom {
+            inst::in_order(&mut rows, &own_order(ui), |r| r.id.as_str());
+        }
         if key == "all" || issues {
             let needle = query.trim().to_lowercase();
             rows.extend(
@@ -225,6 +292,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         });
     }
     let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_reorder(move |id, target| {
+        if let Some(ui) = w.upgrade() {
+            reorder(&ui, &b, id.as_str(), target.as_str());
+        }
+    });
+    let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {
             reload(&ui, &b);
@@ -307,4 +380,45 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
     reload(ui, bridge);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+    use std::rc::Rc;
+
+    struct Headless(Rc<MinimalSoftwareWindow>);
+
+    impl Platform for Headless {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    /// The list was loaded while the game ran; its "Running" words must go when the game closes.
+    #[test]
+    fn a_closed_game_stops_saying_running() {
+        let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Headless(adapter))).expect("one per thread");
+        let ui = AppWindow::new().expect("window");
+        for (before, after) in [("running", "stopped"), ("preparing", "crashed")] {
+            let rows = json!({"instances": [{"id": "a", "name": "World", "state": before}]});
+            MODEL.with(|m| *m.borrow_mut() = inst::Model::from_response(&rows, 100));
+            show(&ui);
+            play_flow::on_game(&ui, &json!({"instance_id": "a", "state": after}));
+            // Also after the list is drawn again (typing in the search box does that).
+            for redraw in [false, true] {
+                if redraw {
+                    show(&ui);
+                }
+                let s = ui.global::<InstancesState>();
+                let row = s.get_instances().row_data(0).expect("row");
+                for row in [row, s.get_chosen()] {
+                    assert!(!row.running && !row.installing, "{before} then {after}");
+                }
+            }
+        }
+    }
 }
