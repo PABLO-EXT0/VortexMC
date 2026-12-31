@@ -64,6 +64,7 @@ struct Response {
     catalog: Option<crate::catalog::Reply>,
     profile_name: String,
     profile_status: String,
+    pub ms_account_name: String,
     skin_front: Vec<i32>,
     skin_back: Vec<i32>,
     skin_error: String,
@@ -285,9 +286,17 @@ fn deliver(reply: Response) {
         if let Some(servers) = reply.servers {
             crate::pages::apply_servers(&app, servers);
         }
-        if reply.items.is_some() || !reply.profile_name.is_empty() || !reply.profile_status.is_empty()
+        if reply.items.is_some()
+            || !reply.profile_name.is_empty()
+            || !reply.profile_status.is_empty()
+            || !reply.ms_account_name.is_empty()
         {
-            crate::panels::sync_profile(&app, &reply.profile_name, &reply.profile_status);
+            crate::panels::sync_profile(
+                &app,
+                &reply.profile_name,
+                &reply.profile_status,
+                &reply.ms_account_name,
+            );
         }
         app.global::<HomeState>().set_loading(false);
         app.global::<InstancesState>().set_loading(false);

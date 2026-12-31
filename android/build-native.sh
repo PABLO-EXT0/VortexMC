@@ -23,7 +23,11 @@ case "$target" in
   x86_64-linux-android) abi=x86_64 ;;
 esac
 
-export "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=${target}28-clang"
+upper_target="$(echo "$target" | tr 'a-z-' 'A-Z_')"
+rustflags_var="CARGO_TARGET_${upper_target}_RUSTFLAGS"
+existing_rustflags="${!rustflags_var:-}"
+export "CARGO_TARGET_${upper_target}_LINKER=${target}28-clang"
+export "${rustflags_var}=${existing_rustflags:+$existing_rustflags }-C link-arg=-Wl,-z,max-page-size=16384"
 export "CC_${target//-/_}=${target}28-clang" "CXX_${target//-/_}=${target}28-clang++" "AR_${target//-/_}=llvm-ar"
 
 if [[ "$profile" == release ]]; then

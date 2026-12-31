@@ -20,11 +20,11 @@ def adapt(ui):
                 height: parent.height;
             }"""),
         ("property<length> side-width: 282px;", """// Reserve left-notch clearance without dwarfing the workspace at phone DPI.
-    property<length> rail-inset: max(76px, root.safe-area-insets.left + 8px);
-    property<length> right-inset: root.safe-area-insets.right;
-    property<length> side-width: 240px + root.rail-inset;"""),
-        ("SideBar { x: World.arrived ? 16px", "SideBar { x: World.arrived ? root.rail-inset + 16px"),
-        ("y: 16px; width: 266px; height: root.height - 32px;", "y: 16px; width: 228px; height: root.height - 32px;"),
+    property<length> rail-inset: max(12px, root.safe-area-insets.left + 8px);
+    property<length> right-inset: max(12px, root.safe-area-insets.right + 8px);
+    property<length> side-width: clamp(root.width * 0.165, 196px, 240px) + root.rail-inset;"""),
+        ("SideBar { x: World.arrived ? 16px", "SideBar { x: World.arrived ? root.rail-inset + 12px"),
+        ("y: 16px; width: 266px; height: root.height - 32px;", "y: 16px; width: clamp(root.width * 0.155, 184px, 228px); height: root.height - 32px;"),
         ("x: root.side-width; y: 0px; width: max(0px, root.width - self.x);",
          "x: root.side-width; y: 0px; width: max(0px, root.width - self.x - root.right-inset);"),
         ("x: root.width - self.width - 16px; y: World.arrived",
@@ -200,8 +200,11 @@ export component BouncyScroll inherits Rectangle {
                 text: root.tools-done ? "The ARM64 engine is included with this developer build. Update VortexMC to update the engine." : "The native engine requires the ARM64 developer APK. This emulator can manage instances."; }
             Text { y: 168px; width: parent.width; wrap: word-wrap; color: Tokens.ink; font-size: 21px;
                 text: root.instances.length == 0 ? "Create a Horizon instance and press Play to prepare it. You can also import existing resources and compatible .hmod files from Manage." : root.notice; }
-            Chip { x: 0px; y: 282px; text: "New instance"; accent: true; clicked => { root.new-instance(); } }
-            if root.instances.length > 0: Chip { x: 245px; y: 282px; text: "Manage instance"; clicked => { root.open-instance(root.chosen-id); } }
+            HorizontalLayout {
+                x: 0px; y: 282px; width: parent.width; height: 48px; spacing: 10px; alignment: start;
+                Chip { text: "New instance"; accent: true; clicked => { root.new-instance(); } }
+                if root.instances.length > 0: Chip { text: "Manage instance"; clicked => { root.open-instance(root.chosen-id); } }
+            }
         }
 ''' + source[end:tail] + "    }\n}\n"
     source = source.replace("min(1536px, root.width - 38px)", "root.width - 38px")
@@ -232,6 +235,8 @@ export component BouncyScroll inherits Rectangle {
     edit("pages/home.slint", [
         ('IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.folder-open; label: "Open folder"; tip-above: true; clicked => { root.open-folder(root.here.id); } }',
          'IconTap { size: 71px; mark: 26px; solid: true; icon: Icons.gamepad-2; label: "Controls & FPS"; tip-above: true; clicked => { root.open-folder(root.here.id); } }'),
+        ('    if !root.some && !root.loading: Rectangle {\n        Scene {\n            isle: root.error-text != "" ? "lost" : "fresh"; size: 420px;',
+         '    if !root.some && !root.loading: Rectangle {\n        y: 0px; height: max(0px, parent.height - 84px);\n        Scene {\n            isle: root.error-text != "" ? "lost" : "fresh"; size: min(320px, max(150px, (root.height - 350px) * 0.65));'),
     ])
 
     edit("pages/instances.slint", [
@@ -245,15 +250,55 @@ export component BouncyScroll inherits Rectangle {
          'isles := BouncyScroll {\n        x: 0px; y: 152px; width: root.width; height: max(0px, root.bar-y - 156px);'),
         ('opacity: clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);',
          'opacity: 1;'),
+        ('if !root.loading && root.instances.length == 0 && root.error-message != "": Scene {\n        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;',
+         'if !root.loading && root.instances.length == 0 && root.error-message != "": Scene {\n        x: root.left; y: 160px; width: root.content-w; height: max(0px, root.height - 176px); size: min(230px, max(140px, (root.height - 390px) * 0.65));'),
+        ('if !root.loading && root.instances.length == 0 && root.error-message == "" && root.query == "" && root.filter-index == 0: Scene {\n        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;',
+         'if !root.loading && root.instances.length == 0 && root.error-message == "" && root.query == "" && root.filter-index == 0: Scene {\n        x: root.left; y: 160px; width: root.content-w; height: max(0px, root.height - 176px); size: min(230px, max(140px, (root.height - 390px) * 0.65));'),
+        ('if !root.loading && root.instances.length == 0 && root.error-message == "" && (root.query != "" || root.filter-index != 0): Scene {\n        x: root.left; y: 0px; width: root.content-w; height: root.grid-h;',
+         'if !root.loading && root.instances.length == 0 && root.error-message == "" && (root.query != "" || root.filter-index != 0): Scene {\n        x: root.left; y: 160px; width: root.content-w; height: max(0px, root.height - 176px); size: min(230px, max(140px, (root.height - 390px) * 0.65));'),
+    ])
+
+    edit("pages/accounts.slint", [
+        ('''    if root.menu-open: ContextMenu {
+        x: 160px; y: 962px - self.height - 8px;
+        items: ["Sign out", "Remove account", "Change skin"];
+        disabled-index: root.skin-disabled;
+        chosen(i) => {
+            root.menu-open = false;
+            if i == 0 { root.sign-out(root.chosen-id); }
+            if i == 1 { root.request-remove(root.chosen-id); }
+            if i == 2 { root.change-skin(root.chosen-id); }
+        }
+    }''',
+         '''    if root.menu-open && root.chosen-provider == "Offline": ContextMenu {
+        x: 160px; y: 962px - self.height - 8px;
+        items: ["Change skin"];
+        disabled-index: -1;
+        chosen(i) => {
+            root.menu-open = false;
+            if i == 0 { root.change-skin(root.chosen-id); }
+        }
+    }
+    if root.menu-open && root.chosen-provider != "Offline": ContextMenu {
+        x: 160px; y: 962px - self.height - 8px;
+        items: ["Sign out", "Remove account", "Change skin"];
+        disabled-index: root.skin-disabled;
+        chosen(i) => {
+            root.menu-open = false;
+            if i == 0 { root.sign-out(root.chosen-id); }
+            if i == 1 { root.request-remove(root.chosen-id); }
+            if i == 2 { root.change-skin(root.chosen-id); }
+        }
+    }'''),
     ])
 
     edit("pages/settings.slint", [
         ('property<length> panel-x: 359px;\n    property<length> panel-w: max(0px, root.width - 50px - root.panel-x);\n    property<length> panel-h: max(480px, root.height - 127px);',
-         'property<length> panel-x: 344px;\n    property<length> panel-w: max(0px, root.width - 28px - root.panel-x);\n    property<length> panel-h: max(360px, root.height - 104px);'),
+         'property<length> nav-w: clamp(root.width * 0.24, 200px, 296px);\n    property<length> panel-x: root.nav-w + 28px;\n    property<length> panel-w: max(0px, root.width - 20px - root.panel-x);\n    property<length> panel-h: max(360px, root.height - 104px);'),
         ('i == 0 ? 840px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 560px - (SettingsMoreState.tray-supported ? 0px : 184px)\n            : i == 6 ? 96px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 200px : i == 8 ? 728px : i == 9 ? 580px : i == 10 ? 380px : i == 11 ? 510px : 0px',
          'i == 0 ? 644px : i == 2 ? 380px : i == 3 ? 468px : i == 4 ? 508px\n            : i == 5 ? 596px\n            : i == 6 ? 196px + max(1, SettingsMoreState.java-names.length) * 80px\n            : i == 7 ? 240px : i == 8 ? 740px : i == 9 ? 610px : i == 10 ? 410px : i == 11 ? 510px : 0px'),
         ('x: 40px; y: 27px; width: 290px; height: 53px; border-radius: 26px; background: Tokens.glass;',
-         'x: 24px; y: 20px; width: 296px; height: 50px; border-radius: 25px; background: Tokens.glass;'),
+         'x: 16px; y: 20px; width: root.nav-w; height: 50px; border-radius: 25px; background: Tokens.glass;'),
         ('''    sheet := Rectangle {
         x: 40px; y: 97px; width: 290px; height: min(625px, max(0px, root.height - 127px)); border-radius: 30px; background: Tokens.glass;
         // The light pill slides to the chosen section.
@@ -281,7 +326,7 @@ export component BouncyScroll inherits Rectangle {
         }
     }''',
          '''    sheet := Rectangle {
-        x: 24px; y: 84px; width: 296px; height: max(280px, root.height - 104px); border-radius: 28px; background: Tokens.glass; clip: true;
+        x: 16px; y: 84px; width: root.nav-w; height: max(280px, root.height - 104px); border-radius: 28px; background: Tokens.glass; clip: true;
         BouncyScroll {
             x: 0px; y: 8px; width: parent.width; height: parent.height - 16px;
             content-height: root.names.length * 48px + 12px;
@@ -418,7 +463,7 @@ export component LauncherSection inherits Rectangle {
          '    out property<length> panel-w: root.width - root.panel-x - 18px;\n'
          '    property<length> panel-y: 92px;\n'
          '    property<length> panel-h: max(0px, root.height - root.panel-y - 18px);',
-         '    out property<length> panel-x: clamp(root.width * 0.30, 348px, 430px);\n'
+         '    out property<length> panel-x: clamp(root.width * 0.28, 250px, 410px);\n'
          '    out property<length> panel-w: max(0px, root.width - root.panel-x - 16px);\n'
          '    property<length> panel-y: 84px;\n'
          '    property<length> panel-h: max(0px, root.height - root.panel-y - 16px);'),
@@ -628,7 +673,7 @@ export component LauncherSection inherits Rectangle {
             disabled: root.operation-state != ""; clicked => { root.add-content(); } }
     }''',
          '''    SearchField {
-        x: 0px; y: 0px; width: min(220px, max(120px, root.width - 490px)); height: 44px;
+        x: 0px; y: 0px; width: root.width >= 680px ? min(220px, max(120px, root.width - 490px)) : max(120px, root.width - 180px); height: 44px;
         placeholder: root.mods ? "Search mods" : root.selected-content == "shaders" ? "Search shaders" : "Search packs";
         text <=> root.item-query; edited(t) => { root.search-items(t); }
     }
@@ -641,7 +686,8 @@ export component LauncherSection inherits Rectangle {
         }
     }
     Dropdown {
-        x: root.width - 172px; y: 0px; width: 172px; height: 44px; value <=> root.sort; open <=> root.sort-open;
+        width: min(172px, max(140px, root.width * 0.24));
+        x: root.width - self.width; y: 0px; height: 44px; value <=> root.sort; open <=> root.sort-open;
         options: root.mods ? ["Installed order", "Issues first", "Enabled first", "Disabled first"] : ["Installed order", "Enabled first", "Disabled first"];
         opened(opened) => { if opened { root.close-overlays(); } }
         z: root.sort-open ? 10 : 0;
@@ -649,21 +695,21 @@ export component LauncherSection inherits Rectangle {
 
     // Row two: build controls on the left (Horizon), the actions of this tab on the right.
     if root.is-horizon: InstanceActionButton {
-        x: 0px; y: 56px; width: 148px; height: 40px;
+        x: 0px; y: 56px; width: min(148px, max(116px, root.width * 0.20)); height: 40px;
         label: root.horizon-controls-open ? "Hide controls" : "Build controls";
         clicked => { root.horizon-controls-open = !root.horizon-controls-open; }
     }
     HorizontalLayout {
-        x: root.is-horizon ? 156px : 0px; y: 56px; width: root.is-horizon ? max(0px, parent.width - 156px) : parent.width; height: 40px; spacing: 8px; alignment: end;
-        if root.filtered: InstanceActionButton { width: 72px; height: 40px; label: "Clear";
+        x: root.is-horizon ? min(156px, max(124px, root.width * 0.21)) : 0px; y: 56px; width: root.is-horizon ? max(0px, parent.width - self.x) : parent.width; height: 40px; spacing: 6px; alignment: end;
+        if root.filtered: InstanceActionButton { width: 64px; height: 40px; label: "Clear";
             clicked => { root.filter = 0; root.sort = "Installed order"; root.item-query = ""; root.search-items(""); } }
-        if root.mods: InstanceActionButton { width: 158px; height: 40px;
+        if root.mods: InstanceActionButton { width: min(144px, max(112px, root.width * 0.20)); height: 40px;
             label: root.operation-state == "checking" ? "Checking…" : "Check updates";
             disabled: root.operation-state != "" || root.list-state != "ready"; clicked => { root.check-updates(); } }
-        InstanceActionButton { width: 164px; height: 40px; label: "Controls & FPS"; clicked => { root.open-folder(); } }
-        if root.mods: InstanceActionButton { width: 98px; height: 40px; label: "Export";
+        InstanceActionButton { width: min(144px, max(112px, root.width * 0.20)); height: 40px; label: "Controls & FPS"; clicked => { root.open-folder(); } }
+        if root.mods: InstanceActionButton { width: 84px; height: 40px; label: "Export";
             disabled: root.list-state != "ready" || root.operation-state != ""; clicked => { root.export-content(); } }
-        if !(root.is-nightly && root.mods): InstanceActionButton { width: 122px; height: 40px; primary: true;
+        if !(root.is-nightly && root.mods): InstanceActionButton { width: min(116px, max(96px, root.width * 0.16)); height: 40px; primary: true;
             label: root.selected-content == "mods" ? "Add mods" : root.selected-content == "shaders" ? "Add shaders" : "Add packs";
             disabled: root.operation-state != ""; clicked => { root.add-content(); } }
     }'''),
@@ -701,6 +747,21 @@ export component LauncherSection inherits Rectangle {
     ];'''),
         ('else if item.kind == "new" { NewInstanceState.show(0, ""); }',
          'else if item.kind == "new" { NewInstanceState.show(0, ""); }\n        else if item.kind == "android" { if item.id == "logs" { Nav.open-panel("logs"); } else { Nav.open-panel("controls"); } }'),
+    ])
+
+    edit("pages/panels.slint", [
+        ('    if root.drawn-panel == "downloads": DownloadsPanel {',
+         '    if root.drawn-panel == "downloads": DownloadsPanel {\n        room-w: root.width - 32px; room-h: root.height - 108px;'),
+        ('    if root.drawn-panel == "notifications": NotificationsPanel {',
+         '    if root.drawn-panel == "notifications": NotificationsPanel {\n        room-w: root.width - 32px;'),
+        ('    if root.drawn-panel == "refresh": RefreshMenu {',
+         '    if root.drawn-panel == "refresh": RefreshMenu {\n        room-w: root.width - 32px;'),
+    ])
+    edit("pages/panels/notifications.slint", [
+        ('    width: 520px;', '    in property<length> room-w: 520px;\n    width: min(520px, max(300px, root.room-w));'),
+    ])
+    edit("pages/panels/refresh_menu.slint", [
+        ('    width: 420px;', '    in property<length> room-w: 420px;\n    width: min(420px, max(300px, root.room-w));'),
     ])
 
     edit("app.slint", [

@@ -32,6 +32,7 @@ final class MinecraftSession {
     }
 
     private static MinecraftSession active;
+    private static boolean preferOffline;
     private static long generation;
     private static MinecraftSession remembered;
     private static final MinecraftSession OFFLINE_SESSION =
@@ -41,10 +42,16 @@ final class MinecraftSession {
         OfflineAccess.initialize(context);
     }
 
+    static synchronized MinecraftSession microsoftAccount() { return active; }
+
+    static synchronized void useOffline() { preferOffline = true; }
+
+    static synchronized void useMicrosoft() { if (active != null) preferOffline = false; }
+
     static synchronized MinecraftSession forPlay() {
-        if (active != null) return active;
+        if (active != null && !preferOffline) return active;
         if (!OfflineAccess.isOwner()) return null;
-        return remembered != null ? remembered : OFFLINE_SESSION;
+        return OFFLINE_SESSION;
     }
 
     boolean offlineOnly() { return token == null; }
@@ -55,7 +62,7 @@ final class MinecraftSession {
         generation++;
         active = null;
         remembered = null;
-        OfflineAccess.setOwner(false);
+        preferOffline = true;
     }
 
     static synchronized boolean canPlayOffline(MinecraftSession session) {
@@ -67,7 +74,9 @@ final class MinecraftSession {
     }
 
     private static synchronized long beginVerification() {
-        signOut();
+        active = null;
+        remembered = null;
+        generation++;
         return generation;
     }
 
@@ -107,6 +116,7 @@ final class MinecraftSession {
             if (attempt != generation || !valid.getAsBoolean()) throw new IOException("Sign-in was cancelled.");
             MinecraftSession verified = new MinecraftSession(token, xuid, clientId, name, uuid);
             remembered = new MinecraftSession(null, null, null, name, uuid);
+            preferOffline = false;
             OfflineAccess.setOwner(true);
             active = verified;
             return active;

@@ -15,6 +15,7 @@ import org.json.JSONObject;
 /** Deliver the project list before its optional artwork. Bound both decoded and in-flight data. */
 final class CatalogArtwork {
     private static final LruCache<String,int[]> CACHE = new LruCache<>(96);
+    static void clearCache() { CACHE.evictAll(); }
     private static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(3,3,20,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(48),new ThreadPoolExecutor.DiscardOldestPolicy());
 

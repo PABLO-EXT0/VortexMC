@@ -18,6 +18,8 @@ final class HorizonLaunch {
     }
 
     static Intent request(Context app, MinecraftSession session, File home, String version, String instanceId) throws Exception {
+        String unsupported = DeviceProfile.horizonUnsupportedReason(app);
+        if (unsupported != null) throw new IOException(unsupported);
         if (session == null || session != MinecraftSession.forPlay())
             throw new IOException("Verify Minecraft ownership before opening Horizon.");
         if (!"26.3".equals(version)) throw new IOException("This build supports Horizon 26.3.");

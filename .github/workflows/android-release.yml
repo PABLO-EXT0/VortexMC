@@ -253,11 +253,12 @@ jobs:
             gh release edit "$tag" --repo "$RELEASES_REPO" --draft=false --latest=false
           fi
 
+          cp "out/VortexMC-android-${ABI}-v${VERSION}.apk" "feed/VortexMC-android-${ABI}-latest.apk"
           if gh release view android-stable --repo "$RELEASES_REPO" >/dev/null 2>&1; then
-            gh release upload android-stable feed/update-android.json feed/update-android.json.sig --repo "$RELEASES_REPO" --clobber
+            gh release upload android-stable feed/update-android.json feed/update-android.json.sig "feed/VortexMC-android-${ABI}-latest.apk" --repo "$RELEASES_REPO" --clobber
             gh release edit android-stable --repo "$RELEASES_REPO" --latest=false
           else
-            gh release create android-stable feed/update-android.json feed/update-android.json.sig \
+            gh release create android-stable feed/update-android.json feed/update-android.json.sig "feed/VortexMC-android-${ABI}-latest.apk" \
               --repo "$RELEASES_REPO" \
               --latest=false \
               --title "VortexMC Android Stable Feed" \

@@ -27,8 +27,10 @@ export component DownloadsPanel inherits PanelFrame {
     // Nothing running and nothing failed: the sheet shrinks to its one line.
     property<bool> compact: root.ready && !root.has-rows;
     property<length> list-top: 190px;
-    width: 520px;
-    height: root.compact ? 176px : min(600px, root.list-top + 16px + (root.live.length * 100px) + (root.stopped.length * 80px) + 20px);
+    in property<length> room-w: 520px;
+    in property<length> room-h: 600px;
+    width: min(520px, max(320px, root.room-w));
+    height: root.compact ? 176px : min(min(600px, max(240px, root.room-h)), root.list-top + 16px + (root.live.length * 100px) + (root.stopped.length * 80px) + 20px);
 
     Text {
         x: 28px; y: 24px; width: 220px; height: 36px;

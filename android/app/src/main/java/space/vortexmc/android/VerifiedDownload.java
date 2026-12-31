@@ -12,13 +12,20 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Downloads a pinned runtime or Fabric artifact and only exposes it after verification. */
 public final class VerifiedDownload {
+    /** Progress callback invoked periodically during transfer and once upon completion. */
+    public interface Progress {
+        void onProgress(long downloadedBytes, long totalBytes);
+    }
+
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
     private static final int MAX_REDIRECTS = 5;
     private static final int BUFFER_SIZE = 32 * 1024;
+    private static final long PROGRESS_INTERVAL_MS = 150L;
     private static final String[] HOSTS = {
             "maven.fabricmc.net", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
     };
@@ -27,6 +34,17 @@ public final class VerifiedDownload {
 
     /** Fetches an exact-size archive with the supplied SHA-256, reusing an already verified destination. */
     public static void fetch(URL url, File destination, long size, String sha256) throws IOException {
+        fetch(url, destination, size, sha256, null, null);
+    }
+
+    /** Fetches an exact-size archive while reporting throttled download progress. */
+    public static void fetch(URL url, File destination, long size, String sha256, Progress progress) throws IOException {
+        fetch(url, destination, size, sha256, progress, null);
+    }
+
+    /** Fetches an exact-size archive with optional progress reporting and cooperative cancellation. */
+    public static void fetch(URL url, File destination, long size, String sha256,
+                             Progress progress, AtomicBoolean cancelled) throws IOException {
         if (url == null || destination == null) throw new IllegalArgumentException("URL and destination are required");
         if (size <= 0) throw new IllegalArgumentException("Expected size must be positive");
         String expectedHash = normalizeHash(sha256);
@@ -34,8 +52,12 @@ public final class VerifiedDownload {
         if (!"github.com".equalsIgnoreCase(url.getHost()) && !"maven.fabricmc.net".equalsIgnoreCase(url.getHost())) {
             throw new IOException("Unsupported download source");
         }
+        if (cancelled != null && cancelled.get()) throw new IOException("Download cancelled");
         if (destination.exists() && destination.isFile() && destination.length() == size
-                && expectedHash.equals(hashFile(destination))) return;
+                && expectedHash.equals(hashFile(destination))) {
+            if (progress != null) progress.onProgress(size, size);
+            return;
+        }
 
         File parent = destination.getAbsoluteFile().getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
@@ -44,7 +66,8 @@ public final class VerifiedDownload {
         File temporary = File.createTempFile(".vortex-download-", ".part", parent);
         boolean installed = false;
         try {
-            String actualHash = download(url, temporary, size);
+            String actualHash = download(url, temporary, size, progress, cancelled);
+            if (cancelled != null && cancelled.get()) throw new IOException("Download cancelled");
             if (!expectedHash.equals(actualHash)) throw new IOException("Downloaded archive SHA-256 mismatch");
             try {
                 java.nio.file.Files.move(temporary.toPath(), destination.toPath(),
@@ -59,9 +82,11 @@ public final class VerifiedDownload {
         }
     }
 
-    private static String download(URL initial, File temporary, long expectedSize) throws IOException {
+    private static String download(URL initial, File temporary, long expectedSize,
+                                   Progress progress, AtomicBoolean cancelled) throws IOException {
         URL current = initial;
         for (int redirects = 0; ; redirects++) {
+            if (cancelled != null && cancelled.get()) throw new IOException("Download cancelled");
             validateUrl(current);
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
             connection.setInstanceFollowRedirects(false);
@@ -84,18 +109,28 @@ public final class VerifiedDownload {
                 if (status != HttpURLConnection.HTTP_OK) throw new IOException("Download failed with HTTP " + status);
                 MessageDigest digest = sha256Digest();
                 long count = 0;
+                long lastReportMs = 0L;
                 try (InputStream input = new BufferedInputStream(connection.getInputStream());
                      BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(temporary))) {
                     byte[] buffer = new byte[BUFFER_SIZE];
                     int read;
                     while ((read = input.read(buffer)) != -1) {
+                        if (cancelled != null && cancelled.get()) throw new IOException("Download cancelled");
                         count += read;
                         if (count > expectedSize) throw new IOException("Downloaded archive exceeds expected size");
                         digest.update(buffer, 0, read);
                         output.write(buffer, 0, read);
+                        if (progress != null) {
+                            long now = System.currentTimeMillis();
+                            if (now - lastReportMs >= PROGRESS_INTERVAL_MS) {
+                                lastReportMs = now;
+                                progress.onProgress(count, expectedSize);
+                            }
+                        }
                     }
                 }
                 if (count != expectedSize) throw new IOException("Downloaded archive size mismatch");
+                if (progress != null) progress.onProgress(count, expectedSize);
                 return hex(digest.digest());
             } finally {
                 connection.disconnect();

@@ -30,6 +30,8 @@ pub struct NotificationPayload {
     pub level: String,
     pub instance_id: String,
     pub crash_log: String,
+    pub action_label: String,
+    pub action_op: String,
 }
 
 #[derive(Clone)]
@@ -43,6 +45,7 @@ struct StoredNotification {
     tone: String,
     unread: bool,
     action_label: String,
+    action_op: String,
     instance_id: String,
 }
 
@@ -96,17 +99,21 @@ pub fn setup(app: &AppWindow) {
     let weak = app.as_weak();
     panels.on_notification_activate(move |id| {
         let mut target_instance = String::new();
+        let mut target_action_op = String::new();
         NOTIFS.with_borrow_mut(|rows| {
             if let Some(r) = rows.iter_mut().find(|r| r.id == id.as_str()) {
                 r.unread = false;
                 target_instance = r.instance_id.clone();
+                target_action_op = r.action_op.clone();
             }
         });
         let cached = CRASH_LOGS.with_borrow(|m| m.get(id.as_str()).cloned());
         if let Some(app) = weak.upgrade() {
             refresh_notifications(&app);
             app.global::<Nav>().set_active_panel("".into());
-            if let Some(text) = cached {
+            if !target_action_op.is_empty() {
+                library::send(json!({"op": target_action_op}));
+            } else if let Some(text) = cached {
                 pages::open_crash_log(&app, &target_instance, &text);
             }
         }
@@ -134,16 +141,31 @@ pub fn setup(app: &AppWindow) {
     });
 
     panels.on_activate_account(|id| match id.as_str() {
+        "offline" => library::send(json!({"op":"account_use_offline"})),
+        "microsoft" => library::send(json!({"op":"account_use_microsoft"})),
         "signin" => library::send(json!({"op":"account_sign_in"})),
-        "signout" => library::send(json!({"op":"account_sign_out"})),
+        "signout_ms" => library::send(json!({"op":"account_sign_out"})),
         _ => {}
     });
 
     let accounts = app.global::<AccountsState>();
     accounts.on_sign_in_microsoft(|| library::send(json!({"op":"account_sign_in"})));
     accounts.on_open_microsoft_login(|| library::send(json!({"op":"account_sign_in"})));
-    accounts.on_sign_out(|_| library::send(json!({"op":"account_sign_out"})));
-    accounts.on_confirm_remove_account(|_| library::send(json!({"op":"account_sign_out"})));
+    accounts.on_make_active(|id| match id.as_str() {
+        "offline" => library::send(json!({"op":"account_use_offline"})),
+        "microsoft" => library::send(json!({"op":"account_use_microsoft"})),
+        _ => {}
+    });
+    accounts.on_sign_out(|id| {
+        if id.as_str() == "microsoft" {
+            library::send(json!({"op":"account_sign_out"}));
+        }
+    });
+    accounts.on_confirm_remove_account(|id| {
+        if id.as_str() == "microsoft" {
+            library::send(json!({"op":"account_sign_out"}));
+        }
+    });
     let weak = app.as_weak();
     accounts.on_change_skin(move |_| {
         if let Some(app) = weak.upgrade() {
@@ -267,7 +289,14 @@ pub fn push_notification(app: &AppWindow, item: NotificationPayload) {
                 .into(),
                 tone: if is_error { "danger" } else { "success" }.into(),
                 unread: true,
-                action_label: if has_log { "View log".into() } else { String::new() },
+                action_label: if !item.action_label.is_empty() {
+                    item.action_label
+                } else if has_log {
+                    "View log".into()
+                } else {
+                    String::new()
+                },
+                action_op: item.action_op,
                 instance_id: item.instance_id,
             },
         );
@@ -307,57 +336,76 @@ fn refresh_notifications(app: &AppWindow) {
     app.global::<Chrome>().set_has_unread(unread > 0);
 }
 
-pub fn sync_profile(app: &AppWindow, name: &str, status: &str) {
-    let signed_in = !name.is_empty();
-    let chrome = app.global::<Chrome>();
-    chrome.set_signed_in(signed_in);
-    chrome.set_account_name(if signed_in { name } else { "Sign in" }.into());
-    app.global::<HomeState>().set_account_name(name.into());
-    app.global::<SettingsState>().set_account_name(name.into());
+pub fn sync_profile(app: &AppWindow, name: &str, status: &str, ms_name: &str) {
+    let ms_signed_in = !ms_name.is_empty();
+    let ms_active = ms_signed_in && name == ms_name && !status.to_lowercase().contains("offline");
+    let display_name = if ms_active { ms_name } else { "Player" };
 
-    let mut panel_accounts = Vec::new();
-    let mut page_accounts = Vec::new();
-    if signed_in {
+    let chrome = app.global::<Chrome>();
+    chrome.set_signed_in(true);
+    chrome.set_account_name(display_name.into());
+    app.global::<HomeState>().set_account_name(display_name.into());
+    app.global::<SettingsState>().set_account_name(display_name.into());
+
+    let mut panel_accounts = vec![PanelAccount {
+        id: "offline".into(),
+        label: "Player (Offline)".into(),
+        avatar: Default::default(),
+        active: !ms_active,
+    }];
+    let mut page_accounts = vec![AccountRow {
+        id: "offline".into(),
+        name: "Player".into(),
+        provider: "Offline".into(),
+        figure: Default::default(),
+        has_figure: false,
+        avatar_fallback: "P".into(),
+        active: !ms_active,
+    }];
+
+    if ms_signed_in {
         panel_accounts.push(PanelAccount {
-            id: "active".into(),
-            label: name.into(),
+            id: "microsoft".into(),
+            label: ms_name.into(),
             avatar: Default::default(),
-            active: true,
+            active: ms_active,
         });
         panel_accounts.push(PanelAccount {
-            id: "signout".into(),
-            label: "Sign out".into(),
+            id: "signout_ms".into(),
+            label: "Sign out Microsoft".into(),
             avatar: Default::default(),
             active: false,
         });
         page_accounts.push(AccountRow {
-            id: "active".into(),
-            name: name.into(),
-            provider: if status.to_lowercase().contains("offline") {
-                "Offline".into()
-            } else {
-                "Microsoft".into()
-            },
+            id: "microsoft".into(),
+            name: ms_name.into(),
+            provider: "Microsoft".into(),
             figure: Default::default(),
             has_figure: false,
-            avatar_fallback: name.chars().next().map(|c| c.to_string()).unwrap_or_default().into(),
-            active: true,
+            avatar_fallback: ms_name
+                .chars()
+                .next()
+                .map(|c| c.to_string())
+                .unwrap_or_default()
+                .into(),
+            active: ms_active,
         });
     } else {
         panel_accounts.push(PanelAccount {
             id: "signin".into(),
-            label: "Sign in with Microsoft".into(),
+            label: "Add Microsoft account".into(),
             avatar: Default::default(),
             active: false,
         });
     }
+
     let panels = app.global::<PanelsState>();
     panels.set_accounts(crate::model(panel_accounts));
 
     let accounts = app.global::<AccountsState>();
     accounts.set_loading(false);
     accounts.set_total_count(page_accounts.len() as i32);
-    accounts.set_selected(0);
+    accounts.set_selected(if ms_active { 1 } else { 0 });
     accounts.set_message(status.into());
     accounts.set_accounts(crate::model(page_accounts));
 }

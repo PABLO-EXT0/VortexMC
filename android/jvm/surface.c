@@ -10,6 +10,7 @@
 #include <stdatomic.h>
 #include <time.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 /* Small GLFW EGL host for VortexMC. It intentionally implements only the
@@ -46,11 +47,14 @@ static unsigned surface_generation = 1;
 static EGLDisplay egl_display = EGL_NO_DISPLAY;
 static EGLConfig egl_config;
 static EGLint egl_config_count;
+static int egl_selected_tier;
+static int egl_client_version = 3;
 static int egl_ready;
 static void *mobileglues_handle;
 static EGLDisplay (*fn_get_display)(EGLNativeDisplayType);
 static EGLBoolean (*fn_initialize)(EGLDisplay, EGLint *, EGLint *);
 static EGLBoolean (*fn_choose_config)(EGLDisplay, const EGLint *, EGLConfig *, EGLint, EGLint *);
+static EGLBoolean (*fn_get_config_attrib)(EGLDisplay, EGLConfig, EGLint, EGLint *);
 static EGLContext (*fn_create_context)(EGLDisplay, EGLConfig, EGLContext, const EGLint *);
 static EGLBoolean (*fn_destroy_context)(EGLDisplay, EGLContext);
 static EGLSurface (*fn_create_window_surface)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint *);
@@ -112,6 +116,63 @@ static void *get_proc(const char *name) {
     return p;
 }
 
+static int choose_egl_tier(int start_tier) {
+    const EGLint tier1[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
+        EGL_NONE
+    };
+    const EGLint tier2[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 16,
+        EGL_NONE
+    };
+    const EGLint tier3[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_DEPTH_SIZE, 16,
+        EGL_NONE
+    };
+    const EGLint tier4[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_NONE
+    };
+    const struct {
+        int tier;
+        int client_version;
+        const EGLint *attrs;
+    } tiers[] = {
+        { 1, 3, tier1 },
+        { 2, 3, tier2 },
+        { 3, 2, tier3 },
+        { 4, 2, tier4 },
+    };
+    for (size_t i = 0; i < sizeof(tiers) / sizeof(tiers[0]); ++i) {
+        if (tiers[i].tier < start_tier) continue;
+        egl_config_count = 0;
+        if (fn_choose_config(egl_display, tiers[i].attrs, &egl_config, 1, &egl_config_count) && egl_config_count >= 1) {
+            egl_selected_tier = tiers[i].tier;
+            egl_client_version = tiers[i].client_version;
+            EGLint depth = -1, stencil = -1;
+            if (fn_get_config_attrib != NULL) {
+                fn_get_config_attrib(egl_display, egl_config, EGL_DEPTH_SIZE, &depth);
+                fn_get_config_attrib(egl_display, egl_config, EGL_STENCIL_SIZE, &stencil);
+            }
+            fprintf(stderr, "vortex egl: tier=%d client=GLES%d depth=%d stencil=%d\n",
+                    egl_selected_tier, egl_client_version, (int)depth, (int)stencil);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int init_egl(void) {
     if (egl_ready) return 1;
     if (mobileglues_handle == NULL) {
@@ -120,6 +181,7 @@ static int init_egl(void) {
     fn_get_display = (EGLDisplay (*)(EGLNativeDisplayType))get_proc("eglGetDisplay");
     fn_initialize = (EGLBoolean (*)(EGLDisplay, EGLint *, EGLint *))get_proc("eglInitialize");
     fn_choose_config = (EGLBoolean (*)(EGLDisplay, const EGLint *, EGLConfig *, EGLint, EGLint *))get_proc("eglChooseConfig");
+    fn_get_config_attrib = (EGLBoolean (*)(EGLDisplay, EGLConfig, EGLint, EGLint *))get_proc("eglGetConfigAttrib");
     fn_create_context = (EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint *))get_proc("eglCreateContext");
     fn_destroy_context = (EGLBoolean (*)(EGLDisplay, EGLContext))get_proc("eglDestroyContext");
     fn_create_window_surface = (EGLSurface (*)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint *))get_proc("eglCreateWindowSurface");
@@ -135,18 +197,7 @@ static int init_egl(void) {
         fn_swap_interval == NULL || fn_get_current_surface == NULL || fn_get_current_context == NULL) return 0;
     egl_display = fn_get_display(EGL_DEFAULT_DISPLAY);
     if (egl_display == EGL_NO_DISPLAY || !fn_initialize(egl_display, NULL, NULL)) return 0;
-    const EGLint attrs[] = {
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
-        EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
-        EGL_NONE
-    };
-    if (!fn_choose_config(egl_display, attrs, &egl_config, 1, &egl_config_count) || egl_config_count < 1) {
-        const EGLint fallback[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE,
-            EGL_OPENGL_ES2_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_NONE };
-        if (!fn_choose_config(egl_display, fallback, &egl_config, 1, &egl_config_count) || egl_config_count < 1) return 0;
-    }
+    if (!choose_egl_tier(1)) return 0;
     egl_ready = 1;
     return 1;
 }
@@ -229,13 +280,19 @@ Java_space_vortexmc_android_JavaGameActivity_input(JNIEnv *env, jclass cls, jint
 __attribute__((visibility("default"))) int pojavInit(void) { return init_egl(); }
 __attribute__((visibility("default"))) void *pojavCreateContext(void *share) {
     if (!init_egl()) return NULL;
-    EGLint attrs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
-    EGLContext context = fn_create_context(egl_display, egl_config,
-        share == NULL ? EGL_NO_CONTEXT : ((GameContext *)share)->egl, attrs);
-    if (context == EGL_NO_CONTEXT) {
-        attrs[1] = 2;
-        context = fn_create_context(egl_display, egl_config,
-            share == NULL ? EGL_NO_CONTEXT : ((GameContext *)share)->egl, attrs);
+    EGLContext shared = share == NULL ? EGL_NO_CONTEXT : ((GameContext *)share)->egl;
+    EGLint attrs[] = { EGL_CONTEXT_CLIENT_VERSION, egl_client_version, EGL_NONE };
+    EGLContext context = fn_create_context(egl_display, egl_config, shared, attrs);
+    if (context == EGL_NO_CONTEXT && egl_client_version == 3) {
+        if (choose_egl_tier(3)) {
+            attrs[1] = egl_client_version;
+            context = fn_create_context(egl_display, egl_config, shared, attrs);
+        }
+        if (context == EGL_NO_CONTEXT) {
+            attrs[1] = 2;
+            context = fn_create_context(egl_display, egl_config, shared, attrs);
+            if (context != EGL_NO_CONTEXT) egl_client_version = 2;
+        }
     }
     if (context == EGL_NO_CONTEXT) return NULL;
     GameContext *result = calloc(1, sizeof(*result));

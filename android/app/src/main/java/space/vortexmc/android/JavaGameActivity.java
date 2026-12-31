@@ -377,13 +377,17 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
         launchedHomePath = spec[1];
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(memory);
-        long heap = Math.min(2048, (memory.availMem - memory.threshold) / (2L << 20));
-        if (memory.lowMemory || heap < 512) return -2;
+        int heap = GameSettings.resolveRamMb(this, instanceId, memory);
+        if (heap < 384) return -2;
+        File gameHome = new File(spec[1]);
+        DeviceProfile.writeMobileGluesDefaults(this, gameHome);
+        Log.i(TAG, "Launching JVM heap=" + heap + "MB gpu=" + DeviceProfile.gpuSummary(this)
+                + " scale=" + GameSettings.getResolutionScale(this, instanceId) + "%");
         int resScale = GameSettings.getResolutionScale(this, instanceId);
         int rw = resScale == 100 ? width : Math.max(640, (width * resScale / 100) & ~1);
         int rh = resScale == 100 ? height : Math.max(360, (height * resScale / 100) & ~1);
         String libs = getApplicationInfo().nativeLibraryDir;
-        List<String> args = new ArrayList<>(Arrays.asList("-Xms128m", "-Xmx" + heap + "m",
+        List<String> args = new ArrayList<>(Arrays.asList("-Xms" + Math.min(heap, 512) + "m", "-Xmx" + heap + "m",
             "-Djava.awt.headless=true", "-Djava.io.tmpdir=" + getCacheDir(), "-Duser.home=" + spec[1],
             "-Dorg.lwjgl.system.allocator=system", "-Djava.library.path=" + libs,
             "-Dorg.lwjgl.librarypath=" + libs, "-Dorg.lwjgl.opengl.libname=" + libs + "/libmobileglues.so",

@@ -87,8 +87,50 @@ public final class VortexActivity extends NativeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         MinecraftSession.initialize(this);
+        AndroidUpdates.setListener(new AndroidUpdates.Listener() {
+            @Override public void onStatus(String status) {
+                try { sendLibraryResult(new JSONObject().put("update_status", status)); }
+                catch (JSONException ignored) { }
+            }
+            @Override public void onDownloadProgress(String id, String title, String stage, String detail, float fraction, boolean openPanel, boolean done) {
+                try {
+                    sendLibraryResult(new JSONObject().put("prep", new JSONObject()
+                            .put("id", id)
+                            .put("title", title)
+                            .put("stage", stage)
+                            .put("detail", detail)
+                            .put("fraction", fraction)
+                            .put("open", openPanel)
+                            .put("done", done)));
+                } catch (JSONException ignored) { }
+            }
+            @Override public void onNotification(String id, String title, String body, String level, String actionLabel, String actionOp) {
+                try {
+                    sendLibraryResult(new JSONObject().put("notification", new JSONObject()
+                            .put("id", id)
+                            .put("title", title)
+                            .put("body", body)
+                            .put("level", level)
+                            .put("action_label", actionLabel)
+                            .put("action_op", actionOp)));
+                } catch (JSONException ignored) { }
+            }
+        });
         if (!BuildConfig.DEBUG) AndroidUpdates.check(this);
         applyImmersiveMode();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_RUNNING_LOW) {
+            CatalogArtwork.clearCache();
+        }
+    }
+
+    private void releaseLauncherMemoryForGame() {
+        CatalogArtwork.clearCache();
+        System.gc();
     }
 
     @Override
@@ -184,6 +226,13 @@ public final class VortexActivity extends NativeActivity {
         } else if ("cancel_prep".equals(op)) {
             Preparation current = preparation;
             if (current != null) current.cancel();
+            AndroidUpdates.cancelDownload();
+        } else if ("download_update".equals(op)) {
+            AndroidUpdates.startDownload(this);
+        } else if ("install_update".equals(op)) {
+            AndroidUpdates.triggerInstall(this);
+        } else if ("cancel_update".equals(op)) {
+            AndroidUpdates.cancelDownload();
         } else if ("return_game".equals(op)) {
             runOnUiThread(this::returnToRunningGame);
         } else if ("stop".equals(op)) {
@@ -219,10 +268,24 @@ public final class VortexActivity extends NativeActivity {
             });
         } else if ("account_sign_in".equals(op)) {
             runOnUiThread(this::startAccountSignIn);
+        } else if ("account_use_offline".equals(op)) {
+            LIBRARY_IO.execute(() -> {
+                MinecraftSession.useOffline();
+                sendProfileSnapshot("Switched to Player (Offline).");
+            });
+        } else if ("account_use_microsoft".equals(op)) {
+            LIBRARY_IO.execute(() -> {
+                MinecraftSession.useMicrosoft();
+                sendProfileSnapshot("Switched to Microsoft account.");
+            });
         } else if ("account_sign_out".equals(op)) {
             LIBRARY_IO.execute(() -> {
-                MinecraftSession.signOut();
-                sendProfileSnapshot("Signed out.");
+                if (MinecraftSession.microsoftAccount() != null) {
+                    MinecraftSession.signOut();
+                    sendProfileSnapshot("Signed out Microsoft account. Switched to Player.");
+                } else {
+                    sendProfileSnapshot("Player is always active as the default offline account.");
+                }
             });
         } else if ("logs_export".equals(op)) {
             String text = command.optString("text", lastCrashLog);
@@ -560,12 +623,14 @@ public final class VortexActivity extends NativeActivity {
 
     private void sendProfileSnapshot(String msg) {
         MinecraftSession session = MinecraftSession.forPlay();
+        MinecraftSession ms = MinecraftSession.microsoftAccount();
         try {
             JSONObject out = new JSONObject()
                     .put("profile_name", session == null ? "" : session.name)
                     .put("profile_status", session == null
                             ? (MicrosoftSignIn.enabled() ? "Sign in from the Account menu to verify." : "Microsoft sign-in is disabled.")
-                            : (session.offlineOnly() ? "Offline profile saved on this device." : "Minecraft Java ownership verified."));
+                            : (session.offlineOnly() ? "Offline profile saved on this device." : "Minecraft Java ownership verified."))
+                    .put("ms_account_name", ms == null ? "" : ms.name);
             if (msg != null && !msg.isEmpty()) out.put("message", msg);
             sendLibraryResult(out);
         } catch (JSONException ignored) { }
@@ -799,6 +864,7 @@ public final class VortexActivity extends NativeActivity {
                     game.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
                     runningIntent = game;
                     try {
+                        releaseLauncherMemoryForGame();
                         startActivity(game);
                         try { sendLibraryResult(new JSONObject().put("running_id", id)); } catch (JSONException ignored) { }
                         mainHandler.removeCallbacks(processPoll);
@@ -1159,11 +1225,13 @@ public final class VortexActivity extends NativeActivity {
         try {
             if (result.has("items")) {
                 MinecraftSession session = MinecraftSession.forPlay();
+                MinecraftSession ms = MinecraftSession.microsoftAccount();
                 try {
                     result.put("profile_name", session == null ? "" : session.name);
                     result.put("profile_status", session == null
                             ? (MicrosoftSignIn.enabled() ? "Sign in from the launch screen to verify your account." : "Microsoft sign-in is disabled for this build.")
                             : (session.offlineOnly() ? "Offline profile saved on this device." : "Minecraft Java ownership verified."));
+                    result.put("ms_account_name", ms == null ? "" : ms.name);
                 } catch (JSONException ignored) { }
             }
             libraryResult(result.toString());

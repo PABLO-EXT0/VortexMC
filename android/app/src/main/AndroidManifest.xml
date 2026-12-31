@@ -14,7 +14,7 @@
         android:label="VortexMC"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".LauncherEntry" android:exported="true" android:screenOrientation="landscape">
+        <activity android:name=".LauncherEntry" android:exported="true" android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -23,9 +23,9 @@
         <activity android:name=".JavaGameActivity" android:exported="false" android:process=":game"
             android:taskAffinity="space.vortexmc.android.game"
             android:documentLaunchMode="intoExisting"
-            android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
+            android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize" />
         <activity android:name=".HorizonActivity" android:exported="false"
-            android:process=":horizon" android:screenOrientation="landscape"
+            android:process=":horizon" android:screenOrientation="sensorLandscape"
             android:taskAffinity="space.vortexmc.android.horizon"
             android:documentLaunchMode="intoExisting"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard|density|screenLayout|smallestScreenSize">
@@ -38,7 +38,7 @@
             android:exported="false"
             android:label="VortexMC"
             android:launchMode="singleTask"
-            android:screenOrientation="landscape"
+            android:screenOrientation="sensorLandscape"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:windowSoftInputMode="adjustNothing">
             <meta-data android:name="android.app.lib_name" android:value="vortex_android" />

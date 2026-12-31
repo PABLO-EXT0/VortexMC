@@ -26,6 +26,8 @@ final class HorizonSetup {
 
     static void prepare(Context app, File home, String version, MinecraftSession account,
                         boolean cachedOnly, Preparation progress) throws Exception {
+        String unsupported = DeviceProfile.horizonUnsupportedReason(app);
+        if (unsupported != null) throw new IOException(unsupported);
         if (account==null || account!=MinecraftSession.forPlay())
             throw new IOException("Verify ownership before opening Horizon.");
         if (!"26.3".equals(version)) throw new IOException("Choose a Horizon 26.3 instance.");

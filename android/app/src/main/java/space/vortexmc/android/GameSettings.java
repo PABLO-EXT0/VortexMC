@@ -1,6 +1,7 @@
 package space.vortexmc.android;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -22,9 +23,8 @@ final class GameSettings {
             "0% (Hide for screenshots)", "25%", "50%", "75%", "100%"};
     private static final float[] SCALE_VALUES = {0.70f, 0.85f, 1.00f, 1.20f, 1.40f};
     private static final String[] SCALE_LABELS = {"70%", "85%", "100%", "120%", "140%"};
-    private static final int[] RES_VALUES = {70, 85, 100};
-    private static final String[] RES_LABELS = {
-            "70% (Highest FPS)", "85% (Balanced sharpness)", "100% (Native)"};
+    private static final int[] RES_VALUES = {0, 70, 85, 100};
+    private static final int[] RAM_PRESETS = {0, 768, 1024, 1536, 2048, 3072, 4096};
 
     private GameSettings() {}
 
@@ -139,14 +139,59 @@ final class GameSettings {
 
     static int getResolutionScale(Context context, String instanceId) {
         SharedPreferences p = prefs(context);
-        int def = p.getInt("res_scale", 100);
-        int raw = instanceId == null ? def : p.getInt(instKey(instanceId, "res_scale"), def);
-        return raw == 70 || raw == 85 ? raw : 100;
+        int raw = 0;
+        boolean hasKey = false;
+        if (instanceId != null && !instanceId.isEmpty() && p.contains(instKey(instanceId, "res_scale"))) {
+            raw = p.getInt(instKey(instanceId, "res_scale"), 0);
+            hasKey = true;
+        } else if (p.contains("res_scale")) {
+            raw = p.getInt("res_scale", 0);
+            hasKey = true;
+        }
+        if (!hasKey || raw == 0) {
+            return DeviceProfile.recommendedResolutionScale(context);
+        }
+        return (raw == 70 || raw == 85 || raw == 100) ? raw : DeviceProfile.recommendedResolutionScale(context);
+    }
+
+    static boolean isResolutionScaleAuto(Context context, String instanceId) {
+        SharedPreferences p = prefs(context);
+        if (instanceId != null && !instanceId.isEmpty() && p.contains(instKey(instanceId, "res_scale"))) {
+            return p.getInt(instKey(instanceId, "res_scale"), 0) == 0;
+        }
+        if (p.contains("res_scale")) {
+            return p.getInt("res_scale", 0) == 0;
+        }
+        return true;
     }
 
     static void setResolutionScale(Context context, String instanceId, int scale) {
-        int normalized = (scale == 70 || scale == 85) ? scale : 100;
+        int normalized = scale == 0 ? 0 : (scale == 70 || scale == 85 ? scale : 100);
         prefs(context).edit().putInt(instKey(instanceId, "res_scale"), normalized).apply();
+    }
+
+    static int getRamMb(Context context, String instanceId) {
+        SharedPreferences p = prefs(context);
+        if (instanceId != null && !instanceId.isEmpty() && p.contains(instKey(instanceId, "ram_mb"))) {
+            return p.getInt(instKey(instanceId, "ram_mb"), 0);
+        }
+        return p.getInt("ram_mb", 0);
+    }
+
+    static void setRamMb(Context context, String instanceId, int mb) {
+        prefs(context).edit().putInt(instKey(instanceId, "ram_mb"), Math.max(0, mb)).apply();
+    }
+
+    static int resolveRamMb(Context context, String instanceId, ActivityManager.MemoryInfo info) {
+        int autoMb = DeviceProfile.recommendedHeapMb(context, info);
+        int maxSafe = DeviceProfile.maxSafeHeapMb(info);
+        int cfg = getRamMb(context, instanceId);
+        int chosen = cfg <= 0 ? autoMb : Math.max(512, Math.min(maxSafe, cfg));
+        long avail = Math.max(0L, info.availMem - info.threshold);
+        int freeHeadroom = (int) Math.min(4096L, (avail * 3L) / (4L << 20));
+        if (info.lowMemory && freeHeadroom < 384) return -1;
+        if (freeHeadroom > 0 && chosen > freeHeadroom) chosen = Math.max(384, freeHeadroom);
+        return chosen;
     }
 
     static boolean isDoubleSwipeGuard(Context context) {
@@ -251,12 +296,19 @@ final class GameSettings {
         int scalePct = Math.round((controls != null ? controls.getScale() : getScale(host)) * 100f);
         int pace = getFpsPreset(host, instanceId);
         int res = getResolutionScale(host, instanceId);
+        boolean isAutoRes = isResolutionScaleAuto(host, instanceId);
+        ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
+        ActivityManager am = host.getSystemService(ActivityManager.class);
+        if (am != null) am.getMemoryInfo(memInfo);
+        int autoMb = DeviceProfile.recommendedHeapMb(host, memInfo);
+        int cfgRam = getRamMb(host, instanceId);
         String[] rows = {
                 "Touch layout · " + LAYOUT_LABELS[layout.ordinal()],
                 "Button opacity · " + opacity + "%",
                 "Button size · " + scalePct + "%",
                 "FPS profile · " + FPS_LABELS[pace],
-                "Render resolution · " + res + "%",
+                "Resolution scale · " + (isAutoRes ? "Auto (" + res + "%)" : res + "%"),
+                "Java memory (RAM) · " + (cfgRam <= 0 ? "Auto (" + autoMb + " MB)" : cfgRam + " MB"),
                 "Options · FPS counter / Double-swipe / Gamepad"
         };
         new AlertDialog.Builder(host)
@@ -268,7 +320,8 @@ final class GameSettings {
                         case 2: pickScale(host, controls, onChanged); break;
                         case 3: pickFps(host, instanceId, onChanged); break;
                         case 4: pickResolution(host, instanceId, onChanged); break;
-                        case 5: pickToggles(host, controls, instanceId, onChanged); break;
+                        case 5: pickRam(host, instanceId, onChanged); break;
+                        case 6: pickToggles(host, controls, instanceId, onChanged); break;
                     }
                 })
                 .setPositiveButton("Done", null)
@@ -345,12 +398,51 @@ final class GameSettings {
     }
 
     private static void pickResolution(Activity host, String instanceId, Runnable onChanged) {
+        int rec = DeviceProfile.recommendedResolutionScale(host);
+        String[] resLabels = {
+                "Auto (" + rec + "% for display)",
+                "70% (Highest FPS)",
+                "85% (Balanced sharpness)",
+                "100% (Native)"
+        };
+        boolean auto = isResolutionScaleAuto(host, instanceId);
         int current = getResolutionScale(host, instanceId);
-        int idx = current == 70 ? 0 : current == 85 ? 1 : 2;
+        int idx = auto ? 0 : (current == 70 ? 1 : current == 85 ? 2 : 3);
         new AlertDialog.Builder(host)
                 .setTitle("Render resolution (Java)")
-                .setSingleChoiceItems(RES_LABELS, idx, (d, which) -> {
+                .setSingleChoiceItems(resLabels, idx, (d, which) -> {
                     setResolutionScale(host, instanceId, RES_VALUES[which]);
+                    if (onChanged != null) onChanged.run();
+                    d.dismiss();
+                })
+                .setNegativeButton("Back", null)
+                .show();
+    }
+
+    private static void pickRam(Activity host, String instanceId, Runnable onChanged) {
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        ActivityManager am = host.getSystemService(ActivityManager.class);
+        if (am != null) am.getMemoryInfo(info);
+        int autoMb = DeviceProfile.recommendedHeapMb(host, info);
+        int maxSafe = DeviceProfile.maxSafeHeapMb(info);
+        int cfg = getRamMb(host, instanceId);
+        java.util.List<Integer> values = new java.util.ArrayList<>();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        values.add(0);
+        labels.add("Auto (" + autoMb + " MB recommended)");
+        int selected = 0;
+        for (int preset : RAM_PRESETS) {
+            if (preset <= 0 || preset > maxSafe) continue;
+            if (cfg == preset) selected = values.size();
+            values.add(preset);
+            labels.add(preset + " MB");
+        }
+        long totalMb = info.totalMem / (1024L * 1024L);
+        String title = "Java memory · " + totalMb + " MB RAM · " + DeviceProfile.gpuSummary(host);
+        new AlertDialog.Builder(host)
+                .setTitle(title)
+                .setSingleChoiceItems(labels.toArray(new String[0]), selected, (d, which) -> {
+                    setRamMb(host, instanceId, values.get(which));
                     if (onChanged != null) onChanged.run();
                     d.dismiss();
                 })
