@@ -72,6 +72,11 @@ pub fn placement(saved: &Value, screens: &[Screen], min: (i64, i64)) -> Placemen
     }
 }
 
+/// Windows opens maximized on every start (the taskbar stays visible). Elsewhere the saved state decides.
+pub fn open_maximized(saved: bool, windows: bool) -> bool {
+    windows || saved
+}
+
 /// The command line (argparse in main.py).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Cli {

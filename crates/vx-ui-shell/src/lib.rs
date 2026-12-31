@@ -155,7 +155,10 @@ pub fn run(
     let custom_wallpaper = wallpaper;
     wallpaper::show_colors_early(&ui, custom_wallpaper.as_deref());
     // The wallpaper is decoded once the window exists, at its physical size (see `report` below).
-    if placement.maximized {
+    // Windows maximizes once the native window is set up (below): restoring the saved position afterwards would undo
+    // it. The screenshot tour keeps its exact size there.
+    let maximize_after_setup = cfg!(windows) && placement.maximized && !tour_enabled;
+    if placement.maximized && !cfg!(windows) {
         ui.window().set_maximized(true);
     }
     let button_closer = on_close_request.clone();
@@ -402,6 +405,11 @@ pub fn run(
                 vx_ui_frame::keep_in_work_area(native, MAX_MONITOR_SHARE);
             }
             winit_setup.set(done.is_some());
+            if done.is_some() && maximize_after_setup {
+                native.with_winit_window(|w| w.set_maximized(true));
+                // The resize this causes reports the maximized window.
+                return;
+            }
         }
         // Placement is reported in OS units, the same units the window is asked for.
         let current = (

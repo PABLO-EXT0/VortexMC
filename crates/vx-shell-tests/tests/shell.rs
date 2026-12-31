@@ -402,6 +402,13 @@ fn saving_is_debounced() {
     assert!(wait(|| data.lock().unwrap()["width"] == 1100));
 }
 
+#[test]
+fn windows_always_opens_maximized() {
+    use vx_shell::boot::open_maximized;
+    assert!(open_maximized(false, true) && open_maximized(true, true));
+    assert!(open_maximized(true, false) && !open_maximized(false, false));
+}
+
 // --- test_taskbar.py ----------------------------------------------------------------------------------------------
 
 #[test]
@@ -447,6 +454,27 @@ fn taskbar_follows_tasks_and_titles() {
     );
     assert_eq!(*titles.lock().unwrap(), ["50% · VortexMC", "VortexMC"]);
     assert_eq!(tb.status()["state"], "error");
+}
+
+/// The launch task's first event has no step yet, so it is picked up; its later events (the "done" one too) carry a
+/// step. The bar must not stay on after that.
+#[test]
+fn taskbar_clears_when_a_launch_task_ends() {
+    let bus = EventBus::new();
+    let tb =
+        vx_shell::taskbar::Taskbar::new(&bus, Arc::new(vx_shell::taskbar::LinuxTaskbar::default()));
+    let event = |state: &str, step: &str| {
+        bus.emit(
+            "task",
+            json!({"id": "l", "state": state, "progress": null, "step": step}),
+        );
+    };
+    event("running", "");
+    assert_eq!(tb.status()["state"], "indeterminate");
+    event("running", "files");
+    assert_eq!(tb.status()["state"], "none", "launch tasks are left out");
+    event("done", "start");
+    assert_eq!(tb.status()["state"], "none");
 }
 
 // --- test_ui_wiring.py / main.py --------------------------------------------------------------------------------------

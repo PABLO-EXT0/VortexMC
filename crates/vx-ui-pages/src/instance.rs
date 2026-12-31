@@ -46,8 +46,8 @@ fn page_notice(ui: &AppWindow, message: String) {
 fn show_play(ui: &AppWindow, id: &str) {
     let view = play_flow::remembered_view(id);
     let s = ui.global::<InstanceState>();
+    s.set_play_label(play_flow::with_clock(id, &view.kind, view.label).into());
     s.set_play_kind(view.kind.into());
-    s.set_play_label(view.label.into());
     s.set_crash_line(
         view.crash
             .as_ref()

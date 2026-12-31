@@ -32,15 +32,22 @@ pub(crate) fn refresh_play(ui: &AppWindow) {
     let rows = s.get_instances();
     let selected = s.get_selected_id();
     MODEL.with(|m| {
-        let m = m.borrow();
+        let mut m = m.borrow_mut();
         for idx in 0..rows.row_count() {
             let Some(mut row) = rows.row_data(idx) else {
                 continue;
             };
-            if m.instances.iter().any(|i| i.id == row.id.as_str()) {
+            if let Some(i) = m.instances.iter_mut().find(|i| i.id == row.id.as_str()) {
+                // The "Running" words come from the loaded list, so game events update it too.
+                if let Some(running) = play_flow::live_running(&i.id) {
+                    i.running = running;
+                    i.installing = false;
+                }
+                row.running = i.running;
+                row.installing = i.installing;
                 let (kind, label) = play_flow::cached_fields(row.id.as_str());
+                row.play_label = play_flow::with_clock(&i.id, &kind, label).into();
                 row.play_kind = kind.into();
-                row.play_label = label.into();
                 if row.id == selected {
                     s.set_chosen(row.clone());
                 }
@@ -84,8 +91,8 @@ fn row(i: &inst::Instance) -> InstanceRow {
         installing: i.installing,
         downloading: i.downloading,
         broken: i.broken,
+        play_label: play_flow::with_clock(&i.id, &play_kind, play_label).into(),
         play_kind: play_kind.into(),
-        play_label: play_label.into(),
         worlds: i.world_count as i32,
         screenshots: i.screenshot_count as i32,
     }
@@ -307,4 +314,45 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
         }
     });
     reload(ui, bridge);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+    use slint::platform::{Platform, WindowAdapter};
+    use std::rc::Rc;
+
+    struct Headless(Rc<MinimalSoftwareWindow>);
+
+    impl Platform for Headless {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    /// The list was loaded while the game ran; its "Running" words must go when the game closes.
+    #[test]
+    fn a_closed_game_stops_saying_running() {
+        let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Headless(adapter))).expect("one per thread");
+        let ui = AppWindow::new().expect("window");
+        for (before, after) in [("running", "stopped"), ("preparing", "crashed")] {
+            let rows = json!({"instances": [{"id": "a", "name": "World", "state": before}]});
+            MODEL.with(|m| *m.borrow_mut() = inst::Model::from_response(&rows, 100));
+            show(&ui);
+            play_flow::on_game(&ui, &json!({"instance_id": "a", "state": after}));
+            // Also after the list is drawn again (typing in the search box does that).
+            for redraw in [false, true] {
+                if redraw {
+                    show(&ui);
+                }
+                let s = ui.global::<InstancesState>();
+                let row = s.get_instances().row_data(0).expect("row");
+                for row in [row, s.get_chosen()] {
+                    assert!(!row.running && !row.installing, "{before} then {after}");
+                }
+            }
+        }
+    }
 }

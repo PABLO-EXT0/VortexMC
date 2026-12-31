@@ -242,12 +242,20 @@ impl Taskbar {
     }
 
     fn on_task(self: &Arc<Self>, t: &Value) {
-        if !t.is_object() || vx_core::bridge::truthy(&t["step"]) {
+        if !t.is_object() {
             return;
         }
         let (state, fraction) = {
             let mut tasks = self.tasks.lock().unwrap();
-            tasks.insert(t["id"].as_str().unwrap_or("").to_string(), t.clone());
+            let id = t["id"].as_str().unwrap_or("").to_string();
+            if vx_core::bridge::truthy(&t["step"]) {
+                // A launch task's first event has no step yet. Once one arrives, the task is taken back out.
+                if tasks.remove(&id).is_none() {
+                    return;
+                }
+            } else {
+                tasks.insert(id, t.clone());
+            }
             let running: Vec<Value> = tasks
                 .values()
                 .filter(|x| x["state"] == "running")
