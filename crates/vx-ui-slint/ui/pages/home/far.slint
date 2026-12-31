@@ -1,0 +1,104 @@
+import { HomeInstance } from "types.slint";
+import { FarIsle } from "parts.slint";
+import { ControlStyle } from "../../controls/style.slint";
+import { Floating } from "../../world/isle.slint";
+
+// The other instances' islands, in order around the selected one: the first spot holds the one after it. A click
+// selects an island. Dragging one onto another spot, or onto the big island, moves it there in the order: the others
+// step aside to where they will stand.
+export component FarIslands inherits Rectangle {
+    in property<bool> on;
+    in property<[HomeInstance]> instances;
+    in property<int> selected;
+    in property<float> wx;
+    in property<float> wy;
+    // The glide when the selected instance changes.
+    in property<float> shift;
+    in property<float> side;
+    in property<bool> still;
+    callback select(string);
+    callback place(string, int);
+
+    property<int> count: root.instances.length;
+    // The places in the order of the island held and of the one it would take the place of; -1 with nothing held.
+    property<int> from: -1;
+    property<int> to: -1;
+    // The held island, for the page to draw above everything else.
+    out property<string> held-id: "";
+    out property<length> held-x;
+    out property<length> held-y;
+    out property<length> held-size;
+
+    property<[{ x: length, y: length, size: length }]> spots: [
+        { x: 1308px, y: 470px, size: 253px }, { x: 1412px, y: 153px, size: 165px }, { x: 1273px, y: 108px, size: 108px },
+        { x: 1124px, y: 786px, size: 141px }, { x: 343px, y: 395px, size: 113px }, { x: 278px, y: 99px, size: 162px }, { x: 26px, y: 176px, size: 224px }
+    ];
+
+    // Where the island at place `i` in the order would be after the move.
+    pure function moved(i: int) -> int {
+        root.from < 0 ? i
+            : i == root.from ? root.to
+            : i > root.from && i <= root.to ? i - 1
+            : i >= root.to && i < root.from ? i + 1 : i
+    }
+    // The pointer's distance (squared, in px) from spot `k`, huge for a spot with no island.
+    pure function away(k: int, x: length, y: length) -> float {
+        k >= root.count - 1 ? 100000000
+            : pow((x - root.spots[k].x * root.wx - max(root.spots[k].size, 130px) / 2) / 1px, 2)
+                + pow((y - root.spots[k].y * root.wy - root.spots[k].size / 2) / 1px, 2)
+    }
+    pure function nearer(a: int, b: int, x: length, y: length) -> int {
+        root.away(b, x, y) < root.away(a, x, y) ? b : a
+    }
+    // The place in the order under the pointer: the nearest spot's, or the selected one's over the big island.
+    pure function under(x: length, y: length) -> int {
+        let best = root.nearer(root.nearer(root.nearer(0, 1, x, y), root.nearer(2, 3, x, y), x, y),
+            root.nearer(root.nearer(4, 5, x, y), 6, x, y), x, y);
+        // The big island sits a little right of the middle.
+        let hub = pow((x - root.width * 0.53) / 1px, 2) + pow((y - root.height * 0.47) / 1px, 2);
+        hub < root.away(best, x, y) ? root.selected : mod(root.selected + 1 + best, max(1, root.count))
+    }
+
+    if root.on: Rectangle {
+        for spot[k] in root.spots: fl := Floating {
+            property<int> i: mod(root.selected + 1 + k, max(1, root.count));
+            property<bool> held: root.from >= 0 && self.i == root.from;
+            // The held one keeps its place (the pointer is grabbed there); the others go where they will stand.
+            property<int> at: root.from < 0 || self.held ? k : mod(root.moved(self.i) - root.moved(root.selected) - 1, max(1, root.count));
+            // The size of the place it is in; the picture changes size at once, the place glides.
+            property<length> size: root.spots[min(self.at, 6)].size;
+            property<length> home-x: root.spots[min(self.at, 6)].x * root.wx;
+            property<length> home-y: root.spots[min(self.at, 6)].y * root.wy;
+            animate home-x, home-y { duration: root.from >= 0 ? ControlStyle.normal : 0ms; easing: ControlStyle.ease; }
+            visible: k < root.count - 1;
+            opacity: self.at < 7 ? 1 : 0;
+            phase: k * 1.7; period: 8; still: root.still;
+            // Distant islands move less, so half the ticks are enough for a smooth float.
+            far: true; reach: 3.5px;
+            x: self.home-x + root.shift * root.side * (spot.size / 253px) * 90px;
+            y: self.home-y + self.lift;
+            width: distant.width; height: distant.height;
+            distant := FarIsle {
+                key: "@" + root.instances[fl.i].id; name: root.instances[fl.i].name; size: fl.size; still: root.still; down: fl.down; lift: fl.lift;
+                lifted: fl.held;
+                clicked => { root.select(root.instances[fl.i].id); }
+                dragged(px, py, gx, gy) => {
+                    let x = px - root.absolute-position.x;
+                    let y = py - root.absolute-position.y;
+                    root.from = fl.i;
+                    root.to = root.under(x, y);
+                    root.held-id = root.instances[fl.i].id;
+                    root.held-size = fl.size;
+                    root.held-x = x - gx + (self.width - fl.size) / 2;
+                    root.held-y = y - gy;
+                }
+                dropped(done) => {
+                    if done && root.to >= 0 && root.to != root.from { root.place(root.held-id, root.to); }
+                    root.from = -1;
+                    root.to = -1;
+                    root.held-id = "";
+                }
+            }
+        }
+    }
+}

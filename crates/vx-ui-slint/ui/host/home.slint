@@ -60,6 +60,7 @@ export component HomeHost inherits HomePage {
     friend-server: HomeState.friend-server;
     friend-detail: HomeState.friend-detail;
     select-instance(id) => { HomeState.select-instance(id); }
+    place-instance(id, to) => { HomeState.place-instance(id, to); }
     launch-instance(id) => { HomeState.launch-instance(id); }
     stop-instance(id) => { HomeState.stop-instance(id); }
     random-wallpaper => { HomeState.random-wallpaper(); }

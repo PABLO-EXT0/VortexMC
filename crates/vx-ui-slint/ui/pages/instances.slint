@@ -53,6 +53,62 @@ export component InstancesPage inherits Rectangle {
     callback remove-requested(string);
     callback trash-requested(string);
     callback duplicate-requested(string);
+    // An instance was dragged to another one's place.
+    callback reorder-requested(string, string);
+
+    // The drag in progress: the held row's place (-1 with none), the place it would take, the pointer on the page,
+    // where in the cell it took hold, and whether the list view is being arranged.
+    property<int> drag-from: -1;
+    property<int> drag-to: -1;
+    property<length> drag-x;
+    property<length> drag-y;
+    property<length> grab-x;
+    property<length> grab-y;
+    property<InstanceRow> held;
+    // Broken folders come last and have no place in the order.
+    function drag(item: InstanceRow, index: int, x: length, y: length, gx: length, gy: length) {
+        root.drag-x = x - root.absolute-position.x;
+        root.drag-y = y - root.absolute-position.y;
+        root.grab-x = gx;
+        root.grab-y = gy;
+        root.held = item;
+        root.drag-from = index;
+        root.sort-open = false;
+        root.aim();
+    }
+    function aim() {
+        if root.drag-from < 0 { return; }
+        let row = root.compact ? floor((root.drag-y - rows.y - rows.drawn-y) / 88px)
+            : floor((root.drag-y - isles.drawn-y - root.grid-top) / root.row-h);
+        let at = root.compact ? row : max(0, row) * 4 + clamp(floor((root.drag-x - root.left) / root.col-w), 0, 3);
+        let place = clamp(at, 0, root.instances.length - 1);
+        if !root.instances[place].broken { root.drag-to = place; }
+    }
+    function drop(done: bool) {
+        if done && root.drag-to >= 0 && root.drag-to != root.drag-from {
+            root.reorder-requested(root.held.id, root.instances[root.drag-to].id);
+        }
+        root.drag-from = -1;
+        root.drag-to = -1;
+    }
+    // The place shown for the row at `i` while dragging: the others step aside.
+    pure function shown-at(i: int) -> int {
+        root.drag-from < 0 || root.drag-to < 0 ? i
+            : i == root.drag-from ? root.drag-to
+            : i > root.drag-from && i <= root.drag-to ? i - 1
+            : i >= root.drag-to && i < root.drag-from ? i + 1 : i
+    }
+    // Holding near the top or bottom edge scrolls on.
+    Timer {
+        interval: 30ms;
+        running: root.drag-from >= 0 && (root.drag-y < 170px || root.drag-y > root.bar-y - 80px);
+        triggered => {
+            let step = root.drag-y < 170px ? 14px : -14px;
+            if root.compact { rows.content-y = clamp(rows.content-y + step, -rows.max-scroll, 0px); }
+            else { isles.content-y = clamp(isles.content-y + step, -isles.max-scroll, 0px); }
+            root.aim();
+        }
+    }
 
     // The context menu: which instance, whether it is a broken folder, and where it opens.
     property<string> menu-id: "";
@@ -85,13 +141,13 @@ export component InstancesPage inherits Rectangle {
     property<bool> has-chosen: root.chosen.id != "";
 
     pure function sort-label(key: string) -> string {
-        return key == "name" ? "Name A to Z" : key == "played" ? "Most played" : "Recently played";
+        return key == "name" ? "Name A to Z" : key == "played" ? "Most played" : key == "custom" ? "My order" : "Recently played";
     }
     pure function sort-key-of(label: string) -> string {
-        return label == "Name A to Z" ? "name" : label == "Most played" ? "played" : "recent";
+        return label == "Name A to Z" ? "name" : label == "Most played" ? "played" : label == "My order" ? "custom" : "recent";
     }
     pure function sort-index(key: string) -> int {
-        return key == "name" ? 1 : key == "played" ? 2 : 0;
+        return key == "name" ? 1 : key == "played" ? 2 : key == "custom" ? 3 : 0;
     }
     pure function state-of(item: InstanceRow) -> string {
         return item.broken ? "Needs repair"
@@ -160,13 +216,18 @@ export component InstancesPage inherits Rectangle {
         content-height: root.content-h;
         visible: !root.compact && root.instances.length > 0;
         for item[index] in root.instances: InstanceCell {
-            x: root.left + root.col-w * (mod(index, 4) * 1.0);
-            y: root.grid-top + root.row-h * floor(index / 4.0);
+            property<bool> in-hand: !root.compact && index == root.drag-from;
+            property<int> at: self.in-hand ? index : root.shown-at(index);
+            x: root.left + root.col-w * (mod(self.at, 4) * 1.0);
+            y: root.grid-top + root.row-h * floor(self.at / 4.0);
+            animate x, y { duration: root.drag-from >= 0 ? ControlStyle.normal : 0ms; easing: ControlStyle.ease; }
             width: root.col-w; height: root.row-h;
             property<bool> near: !root.compact && isles.sees(self.y, self.height);
             // Its name fades out before it would pass behind the chips.
-            opacity: clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);
-            visible: self.near;
+            opacity: self.in-hand ? 0 : clamp((self.y + self.height + isles.drawn-y - 120px) / 90px, 0, 1);
+            visible: self.near || self.in-hand;
+            dragged(x, y, gx, gy) => { if !item.broken { root.drag(item, index, x, y, gx, gy); } }
+            dropped(done) => { root.drop(done); }
             key: self.near ? "@" + item.id : ""; title: item.name; detail: root.detail-of(item);
             state: root.state-of(item); state-color: root.state-color-of(item);
             chosen: item.id == root.selected-id;
@@ -183,9 +244,14 @@ export component InstancesPage inherits Rectangle {
         content-height: root.instances.length * 88px + 8px;
         visible: root.compact && root.instances.length > 0;
         for item[index] in root.instances: InstanceListRow {
-            x: 0px; y: 88px * (index * 1.0); width: parent.width; height: 76px;
+            property<bool> in-hand: root.compact && index == root.drag-from;
+            x: 0px; y: 88px * ((self.in-hand ? index : root.shown-at(index)) * 1.0); width: parent.width; height: 76px;
+            animate y { duration: root.drag-from >= 0 ? ControlStyle.normal : 0ms; easing: ControlStyle.ease; }
             property<bool> near: root.compact && rows.sees(self.y, self.height);
-            visible: self.near;
+            visible: self.near || self.in-hand;
+            opacity: self.in-hand ? 0 : 1;
+            dragged(x, y, gx, gy) => { if !item.broken { root.drag(item, index, x, y, gx, gy); } }
+            dropped(done) => { root.drop(done); }
             key: self.near ? "@" + item.id : ""; title: item.name; detail: root.detail-of(item);
             state: root.state-of(item); state-color: root.state-color-of(item); status: root.status-of(item);
             playtime: item.playtime; last-played: item.last_played;
@@ -232,7 +298,7 @@ export component InstancesPage inherits Rectangle {
         }
         sort-dd := Dropdown {
             width: 188px; height: 47px; solid: true;
-            options: ["Recently played", "Name A to Z", "Most played"];
+            options: ["Recently played", "Name A to Z", "Most played", "My order"];
             value: root.sort-label(root.sort-key);
             selected-index: root.sort-index(root.sort-key);
             open <=> root.sort-open;
@@ -290,6 +356,21 @@ export component InstancesPage inherits Rectangle {
         play => { root.launch-requested(root.chosen.id); }
         stop => { root.stop-requested(root.chosen.id); }
         repair => { root.repair-requested(root.chosen.id); }
+    }
+
+    // The one being dragged follows the pointer, above everything.
+    if root.drag-from >= 0 && !root.compact: InstanceCell {
+        x: root.drag-x - root.grab-x; y: root.drag-y - root.grab-y - 6px; width: root.col-w; height: root.row-h;
+        lifted: true; key: "@" + root.held.id; title: root.held.name; detail: root.detail-of(root.held);
+        state: root.state-of(root.held); state-color: root.state-color-of(root.held);
+        chosen: true; isle-size: root.isle-size; still: true;
+    }
+    if root.drag-from >= 0 && root.compact: InstanceListRow {
+        x: root.drag-x - root.grab-x; y: root.drag-y - root.grab-y - 4px; width: root.content-w; height: 76px;
+        lifted: true; key: "@" + root.held.id; title: root.held.name; detail: root.detail-of(root.held);
+        state: root.state-of(root.held); state-color: root.state-color-of(root.held); status: root.status-of(root.held);
+        playtime: root.held.playtime; last-played: root.held.last_played;
+        play-kind: root.held.play_kind; play-label: root.held.play_label; chosen: true;
     }
 
     if root.menu-id != "": TouchArea { width: parent.width; height: parent.height; clicked => { root.menu-id = ""; } }

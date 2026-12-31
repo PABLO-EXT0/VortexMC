@@ -7,7 +7,7 @@ use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use vx_ui_bridge::Bridge;
 use vx_ui_instances as inst;
-use vx_ui_slint::{AppWindow, InstanceRow, InstancesState};
+use vx_ui_slint::{AppWindow, HomeState, InstanceRow, InstancesState};
 
 thread_local! {
     static MODEL: RefCell<inst::Model> = RefCell::new(inst::Model::default());
@@ -91,6 +91,53 @@ fn row(i: &inst::Instance) -> InstanceRow {
     }
 }
 
+/// The player's order: the sidebar's, which Home holds.
+fn own_order(ui: &AppWindow) -> Vec<String> {
+    let rows = ui.global::<HomeState>().get_instances();
+    rows.iter().map(|r| r.id.to_string()).collect()
+}
+
+/// Puts the islands on screen in `order`, in place: they are not made again, so nothing fades in anew.
+/// Broken folders stay last.
+fn arrange_rows(ui: &AppWindow, order: &[String]) {
+    let rows = ui.global::<InstancesState>().get_instances();
+    let mut sorted: Vec<InstanceRow> = rows.iter().collect();
+    inst::in_order(&mut sorted, order, |r| r.id.as_str());
+    sorted.sort_by_key(|r| r.broken);
+    for (i, row) in sorted.into_iter().enumerate() {
+        if rows.row_data(i).is_some_and(|old| old.id != row.id) {
+            rows.set_row_data(i, row);
+        }
+    }
+}
+
+/// The sidebar's order changed: "My order" follows it.
+pub(crate) fn order_changed(ui: &AppWindow) {
+    if ui.global::<InstancesState>().get_sort_key() == "custom" {
+        arrange_rows(ui, &own_order(ui));
+    }
+}
+
+/// An island was dragged to another's place. What the list shows becomes "My order", which the sidebar and Home
+/// share.
+fn reorder(ui: &AppWindow, bridge: &Bridge, id: &str, target: &str) {
+    let s = ui.global::<InstancesState>();
+    let sort = inst::sort_from_key(&s.get_sort_key());
+    // All of them, not only the ones a filter or a search shows.
+    let mut all = MODEL.with(|m| m.borrow().visible("", inst::Filter::All, sort));
+    if sort == inst::Sort::Custom {
+        inst::in_order(&mut all, &own_order(ui), |i| &i.id);
+    }
+    let mut order: Vec<String> = all.into_iter().map(|i| i.id).collect();
+    if !inst::moved(&mut order, id, target) {
+        return;
+    }
+    arrange_rows(ui, &order);
+    s.set_sort_key("custom".into());
+    inst::save_toolbar(bridge, "sort", "custom");
+    super::home::set_order(ui, bridge, &order);
+}
+
 /// Rebuilds the visible islands, the chosen one and the filter chips from the stored model and the toolbar state.
 /// A chip key that no longer has a chip (its instances were removed) falls back to All. Issues are the broken
 /// folders and the instances whose last launch failed; broken folders also show with All.
@@ -132,6 +179,9 @@ fn show(ui: &AppWindow) {
             .map(row)
             .filter(|r| !issues || r.broken || r.play_kind == "failed")
             .collect();
+        if sort == inst::Sort::Custom {
+            inst::in_order(&mut rows, &own_order(ui), |r| r.id.as_str());
+        }
         if key == "all" || issues {
             let needle = query.trim().to_lowercase();
             rows.extend(
@@ -224,6 +274,12 @@ pub fn attach(ui: &AppWindow, bridge: &Bridge, routes: &mut RouteDispatch) {
             show(&ui);
         });
     }
+    let (w, b) = (ui.as_weak(), bridge.clone());
+    s.on_reorder(move |id, target| {
+        if let Some(ui) = w.upgrade() {
+            reorder(&ui, &b, id.as_str(), target.as_str());
+        }
+    });
     let (w, b) = (ui.as_weak(), bridge.clone());
     s.on_retry(move || {
         if let Some(ui) = w.upgrade() {

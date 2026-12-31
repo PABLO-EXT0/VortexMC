@@ -25,12 +25,16 @@ export component InstanceListRow inherits Rectangle {
     callback stop();
     callback repair();
     callback menu-requested(length, length);
+    callback dragged(length, length, length, length);
+    callback dropped(bool);
+    in property<bool> lifted: false;
+    property<bool> moving: false;
     out property<bool> hovered: area.has-hover;
     property<bool> arrived: false;
     init => { root.arrived = true; }
-    property<length> rise: root.arrived ? 0px : 10px;
+    property<length> rise: root.arrived || root.lifted ? 0px : 10px;
     animate rise { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
-    property<float> fade: root.arrived ? 1 : 0;
+    property<float> fade: root.arrived || root.lifted ? 1 : 0;
     animate fade { duration: ControlStyle.slow; easing: ControlStyle.ease; delay: min(root.index, 10) * ControlStyle.stagger * 2; }
     background: transparent;
 
@@ -83,12 +87,21 @@ export component InstanceListRow inherits Rectangle {
         }
     }
     area := TouchArea {
-        x: 0px; y: 0px; width: parent.width - 170px; height: parent.height; mouse-cursor: pointer;
+        x: 0px; y: 0px; width: parent.width - 170px; height: parent.height; mouse-cursor: root.moving ? grabbing : pointer;
         accessible-role: button; accessible-label: root.title;
         accessible-action-default => { root.opened(); }
-        clicked => { root.clicked(); }
-        double-clicked => { root.opened(); }
+        // A drag that ends over its own place is not a click.
+        clicked => { if !root.moving { root.clicked(); } }
+        double-clicked => { if !root.moving { root.opened(); } }
+        moved => {
+            if !root.moving && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) { root.moving = true; }
+            if root.moving { root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, self.x + self.pressed-x, self.y + self.pressed-y); }
+        }
         pointer-event(e) => {
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && root.moving {
+                root.moving = false;
+                root.dropped(e.kind == PointerEventKind.up);
+            }
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
                 root.menu-requested(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
