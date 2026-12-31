@@ -26,6 +26,7 @@ final class SessionHistory {
 
     static int systemReason(android.content.Context context, boolean horizon, long since) {
         // Never copy descriptions, process arguments, user names, or stack traces.
+        if (android.os.Build.VERSION.SDK_INT < 30) return 0;
         try {
             android.app.ActivityManager manager=context.getSystemService(android.app.ActivityManager.class);
             String process=context.getPackageName()+(horizon ? ":horizon" : ":game");

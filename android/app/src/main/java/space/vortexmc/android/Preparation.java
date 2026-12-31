@@ -27,7 +27,7 @@ final class Preparation implements MinecraftFiles.Progress {
     private final ProgressBar bar;
     private volatile boolean cancelled, closed;
     private volatile String activeStage = "Preparing…";
-    private long horizonStage, horizonDone, horizonTotal, horizonFiles;
+    private float maxHorizonFraction = 0f;
 
     Preparation(Activity activity) {
         this(activity, null);
@@ -87,15 +87,18 @@ final class Preparation implements MinecraftFiles.Progress {
     }
 
     void horizon(long snapshot) {
-        horizonStage = (snapshot >>> 56) & 0xffL;
-        horizonFiles = (snapshot >>> 40) & 0xffffL;
-        horizonDone = (snapshot >>> 20) & 0xfffffL;
-        horizonTotal = snapshot & 0xfffffL;
-        String label = horizonStage == 1 ? "Downloading Horizon assets"
-                : horizonStage == 2 ? "Preparing Horizon sounds"
-                : horizonStage == 3 ? "Writing Horizon tables"
-                : "Preparing Horizon";
-        update(label, (int) horizonFiles, 0, horizonDone << 10, horizonTotal << 10);
+        if (closed) return;
+        int idx = Math.max(0, Math.min(5, (int) (snapshot >>> 32)));
+        int bps = Math.max(0, Math.min(10000, (int) (snapshot & 0xffffffffL)));
+        float[] starts = {0.00f, 0.05f, 0.55f, 0.80f, 0.92f, 0.97f};
+        float[] ends   = {0.05f, 0.55f, 0.80f, 0.92f, 0.97f, 1.00f};
+        float overall = starts[idx] + (ends[idx] - starts[idx]) * (bps / 10000f);
+        maxHorizonFraction = Math.max(maxHorizonFraction, overall);
+        String label = HorizonSetup.stage(snapshot);
+        String detail = (idx + 1) + "/6 · " + label;
+        activeStage = label;
+        if (cancelled) return;
+        emitProgress(label, detail, maxHorizonFraction > 0f ? maxHorizonFraction : -1f);
     }
 
     @Override public void update(String stage, int done, int total, long bytes, long totalBytes) {
@@ -107,6 +110,10 @@ final class Preparation implements MinecraftFiles.Progress {
         float fraction = totalBytes > 0 ? Math.max(0f, Math.min(1f, (float) bytes / (float) totalBytes))
                 : total > 0 ? Math.max(0f, Math.min(1f, (float) done / (float) total))
                 : -1f;
+        emitProgress(heading, text, fraction);
+    }
+
+    private void emitProgress(String heading, String text, float fraction) {
         if (listener != null) {
             listener.onProgress(heading, text, fraction);
             return;
@@ -150,8 +157,8 @@ final class Preparation implements MinecraftFiles.Progress {
 
     static String describe(String stage, int done, int total, long bytes, long totalBytes) {
         StringBuilder sb = new StringBuilder(stage == null ? "Preparing…" : stage);
-        if (total > 0) sb.append(String.format(Locale.US, "\n%,d / %,d files", done, total));
-        else if (done > 0) sb.append(String.format(Locale.US, "\n%,d files", done));
+        if (total > 0) sb.append(String.format(Locale.US, " · %,d / %,d files", done, total));
+        else if (done > 0) sb.append(String.format(Locale.US, " · %,d files", done));
         if (totalBytes > 0) {
             sb.append(String.format(Locale.US, " · %.1f / %.1f MiB", bytes / 1048576.0, totalBytes / 1048576.0));
         } else if (bytes > 0) {

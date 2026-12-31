@@ -60,19 +60,8 @@ fn soft(src: &Rgba, x: f32, y: f32) -> [f32; 3] {
         return sample(src, x, y.fract());
     }
     let into = smooth((y - edge + BLEND) / (2.0 * BLEND));
-    let dy = y - edge;
-    let above_y = if dy <= 0.0 {
-        (1.0 + dy).clamp(0.0, 1.0)
-    } else {
-        (1.0 - dy).clamp(0.0, 1.0)
-    };
-    let below_y = if dy >= 0.0 {
-        dy.clamp(0.0, 1.0)
-    } else {
-        (-dy).clamp(0.0, 1.0)
-    };
-    let above = sample(src, x, above_y);
-    let below = sample(src, x, below_y);
+    let above = sample(src, x, (y - edge + 1.0).min(1.0));
+    let below = sample(src, x, (y - edge).max(0.0));
     [0, 1, 2].map(|c| above[c] + (below[c] - above[c]) * into)
 }
 

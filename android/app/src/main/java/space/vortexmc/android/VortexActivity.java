@@ -690,9 +690,22 @@ public final class VortexActivity extends NativeActivity {
             returnToRunningGame();
             return;
         }
-        if (preparation != null || isDestroyed() || isFinishing()) return;
+        if (isDestroyed() || isFinishing()) return;
+        if (preparation != null) {
+            try {
+                sendLibraryResult(new JSONObject().put("prep", new JSONObject().put("open", true)));
+            } catch (JSONException ignored) { }
+            return;
+        }
         Uri tree = currentLibraryTree();
-        if (tree == null) { sendError("Choose a library folder first"); return; }
+        if (tree == null) {
+            sendError("Choose a library folder first");
+            runOnUiThread(() -> {
+                android.widget.Toast.makeText(this, "Choose a library folder first.", android.widget.Toast.LENGTH_SHORT).show();
+                launchTreePicker(REQUEST_LIBRARY_TREE);
+            });
+            return;
+        }
         String prepTitle = command.optString("name", command.optString("id", "Preparing game"));
         String prepId = command.optString("id", "prep");
         Preparation progress = new Preparation(this, new Preparation.Listener() {
@@ -717,6 +730,7 @@ public final class VortexActivity extends NativeActivity {
             }
         });
         preparation = progress;
+        progress.stage("Preparing " + prepTitle + "…");
         LIBRARY_IO.execute(() -> {
             try {
                 progress.check();

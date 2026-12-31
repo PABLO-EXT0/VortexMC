@@ -28,7 +28,7 @@ export component DownloadsPanel inherits PanelFrame {
     property<bool> compact: root.ready && !root.has-rows;
     property<length> list-top: 190px;
     width: 520px;
-    height: root.compact ? 176px : min(600px, root.list-top + 16px + (root.live.length * 96px) + (root.stopped.length * 80px) + 20px);
+    height: root.compact ? 176px : min(600px, root.list-top + 16px + (root.live.length * 100px) + (root.stopped.length * 80px) + 20px);
 
     Text {
         x: 28px; y: 24px; width: 220px; height: 36px;
@@ -71,29 +71,29 @@ export component DownloadsPanel inherits PanelFrame {
         x: 0px; y: root.compact ? 0px : root.list-top;
         width: root.width;
         height: root.height - (root.compact ? 0px : root.list-top) - 12px;
-        content-height: (root.live.length * 96px) + (root.stopped.length * 80px) + 8px;
+        content-height: (root.live.length * 100px) + (root.stopped.length * 80px) + 8px;
         content-width: root.width;
         for item[i] in root.live: Rectangle {
-            x: 10px; y: i * 96px; width: parent.width - 20px; height: 92px; border-radius: ControlStyle.radius-control;
+            x: 10px; y: i * 100px; width: parent.width - 20px; height: 96px; border-radius: ControlStyle.radius-control;
             background: live-hover.has-hover ? Tokens.fill-2 : Tokens.fill;
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             live-hover := TouchArea { }
             ItemIcon { x: 14px; y: 12px; size: 44px; name: item.title; }
             Text {
-                x: 72px; y: 12px; width: parent.width - 72px - 84px; height: 24px;
+                x: 72px; y: 12px; width: parent.width - 72px - 84px; height: 26px;
                 text: item.title; color: Tokens.ink; font-size: 18px; font-weight: 750; vertical-alignment: center; overflow: elide;
             }
             Text {
-                x: parent.width - 16px - 64px; y: 12px; width: 64px; height: 24px;
+                x: parent.width - 16px - 64px; y: 12px; width: 64px; height: 26px;
                 text: item.percent; color: Tokens.ink; font-size: 16px; font-weight: 750;
                 horizontal-alignment: right; vertical-alignment: center;
             }
             Text {
-                x: 72px; y: 36px; width: parent.width - 88px; height: 22px;
+                x: 72px; y: 42px; width: parent.width - 88px; height: 22px;
                 text: item.detail; color: Tokens.muted; font-size: 15px; vertical-alignment: center; overflow: elide;
             }
             Rectangle {
-                x: 72px; y: 66px; width: parent.width - 88px; height: 6px; border-radius: 3px;
+                x: 72px; y: 74px; width: parent.width - 88px; height: 6px; border-radius: 3px;
                 background: Tokens.well;
                 Rectangle {
                     x: 0px; y: 0px; width: parent.width * max(0, min(1, item.fraction)); height: parent.height;
@@ -109,7 +109,7 @@ export component DownloadsPanel inherits PanelFrame {
             }
         }
         for item[j] in root.stopped: Rectangle {
-            x: 10px; y: root.live.length * 96px + 8px + j * 80px; width: parent.width - 20px; height: 72px; border-radius: ControlStyle.radius-control;
+            x: 10px; y: root.live.length * 100px + 8px + j * 80px; width: parent.width - 20px; height: 72px; border-radius: ControlStyle.radius-control;
             background: stopped-hover.has-hover ? Tokens.fill-2 : Tokens.fill;
             animate background { duration: ControlStyle.fast; easing: ControlStyle.ease; }
             stopped-hover := TouchArea { }

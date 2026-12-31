@@ -32,7 +32,7 @@ final class MicrosoftSignIn {
     private Thread worker;
 
     MicrosoftSignIn(Activity activity, Runnable success, Runnable onExit) { this.activity = activity; this.success = success; this.onExit = onExit; }
-    static boolean enabled(boolean debug, boolean optIn) { return debug && optIn; }
+    static boolean enabled(boolean debug, boolean optIn) { return optIn; }
     static boolean enabled() { return enabled(BuildConfig.DEBUG, BuildConfig.MINECRAFT_SIGN_IN); }
 
     void start() {

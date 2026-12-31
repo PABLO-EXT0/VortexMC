@@ -36,25 +36,12 @@ public final class LauncherEntry extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         MinecraftSession.initialize(this);
-        if (MicrosoftSignIn.enabled()) {
-            MinecraftSession owner = MinecraftSession.forPlay();
-            if (owner != null && MinecraftSession.canPlayOffline(owner)) {
-                new AlertDialog.Builder(this).setTitle("Minecraft account")
-                    .setMessage("Verified player: " + owner.name)
-                    .setPositiveButton("Continue", (d,w) -> openLauncher())
-                    .setNegativeButton("Sign out", (d,w) -> {
-                        MinecraftSession.signOut();
-                        showSignInPrompt();
-                    })
-                    .setNeutralButton("Close", (d,w) -> finish())
-                    .setOnCancelListener(d -> finish()).show();
-            } else {
-                showSignInPrompt();
-            }
-            return;
-        }
         if (MinecraftSession.canPlayOffline(MinecraftSession.forPlay()) || allowed(BuildConfig.DEBUG, BuildConfig.ALLOW_SIGNED_OUT_TESTING, MinecraftSession.current() != null)) {
             openLauncher();
+            return;
+        }
+        if (MicrosoftSignIn.enabled()) {
+            showSignInPrompt();
             return;
         }
         new AlertDialog.Builder(this)

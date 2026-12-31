@@ -23,8 +23,8 @@ case "$target" in
   x86_64-linux-android) abi=x86_64 ;;
 esac
 
-export "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=${target}31-clang"
-export "CC_${target//-/_}=${target}31-clang" "CXX_${target//-/_}=${target}31-clang++" "AR_${target//-/_}=llvm-ar"
+export "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=${target}28-clang"
+export "CC_${target//-/_}=${target}28-clang" "CXX_${target//-/_}=${target}28-clang++" "AR_${target//-/_}=llvm-ar"
 
 if [[ "$profile" == release ]]; then
   cargo build --release --locked --target "$target" -j "${CARGO_BUILD_JOBS:-2}"

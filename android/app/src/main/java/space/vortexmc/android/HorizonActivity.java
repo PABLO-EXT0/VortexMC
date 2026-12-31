@@ -123,10 +123,20 @@ public final class HorizonActivity extends NativeActivity {
         params.setMargins(Math.round(12 * dp), Math.round(10 * dp), 0, 0);
         addContentView(keyboardBtn, params);
         keyboardBtn.setOnApplyWindowInsetsListener((v, insets) -> {
-            Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+            int safeLeft;
+            int safeTop;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                safeLeft = safe.left;
+                safeTop = safe.top;
+            } else {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                safeLeft = cutout != null ? cutout.getSafeInsetLeft() : 0;
+                safeTop = cutout != null ? cutout.getSafeInsetTop() : 0;
+            }
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
-            lp.leftMargin = Math.max(Math.round(12 * dp), safe.left + Math.round(6 * dp));
-            lp.topMargin = Math.max(Math.round(10 * dp), safe.top + Math.round(6 * dp));
+            lp.leftMargin = Math.max(Math.round(12 * dp), safeLeft + Math.round(6 * dp));
+            lp.topMargin = Math.max(Math.round(10 * dp), safeTop + Math.round(6 * dp));
             v.setLayoutParams(lp);
             return insets;
         });

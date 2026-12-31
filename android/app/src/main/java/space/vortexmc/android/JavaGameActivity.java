@@ -298,9 +298,25 @@ public final class JavaGameActivity extends Activity implements SurfaceHolder.Ca
                 controls.setVisible(false);
                 addContentView(controls, new android.widget.FrameLayout.LayoutParams(-1, -1));
                 controls.setOnApplyWindowInsetsListener((v, insets) -> {
-                    android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                    int left;
+                    int top;
+                    int right;
+                    int bottom;
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.displayCutout());
+                        left = safe.left;
+                        top = safe.top;
+                        right = safe.right;
+                        bottom = safe.bottom;
+                    } else {
+                        android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                        left = cutout != null ? cutout.getSafeInsetLeft() : 0;
+                        top = cutout != null ? cutout.getSafeInsetTop() : 0;
+                        right = cutout != null ? cutout.getSafeInsetRight() : 0;
+                        bottom = cutout != null ? cutout.getSafeInsetBottom() : 0;
+                    }
                     int gap = (int)(getResources().getDisplayMetrics().density * 24);
-                    controls.setSafeInsets(Math.max(safe.left, gap), safe.top, Math.max(safe.right, gap), safe.bottom);
+                    controls.setSafeInsets(Math.max(left, gap), top, Math.max(right, gap), bottom);
                     return insets;
                 });
                 controls.requestApplyInsets();

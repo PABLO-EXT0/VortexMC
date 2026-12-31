@@ -5,7 +5,7 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::json;
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, Model, SharedString};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
@@ -18,6 +18,7 @@ pub struct PrepPayload {
     pub detail: String,
     pub fraction: f32,
     pub done: bool,
+    pub open: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -203,6 +204,11 @@ pub fn apply_prep(app: &AppWindow, prep: PrepPayload) {
         panels.set_live_downloads(crate::model(Vec::new()));
         return;
     }
+    if prep.open && prep.id.is_empty() {
+        app.global::<Nav>().set_active_panel("downloads".into());
+        return;
+    }
+    let was_empty = panels.get_live_downloads().row_count() == 0;
     let frac = if prep.fraction >= 0.0 {
         prep.fraction.clamp(0.0, 1.0)
     } else {
@@ -225,6 +231,9 @@ pub fn apply_prep(app: &AppWindow, prep: PrepPayload) {
         percent: pct,
         fraction: frac,
     }]));
+    if was_empty || prep.open {
+        app.global::<Nav>().set_active_panel("downloads".into());
+    }
 }
 
 pub fn push_notification(app: &AppWindow, item: NotificationPayload) {

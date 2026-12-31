@@ -384,6 +384,18 @@ pub fn play(app: &AppWindow, id: &str) {
             if let Some(item) = item {
                 app.global::<HomeState>().set_notice_text("".into());
                 app.global::<InstancesState>().set_play_error("".into());
+                crate::panels::apply_prep(
+                    app,
+                    crate::panels::PrepPayload {
+                        id: item.id.clone(),
+                        title: item.name.clone(),
+                        stage: "Starting…".into(),
+                        detail: "Starting…".into(),
+                        fraction: -1.0,
+                        done: false,
+                        open: true,
+                    },
+                );
                 send(json!({
                     "op": op,
                     "id": item.id,
