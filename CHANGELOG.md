@@ -4,6 +4,16 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-31
+
+### Added
+- **Drag to reorder:** Drag instances or Home islands to arrange them. The sidebar follows, and Instances has a new "My order" sort.
+- **Launch timer:** While a game is starting, the Play button shows how long it has been.
+
+### Fixed
+- **Windows:** The launcher opens maximized, and the taskbar bar and "Running" label go away when you close the game.
+- **Skins and arrows:** Skins that stayed blank load again, and Home islands slide the way you press.
+
 ## [1.3.7] - 2026-12-27
 
 ### Fixed
