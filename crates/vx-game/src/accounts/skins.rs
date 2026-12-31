@@ -42,6 +42,29 @@ fn size_of(png: &[u8]) -> (u32, u32) {
     )
 }
 
+/// A PNG that is all there: the signature, then whole chunks from `IHDR` to `IEND`. A cut-off download or a web page
+/// sent in a texture's place fails.
+fn whole_png(data: &[u8]) -> bool {
+    let Some(mut rest) = data.strip_prefix(PNG) else {
+        return false;
+    };
+    if rest.get(4..8) != Some(b"IHDR") {
+        return false;
+    }
+    while let Some((head, _)) = rest.split_first_chunk::<8>() {
+        let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        // length, name, data and checksum
+        let Some(next) = len.checked_add(12).and_then(|n| rest.get(n..)) else {
+            return false;
+        };
+        if &head[4..] == b"IEND" {
+            return true;
+        }
+        rest = next;
+    }
+    false
+}
+
 /// skins.py `check_skin` (Microsoft uploads: 1 MiB, 24-byte header minimum).
 pub fn check_skin(data: &str) -> VxResult<Vec<u8>> {
     let png = unb64(data).ok_or_else(|| VxError::validation("That file could not be read"))?;
@@ -191,10 +214,14 @@ impl Skins {
             "{}.png",
             hex::encode(sha1::Sha1::digest(url.as_bytes()))
         ));
-        let raw = match std::fs::read(&path) {
-            Ok(r) => r,
-            Err(_) => {
+        // A kept copy that is not a whole picture is fetched again, or it would be shown (as nothing) for ever.
+        let raw = match std::fs::read(&path).ok().filter(|r| whole_png(r)) {
+            Some(r) => r,
+            None => {
                 let r = vx_net::net::fetch_bytes(&url, 2, vx_net::net::MAX_BYTES)?;
+                if !whole_png(&r) {
+                    return Err(VxError::network(format!("{host} sent a broken picture")));
+                }
                 write_bytes(&path, &r)?;
                 r
             }
@@ -219,8 +246,14 @@ impl Skins {
             Ok(Some(d)) => Ok(
                 json!({"data": d, "variant": a.get("variant").cloned().unwrap_or(json!("classic"))}),
             ),
-            Ok(None) => Ok(Value::Null),
-            Err(e) if e.is_network() => Ok(Value::Null),
+            Ok(None) => {
+                tracing::warn!("The account's skin is not on a texture site VortexMC reads");
+                Ok(Value::Null)
+            }
+            Err(e) if e.is_network() => {
+                tracing::warn!("Could not load the account's skin: {}", e.message);
+                Ok(Value::Null)
+            }
             Err(e) => Err(e),
         }
     }
@@ -258,15 +291,26 @@ impl Skins {
             };
             capes.push(json!({"id": vx_core::config::rules::py_str(&cape["id"]), "alias": alias, "active": cape["state"] == "ACTIVE", "image": image}));
         }
+        // A skin that cannot be downloaded must not take the name and capes with it.
         let url = f["skin_url"].as_str().unwrap_or("");
+        let mut reason = None;
         let skin = if url.is_empty() {
             Value::Null
         } else {
-            self.texture(url)?.map(Value::String).unwrap_or(Value::Null)
+            match self.texture(url) {
+                Ok(i) => i.map(Value::String).unwrap_or(Value::Null),
+                Err(e) if e.is_network() => {
+                    reason = Some(e.message);
+                    Value::Null
+                }
+                Err(e) => return Err(e),
+            }
         };
-        Ok(
-            json!({"name": f["name"], "skin": skin, "variant": f["variant"], "capes": capes, "stale": false}),
-        )
+        let mut out = json!({"name": f["name"], "skin": skin, "variant": f["variant"], "capes": capes, "stale": reason.is_some()});
+        if let Some(reason) = reason {
+            out["reason"] = json!(reason);
+        }
+        Ok(out)
     }
 
     pub fn upload(&self, id: &str, data: &str, variant: &str) -> VxResult<Value> {
